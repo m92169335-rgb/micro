@@ -142,7 +142,7 @@ const camera=new THREE.PerspectiveCamera(70,4/3,.06,330);camera.rotation.order='
 const handCam=new THREE.PerspectiveCamera(70,4/3,.01,5);
 
 /* ================= SHADERS (PS1) ================= */
-const NL=10;
+const NL=14;
 function mkU(){return{uLP:{value:Array.from({length:NL},()=>new THREE.Vector3())},uLC:{value:Array.from({length:NL},()=>new THREE.Vector3())},uLR:{value:new Array(NL).fill(1)},uSkyC:{value:new THREE.Color()},uGndC:{value:new THREE.Color()},uMoonD:{value:new THREE.Vector3(-.3,.75,.6).normalize()},uMoonC:{value:new THREE.Color()},uFogC:{value:new THREE.Color()},uFogN:{value:20},uFogF:{value:100},uSnap:{value:new THREE.Vector2(160,120)},uAff:{value:.3}}}
 const G=mkU(),HG=mkU();
 const VS=`#define NL ${NL}
@@ -167,7 +167,7 @@ void main(){vec4 t=texture2D(map,mix(vUvP,vUv.xy/vUv.z,uAff));if(t.a<uAlphaTest)
  float e=min(uEmit,1.);vec3 c=t.rgb*uColor*(min(vLight,vec3(1.6))*(1.-e)+uEmit);
  gl_FragColor=vec4(mix(c,uFogC,vFog*(1.-.6*e)),t.a*uOpacity);}`;
 
-function tex(w,h,draw,rep=true){const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d');draw(g,w,h);const t=new THREE.CanvasTexture(c);t.magFilter=t.minFilter=THREE.NearestFilter;t.generateMipmaps=false;t.colorSpace=THREE.NoColorSpace;if(rep)t.wrapS=t.wrapT=THREE.RepeatWrapping;t.g=g;t.w=w;t.h=h;return t}
+function tex(w,h,draw,rep=true){const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d');draw(g,w,h);const t=new THREE.CanvasTexture(c);t.magFilter=THREE.NearestFilter;t.minFilter=THREE.NearestMipmapLinearFilter;t.generateMipmaps=true;t.colorSpace=THREE.NoColorSpace;if(rep)t.wrapS=t.wrapT=THREE.RepeatWrapping;t.g=g;t.w=w;t.h=h;return t}
 const WHITE=tex(2,2,g=>{g.fillStyle='#fff';g.fillRect(0,0,2,2)});
 function mat(o={},U=G){const m=new THREE.ShaderMaterial({uniforms:{...U,map:{value:o.map||WHITE},uColor:{value:new THREE.Color(o.color??0xffffff)},uEmit:{value:o.emit||0},uAlphaTest:{value:o.alpha||0},uOpacity:{value:o.opacity??1},uAdd:{value:o.add?1:0},uUvOff:{value:new THREE.Vector2()}},vertexShader:VS,fragmentShader:FS,transparent:!!(o.transparent||o.add),side:o.side??THREE.FrontSide,depthWrite:!(o.transparent||o.add)});if(o.add)m.blending=THREE.AdditiveBlending;return m}
 
@@ -472,7 +472,7 @@ function tLight(x,z,ry){box(.16,4.2,.16,M.pole,x,2.1,z);box(.4,1.1,.35,M.dark,x,
 const TL=[tLight(6.4,-6.4,PI),tLight(-6.4,6.4,0)];
 box(.08,3.2,.08,M.pole,6.9,1.6,-6.9);deco('pz',-6.84,6.9,3.05,1.5,.32,M.street,.0);put(planeGeo(1.5,.32),M.street,6.9,3.05,-6.9,PI);put(planeGeo(1.5,.32),M.street2,6.84,2.7,-6.9,PI/2);put(planeGeo(1.5,.32),M.street2,6.96,2.7,-6.9,-PI/2);
 put(planeGeo(.45,.6),M.noleft,6.4,3.6,-6.26,0);box(.3,.35,.25,M.dark,6.4,2.9,-6.2);deco('pz',-6.07,6.4,2.9,.22,.22,M.ped,.0);
-box(.55,1.15,.5,M.blueE,9.5,.72,-6.2);deco('pz',-5.95,9.5,.75,.5,1.05,M.news,.0);solid(9.2,9.8,-6.45,-5.95);
+box(.55,1.15,.5,M.blueE,9.5,.72,-6.2);deco('pz',-5.95,9.5,.75,.5,1.05,M.news,.02);solid(9.2,9.8,-6.45,-5.95);
 // street lamps
 const LAMPS=[];[[-30,-6.2,0],[-52,6.2,PI],[30,6.2,PI],[52,-6.2,0],[6.4,24,-PI/2],[-6.4,-24,PI/2],[-6.4,30,PI/2],[6.4,-40,-PI/2]].forEach(([x,z,r],i)=>LAMPS.push(streetLamp(x,z,r,i===3)));
 // store light spill
@@ -560,7 +560,7 @@ box(.06,.14,.03,M.dark,-1.12,.84,-1.6);box(.04,.04,.005,mat({color:0x8aff8a,emit
 // lava lamp
 put(cyl(.04,.08,.12,6),M.silver,.48,.8,-1.8);const lava=dyn(cyl(.05,.07,.3,6),M.lava,.48,1.01,-1.8);put(cyl(.025,.05,.06,6),M.silver,.48,1.19,-1.8);
 // cd tower
-box(.18,.9,.14,M.dark,.82,.74+.45,-1.86);put(planeGeo(.16,.86),M.cds,.82,1.19,-1.788,0);
+box(.18,.9,.14,M.dark,.82,.74+.45,-1.86);put(planeGeo(.16,.86),M.cds,.82,1.19,-1.775,0);
 // window with blinds
 deco('pz',-2,1.7,1.55,1.2,1.3,M.blinds,.02);box(1.3,.05,.12,M.white,1.7,.88,-1.95);
 // bed
@@ -595,7 +595,7 @@ put(planeGeo(.7,1.6),M.standee,-4.3,.8,5.6,.5);put(planeGeo(.7,1.6),M.standee,-4
 zone('store',1200);_s=66;
 room(-7,7,-6,6,3,M.tile,M.plaster,M.plaster);
 for(const x of[-3.5,-.5,2.5])sbox(x-.45,x+.45,-2,4.4,1.6,M.prod,0,.6);
-sbox(6.3,7,-5,5.5,2.4,M.fridge,0,.45);sbox(-7,7,5.4,6,2,M.prod,0,.6);
+sbox(6.3,7,-5,5.5,2.4,M.fridge,0,.45);sbox(-7,6.98,5.4,6,2,M.prod,0,.6);
 for(const x of[-4.5,0,4.5])for(const z of[-3,1,4.5])box(1.4,.04,.4,M.fluor,x,2.97,z,0,0);
 deco('pz',-6,-3,1.4,4,2.4,M.glassD);deco('pz',-6,3.5,1.4,4,2.4,M.glassD);deco('pz',-6,0,1.2,1.6,2.4,M.glassD);
 sbox(-6.9,-3.8,-1.4,-.6,1.05,M.metal);box(3.1,.05,.8,M.cream,-5.35,1.08,-1,0,0);
@@ -1196,7 +1196,25 @@ function findTarget(){target=null;if(P.inCar||S.dlg||S.busy||S.ui)return;camera.
  if(!target&&P.zone==='town'&&Math.hypot(car.x-P.pos.x,car.z-P.pos.z)<3.8){target=carI;carI._lab='Subir al coche'}}
 const promptEl=$('#prompt');let lastPrompt='';
 function updatePrompt(){let s='';if(S.mode==='play'&&!S.dlg&&!S.busy&&!S.ui&&!S.paused){if(P.inCar){if(nearPump()&&needTask('gas'))s='Cargar gasolina';else if(Math.abs(car.v)<1.2)s='Bajar del coche'}else if(target===carI&&!isTouch)s=target._lab+' (o F)';else if(target)s=target._lab}const key=isTouch?'USAR':'[E]';const h=s?`<b>${key}</b> ${s}`:'';if(h!==lastPrompt){lastPrompt=h;promptEl.innerHTML=h;promptEl.hidden=!s;promptEl.classList.toggle('car',P.inCar)}}
-function updateLights(){const L=ZD[P.zone].lights,cp=camera.position;const arr=[];for(const l of L)if(l.on)arr.push([l,l.p.distanceToSquared(cp)]);arr.sort((a,b)=>a[1]-b[1]);for(let i=0;i<NL;i++){const e=arr[i];if(e){const l=e[0];let k=1;if(l.flick)k=Math.random()<.06?.15:Math.sin(clk*23)>.9?.6:1;if(l.fire)k=.75+Math.sin(clk*17)*.12+Math.random()*.15;if(l===lavaL)k=.85+Math.sin(clk*1.3)*.15;if(l.mesh)l.mesh.material=k<.5?M.dark:M.lampE;G.uLP.value[i].copy(l.p);G.uLC.value[i].set(l.c[0]*k,l.c[1]*k,l.c[2]*k);G.uLR.value[i]=l.r}else{G.uLC.value[i].set(0,0,0);G.uLR.value[i]=1}}}
+function flickK(l,dt){/* rare, smooth flicker bursts instead of per-frame strobing */
+ if(l.ft===undefined){l.ft=4+Math.random()*10;l.fb=0;l.fk=1;l.fg=1}
+ if(l.fb>0){l.fb-=dt;if(Math.random()<dt*14)l.fg=.45+Math.random()*.5;if(l.fb<=0)l.fg=1}
+ else if((l.ft-=dt)<=0){l.fb=.35+Math.random()*.5;l.ft=7+Math.random()*12}
+ l.fk+=(l.fg-l.fk)*Math.min(1,dt*22);return l.fk}
+const LFADE=7;
+function updateLights(dt=.016){const L=ZD[P.zone].lights,cp=camera.position;const arr=[];
+ for(const l of L){const tg=l.on?1:0;if(l.w===undefined)l.w=tg;l.w+=(tg-l.w)*Math.min(1,dt*7);if(Math.abs(l.w-tg)<.002)l.w=tg;if(l.w>0)arr.push([l,l.p.distanceTo(cp)])}
+ arr.sort((a,b)=>a[1]-b[1]);
+ /* lights near the selection cut fade out smoothly, so no light pops when the nearest set changes */
+ const cut=arr.length>NL?arr[NL][1]:Infinity;
+ for(let i=0;i<NL;i++){const e=arr[i];if(e){const l=e[0];let k=l.w;
+  if(cut<Infinity){const f=Math.min(1,Math.max(0,(cut-e[1])/LFADE));k*=f*f*(3-2*f)}
+  if(l.flick)k*=flickK(l,dt);
+  if(l.fire)k*=.8+Math.sin(clk*7.3)*.08+Math.sin(clk*12.7+1.3)*.06;
+  if(l===lavaL)k*=.85+Math.sin(clk*1.3)*.15;
+  if(l.mesh)l.mesh.material=l.flick&&l.fk<.6?M.dark:M.lampE;
+  G.uLP.value[i].copy(l.p);G.uLC.value[i].set(l.c[0]*k,l.c[1]*k,l.c[2]*k);G.uLR.value[i]=l.r}
+ else{G.uLC.value[i].set(0,0,0);G.uLR.value[i]=1}}}
 let tlT=0;function updateTL(dt){tlT+=dt;const ph=tlT%14;const st=ph<7?2:ph<9?1:0;for(const lens of TL)lens.forEach((m,i)=>m.material.uniforms.uEmit.value=i===st?1:.1)}
 function updateHands(dt,moving){const vis=S.mode==='play'&&!P.inCar&&!S.paused&&!S.ui;hands.visible=vis;if(!vis)return;const a=Math.min(1,camera.aspect/1.33);hands.scale.setScalar(camera.aspect<1?.8:1);const hold=S.hasVhs||S.hasBag;heldVhs.visible=S.hasVhs;heldBag.visible=!S.hasVhs&&S.hasBag;held.visible=hold;S.reach=Math.max(0,S.reach-dt*3);const bob=moving?Math.sin(P.bob*2):0,bx=moving?Math.cos(P.bob)*.012:0;
  const tx=hold?.15:.34,ty=hold?-.27:-.47,tz=hold?-.44:-.52;
@@ -1220,7 +1238,7 @@ function loop(now){requestAnimationFrame(loop);const dt=Math.min(.05,(now-last)/
  updateAI(dt);updateRain(dt);updateTapes();updateDecor(dt);
  {const f=.5+.35*Math.sin(clk*13)*Math.sin(clk*3.1);M.winTV1.uniforms.uEmit.value=f;M.winTV2.uniforms.uEmit.value=1.2-f}
  if(frame%5===0)updateNav();
- updatePrompt();setEnv();updateLights();updateTL(dt);
+ updatePrompt();setEnv();updateLights(dt);updateTL(dt);
  if(P.zone==='bedroom'&&frame%2===0)drawLava(clk);
  if((P.zone==='video'||P.zone==='house')&&frame%3===0){if(S.tvTape&&P.zone==='video')drawTVTape();else drawTV()}
  if(P.zone==='store')rollers.forEach(r=>r.rotation.x+=dt*2);
@@ -1238,7 +1256,7 @@ applyNight();
 for(const k in ZD)ZD[k].g.visible=k==='town';P.zone='town';
 $('#load').hidden=true;refreshMenu();$('#menu').hidden=false;
 if(isTouch)$('#helpTxt').textContent='Joystick izquierdo para moverte · Desliza a la derecha para mirar · USAR para interactuar · II pausa';
-window.__game={P,S,car,go,ZD,say,use,enterCar,advance,toggleView,setHudMin,NPCS,startNight,TAPES,choose,pickChoice,openKeypad,kpPress,showEnd,TRAF,OPT,applyNight,fillGas,officePC,cat,newGame,continueGame,pause,resume,radio,target:()=>target};
+window.__game={M,P,S,car,go,ZD,say,use,enterCar,advance,toggleView,setHudMin,NPCS,startNight,TAPES,choose,pickChoice,openKeypad,kpPress,showEnd,TRAF,OPT,applyNight,fillGas,officePC,cat,newGame,continueGame,pause,resume,radio,target:()=>target};
 requestAnimationFrame(loop);
 
 }
