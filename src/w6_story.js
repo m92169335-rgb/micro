@@ -39,10 +39,10 @@ const GO=(x,z,r,obj,o={})=>({obj,at:[x,z,r],tick:()=>near(x,z,r)&&(!o.car||P.car
 const MIS=[
 {t:'AFUERA',giver:LOC.estacion,pay:250,steps:[
  {on(v){if(!VEH.some(V=>dist2(V.x,V.z,-238,197.2)<400))newVeh('brisa',-238,197.2,-PI/2,{parked:true,col:0x2a5ab8})},tick:()=>true},
- TK(['Marta: ¿Dani? Soy Marta, la de la grúa. Qué bueno que te bajaste de ese camión.','Marta: Aquí sigue siendo la misma madrugada, güey. Ahorita te explico.','Marta: Consigue ruedas y vente al taller. Está al oriente del Zócalo.']),
+ TK(['Marta: ¿Dani? Soy Marta, la de la grúa. Qué bueno que te bajaste de ese camión.','Marta: Otra vez las 3:12, güey. Ahorita te explico.','Marta: Consigue ruedas y vente al taller. Está al oriente del Zócalo.']),
  {obj:()=>`Sube a un coche: acércate y pulsa <b>${isTouch?'COCHE':'F'}</b>`,tick:()=>!!P.car},
  GO(...LOC.tallerR,7,'Ve al <b>Taller de Marta</b>',{slow:1}),
- TK(['Marta: Mírate, igualito. ¿Viste el reloj de la estación?','Dani: Todos los relojes dicen 3:12.','Marta: Desde hace tres años. La gente vive la misma noche y al día siguiente… es otra vez la misma noche.','Marta: Nadie se da cuenta. Bueno, casi nadie. Los Polillas sí. Mientras no amanezca, la ciudad es suya.','Marta: Necesito manos y tú necesitas lana. Cuando quieras trabajo, aquí estoy.'])]},
+ TK(['Marta: Mírate, igualito. ¿Viste el reloj de la estación?','Dani: Todos los relojes dicen 3:12.','Marta: Desde hace tres años, cada noche a las 3:12 se paran todos los relojes y la ciudad se congela. De día nadie se acuerda.','Marta: Nadie se da cuenta. Bueno, casi nadie. Los Polillas sí. Mientras no amanezca, la ciudad es suya.','Marta: Necesito manos y tú necesitas lana. Cuando quieras trabajo, aquí estoy.'])]},
 {t:'PEDIDO ESPECIAL',giver:LOC.taller,pay:500,steps:[
  TK(['Marta: Un cliente quiere un Zorro GT. Rojo, como los de las revistas.','Marta: Hay uno en el estacionamiento del Motel Luna, al poniente.','Marta: Tráemelo sin rayones. Bueno… con pocos.']),
  {obj:'Ve al <b>Motel Luna</b>',on(v){v.z=mVeh('zorro',-640,-497.2,-PI/2,{col:0xd83010});v.z.locked=false},tick:v=>dP(v.z.x,v.z.z)<45,arrow:v=>v.z},
@@ -53,7 +53,7 @@ const MIS=[
  TK(['Marta: Precioso. El cliente va a llorar.','Marta: Toma, era de mi papá. De noche aquí no se anda desarmado. Con clic disparas.','Marta: Ah, y Vero, la de la radio, anda preguntando por ti. Búscala en el videoclub Rewind.'])],
  fail:v=>v.z&&v.z.burnt?'El Zorro quedó hecho chatarra.':null,end(v){if(v.z&&P.car!==v.z)removeVeh(v.z)}},
 {t:'TIANGUIS',giver:LOC.rewind,pay:400,steps:[
- TK(['Vero: ¡Dani! Pensé que ya nunca regresabas.','Vero: Escucha esto…','Radio: …son las tres y doce… son las tres y doce… son las tres y doce…','Vero: Es la señal de los Polillas. Llevo tres años grabando la misma noche para probarlo.','Vero: Anoche se robaron mis cintas. Las tienen en el mercado. Recupéralas, porfa.']),
+ TK(['Vero: ¡Dani! Pensé que ya nunca regresabas.','Vero: Escucha esto…','Radio: …son las tres y doce… son las tres y doce… son las tres y doce…','Vero: Es la señal de los Polillas. Llevo tres años grabando cada 3:12 para probarlo.','Vero: Anoche se robaron mis cintas. Las tienen en el mercado. Recupéralas, porfa.']),
  {obj:'Ve al <b>mercado</b>',at:[350,597,14],on(v){sfx('static')},tick(v){if(!v.g&&dP(350,594)<160){v.g=[];for(let k=0;k<5;k++){v.g.push(mPed(k%2?GANGT2:GANGT,320+k*15,592.5+(k%2)*4.5,{wep:k===2?'smg':'pistol',h:PI}))}}return v.g&&(dP(350,594)<30||v.g.some(p=>p.state==='fight'||p.dead))}},
  {obj:v=>`Recupera las cintas: elimina a los Polillas (<b>${v.g.filter(p=>p.dead).length}/5</b>)`,on(v){v.g.forEach(p=>p.state='fight');say(['Polilla: ¡Es el de la grúa! ¡Quémenlo!'])},tick:v=>v.g.every(p=>p.dead),arrowPeds:v=>v.g},
  {obj:'Recoge las <b>cintas</b>',on(v){const q=v.g[v.g.length-1];v.k=dropPickup(q.x,q.z,'tape');v.k.onPick=()=>{v.got=1;toast('Cintas de Vero recuperadas')}},tick:v=>v.got,arrow:v=>v.k&&!v.got&&{x:v.k.x,y:v.k.y-.6,z:v.k.z}},
@@ -95,7 +95,7 @@ const MIS=[
  {on(){P.ar=100;toast('<b>Chaleco</b> nuevo, cortesía de Marta')},tick:()=>true},
  TK(['Marta (radio): Se acabó Ibarra. La frecuencia de la policía está muda.','Marta (radio): Ahora sí: Sierra Morada. Ven al taller cuando estés listo.'])]},
 {t:'AMANECER',giver:LOC.taller,pay:5000,steps:[
- TK(['Marta: La antena está en la Sierra Morada, al norte. Veintiocho kilómetros de curvas.','Vero (radio): Cuando caiga el transmisor va a amanecer. Por primera vez en tres años.','Marta: Llévate algo rápido. O pide un taxi en el mapa. Y no mires el reloj.']),
+ TK(['Marta: La antena está en la Sierra Morada, al norte. Veintiocho kilómetros de curvas.','Vero (radio): Cuando caiga el transmisor se acaban las 3:12 congeladas. Para siempre.','Marta: Llévate algo rápido. O pide un taxi en el mapa. Y no mires el reloj.']),
  {obj:'Sube a la <b>Antena de Sierra Morada</b>',at:[-6000,-26990,45],tick(v){if(!v.t&&dP(-5960,-27040)<260){const tx=-5960,tz=-27040;v.t=addTarget(tx,tz,{hp:600,big:1,dy:1.2});v.t.onDead=()=>{killTargetFx(v.t);fx('boom',tx,v.t.y+6,tz,14,1.2)};MS.tg.push(v.t);
    v.g=[];for(let k=0;k<8;k++){const a=k/8*TAU;v.g.push(mPed(k%2?GANGT2:GANGT,tx+Math.cos(a)*21,tz+Math.sin(a)*21,{wep:k%3?'smg':'rifle',hp:120}))}v.b=mPed(BOSST,tx,tz+19,{wep:'rifle',hp:600})}return v.t&&dP(-5960,-27040)<90}},
  {obj:'Destruye el <b>transmisor</b>',on(v){v.g.forEach(p=>p.state='fight');v.b.state='fight';say(['La Polilla: ¿Y para qué quieres que amanezca, Dani?','La Polilla: De día todos se van a acordar de lo que hicieron de noche.'])},tick:v=>v.t.dead,arrow:v=>!v.t.dead&&{x:v.t.x,y:v.t.y+4,z:v.t.z}},
@@ -170,9 +170,30 @@ function updateHUD(dt){hudMoney=Math.abs(hudMoney-P.money)<2?P.money:lerp(hudMon
  UI.cross.hidden=!!P.car||W.melee||P.dead||(S.camMode===0&&P.aim<.5&&!isTouch);UI.cross.classList.toggle('lock',(P.lockT||0)>0);P.lockT=Math.max(0,(P.lockT||0)-dt);
  UI.flash.style.opacity=P.flash*.45;P.flash=Math.max(0,P.flash-dt*1.5);
  const z=zoneName(P.car?P.car.x:P.x,P.car?P.car.z:P.z);if(z!==S.zone){S.zone=z;showZone(z)}
- /* reloj: 3:12 para siempre… hasta el final */
- let mins;if(!S.dawn)mins=192;else{S.dawnT+=dt;mins=192+Math.min(215,S.dawnT*12)+(S.dawnT>18?(S.dawnT-18)/2:0)}const hh=Math.floor(mins/60)%24,mm=Math.floor(mins%60);const col=!S.dawn&&Math.floor(clk*1.2)%2?' ':':';const cs=`${hh}${col}${String(mm).padStart(2,'0')} AM`;if(clockEl.textContent!==cs)clockEl.textContent=cs;
- S.dawnK=S.dawn?Math.min(2,S.dawnT/9):0}
+ /* reloj de 24 horas (1 s = 1 min). En las misiones de historia la ciudad se congela a las 3:12 */
+ const story=storyFrozen();if(S.x.tod==null)S.x.tod=192;
+ if(S.dawn&&S.dawnT<60)S.dawnT+=dt;
+ if(story)S.x.tod=192;else S.x.tod=(S.x.tod+dt*(S.dawn&&S.dawnT<18?12:1))%1440;
+ const cs=clockStr(story&&Math.floor(clk*1.2)%2);if(clockEl.textContent!==cs)clockEl.textContent=cs;
+ S.dawnK=story?0:dayKOf(S.x.tod);dayTick()}
+/* ---------- DÍA Y NOCHE ---------- */
+function storyFrozen(){return!!(MS&&!MS.d.side&&!S.dawn)}
+function dayKOf(t){t=((t%1440)+1440)%1440;if(t<300||t>=1230)return 0;if(t<390)return(t-300)/90;if(t<480)return 1+(t-390)/90;if(t<1050)return 2;if(t<1140)return 2-(t-1050)/90;return 1-(t-1140)/90}
+function isDay(){if(!S.x||S.x.tod==null)return false;if(storyFrozen())return false;const t=S.x.tod%1440;return t>=420&&t<1110}
+function clockStr(blink){const t=(S.x&&S.x.tod!=null?S.x.tod:192)%1440,h=Math.floor(t/60),m=Math.floor(t%60);return`${h%12||12}${blink?' ':':'}${String(m).padStart(2,'0')} ${h<12?'AM':'PM'}`}
+const DAYS={last:null,glows:null,wins:null};
+function dayTick(){const dk=clamp(S.dawnK-1,0,1);G.uLit.value=1-.82*dk;skyM.uniforms.uDay.value=dk;
+ if(!DAYS.glows){DAYS.glows=Object.values(M).filter(m=>m&&m.uniforms&&m.uniforms.map&&m.uniforms.map.value===T.glow).map(m=>[m,m.uniforms.uOpacity.value]);DAYS.wins=['winW','winC','winTV1','winTV2','lampE'].map(k=>M[k]).filter(Boolean).map(m=>[m,m.uniforms.uEmit.value])}
+ for(const[m,o]of DAYS.glows)m.uniforms.uOpacity.value=o*(1-.85*dk);for(const[m,e]of DAYS.wins)m.uniforms.uEmit.value=e*(1-.55*dk);
+ /* el tianguis del Zócalo se pone de día y se quita de noche */
+ const d=isDay();if(d!==DAYS.last){const first=DAYS.last===null;DAYS.last=d;if(!first)for(const k of DAYCH){const old=CHUNKS.get(k);if(!old)continue;const C=buildChunk(old.i,old.j,old.lod);C.taken=old.taken;disposeChunk(old);CHUNKS.set(k,C);if(window.onChunk)onChunk(C,old)}
+  if(!first&&S.mode==='play')toast(d?'Ya es de día: hay <b>tianguis</b> en el Zócalo y más gente en la calle':'Ya es de noche: se prenden las luces de la ciudad',d?'Buenos días':'Buenas noches')}
+ vendTick(d)}
+/* vendedores del tianguis (solo de día) */
+const VEND=[];
+function vendTick(day){for(let i=VEND.length-1;i>=0;i--){const p=VEND[i];if(!day||p.dead||PEDS.indexOf(p)<0){if(!day&&!p.dead){const k=PEDS.indexOf(p);if(k>=0)PEDS.splice(k,1)}VEND.splice(i,1)}}
+ if(!day||VEND.length||!TIANG.length)return;const t=P.car||P;if(dist2(t.x,t.z,50,50)>110*110)return;
+ TIANG.forEach((q,k)=>{if(k%2)return;const p=newPed(CIV[(k*5+2)%CIV.length],q[0],q[1],{state:'idle'});p.h=q[2];VEND.push(p)})}
 
 /* ---------- MINIMAPA ---------- */
 const mm=$('#mm'),mmc=mm.getContext('2d'),mmN=$('#mmN');mmN.style.transform='translate(-50%,-50%)';let mmT=0;

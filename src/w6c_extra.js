@@ -2,7 +2,7 @@
    EXTRAS: dinero útil (agencia, ropa, mejoras, depa), celular,
    gente con más vida y 10 encargos de personajes.
    ===================================================================== */
-const XDEF=()=>({side:[],told:[],up:{},outfit:0,outfits:[0],owned:[],house:false,ofrenda:false,msgs:[]});S.x=XDEF();
+const XDEF=()=>({tod:192,side:[],told:[],up:{},outfit:0,outfits:[0],owned:[],house:false,ofrenda:false,msgs:[]});S.x=XDEF();
 function msg(from,t,quiet){const L=S.x.msgs;L.unshift([from,t]);if(L.length>12)L.pop();if(!quiet){toast(`<b>${from}</b>: ${t}`,'Mensaje');sfx('chime',.5)}}
 Object.assign(LOC,{agencia:[650,192.5],ropa:[-350,492.5],casa:[-550,292.5],estadio:[-1450,-1107.5],ruinas:[6400,6458],mejoras:[835,392.5]});
 
@@ -42,7 +42,7 @@ BUY.push(
  {at:LOC.ropa,lab:'Entrar a La Pasarela (ropa)',fn:openRopa},
  {at:LOC.mejoras,lab:'Mejoras del coche',fn:openMejoras},
  {at:LOC.casa,lab:'Comprar el depa ($2500)',ok:()=>!S.x.house,fn(){if(P.money<2500){toast('No te alcanza: cuesta $2500','Depa');return}P.money-=2500;S.x.house=true;sfx('win');big('DEPA PROPIO<small>aquí duermes, te curas y guardas</small>',false,3);saveGame()}},
- {at:LOC.casa,lab:'Dormir un rato (curarte y guardar)',ok:()=>S.x.house&&!MS,fn(){if(P.wanted>0){toast('Con la policía atrás no se puede dormir','Depa');return}fadeTo(()=>{P.hp=100;P.ar=Math.max(P.ar,50)});sfx('chime');setTimeout(()=>toast('Dormiste… y siguen siendo las 3:12. Salud al máximo, partida guardada.','Depa'),700);saveGame()}});
+ {at:LOC.casa,lab:'Dormir un rato (curarte y guardar)',ok:()=>S.x.house&&!MS,fn(){if(P.wanted>0){toast('Con la policía atrás no se puede dormir','Depa');return}fadeTo(()=>{P.hp=100;P.ar=Math.max(P.ar,50);S.x.tod=480});sfx('chime');setTimeout(()=>toast('Dormiste y ya son las 8:00 AM. Salud al máximo, partida guardada.','Depa'),700);saveGame()}});
 let ofrendaP=null;
 function ofrendaTick(){if(S.x.ofrenda||ofrendaP)return;if(dist2(P.x,P.z,6400,6445)>140*140)return;ofrendaP=dropPickup(6400,6445,'tape');ofrendaP.tapeId=99;
  ofrendaP.onPick=()=>{S.x.ofrenda=true;ofrendaP=null;P.money+=1500;say(['Una ofrenda vieja con monedas de oro. Alguien la dejó para el sol.']);toast('Ofrenda de Los Soles · <b>+$1500</b>');saveGame()}}
@@ -57,7 +57,8 @@ function openPhone(){if(S.mode!=='play'||S.paused||S.ui||P.dead)return;sfx('clic
  if(P.car)it.push({l:'El Sol 97.1: pedir una canción',fn(){const k=RADIO.findIndex(r=>r.g==='bal');if(k>=0){S.station=k;A.annFast=1;toast('El Sol 97.1: "¡Con mucho gusto! Va dedicada."','Radio')}}});
  it.push({l:'Cajero: recargar a $999,999',fn(){P.money=Math.max(P.money,999999);sfx('cash');toast('Saldo: <b>$999,999</b>','Banco')}});
  it.push({l:'Mapa y taxi',fn:()=>setTimeout(openMap,30)});
- openList('CELULAR',`3:12 AM · $${P.money}`,it)}
+ if(!MS)it.push({l:isDay()?'Esperar a que anochezca (9:00 PM)':'Esperar a que amanezca (7:00 AM)',fn(){const d=isDay();fadeTo(()=>{S.x.tod=d?1260:420});setTimeout(()=>toast(d?'Ya es de noche':'Ya es de día','Hora'),700)}});
+ openList('CELULAR',`${clockStr()} · $${P.money}`,it)}
 function showMsgs(){const L=S.x.msgs;openList('MENSAJES',L.length?'':'Sin mensajes todavía',L.map(([f,t])=>({l:`<b>${f}:</b> ${t}`,fn(){},close:false})))}
 function callMarta(){const own=S.x.owned.slice();if(S.garage&&!own.includes(S.garage.type))own.push(S.garage.type);
  if(!own.length){toast('Marta: No tienes coches, mijo. Cómprate uno en Autos del Sol o guárdame uno aquí en el taller.','Celular');return}
@@ -70,7 +71,7 @@ function callVero(){const L=[];if(S.m<MIS.length)L.push(`Historia: "${MIS[S.m].t
  say(['Vero: '+(L[0]||'Ya hiciste todo. Ahora sí, a dormir… si se puede.')].concat(L.slice(1,3).map(t=>'Vero: '+t)))}
 
 /* ---------------- GENTE CON MÁS VIDA ---------------- */
-const PLINES=['¿Usted también lleva tres años sin dormir?','Ya ni me acuerdo cómo se ve el sol.','¡Joven, cómprele un chicle a la señora!','En El Sol 97.1 pasan puras de las buenas.','Ese coche está bien chido, ¿eh?','No me vea así, yo nomás voy pasando.','¿Tiene cambio de quinientos?','Mi compadre dice que los Polillas compraron hasta la luna.','Ya va a amanecer… eso dicen desde hace tres años.','Cuidado con la tira, andan bien bravos.','¡Qué onda!','¿Ya fue a las pirámides? De noche dan miedito.','En el estadio nunca acaban el partido. Siempre empatados.','Aquí todo igual que ayer. Hasta mi suegra.','Ando buscando un taxi y nada…','¿Me regala para el camión?','Dicen que Leonel del Mar anda por el estadio.','Los tamales de Doña Lupe son los mejores.'];
+const PLINES=['¿Usted también lleva tres años sin dormir?','Ya ni me acuerdo cómo se ve el sol.','¡Joven, cómprele un chicle a la señora!','En El Sol 97.1 pasan puras de las buenas.','Ese coche está bien chido, ¿eh?','No me vea así, yo nomás voy pasando.','¿Tiene cambio de quinientos?','Mi compadre dice que los Polillas compraron hasta la luna.','Dicen que a las 3:12 se paran los relojes. Yo a esa hora estoy dormida.','Cuidado con la tira, andan bien bravos.','¡Qué onda!','¿Ya fue a las pirámides? De noche dan miedito.','En el estadio nunca acaban el partido. Siempre empatados.','Aquí todo igual que ayer. Hasta mi suegra.','Ando buscando un taxi y nada…','¿Me regala para el camión?','Dicen que Leonel del Mar anda por el estadio.','Los tamales de Doña Lupe son los mejores.'];
 const bub=document.createElement('div');bub.style.cssText='position:absolute;transform:translate(-50%,-100%);background:#f4f0e4;color:#14182a;padding:4px 9px;border:2px solid #14182a;font:15px/1.25 "VT323",monospace;max-width:220px;text-align:center;pointer-events:none;display:none;z-index:5;box-shadow:3px 3px 0 #03051a';document.body.appendChild(bub);
 const BUB={p:null,t:0,cd:3};const _bv=new THREE.Vector3();
 function say1(p,t,dur=3.6){BUB.p=p;BUB.t=dur;bub.textContent=t;bub.style.display='block'}
@@ -187,7 +188,7 @@ const SIDE=[
  TK(['Dra. Reyes (cel): Se perdieron las medicinas, pero no las van a vender. Gracias, Dani. Si te lastimas, aquí te curamos.'])],
  end(v){if(v.c)v.c.mission=null}},
 {id:'pan',who:'Toño el panadero',T:TONOT,at:[150,-207.5],req:1,t:'PAN CALIENTITO',pay:650,news:'Pan caliente a domicilio a las tres de la mañana. Los vecinos piden que se repita.',steps:[
- TK(['Toño: ¡Se me hizo tarde con el pan! Bueno, siempre se me hace tarde: son las 3:12 desde hace tres años.','Toño: Reparte estas cinco bolsas en coche. Rápido, que el pan frío no lo quiere nadie.']),
+ TK(['Toño: ¡Se me hizo tarde con el pan! Bueno, siempre se me hace tarde.','Toño: Reparte estas cinco bolsas en coche. Rápido, que el pan frío no lo quiere nadie.']),
  {obj:'Consigue un <b>coche</b>',tick:()=>!!P.car},
  {obj:v=>`Entrega el pan (<b>${v.n}/5</b>) · <b>${cdown(v)} s</b>`,on(v){v.n=0;v.tm=160;const t=P.car||P;v.pt=streetPoint(t.x,t.z,150,380)},at:v=>[...v.pt.car,7],
   tick(v,dt){v.tm-=dt;if(v.tm<0){missionFail('El pan se enfrió. Nadie lo quiso.');return false}if(P.car&&near(...v.pt.car,8)&&vSpeed(P.car)<6){v.n++;sfx('cash');if(v.n>=5)return true;v.pt=streetPoint(P.car.x,P.car.z,150,380)}return false}},
@@ -212,7 +213,7 @@ const SIDE=[
  {obj:'Regresa y <b>aterriza</b> en el aeropuerto',at:[3000,-410,30],tick:()=>P.car&&P.car.type==='dorado'&&!P.car.fly&&placeAt(P.car.x,P.car.z)?.id==='aicm'&&vSpeed(P.car)<4},
  TK(['Don Dinero: ¡Magnífico! Desde arriba la ciudad parece un pastel con velitas.','Don Dinero: Tome, para sus chicles. Bueno, para muchos chicles.'])]},
 {id:'noticias',who:'Paty Noticias',T:PATYT,at:[2620,-620],req:1,t:'NOTICIAS DESDE EL AIRE',pay:1800,news:'Paty Noticias transmitió en vivo desde un helicóptero. "Ciudad Tecolote nunca duerme", dijo al aire.',steps:[
- TK(['Paty Noticias: ¡Hola, hola! Paty Noticias, Canal 3 de la madrugada. Necesito tomas aéreas y mi piloto renunció.','Paty: Toma un helicóptero, vuela sobre tres lugares y quédate quieto arriba unos segundos para la toma.']),
+ TK(['Paty Noticias: ¡Hola, hola! Paty Noticias, Canal 3. Necesito tomas aéreas y mi piloto renunció.','Paty: Toma un helicóptero, vuela sobre tres lugares y quédate quieto arriba unos segundos para la toma.']),
  {obj:'Súbete a un <b>helicóptero</b>',tick:()=>P.car&&CARS[P.car.type].air==='heli',arrow:()=>nearType(['colibri','condorh'])},
  {obj:v=>`Toma aérea <b>${v.i+1}/3</b>: quédate arriba del haz${v.h>0?` · <b>${Math.ceil(3-v.h)} s</b>`:''}`,on(v){v.cp=[[1050,892.5],[-1450,-1150],[1350,-850]];v.i=0;v.h=0},at:v=>[...v.cp[v.i],12],
   tick(v,dt){const c=v.cp[v.i];if(P.car&&CARS[P.car.type].air==='heli'&&P.car.fly&&near(c[0],c[1],35)){v.h+=dt;if(v.h>=3){v.h=0;v.i++;sfx('chime');if(v.i>=3)return true}}else v.h=0;return false}},

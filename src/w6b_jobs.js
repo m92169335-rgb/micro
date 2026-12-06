@@ -9,7 +9,7 @@ const JOBS=[
  {id:'taxi',ch:'V',n:'VIAJES TECOLOTE',at:nearStreet(150,620),car:true},
  {id:'boost',ch:'E',n:'ENCARGOS DE MARTA',at:nearStreet(850,500),car:false},
  {id:'air',ch:'A',n:'CARRERAS AÉREAS',at:[2600,-150],car:true,air:true,r:16}];
-const jobsOpen=()=>S.m>=1||S.dawn;
+const jobsOpen=()=>true;
 let JOB=null,jobHintT=0,jobObjOn=false;const jSet=h=>{jobObjOn=true;setObj(h)};
 /* encargos: Marta pide coches que sí se ven en la calle; paga según la familia */
 const BOOST={};{const PAY={eco:300,mid:380,lux:650,sport:950,muscle:800,suv:520,pick:450,van:450,truck:900,bus:700};for(const k in CARS){const C=CARS[k];if(PAY[C.cat]&&(C.wt>=.6||k==='zorro'||k==='pesero'||k==='bus'))BOOST[k]=PAY[C.cat]+Math.round((C.vmax-40)*4/10)*10}}

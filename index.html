@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>Desvelados</title>
+<title>Tecolote 24</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
 <style>
@@ -93,7 +93,7 @@ h1{font-family:"Press Start 2P",monospace;font-size:clamp(24px,6.4vw,58px);line-
 </style>
 </head>
 <body>
-<div id="load"><div class="px" style="font-size:16px;color:#ffd54a">DESVELADOS</div><div>CARGANDO EL CONDADO…</div><div id="loadBar"><i></i></div></div>
+<div id="load"><div class="px" style="font-size:16px;color:#ffd54a">TECOLOTE 24</div><div>CARGANDO CIUDAD TECOLOTE…</div><div id="loadBar"><i></i></div></div>
 <canvas id="c"></canvas>
 <div id="hud" hidden>
  <div id="tl"><div id="mmWrap" title="Mapa"><canvas id="mm" width="150" height="150"></canvas><span id="mmN">N</span></div><div class="bars"><div class="bar" id="hp"><i></i></div><div class="bar none" id="ar"><i></i></div></div></div>
@@ -111,8 +111,8 @@ h1{font-family:"Press Start 2P",monospace;font-size:clamp(24px,6.4vw,58px);line-
  <button class="tb" id="tWep">ARMA</button><button class="tb" id="tHorn" hidden>CLAXON</button><button class="tb" id="tRadio" hidden>RADIO</button><button class="tb" id="tNitro" hidden>NITRO</button><button class="tb" id="tDown" hidden>BAJAR</button><button class="tb" id="tLook">VISTA</button></div>
 <div id="flash"></div><div id="fade"></div>
 <div id="menu" class="ov" hidden>
- <h1>DESVELADOS</h1>
- <p class="sub">Ciudad Tecolote. Son las 3:12 AM. Siempre son las 3:12 AM.</p>
+ <h1>TECOLOTE 24</h1>
+ <p class="sub">Ciudad Tecolote, de día y de noche. Pero cada noche, a las 3:12, la ciudad se congela.</p>
  <div><button class="btn" id="cont" hidden>CONTINUAR</button><button class="btn" id="play">NUEVA PARTIDA</button><button class="btn alt" id="optBtn">OPCIONES</button></div>
  <p class="help" id="helpTxt">WASD moverse/conducir · Ratón apuntar · Clic disparar · F robar/entrar coche · Espacio saltar/freno de mano · Shift correr · Q/Rueda arma · R radio · H claxon · M mapa · C cámara · Esc pausa · Mando compatible</p>
 </div>
@@ -147,12 +147,12 @@ const handCam=new THREE.PerspectiveCamera(70,4/3,.01,5);
 
 /* ================= SHADERS (PS1) ================= */
 const NL=6;
-function mkU(){return{uLP:{value:Array.from({length:NL},()=>new THREE.Vector3())},uLC:{value:Array.from({length:NL},()=>new THREE.Vector3())},uLR:{value:new Array(NL).fill(1)},uSkyC:{value:new THREE.Color()},uGndC:{value:new THREE.Color()},uMoonD:{value:new THREE.Vector3(-.3,.75,.6).normalize()},uMoonC:{value:new THREE.Color()},uFogC:{value:new THREE.Color()},uFogN:{value:20},uFogF:{value:100},uSnap:{value:new THREE.Vector2(160,120)},uAff:{value:.3},uWet:{value:0}}}
+function mkU(){return{uLP:{value:Array.from({length:NL},()=>new THREE.Vector3())},uLC:{value:Array.from({length:NL},()=>new THREE.Vector3())},uLR:{value:new Array(NL).fill(1)},uSkyC:{value:new THREE.Color()},uGndC:{value:new THREE.Color()},uMoonD:{value:new THREE.Vector3(-.3,.75,.6).normalize()},uMoonC:{value:new THREE.Color()},uFogC:{value:new THREE.Color()},uFogN:{value:20},uFogF:{value:100},uSnap:{value:new THREE.Vector2(160,120)},uAff:{value:.3},uWet:{value:0},uLit:{value:1}}}
 const G=mkU(),HG=mkU();
 const VS=(D='')=>`#define NL ${NL}
 ${D}
 uniform vec3 uLP[NL];uniform vec3 uLC[NL];uniform float uLR[NL];
-uniform vec3 uSkyC,uGndC,uMoonD,uMoonC,uFogC;uniform float uFogN,uFogF,uWet;uniform vec2 uSnap,uUvOff;
+uniform vec3 uSkyC,uGndC,uMoonD,uMoonC,uFogC;uniform float uFogN,uFogF,uWet,uLit;uniform vec2 uSnap,uUvOff;
 attribute vec3 aL;
 #ifdef VCOL
 attribute vec3 aCol;
@@ -205,11 +205,11 @@ void main(){
  vec3 n=normalize(mat3(modelMatrix)*nr);
  /* con lluvia, lo horizontal se oscurece y brilla más con las luces (charcos) */
  float wt=uWet*smoothstep(.75,.95,n.y);
- vec3 L=(mix(uGndC,uSkyC,n.y*.5+.5)+uMoonC*max(dot(n,uMoonD),0.))*(1.-.45*wt)+aL*(1.+wt*1.3)+uFogC*.55*wt;
+ vec3 L=(mix(uGndC,uSkyC,n.y*.5+.5)+uMoonC*max(dot(n,uMoonD),0.))*(1.-.45*wt)+aL*uLit*(1.+wt*1.3)+uFogC*.55*wt;
 #ifdef PED
  L+=vec3(1.25,.85,.45)*iA.w;
 #endif
- for(int i=0;i<NL;i++){vec3 d=uLP[i]-wp.xyz;float dl=length(d)+1e-4;float a=clamp(1.-dl/uLR[i],0.,1.);a*=a;L+=uLC[i]*a*(max(dot(n,d/dl),0.)*.75+.25)*(1.+wt*2.2);}
+ for(int i=0;i<NL;i++){vec3 d=uLP[i]-wp.xyz;float dl=length(d)+1e-4;float a=clamp(1.-dl/uLR[i],0.,1.);a*=a;L+=uLC[i]*a*(max(dot(n,d/dl),0.)*.75+.25)*(1.+wt*2.2)*(.35+.65*uLit);}
  vLight=L;
  vec4 mv=viewMatrix*wp;
  vFog=smoothstep(uFogN,uFogF,length(mv.xyz));
@@ -646,7 +646,8 @@ function lotAir(p,i,j,L,y){const[lx0,lx1,lz0,lz1]=L;const dz=(lz0+lz1)/2-p.z;
  else if(!LO&&ih(i,j,6)<.3){/* avioneta */const x=(lx0+lx1)/2,z=(lz0+lz1)/2;boxR(M.white,x,y+1.4,z,1.4,1.4,7);boxR(M.white,x,y+1.9,z-.5,10,.15,1.6);boxR(M.red,x,y+2.2,z+3.2,.15,1.4,1);boxR(M.glassD,x,y+2.2,z-1.6,1.2,.6,1.2);solidW(x-5,x+5,z-3.5,z+3.5,3)}}
 
 function special(sp,p,L,y){const[lx0,lx1,lz0,lz1]=L,cx=(lx0+lx1)/2,cz=(lz0+lz1)/2;
- if(sp==='zocalo'){hplane(M.cantera,lx0,lz0,lx1,lz1,y,.25,8);kiosco(cx,cz,y);if(!LO){for(let k=0;k<12;k++){const a=k/12*TAU;jacaranda(cx+Math.cos(a)*24,cz+Math.sin(a)*24,y,.85)}for(const[dx,dz]of[[-11,0],[11,0],[0,-11],[0,11]])bench(cx+dx,cz+dz,y,dx?PI/2:0);boxR(M.pole,lx0+6,y+12,lz0+6,.25,24,.25);boxR(M.red,lx0+8.2,y+21,lz0+6,4,2.6,.05);boxR(M.white,lx0+8.2,y+21,lz0+6.01,1.4,2.6,.05);boxR(M.paintY,lx0+8.2,y+21,lz0+6,1.3,2.6,.06);boxR(M.pole,lx0+8.2,y+21,lz0+6,4,2.6,.02)}for(let k=0;k<3;k++)puesto(lerp(lx0+10,lx1-10,k/2),lz1-4,y,0);return}
+ if(sp==='zocalo'){hplane(M.cantera,lx0,lz0,lx1,lz1,y,.25,8);kiosco(cx,cz,y);if(!LO){for(let k=0;k<12;k++){const a=k/12*TAU;jacaranda(cx+Math.cos(a)*24,cz+Math.sin(a)*24,y,.85)}for(const[dx,dz]of[[-11,0],[11,0],[0,-11],[0,11]])bench(cx+dx,cz+dz,y,dx?PI/2:0);boxR(M.pole,lx0+6,y+12,lz0+6,.25,24,.25);boxR(M.red,lx0+8.2,y+21,lz0+6,4,2.6,.05);boxR(M.white,lx0+8.2,y+21,lz0+6.01,1.4,2.6,.05);boxR(M.paintY,lx0+8.2,y+21,lz0+6,1.3,2.6,.06);boxR(M.pole,lx0+8.2,y+21,lz0+6,4,2.6,.02)}for(let k=0;k<3;k++)puesto(lerp(lx0+10,lx1-10,k/2),lz1-4,y,0);
+  TIANG.length=0;if(!LO&&isDay()){for(let k=0;k<7;k++){const x=lerp(lx0+14,lx1-14,k/6);puesto(x,lz0+8,y,PI);TIANG.push([x,lz0+6.2,0])}for(let k=0;k<6;k++){const x=lerp(lx0+15,lx1-15,k/5);if(Math.abs(x-cx)<6)continue;puesto(x,lz1-4,y,0);TIANG.push([x,lz1-2.2,PI])}for(let k=0;k<3;k++){const z=lerp(lz0+22,lz1-22,k/2);puesto(lx0+6,z,y,PI/2);puesto(lx1-6,z,y,-PI/2)}}return}
  if(sp==='jardin'){hplane(M.grass,lx0,lz0,lx1,lz1,y,.25,8);hplane(M.cantera,cx-3,lz0,cx+3,lz1,y+.01,.5,6);hplane(M.cantera,lx0,cz-3,lx1,cz+3,y+.012,.5,6);if(!LO){cylY(M.cantera,cx,y,cz,4,4,.7,8);hquad(M.water,cx-2.8,cz-2.8,cx+2.8,cz+2.8,y+.6,.25);solidW(cx-4,cx+4,cz-4,cz+4,.7);for(let k=0;k<8;k++){const x=lerp(lx0+6,lx1-6,sr()),z=lerp(lz0+6,lz1-6,sr());if(Math.abs(x-cx)>5&&Math.abs(z-cz)>5)palm(x,z,y,.9)}for(const[dx,dz]of[[-9,-9],[9,9]])bench(cx+dx,cz+dz,y,0)}CUR.lights.push([cx,y+3,cz,[1.1,.9,.6],12]);return}
  if(sp==='catedral'){hplane(M.cantera,lx0,lz0,lx1,lz1,y,.25,8);catedral(lx0,lx1,lz0,lz1,y);return}
  if(sp==='glorieta'){glorieta(lx0,lx1,lz0,lz1,y);return}
@@ -787,6 +788,8 @@ function ruinsLot(p,i,j){for(const[px,pz,B,n,th]of[[p.x,p.z,64,6,5],[p.x+150,p.z
 
 /* ---------------- STREAMING ---------------- */
 const CHUNKS=new Map();const ck=(i,j)=>i+','+j;
+/* trozos que cambian entre el día y la noche (el Zócalo con su tianguis) */
+const DAYCH=['0,0'],TIANG=[];
 function disposeChunk(C){scene.remove(C.group);C.group.traverse(o=>{if(o.geometry)o.geometry.dispose()});if(C.onUnload)C.onUnload(C)}
 function streamWorld(px,pz,budgetMs=5,force=false){const ci=Math.floor(px/CH),cj=Math.floor(pz/CH);const R0=OPT.perf?1:2,R1=R0+1;
  for(const[k,C]of CHUNKS){if(Math.max(Math.abs(C.i-ci),Math.abs(C.j-cj))>R1+1){disposeChunk(C);CHUNKS.delete(k)}}
@@ -804,7 +807,7 @@ function onSidewalkLevel(x,z){const p=placeAt(x,z);if(!p||p.type==='peak'||p.typ
 function groundY(x,z){const p=placeAt(x,z);if(p&&p.type!=='peak')return p.e+(onSidewalkLevel(x,z)?.15:0);return H(x,z)}
 
 /* ---------------- CIELO, ESTRELLAS, AGUA ---------------- */
-const skyM=new THREE.ShaderMaterial({uniforms:{uTop:{value:new THREE.Color()},uHor:{value:new THREE.Color()},uT:{value:0},uCl:{value:1}},vertexShader:`varying vec3 vP;void main(){vP=position;vec4 p=projectionMatrix*modelViewMatrix*vec4(position,1.);gl_Position=p.xyww;}`,fragmentShader:`uniform vec3 uTop,uHor;uniform float uT,uCl;varying vec3 vP;float n2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);float a=fract(sin(dot(i,vec2(127.1,311.7)))*43758.5),b=fract(sin(dot(i+vec2(1,0),vec2(127.1,311.7)))*43758.5),c=fract(sin(dot(i+vec2(0,1),vec2(127.1,311.7)))*43758.5),d=fract(sin(dot(i+vec2(1,1),vec2(127.1,311.7)))*43758.5);return mix(mix(a,b,f.x),mix(c,d,f.x),f.y);}void main(){vec3 d=normalize(vP);float h=d.y;vec3 c=mix(uHor,uTop,smoothstep(-.02,.55,h));c+=vec3(.16,.04,.2)*exp(-abs(h-.06)*9.)*uCl;vec2 q=d.xz/(h+.25)*2.+vec2(uT*.01,0.);float cl=n2(q)*.6+n2(q*2.3)*.4;cl=smoothstep(.55,.85,cl)*smoothstep(.0,.25,h)*(1.-smoothstep(.45,.8,h));c=mix(c,c*.55+vec3(.12,.06,.2)*uCl,cl*.7);gl_FragColor=vec4(c,1.);}`,side:THREE.BackSide,depthWrite:false});
+const skyM=new THREE.ShaderMaterial({uniforms:{uTop:{value:new THREE.Color()},uHor:{value:new THREE.Color()},uT:{value:0},uCl:{value:1},uDay:{value:0}},vertexShader:`varying vec3 vP;void main(){vP=position;vec4 p=projectionMatrix*modelViewMatrix*vec4(position,1.);gl_Position=p.xyww;}`,fragmentShader:`uniform vec3 uTop,uHor;uniform float uT,uCl,uDay;varying vec3 vP;float n2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);float a=fract(sin(dot(i,vec2(127.1,311.7)))*43758.5),b=fract(sin(dot(i+vec2(1,0),vec2(127.1,311.7)))*43758.5),c=fract(sin(dot(i+vec2(0,1),vec2(127.1,311.7)))*43758.5),d=fract(sin(dot(i+vec2(1,1),vec2(127.1,311.7)))*43758.5);return mix(mix(a,b,f.x),mix(c,d,f.x),f.y);}void main(){vec3 d=normalize(vP);float h=d.y;vec3 c=mix(uHor,uTop,smoothstep(-.02,.55,h));c+=vec3(.16,.04,.2)*exp(-abs(h-.06)*9.)*uCl*(1.-uDay);vec2 q=d.xz/(h+.25)*2.+vec2(uT*.01,0.);float cl=n2(q)*.6+n2(q*2.3)*.4;cl=smoothstep(.55,.85,cl)*smoothstep(.0,.25,h)*(1.-smoothstep(.45,.8,h));c=mix(c,mix(c*.55+vec3(.12,.06,.2)*uCl,vec3(.93,.94,.97)*(.6+.4*uCl),uDay),cl*.7);gl_FragColor=vec4(c,1.);}`,side:THREE.BackSide,depthWrite:false});
 const sky=new THREE.Mesh(new THREE.SphereGeometry(200,16,10),skyM);sky.renderOrder=-2;sky.frustumCulled=false;scene.add(sky);
 const sN=700,sp=new Float32Array(sN*3),sS=new Float32Array(sN),sPh=new Float32Array(sN);_s=5;for(let i=0;i<sN;i++){const a=sr()*TAU,y=.06+sr()*.94,r=Math.sqrt(1-y*y);sp.set([Math.cos(a)*r*180,y*180,Math.sin(a)*r*180],i*3);sS[i]=sr()<.12?2:1;sPh[i]=sr()*6}
 const sg=new THREE.BufferGeometry();sg.setAttribute('position',new THREE.BufferAttribute(sp,3));sg.setAttribute('aS',new THREE.BufferAttribute(sS,1));sg.setAttribute('aPh',new THREE.BufferAttribute(sPh,1));
@@ -828,6 +831,7 @@ function applyEnv(dt,x,z,dawnK,weather){let e=envTarget(x,z);if(dawnK>0){const d
  const a=1-Math.exp(-dt*1.2);for(const q of['sky','gnd','moon','fog','top','hor'])for(let i=0;i<3;i++)ENVC[q][i]=lerp(ENVC[q][i],e[q][i],a);ENVC.fn=lerp(ENVC.fn,e.fn,a);ENVC.ff=lerp(ENVC.ff,e.ff,a);ENVC.stars=lerp(ENVC.stars,e.stars,a);
  let fn=ENVC.fn,ff=ENVC.ff,fog=ENVC.fog,hor=ENVC.hor,top=ENVC.top,st=ENVC.stars;if(weather>0){fn=lerp(fn,12,weather);ff=lerp(ff,90,weather);fog=fog.map(v=>v*(1-.35*weather));st*=1-weather}
  if(OPT.perf){fn*=.9;ff*=.88}
+ /* de día se ve más lejos, pero la niebla tapa la orilla del mundo cargado */ff=Math.min(ff,OPT.perf?215:320);fn=Math.min(fn,ff*.45);
  G.uSkyC.value.setRGB(...ENVC.sky);G.uGndC.value.setRGB(...ENVC.gnd);G.uMoonC.value.setRGB(...ENVC.moon);G.uFogC.value.setRGB(...fog);G.uFogN.value=fn;G.uFogF.value=ff;
  skyM.uniforms.uTop.value.setRGB(...top);skyM.uniforms.uHor.value.setRGB(...hor);skyM.uniforms.uCl.value=weather>.5?0:1;starM.uniforms.uVis.value=st;
  camera.far=Math.min(1600,ff*1.15+60);camera.updateProjectionMatrix()}
@@ -850,7 +854,7 @@ const MXSM=MXS.map(([a,b,bg,fg])=>mat({map:tex(96,32,(g,w,h)=>{g.fillStyle=bg;g.
 T.alto=tex(32,32,g=>{g.clearRect(0,0,32,32);g.fillStyle='#e8e8e8';g.beginPath();for(let k=0;k<8;k++){const a=k/8*TAU+PI/8;g.lineTo(16+Math.cos(a)*15,16+Math.sin(a)*15)}g.fill();g.fillStyle='#c01818';g.beginPath();for(let k=0;k<8;k++){const a=k/8*TAU+PI/8;g.lineTo(16+Math.cos(a)*13.5,16+Math.sin(a)*13.5)}g.fill();txt(g,'ALTO',16,16,26,`bold 9px ${SANS}`,'#fff')},false);M.alto=mat({map:T.alto,alpha:.5,emit:.25});
 T.topes=tex(32,32,g=>{g.clearRect(0,0,32,32);g.fillStyle='#f2c22c';g.beginPath();g.moveTo(16,1);g.lineTo(31,16);g.lineTo(16,31);g.lineTo(1,16);g.fill();txt(g,'TOPES',16,16,20,`bold 6px ${SANS}`,'#111')},false);M.topes=mat({map:T.topes,alpha:.5,emit:.2});
 const LONAS=[0xff4aa0,0x2a7aff,0xffd030,0x30c870,0xff6a20].map(c=>mat({color:c,emit:.35}));
-M.jaca=mat({map:T.needle,color:0xc89aff});M.mezq=mat({map:T.needle,color:0x8aa070});M.nopal=mat({map:T.needle,color:0x9ad890});M.maguey=mat({color:0x5a8a7a});M.palm=mat({map:T.needle,color:0x9ad070});
+T.jacaT=flat('#6a48a8',900,['#9a72d8','#4a2e7a','#b890e8','#3a5a2a'],.7);M.jaca=mat({map:T.jacaT,color:0xffffff});M.mezq=mat({map:T.needle,color:0x8aa070});M.nopal=mat({map:T.needle,color:0x9ad890});M.maguey=mat({color:0x5a8a7a});M.palm=mat({map:T.needle,color:0x9ad070});
 M.gold=mat({color:0xffc84a,emit:.55});M.copper=mat({color:0x3a8a72});M.kiosk=mat({color:0xe8e4dc});
 T.feriaS=tex(160,40,(g,w,h)=>{g.fillStyle='#2a0a3a';g.fillRect(0,0,w,h);for(let x=4;x<w;x+=8){g.fillStyle=['#ffd54a','#ff4aa0','#40e0ff'][(x/8|0)%3];g.fillRect(x,2,3,3);g.fillRect(x,h-5,3,3)}txt(g,'FERIA DEL TECOLOTE',w/2,h/2,w-16,`bold 15px ${SANS}`,'#ffd54a')},false);M.feriaS=mat({map:T.feriaS,emit:1});
 T.metroS=tex(32,32,(g,w,h)=>{g.fillStyle='#e8803a';g.fillRect(0,0,w,h);g.fillStyle='#fff';g.fillRect(3,3,26,26);txt(g,'M',16,17,24,`bold 22px ${SANS}`,'#e8803a')},false);M.metroS=mat({map:T.metroS,emit:.8});
@@ -1527,7 +1531,7 @@ function updateTraffic(V,dt){const A=V.ai;const C=CARS[V.type];
 /* ---------------- PEATONES ---------------- */
 function newPed(T2,x,z,o={}){const p={T:T2,x,z,y:groundY(x,z),h:Math.random()*TAU,hp:o.hp||100,state:o.state||'walk',kind:o.kind||'civ',ph:Math.random()*6,spd:1.2+Math.random()*.5,flash:0,t:0,dead:false,deadT:0,wep:o.wep||null,shootT:1+Math.random(),target:null,crossing:false,id:Math.random(),car:null,mission:o.mission||null,vy:0,talk:o.talk||null};PEDS.push(p);return p}
 function walkRectOf(x,z){const C=CHUNKS.get(ck(Math.floor(x/CH),Math.floor(z/CH)));return C&&!C.lod?C.walk:null}
-function spawnPeds(px,pz){const pl=placeAt(px,pz,100);if(!pl||pl.type==='peak')return;const want=(pl.type==='city'?(OPT.perf?18:30):pl.type==='port'?10:14)+(pl.type==='air'?-10:0);
+function spawnPeds(px,pz){const pl=placeAt(px,pz,100);if(!pl||pl.type==='peak')return;const want=Math.round(((pl.type==='city'?(OPT.perf?18:30):pl.type==='port'?10:14)+(pl.type==='air'?-10:0))*(isDay()?1.35:1));
  let civ=0;for(const p of PEDS)if(p.kind==='civ'&&!p.dead)civ++;if(civ>=want)return;
  for(let t=0;t<4;t++){const a=Math.random()*TAU,d=35+Math.random()*85;const x=px+Math.cos(a)*d,z=pz+Math.sin(a)*d;const W=walkRectOf(x,z);if(!W)continue;
   const side=Math.random()*4|0,u=Math.random();const sx=side<2?lerp(W[0],W[1],u):side===2?W[0]:W[1],sz=side>=2?lerp(W[2],W[3],u):side===0?W[2]:W[3];
@@ -1811,7 +1815,7 @@ const DJ={
  5:['Neón FM, ciento cuatro punto uno. Sintes de madrugada.','La ciudad brilla en neón y tú vas a toda velocidad. Neón FM.','Transmitiendo desde el piso cuarenta de una torre que no existe. Neón FM.'],
  7:['El Sol, noventa y siete punto uno. El pop romántico que no se apaga ni de madrugada.','Esta va dedicada a la incondicional que está escuchando. Usted sabe quién es. El Sol.','Hombreras, laca y corazones rotos. Bienvenidos a los ochenta, en El Sol, noventa y siete uno.','Si va con alguien especial, súbale. Si va solo, súbale más. El Sol.','Aquí en El Sol siempre es de día, aunque el reloj diga tres doce.'],
  6:['Desvelo FM, ciento seis punto nueve. Música para no dormir… o para intentarlo.','Prepárate un café. Desvelo FM sigue contigo.','Si estás estudiando a esta hora, ánimo. Si no, también. Desvelo FM.']};
-const ADS=['¿Hambre a las tres doce? Tacos El Desvelado, en el Zócalo. Abiertos hasta que amanezca. O sea, siempre.','Pinta y Listo: ¿problemas con la ley? Pintura nueva en un minuto. Sin preguntas.','Taller de Marta: grúas, llantas y consejos que nadie le pidió.','Videoclub Rewind: rente dos películas y la tercera le sale igual de cara.','Pan dulce La Polilla: el mismo sabor de ayer. Exactamente el mismo.','Hospital General de Ciudad Tecolote: le cobramos con cariño.'];
+const ADS=['¿Hambre a las tres doce? Tacos El Desvelado, en el Zócalo. Abiertos de día y de noche.','Pinta y Listo: ¿problemas con la ley? Pintura nueva en un minuto. Sin preguntas.','Taller de Marta: grúas, llantas y consejos que nadie le pidió.','Videoclub Rewind: rente dos películas y la tercera le sale igual de cara.','Pan dulce La Polilla: el mismo sabor de ayer. Exactamente el mismo.','Hospital General de Ciudad Tecolote: le cobramos con cariño.'];
 const NUMW=['cero','uno','dos','tres','cuatro','cinco','seis','siete','ocho','nueve'];
 let djVoice=null;function djPick(){try{if(!window.speechSynthesis)return null;const vs=speechSynthesis.getVoices().filter(v=>/^es/i.test(v.lang));djVoice=vs.find(v=>/MX/i.test(v.lang))||vs.find(v=>/US|419/i.test(v.lang))||vs[0]||null}catch(_){djVoice=null}return djVoice}
 try{if(window.speechSynthesis)speechSynthesis.onvoiceschanged=djPick}catch(_){}
@@ -2104,10 +2108,10 @@ const GO=(x,z,r,obj,o={})=>({obj,at:[x,z,r],tick:()=>near(x,z,r)&&(!o.car||P.car
 const MIS=[
 {t:'AFUERA',giver:LOC.estacion,pay:250,steps:[
  {on(v){if(!VEH.some(V=>dist2(V.x,V.z,-238,197.2)<400))newVeh('brisa',-238,197.2,-PI/2,{parked:true,col:0x2a5ab8})},tick:()=>true},
- TK(['Marta: ¿Dani? Soy Marta, la de la grúa. Qué bueno que te bajaste de ese camión.','Marta: Aquí sigue siendo la misma madrugada, güey. Ahorita te explico.','Marta: Consigue ruedas y vente al taller. Está al oriente del Zócalo.']),
+ TK(['Marta: ¿Dani? Soy Marta, la de la grúa. Qué bueno que te bajaste de ese camión.','Marta: Otra vez las 3:12, güey. Ahorita te explico.','Marta: Consigue ruedas y vente al taller. Está al oriente del Zócalo.']),
  {obj:()=>`Sube a un coche: acércate y pulsa <b>${isTouch?'COCHE':'F'}</b>`,tick:()=>!!P.car},
  GO(...LOC.tallerR,7,'Ve al <b>Taller de Marta</b>',{slow:1}),
- TK(['Marta: Mírate, igualito. ¿Viste el reloj de la estación?','Dani: Todos los relojes dicen 3:12.','Marta: Desde hace tres años. La gente vive la misma noche y al día siguiente… es otra vez la misma noche.','Marta: Nadie se da cuenta. Bueno, casi nadie. Los Polillas sí. Mientras no amanezca, la ciudad es suya.','Marta: Necesito manos y tú necesitas lana. Cuando quieras trabajo, aquí estoy.'])]},
+ TK(['Marta: Mírate, igualito. ¿Viste el reloj de la estación?','Dani: Todos los relojes dicen 3:12.','Marta: Desde hace tres años, cada noche a las 3:12 se paran todos los relojes y la ciudad se congela. De día nadie se acuerda.','Marta: Nadie se da cuenta. Bueno, casi nadie. Los Polillas sí. Mientras no amanezca, la ciudad es suya.','Marta: Necesito manos y tú necesitas lana. Cuando quieras trabajo, aquí estoy.'])]},
 {t:'PEDIDO ESPECIAL',giver:LOC.taller,pay:500,steps:[
  TK(['Marta: Un cliente quiere un Zorro GT. Rojo, como los de las revistas.','Marta: Hay uno en el estacionamiento del Motel Luna, al poniente.','Marta: Tráemelo sin rayones. Bueno… con pocos.']),
  {obj:'Ve al <b>Motel Luna</b>',on(v){v.z=mVeh('zorro',-640,-497.2,-PI/2,{col:0xd83010});v.z.locked=false},tick:v=>dP(v.z.x,v.z.z)<45,arrow:v=>v.z},
@@ -2118,7 +2122,7 @@ const MIS=[
  TK(['Marta: Precioso. El cliente va a llorar.','Marta: Toma, era de mi papá. De noche aquí no se anda desarmado. Con clic disparas.','Marta: Ah, y Vero, la de la radio, anda preguntando por ti. Búscala en el videoclub Rewind.'])],
  fail:v=>v.z&&v.z.burnt?'El Zorro quedó hecho chatarra.':null,end(v){if(v.z&&P.car!==v.z)removeVeh(v.z)}},
 {t:'TIANGUIS',giver:LOC.rewind,pay:400,steps:[
- TK(['Vero: ¡Dani! Pensé que ya nunca regresabas.','Vero: Escucha esto…','Radio: …son las tres y doce… son las tres y doce… son las tres y doce…','Vero: Es la señal de los Polillas. Llevo tres años grabando la misma noche para probarlo.','Vero: Anoche se robaron mis cintas. Las tienen en el mercado. Recupéralas, porfa.']),
+ TK(['Vero: ¡Dani! Pensé que ya nunca regresabas.','Vero: Escucha esto…','Radio: …son las tres y doce… son las tres y doce… son las tres y doce…','Vero: Es la señal de los Polillas. Llevo tres años grabando cada 3:12 para probarlo.','Vero: Anoche se robaron mis cintas. Las tienen en el mercado. Recupéralas, porfa.']),
  {obj:'Ve al <b>mercado</b>',at:[350,597,14],on(v){sfx('static')},tick(v){if(!v.g&&dP(350,594)<160){v.g=[];for(let k=0;k<5;k++){v.g.push(mPed(k%2?GANGT2:GANGT,320+k*15,592.5+(k%2)*4.5,{wep:k===2?'smg':'pistol',h:PI}))}}return v.g&&(dP(350,594)<30||v.g.some(p=>p.state==='fight'||p.dead))}},
  {obj:v=>`Recupera las cintas: elimina a los Polillas (<b>${v.g.filter(p=>p.dead).length}/5</b>)`,on(v){v.g.forEach(p=>p.state='fight');say(['Polilla: ¡Es el de la grúa! ¡Quémenlo!'])},tick:v=>v.g.every(p=>p.dead),arrowPeds:v=>v.g},
  {obj:'Recoge las <b>cintas</b>',on(v){const q=v.g[v.g.length-1];v.k=dropPickup(q.x,q.z,'tape');v.k.onPick=()=>{v.got=1;toast('Cintas de Vero recuperadas')}},tick:v=>v.got,arrow:v=>v.k&&!v.got&&{x:v.k.x,y:v.k.y-.6,z:v.k.z}},
@@ -2160,7 +2164,7 @@ const MIS=[
  {on(){P.ar=100;toast('<b>Chaleco</b> nuevo, cortesía de Marta')},tick:()=>true},
  TK(['Marta (radio): Se acabó Ibarra. La frecuencia de la policía está muda.','Marta (radio): Ahora sí: Sierra Morada. Ven al taller cuando estés listo.'])]},
 {t:'AMANECER',giver:LOC.taller,pay:5000,steps:[
- TK(['Marta: La antena está en la Sierra Morada, al norte. Veintiocho kilómetros de curvas.','Vero (radio): Cuando caiga el transmisor va a amanecer. Por primera vez en tres años.','Marta: Llévate algo rápido. O pide un taxi en el mapa. Y no mires el reloj.']),
+ TK(['Marta: La antena está en la Sierra Morada, al norte. Veintiocho kilómetros de curvas.','Vero (radio): Cuando caiga el transmisor se acaban las 3:12 congeladas. Para siempre.','Marta: Llévate algo rápido. O pide un taxi en el mapa. Y no mires el reloj.']),
  {obj:'Sube a la <b>Antena de Sierra Morada</b>',at:[-6000,-26990,45],tick(v){if(!v.t&&dP(-5960,-27040)<260){const tx=-5960,tz=-27040;v.t=addTarget(tx,tz,{hp:600,big:1,dy:1.2});v.t.onDead=()=>{killTargetFx(v.t);fx('boom',tx,v.t.y+6,tz,14,1.2)};MS.tg.push(v.t);
    v.g=[];for(let k=0;k<8;k++){const a=k/8*TAU;v.g.push(mPed(k%2?GANGT2:GANGT,tx+Math.cos(a)*21,tz+Math.sin(a)*21,{wep:k%3?'smg':'rifle',hp:120}))}v.b=mPed(BOSST,tx,tz+19,{wep:'rifle',hp:600})}return v.t&&dP(-5960,-27040)<90}},
  {obj:'Destruye el <b>transmisor</b>',on(v){v.g.forEach(p=>p.state='fight');v.b.state='fight';say(['La Polilla: ¿Y para qué quieres que amanezca, Dani?','La Polilla: De día todos se van a acordar de lo que hicieron de noche.'])},tick:v=>v.t.dead,arrow:v=>!v.t.dead&&{x:v.t.x,y:v.t.y+4,z:v.t.z}},
@@ -2235,9 +2239,30 @@ function updateHUD(dt){hudMoney=Math.abs(hudMoney-P.money)<2?P.money:lerp(hudMon
  UI.cross.hidden=!!P.car||W.melee||P.dead||(S.camMode===0&&P.aim<.5&&!isTouch);UI.cross.classList.toggle('lock',(P.lockT||0)>0);P.lockT=Math.max(0,(P.lockT||0)-dt);
  UI.flash.style.opacity=P.flash*.45;P.flash=Math.max(0,P.flash-dt*1.5);
  const z=zoneName(P.car?P.car.x:P.x,P.car?P.car.z:P.z);if(z!==S.zone){S.zone=z;showZone(z)}
- /* reloj: 3:12 para siempre… hasta el final */
- let mins;if(!S.dawn)mins=192;else{S.dawnT+=dt;mins=192+Math.min(215,S.dawnT*12)+(S.dawnT>18?(S.dawnT-18)/2:0)}const hh=Math.floor(mins/60)%24,mm=Math.floor(mins%60);const col=!S.dawn&&Math.floor(clk*1.2)%2?' ':':';const cs=`${hh}${col}${String(mm).padStart(2,'0')} AM`;if(clockEl.textContent!==cs)clockEl.textContent=cs;
- S.dawnK=S.dawn?Math.min(2,S.dawnT/9):0}
+ /* reloj de 24 horas (1 s = 1 min). En las misiones de historia la ciudad se congela a las 3:12 */
+ const story=storyFrozen();if(S.x.tod==null)S.x.tod=192;
+ if(S.dawn&&S.dawnT<60)S.dawnT+=dt;
+ if(story)S.x.tod=192;else S.x.tod=(S.x.tod+dt*(S.dawn&&S.dawnT<18?12:1))%1440;
+ const cs=clockStr(story&&Math.floor(clk*1.2)%2);if(clockEl.textContent!==cs)clockEl.textContent=cs;
+ S.dawnK=story?0:dayKOf(S.x.tod);dayTick()}
+/* ---------- DÍA Y NOCHE ---------- */
+function storyFrozen(){return!!(MS&&!MS.d.side&&!S.dawn)}
+function dayKOf(t){t=((t%1440)+1440)%1440;if(t<300||t>=1230)return 0;if(t<390)return(t-300)/90;if(t<480)return 1+(t-390)/90;if(t<1050)return 2;if(t<1140)return 2-(t-1050)/90;return 1-(t-1140)/90}
+function isDay(){if(!S.x||S.x.tod==null)return false;if(storyFrozen())return false;const t=S.x.tod%1440;return t>=420&&t<1110}
+function clockStr(blink){const t=(S.x&&S.x.tod!=null?S.x.tod:192)%1440,h=Math.floor(t/60),m=Math.floor(t%60);return`${h%12||12}${blink?' ':':'}${String(m).padStart(2,'0')} ${h<12?'AM':'PM'}`}
+const DAYS={last:null,glows:null,wins:null};
+function dayTick(){const dk=clamp(S.dawnK-1,0,1);G.uLit.value=1-.82*dk;skyM.uniforms.uDay.value=dk;
+ if(!DAYS.glows){DAYS.glows=Object.values(M).filter(m=>m&&m.uniforms&&m.uniforms.map&&m.uniforms.map.value===T.glow).map(m=>[m,m.uniforms.uOpacity.value]);DAYS.wins=['winW','winC','winTV1','winTV2','lampE'].map(k=>M[k]).filter(Boolean).map(m=>[m,m.uniforms.uEmit.value])}
+ for(const[m,o]of DAYS.glows)m.uniforms.uOpacity.value=o*(1-.85*dk);for(const[m,e]of DAYS.wins)m.uniforms.uEmit.value=e*(1-.55*dk);
+ /* el tianguis del Zócalo se pone de día y se quita de noche */
+ const d=isDay();if(d!==DAYS.last){const first=DAYS.last===null;DAYS.last=d;if(!first)for(const k of DAYCH){const old=CHUNKS.get(k);if(!old)continue;const C=buildChunk(old.i,old.j,old.lod);C.taken=old.taken;disposeChunk(old);CHUNKS.set(k,C);if(window.onChunk)onChunk(C,old)}
+  if(!first&&S.mode==='play')toast(d?'Ya es de día: hay <b>tianguis</b> en el Zócalo y más gente en la calle':'Ya es de noche: se prenden las luces de la ciudad',d?'Buenos días':'Buenas noches')}
+ vendTick(d)}
+/* vendedores del tianguis (solo de día) */
+const VEND=[];
+function vendTick(day){for(let i=VEND.length-1;i>=0;i--){const p=VEND[i];if(!day||p.dead||PEDS.indexOf(p)<0){if(!day&&!p.dead){const k=PEDS.indexOf(p);if(k>=0)PEDS.splice(k,1)}VEND.splice(i,1)}}
+ if(!day||VEND.length||!TIANG.length)return;const t=P.car||P;if(dist2(t.x,t.z,50,50)>110*110)return;
+ TIANG.forEach((q,k)=>{if(k%2)return;const p=newPed(CIV[(k*5+2)%CIV.length],q[0],q[1],{state:'idle'});p.h=q[2];VEND.push(p)})}
 
 /* ---------- MINIMAPA ---------- */
 const mm=$('#mm'),mmc=mm.getContext('2d'),mmN=$('#mmN');mmN.style.transform='translate(-50%,-50%)';let mmT=0;
@@ -2308,7 +2333,7 @@ const JOBS=[
  {id:'taxi',ch:'V',n:'VIAJES TECOLOTE',at:nearStreet(150,620),car:true},
  {id:'boost',ch:'E',n:'ENCARGOS DE MARTA',at:nearStreet(850,500),car:false},
  {id:'air',ch:'A',n:'CARRERAS AÉREAS',at:[2600,-150],car:true,air:true,r:16}];
-const jobsOpen=()=>S.m>=1||S.dawn;
+const jobsOpen=()=>true;
 let JOB=null,jobHintT=0,jobObjOn=false;const jSet=h=>{jobObjOn=true;setObj(h)};
 /* encargos: Marta pide coches que sí se ven en la calle; paga según la familia */
 const BOOST={};{const PAY={eco:300,mid:380,lux:650,sport:950,muscle:800,suv:520,pick:450,van:450,truck:900,bus:700};for(const k in CARS){const C=CARS[k];if(PAY[C.cat]&&(C.wt>=.6||k==='zorro'||k==='pesero'||k==='bus'))BOOST[k]=PAY[C.cat]+Math.round((C.vmax-40)*4/10)*10}}
@@ -2427,7 +2452,7 @@ function garageTick(){if(S.mode!=='play')return;const t=P.car||P;
    EXTRAS: dinero útil (agencia, ropa, mejoras, depa), celular,
    gente con más vida y 10 encargos de personajes.
    ===================================================================== */
-const XDEF=()=>({side:[],told:[],up:{},outfit:0,outfits:[0],owned:[],house:false,ofrenda:false,msgs:[]});S.x=XDEF();
+const XDEF=()=>({tod:192,side:[],told:[],up:{},outfit:0,outfits:[0],owned:[],house:false,ofrenda:false,msgs:[]});S.x=XDEF();
 function msg(from,t,quiet){const L=S.x.msgs;L.unshift([from,t]);if(L.length>12)L.pop();if(!quiet){toast(`<b>${from}</b>: ${t}`,'Mensaje');sfx('chime',.5)}}
 Object.assign(LOC,{agencia:[650,192.5],ropa:[-350,492.5],casa:[-550,292.5],estadio:[-1450,-1107.5],ruinas:[6400,6458],mejoras:[835,392.5]});
 
@@ -2467,7 +2492,7 @@ BUY.push(
  {at:LOC.ropa,lab:'Entrar a La Pasarela (ropa)',fn:openRopa},
  {at:LOC.mejoras,lab:'Mejoras del coche',fn:openMejoras},
  {at:LOC.casa,lab:'Comprar el depa ($2500)',ok:()=>!S.x.house,fn(){if(P.money<2500){toast('No te alcanza: cuesta $2500','Depa');return}P.money-=2500;S.x.house=true;sfx('win');big('DEPA PROPIO<small>aquí duermes, te curas y guardas</small>',false,3);saveGame()}},
- {at:LOC.casa,lab:'Dormir un rato (curarte y guardar)',ok:()=>S.x.house&&!MS,fn(){if(P.wanted>0){toast('Con la policía atrás no se puede dormir','Depa');return}fadeTo(()=>{P.hp=100;P.ar=Math.max(P.ar,50)});sfx('chime');setTimeout(()=>toast('Dormiste… y siguen siendo las 3:12. Salud al máximo, partida guardada.','Depa'),700);saveGame()}});
+ {at:LOC.casa,lab:'Dormir un rato (curarte y guardar)',ok:()=>S.x.house&&!MS,fn(){if(P.wanted>0){toast('Con la policía atrás no se puede dormir','Depa');return}fadeTo(()=>{P.hp=100;P.ar=Math.max(P.ar,50);S.x.tod=480});sfx('chime');setTimeout(()=>toast('Dormiste y ya son las 8:00 AM. Salud al máximo, partida guardada.','Depa'),700);saveGame()}});
 let ofrendaP=null;
 function ofrendaTick(){if(S.x.ofrenda||ofrendaP)return;if(dist2(P.x,P.z,6400,6445)>140*140)return;ofrendaP=dropPickup(6400,6445,'tape');ofrendaP.tapeId=99;
  ofrendaP.onPick=()=>{S.x.ofrenda=true;ofrendaP=null;P.money+=1500;say(['Una ofrenda vieja con monedas de oro. Alguien la dejó para el sol.']);toast('Ofrenda de Los Soles · <b>+$1500</b>');saveGame()}}
@@ -2482,7 +2507,8 @@ function openPhone(){if(S.mode!=='play'||S.paused||S.ui||P.dead)return;sfx('clic
  if(P.car)it.push({l:'El Sol 97.1: pedir una canción',fn(){const k=RADIO.findIndex(r=>r.g==='bal');if(k>=0){S.station=k;A.annFast=1;toast('El Sol 97.1: "¡Con mucho gusto! Va dedicada."','Radio')}}});
  it.push({l:'Cajero: recargar a $999,999',fn(){P.money=Math.max(P.money,999999);sfx('cash');toast('Saldo: <b>$999,999</b>','Banco')}});
  it.push({l:'Mapa y taxi',fn:()=>setTimeout(openMap,30)});
- openList('CELULAR',`3:12 AM · $${P.money}`,it)}
+ if(!MS)it.push({l:isDay()?'Esperar a que anochezca (9:00 PM)':'Esperar a que amanezca (7:00 AM)',fn(){const d=isDay();fadeTo(()=>{S.x.tod=d?1260:420});setTimeout(()=>toast(d?'Ya es de noche':'Ya es de día','Hora'),700)}});
+ openList('CELULAR',`${clockStr()} · $${P.money}`,it)}
 function showMsgs(){const L=S.x.msgs;openList('MENSAJES',L.length?'':'Sin mensajes todavía',L.map(([f,t])=>({l:`<b>${f}:</b> ${t}`,fn(){},close:false})))}
 function callMarta(){const own=S.x.owned.slice();if(S.garage&&!own.includes(S.garage.type))own.push(S.garage.type);
  if(!own.length){toast('Marta: No tienes coches, mijo. Cómprate uno en Autos del Sol o guárdame uno aquí en el taller.','Celular');return}
@@ -2495,7 +2521,7 @@ function callVero(){const L=[];if(S.m<MIS.length)L.push(`Historia: "${MIS[S.m].t
  say(['Vero: '+(L[0]||'Ya hiciste todo. Ahora sí, a dormir… si se puede.')].concat(L.slice(1,3).map(t=>'Vero: '+t)))}
 
 /* ---------------- GENTE CON MÁS VIDA ---------------- */
-const PLINES=['¿Usted también lleva tres años sin dormir?','Ya ni me acuerdo cómo se ve el sol.','¡Joven, cómprele un chicle a la señora!','En El Sol 97.1 pasan puras de las buenas.','Ese coche está bien chido, ¿eh?','No me vea así, yo nomás voy pasando.','¿Tiene cambio de quinientos?','Mi compadre dice que los Polillas compraron hasta la luna.','Ya va a amanecer… eso dicen desde hace tres años.','Cuidado con la tira, andan bien bravos.','¡Qué onda!','¿Ya fue a las pirámides? De noche dan miedito.','En el estadio nunca acaban el partido. Siempre empatados.','Aquí todo igual que ayer. Hasta mi suegra.','Ando buscando un taxi y nada…','¿Me regala para el camión?','Dicen que Leonel del Mar anda por el estadio.','Los tamales de Doña Lupe son los mejores.'];
+const PLINES=['¿Usted también lleva tres años sin dormir?','Ya ni me acuerdo cómo se ve el sol.','¡Joven, cómprele un chicle a la señora!','En El Sol 97.1 pasan puras de las buenas.','Ese coche está bien chido, ¿eh?','No me vea así, yo nomás voy pasando.','¿Tiene cambio de quinientos?','Mi compadre dice que los Polillas compraron hasta la luna.','Dicen que a las 3:12 se paran los relojes. Yo a esa hora estoy dormida.','Cuidado con la tira, andan bien bravos.','¡Qué onda!','¿Ya fue a las pirámides? De noche dan miedito.','En el estadio nunca acaban el partido. Siempre empatados.','Aquí todo igual que ayer. Hasta mi suegra.','Ando buscando un taxi y nada…','¿Me regala para el camión?','Dicen que Leonel del Mar anda por el estadio.','Los tamales de Doña Lupe son los mejores.'];
 const bub=document.createElement('div');bub.style.cssText='position:absolute;transform:translate(-50%,-100%);background:#f4f0e4;color:#14182a;padding:4px 9px;border:2px solid #14182a;font:15px/1.25 "VT323",monospace;max-width:220px;text-align:center;pointer-events:none;display:none;z-index:5;box-shadow:3px 3px 0 #03051a';document.body.appendChild(bub);
 const BUB={p:null,t:0,cd:3};const _bv=new THREE.Vector3();
 function say1(p,t,dur=3.6){BUB.p=p;BUB.t=dur;bub.textContent=t;bub.style.display='block'}
@@ -2612,7 +2638,7 @@ const SIDE=[
  TK(['Dra. Reyes (cel): Se perdieron las medicinas, pero no las van a vender. Gracias, Dani. Si te lastimas, aquí te curamos.'])],
  end(v){if(v.c)v.c.mission=null}},
 {id:'pan',who:'Toño el panadero',T:TONOT,at:[150,-207.5],req:1,t:'PAN CALIENTITO',pay:650,news:'Pan caliente a domicilio a las tres de la mañana. Los vecinos piden que se repita.',steps:[
- TK(['Toño: ¡Se me hizo tarde con el pan! Bueno, siempre se me hace tarde: son las 3:12 desde hace tres años.','Toño: Reparte estas cinco bolsas en coche. Rápido, que el pan frío no lo quiere nadie.']),
+ TK(['Toño: ¡Se me hizo tarde con el pan! Bueno, siempre se me hace tarde.','Toño: Reparte estas cinco bolsas en coche. Rápido, que el pan frío no lo quiere nadie.']),
  {obj:'Consigue un <b>coche</b>',tick:()=>!!P.car},
  {obj:v=>`Entrega el pan (<b>${v.n}/5</b>) · <b>${cdown(v)} s</b>`,on(v){v.n=0;v.tm=160;const t=P.car||P;v.pt=streetPoint(t.x,t.z,150,380)},at:v=>[...v.pt.car,7],
   tick(v,dt){v.tm-=dt;if(v.tm<0){missionFail('El pan se enfrió. Nadie lo quiso.');return false}if(P.car&&near(...v.pt.car,8)&&vSpeed(P.car)<6){v.n++;sfx('cash');if(v.n>=5)return true;v.pt=streetPoint(P.car.x,P.car.z,150,380)}return false}},
@@ -2637,7 +2663,7 @@ const SIDE=[
  {obj:'Regresa y <b>aterriza</b> en el aeropuerto',at:[3000,-410,30],tick:()=>P.car&&P.car.type==='dorado'&&!P.car.fly&&placeAt(P.car.x,P.car.z)?.id==='aicm'&&vSpeed(P.car)<4},
  TK(['Don Dinero: ¡Magnífico! Desde arriba la ciudad parece un pastel con velitas.','Don Dinero: Tome, para sus chicles. Bueno, para muchos chicles.'])]},
 {id:'noticias',who:'Paty Noticias',T:PATYT,at:[2620,-620],req:1,t:'NOTICIAS DESDE EL AIRE',pay:1800,news:'Paty Noticias transmitió en vivo desde un helicóptero. "Ciudad Tecolote nunca duerme", dijo al aire.',steps:[
- TK(['Paty Noticias: ¡Hola, hola! Paty Noticias, Canal 3 de la madrugada. Necesito tomas aéreas y mi piloto renunció.','Paty: Toma un helicóptero, vuela sobre tres lugares y quédate quieto arriba unos segundos para la toma.']),
+ TK(['Paty Noticias: ¡Hola, hola! Paty Noticias, Canal 3. Necesito tomas aéreas y mi piloto renunció.','Paty: Toma un helicóptero, vuela sobre tres lugares y quédate quieto arriba unos segundos para la toma.']),
  {obj:'Súbete a un <b>helicóptero</b>',tick:()=>P.car&&CARS[P.car.type].air==='heli',arrow:()=>nearType(['colibri','condorh'])},
  {obj:v=>`Toma aérea <b>${v.i+1}/3</b>: quédate arriba del haz${v.h>0?` · <b>${Math.ceil(3-v.h)} s</b>`:''}`,on(v){v.cp=[[1050,892.5],[-1450,-1150],[1350,-850]];v.i=0;v.h=0},at:v=>[...v.cp[v.i],12],
   tick(v,dt){const c=v.cp[v.i];if(P.car&&CARS[P.car.type].air==='heli'&&P.car.fly&&near(c[0],c[1],35)){v.h+=dt;if(v.h>=3){v.h=0;v.i++;sfx('chime');if(v.i>=3)return true}}else v.h=0;return false}},
@@ -2893,8 +2919,8 @@ const RAIN=(()=>{const N=OPT.perf?360:720,pos=new Float32Array(N*6),seed=new Flo
   fragmentShader:`uniform vec3 uCol;varying float vA;void main(){gl_FragColor=vec4(uCol*vA,1.);}`});
  const L=new THREE.LineSegments(g,m);L.frustumCulled=false;L.visible=false;scene.add(L);return{L,m}})();
 function weatherTick(dt){const play=S.mode==='play'&&!S.paused&&!S.ui;
- if(play&&!S.dawn){WX.t-=dt;if(WX.t<=0){if(WX.goal>0){WX.goal=0;WX.t=240+Math.random()*240}else{WX.goal=.55+Math.random()*.45;WX.t=90+Math.random()*90;toast('Empieza a llover','Clima')}}}
- if(S.dawn)WX.goal=0;
+ if(play&&!(S.dawn&&S.dawnT<40)){WX.t-=dt;if(WX.t<=0){if(WX.goal>0){WX.goal=0;WX.t=240+Math.random()*240}else{WX.goal=.55+Math.random()*.45;WX.t=90+Math.random()*90;toast('Empieza a llover','Clima')}}}
+ if(S.dawn&&S.dawnT<40)WX.goal=0;
  WX.k+=(WX.goal-WX.k)*Math.min(1,dt*.12);/* el piso tarda en mojarse y en secarse */WX.wet=lerp(WX.wet||0,WX.k>.05?Math.min(1,WX.k*1.2):0,Math.min(1,dt*(WX.k>.05?.08:.02)));if(WX.k<.003&&WX.goal===0)WX.k=0;
  /* truenos: destello y, un poco después, el retumbo */
  WX.flash=Math.max(0,WX.flash-dt*3.5);if(play&&WX.k>.6&&Math.random()<dt*.025){WX.flash=1;WX.thunder=.6+Math.random()*1.8}
@@ -2943,7 +2969,7 @@ function updateLights(dt){_cand.length=0;const cx=camera.position.x+ORG.x,cz=cam
 /* ---------- vida del mundo: aparecer y desaparecer ---------- */
 let spawnT=0,pedT=0,bustT=0;
 function populate(dt){const t=P.car||P,px=t.x,pz=t.z;const pl=placeAt(px,pz,200);
- spawnT-=dt;if(spawnT<0){spawnT=.35;let n=0;for(const V of VEH)if(V.ai&&V.driver==='ai')n++;const want=pl&&pl.type!=='peak'?(OPT.perf?9:16):hwLine(Math.round(px/HW_SP)*HW_SP)||hwLine(Math.round(pz/HW_SP)*HW_SP)?(OPT.perf?5:8):3;if(n<want&&S.dawnK<2.5)spawnTraffic(px,pz)}
+ spawnT-=dt;if(spawnT<0){spawnT=.35;let n=0;for(const V of VEH)if(V.ai&&V.driver==='ai')n++;const want=pl&&pl.type!=='peak'?(isDay()?(OPT.perf?12:21):(OPT.perf?9:16)):hwLine(Math.round(px/HW_SP)*HW_SP)||hwLine(Math.round(pz/HW_SP)*HW_SP)?(OPT.perf?5:8):3;if(n<want&&S.dawnK<2.5)spawnTraffic(px,pz)}
  pedT-=dt;if(pedT<0){pedT=.3;spawnPeds(px,pz)}
  for(let i=VEH.length-1;i>=0;i--){const V=VEH[i];if(V===P.car||V.mission)continue;const d=dist2(V.x,V.z,px,pz);if(d>(V.parked?330:290)**2||(V.burnt&&V.burnT>40&&d>60*60))VEH.splice(i,1)}
  for(let i=PEDS.length-1;i>=0;i--){const p=PEDS[i];if(p.mission)continue;const d=dist2(p.x,p.z,px,pz);if(d>150*150||(p.dead&&p.deadT>25))PEDS.splice(i,1)}}
@@ -3013,7 +3039,7 @@ resize();addEventListener('resize',resize);post.uniforms.uCRT.value=OPT.crt?1:0;
   setTimeout(()=>{$('#load').hidden=true;requestAnimationFrame(t=>{last=t;frame(t)});playIntro(()=>{$('#menu').hidden=false;if(loadGame())$('#cont').hidden=false})},120)};tick()})();
 window.__bc=(i,j,l)=>buildChunk(i,j,l);window.__dc=C=>disposeChunk(C);
 window.__view=(x,z,yaw,h=1.7,pitch=0)=>{S.mode='debug';rebaseIfNeeded(x,z);streamWorld(x,z,0,true);const y=groundY(x,z)+h;camera.position.set(x-ORG.x,y,z-ORG.z);camera.rotation.set(pitch,yaw,0);return true};
-window.__G={CARS,CARG,BOOST,get A(){return A},get AMB(){return AMB},setChaseT:v=>{chaseT=v},radio,WX,SKID,endScreen,GARAGE,GAR,JOBS,get JOB(){return JOB},GPS,gRoute,missionFail,dropPickup,P,S,VEH,PEDS,MIS,CHUNKS,ORG,teleport,startMission,setWanted,spawnTraffic,newVeh,OPT,camera,renderer,get MS(){return MS},missionPass,nextStep,TARGETS,PICKS,enterExit,exitCar,K,FT};
+window.__G={TIANG,VEND,CARS,CARG,BOOST,get A(){return A},get AMB(){return AMB},setChaseT:v=>{chaseT=v},radio,WX,SKID,endScreen,GARAGE,GAR,JOBS,get JOB(){return JOB},GPS,gRoute,missionFail,dropPickup,P,S,VEH,PEDS,MIS,CHUNKS,ORG,teleport,startMission,setWanted,spawnTraffic,newVeh,OPT,camera,renderer,get MS(){return MS},missionPass,nextStep,TARGETS,PICKS,enterExit,exitCar,K,FT};
 
 
 }

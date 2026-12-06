@@ -20,7 +20,7 @@ function updateLights(dt){_cand.length=0;const cx=camera.position.x+ORG.x,cz=cam
 /* ---------- vida del mundo: aparecer y desaparecer ---------- */
 let spawnT=0,pedT=0,bustT=0;
 function populate(dt){const t=P.car||P,px=t.x,pz=t.z;const pl=placeAt(px,pz,200);
- spawnT-=dt;if(spawnT<0){spawnT=.35;let n=0;for(const V of VEH)if(V.ai&&V.driver==='ai')n++;const want=pl&&pl.type!=='peak'?(OPT.perf?9:16):hwLine(Math.round(px/HW_SP)*HW_SP)||hwLine(Math.round(pz/HW_SP)*HW_SP)?(OPT.perf?5:8):3;if(n<want&&S.dawnK<2.5)spawnTraffic(px,pz)}
+ spawnT-=dt;if(spawnT<0){spawnT=.35;let n=0;for(const V of VEH)if(V.ai&&V.driver==='ai')n++;const want=pl&&pl.type!=='peak'?(isDay()?(OPT.perf?12:21):(OPT.perf?9:16)):hwLine(Math.round(px/HW_SP)*HW_SP)||hwLine(Math.round(pz/HW_SP)*HW_SP)?(OPT.perf?5:8):3;if(n<want&&S.dawnK<2.5)spawnTraffic(px,pz)}
  pedT-=dt;if(pedT<0){pedT=.3;spawnPeds(px,pz)}
  for(let i=VEH.length-1;i>=0;i--){const V=VEH[i];if(V===P.car||V.mission)continue;const d=dist2(V.x,V.z,px,pz);if(d>(V.parked?330:290)**2||(V.burnt&&V.burnT>40&&d>60*60))VEH.splice(i,1)}
  for(let i=PEDS.length-1;i>=0;i--){const p=PEDS[i];if(p.mission)continue;const d=dist2(p.x,p.z,px,pz);if(d>150*150||(p.dead&&p.deadT>25))PEDS.splice(i,1)}}
@@ -90,4 +90,4 @@ resize();addEventListener('resize',resize);post.uniforms.uCRT.value=OPT.crt?1:0;
   setTimeout(()=>{$('#load').hidden=true;requestAnimationFrame(t=>{last=t;frame(t)});playIntro(()=>{$('#menu').hidden=false;if(loadGame())$('#cont').hidden=false})},120)};tick()})();
 window.__bc=(i,j,l)=>buildChunk(i,j,l);window.__dc=C=>disposeChunk(C);
 window.__view=(x,z,yaw,h=1.7,pitch=0)=>{S.mode='debug';rebaseIfNeeded(x,z);streamWorld(x,z,0,true);const y=groundY(x,z)+h;camera.position.set(x-ORG.x,y,z-ORG.z);camera.rotation.set(pitch,yaw,0);return true};
-window.__G={CARS,CARG,BOOST,get A(){return A},get AMB(){return AMB},setChaseT:v=>{chaseT=v},radio,WX,SKID,endScreen,GARAGE,GAR,JOBS,get JOB(){return JOB},GPS,gRoute,missionFail,dropPickup,P,S,VEH,PEDS,MIS,CHUNKS,ORG,teleport,startMission,setWanted,spawnTraffic,newVeh,OPT,camera,renderer,get MS(){return MS},missionPass,nextStep,TARGETS,PICKS,enterExit,exitCar,K,FT};
+window.__G={TIANG,VEND,CARS,CARG,BOOST,get A(){return A},get AMB(){return AMB},setChaseT:v=>{chaseT=v},radio,WX,SKID,endScreen,GARAGE,GAR,JOBS,get JOB(){return JOB},GPS,gRoute,missionFail,dropPickup,P,S,VEH,PEDS,MIS,CHUNKS,ORG,teleport,startMission,setWanted,spawnTraffic,newVeh,OPT,camera,renderer,get MS(){return MS},missionPass,nextStep,TARGETS,PICKS,enterExit,exitCar,K,FT};

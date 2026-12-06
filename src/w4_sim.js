@@ -104,7 +104,7 @@ function updateTraffic(V,dt){const A=V.ai;const C=CARS[V.type];
 /* ---------------- PEATONES ---------------- */
 function newPed(T2,x,z,o={}){const p={T:T2,x,z,y:groundY(x,z),h:Math.random()*TAU,hp:o.hp||100,state:o.state||'walk',kind:o.kind||'civ',ph:Math.random()*6,spd:1.2+Math.random()*.5,flash:0,t:0,dead:false,deadT:0,wep:o.wep||null,shootT:1+Math.random(),target:null,crossing:false,id:Math.random(),car:null,mission:o.mission||null,vy:0,talk:o.talk||null};PEDS.push(p);return p}
 function walkRectOf(x,z){const C=CHUNKS.get(ck(Math.floor(x/CH),Math.floor(z/CH)));return C&&!C.lod?C.walk:null}
-function spawnPeds(px,pz){const pl=placeAt(px,pz,100);if(!pl||pl.type==='peak')return;const want=(pl.type==='city'?(OPT.perf?18:30):pl.type==='port'?10:14)+(pl.type==='air'?-10:0);
+function spawnPeds(px,pz){const pl=placeAt(px,pz,100);if(!pl||pl.type==='peak')return;const want=Math.round(((pl.type==='city'?(OPT.perf?18:30):pl.type==='port'?10:14)+(pl.type==='air'?-10:0))*(isDay()?1.35:1));
  let civ=0;for(const p of PEDS)if(p.kind==='civ'&&!p.dead)civ++;if(civ>=want)return;
  for(let t=0;t<4;t++){const a=Math.random()*TAU,d=35+Math.random()*85;const x=px+Math.cos(a)*d,z=pz+Math.sin(a)*d;const W=walkRectOf(x,z);if(!W)continue;
   const side=Math.random()*4|0,u=Math.random();const sx=side<2?lerp(W[0],W[1],u):side===2?W[0]:W[1],sz=side>=2?lerp(W[2],W[3],u):side===0?W[2]:W[3];

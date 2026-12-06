@@ -14,8 +14,8 @@ const RAIN=(()=>{const N=OPT.perf?360:720,pos=new Float32Array(N*6),seed=new Flo
   fragmentShader:`uniform vec3 uCol;varying float vA;void main(){gl_FragColor=vec4(uCol*vA,1.);}`});
  const L=new THREE.LineSegments(g,m);L.frustumCulled=false;L.visible=false;scene.add(L);return{L,m}})();
 function weatherTick(dt){const play=S.mode==='play'&&!S.paused&&!S.ui;
- if(play&&!S.dawn){WX.t-=dt;if(WX.t<=0){if(WX.goal>0){WX.goal=0;WX.t=240+Math.random()*240}else{WX.goal=.55+Math.random()*.45;WX.t=90+Math.random()*90;toast('Empieza a llover','Clima')}}}
- if(S.dawn)WX.goal=0;
+ if(play&&!(S.dawn&&S.dawnT<40)){WX.t-=dt;if(WX.t<=0){if(WX.goal>0){WX.goal=0;WX.t=240+Math.random()*240}else{WX.goal=.55+Math.random()*.45;WX.t=90+Math.random()*90;toast('Empieza a llover','Clima')}}}
+ if(S.dawn&&S.dawnT<40)WX.goal=0;
  WX.k+=(WX.goal-WX.k)*Math.min(1,dt*.12);/* el piso tarda en mojarse y en secarse */WX.wet=lerp(WX.wet||0,WX.k>.05?Math.min(1,WX.k*1.2):0,Math.min(1,dt*(WX.k>.05?.08:.02)));if(WX.k<.003&&WX.goal===0)WX.k=0;
  /* truenos: destello y, un poco después, el retumbo */
  WX.flash=Math.max(0,WX.flash-dt*3.5);if(play&&WX.k>.6&&Math.random()<dt*.025){WX.flash=1;WX.thunder=.6+Math.random()*1.8}
