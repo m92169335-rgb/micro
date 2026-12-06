@@ -111,7 +111,7 @@ function boxR(m,cx,cy,cz,w,h,d,ry=0,ts=.5){const c=Math.cos(ry),s=Math.sin(ry),h
 function cylY(m,x,y,z,rb,rt,h,n=6,ts=.5,rot=0){for(let i=0;i<n;i++){const a1=rot+i/n*TAU,a0=rot+(i+1)/n*TAU,am=(a0+a1)/2;const c0=Math.cos(a0),s0=Math.sin(a0),c1=Math.cos(a1),s1=Math.sin(a1);
  Q4(m,x+c0*rb,y,z+s0*rb,x+c1*rb,y,z+s1*rb,x+c1*rt,y+h,z+s1*rt,x+c0*rt,y+h,z+s0*rt,Math.cos(am),(rb-rt)/h*.6,Math.sin(am),i/n*rb*TAU*ts,0,(i+1)/n*rb*TAU*ts,h*ts)}}
 /* calcomanía vertical: n = 'pz','nz','px','nx' */
-function deco(n,c,a,y,w,h,m,off=.04){const hw=w/2,y0=y-h/2,y1=y+h/2;
+function deco(n,c,a,y,w,h,m,off=.04){off+=.06;/* separadas de la pared para que no parpadeen a distancia */const hw=w/2,y0=y-h/2,y1=y+h/2;
  if(n==='pz')Q4(m,a-hw,y0,c+off,a+hw,y0,c+off,a+hw,y1,c+off,a-hw,y1,c+off,0,0,1,0,0,1,1);
  else if(n==='nz')Q4(m,a+hw,y0,c-off,a-hw,y0,c-off,a-hw,y1,c-off,a+hw,y1,c-off,0,0,-1,0,0,1,1);
  else if(n==='px')Q4(m,c+off,y0,a+hw,c+off,y0,a-hw,c+off,y1,a-hw,c+off,y1,a+hw,1,0,0,0,0,1,1);

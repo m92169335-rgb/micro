@@ -122,8 +122,10 @@ function updatePed(p,dt){p.flash=Math.max(0,p.flash-dt*4);if(p.dead){p.deadT+=dt
  else if(p.state==='flee'){const a=Math.atan2(p.x-p.fx,p.z-p.fz)+Math.sin(clk+p.id*9)*.4;tx=p.x+Math.sin(a)*5;tz=p.z+Math.cos(a)*5;spd=5.4;if(p.t<0){p.state='walk';p.goal=null}}
  else if(p.state==='fight'){/* policía o pandilla contra el jugador */const tgt=P.car||P;const d=Math.sqrt(dist2(p.x,p.z,tgt.x,tgt.z));p.h=Math.atan2(tgt.x-p.x,tgt.z-p.z);
   if(p.kind==='cop'&&P.wanted===0){p.state='walk';p.goal=null}
-  else if(d>(p.wep?16:1.4)){tx=tgt.x;tz=tgt.z;spd=d>30?5.2:3.6}
-  if(p.wep&&d<38){p.shootT-=dt;if(p.shootT<=0){p.shootT=(WEAPONS.find(w=>w.id===p.wep).rate)*(p.wep==='smg'?3:1.8)+Math.random()*.6;npcShoot(p,tgt)}}
+  else if(d>(p.wep&&!(p.kind==='cop'&&P.wanted<=1)?16:1.4)){tx=tgt.x;tz=tgt.z;spd=d>30?5.2:3.6}
+  /* con 1 estrella la policía solo intenta arrestarte, no dispara */
+  if(p.kind==='cop'&&P.wanted<=1){}
+  else if(p.wep&&d<38){p.shootT-=dt;if(p.shootT<=0){p.shootT=(WEAPONS.find(w=>w.id===p.wep).rate)*(p.wep==='smg'?3:1.8)*(p.kind==='cop'?1.6:1)+Math.random()*.8;npcShoot(p,tgt)}}
   else if(!p.wep&&d<1.5){p.shootT-=dt;if(p.shootT<=0){p.shootT=1;if(!P.car){hurtPlayer(6);sfx('punch')}}}
   if(p.kind==='cop'&&P.wanted===1&&!P.car&&d<1.6&&WEAPONS[P.wep].melee&&!P.dead){busted();}}
  if(tx!==null&&spd>0){const want=Math.atan2(tx-p.x,tz-p.z);p.h+=angDiff(want,p.h)*Math.min(1,dt*8);const d=Math.sqrt(dist2(p.x,p.z,tx,tz));const st=Math.min(d,spd*dt);p.x+=Math.sin(p.h)*st;p.z+=Math.cos(p.h)*st}
@@ -177,27 +179,27 @@ function autoTarget(deg){const cp=camera.position;const dir=new THREE.Vector3();
  for(const p of PEDS){if(p.dead||p.kind==='civ'&&!p.mission&&p.state!=='fight'&&deg>6)continue;const dx=p.x-ox,dy=p.y+1.2-cp.y,dz=p.z-oz;const d=Math.hypot(dx,dy,dz);if(d>50||d<1)continue;const a=Math.acos(clamp((dx*dir.x+dy*dir.y+dz*dir.z)/d,-1,1));if(a<bs){bs=a;best=p}}
  for(const t of TARGETS){if(t.dead)continue;const dx=t.x-ox,dy=t.y-cp.y,dz=t.z-oz;const d=Math.hypot(dx,dy,dz);if(d>60)continue;const a=Math.acos(clamp((dx*dir.x+dy*dir.y+dz*dir.z)/d,-1,1));if(a<bs){bs=a;best={x:t.x,y:t.y-1.25,z:t.z}}}return best}
 function npcShoot(p,tgt){const W=WEAPONS.find(w=>w.id===p.wep);const d=Math.sqrt(dist2(p.x,p.z,tgt.x,tgt.z));const mz=[p.x+Math.sin(p.h)*.6,p.y+1.4,p.z+Math.cos(p.h)*.6];
- const acc=clamp(.75-d/50,.12,.75)*(P.car?.6:1)*(P.run&&!P.car?.7:1);const hit=Math.random()<acc;const ty=(P.car?P.car.y+1:P.y+1.2)+(hit?0:(Math.random()-.5)*2);const tx=tgt.x+(hit?0:(Math.random()-.5)*3),tz=tgt.z+(hit?0:(Math.random()-.5)*3);
+ const acc=clamp(.75-d/50,.12,.75)*.6*(P.car?.6:1)*(P.run&&!P.car?.7:1);const hit=Math.random()<acc;const ty=(P.car?P.car.y+1:P.y+1.2)+(hit?0:(Math.random()-.5)*2);const tx=tgt.x+(hit?0:(Math.random()-.5)*3),tz=tgt.z+(hit?0:(Math.random()-.5)*3);
  /* línea de visión contra edificios */const dx=tx-mz[0],dy=ty-mz[1],dz=tz-mz[2],L=Math.hypot(dx,dy,dz);for(const s of solidsNear((mz[0]+tx)/2,(mz[2]+tz)/2)){const t=rayAABB(mz[0],mz[1],mz[2],dx/L,dy/L,dz/L,s,L);if(t>=0&&t<L-1){tracer(mz,[mz[0]+dx/L*t,mz[1]+dy/L*t,mz[2]+dz/L*t]);fx('flash',mz[0],mz[1],mz[2],.6,.05);sfx(W.snd,.4);return}}
  tracer(mz,[tx,ty,tz]);fx('flash',mz[0],mz[1],mz[2],.6,.05);flashLight(mz[0],mz[1],mz[2],[2,1.4,.7],7,.06);sfx(W.snd,clamp(1-d/60,.15,.8));
- if(hit){if(P.car){damageVeh(P.car,W.dmg*2.5)}else hurtPlayer(W.dmg*.55)}}
+ if(hit){if(P.car){damageVeh(P.car,W.dmg*1.6)}else hurtPlayer(W.dmg*.38)}}
 function hurtPlayer(d){if(P.dead||P.god)return;if(P.ar>0){const a=Math.min(P.ar,d*.7);P.ar-=a;d-=a}P.hp-=d;P.flash=Math.min(1,P.flash+.4+d/60);if(P.hp<=0){P.hp=0;wasted()}}
 /* objetivos destructibles (antenas, cajas de la misión) */
 const TARGETS=[];
 
 /* ---------------- BÚSQUEDA POLICIAL ---------------- */
 function crime(level,x,z,needWitness){if(S.mode!=='play')return;let seen=!needWitness;if(needWitness){for(const p of PEDS)if(!p.dead&&dist2(p.x,p.z,x,z)<900){seen=true;break}for(const V of VEH)if(V.type==='patrulla'&&V.driver&&dist2(V.x,V.z,x,z)<3600)seen=true}
- if(!seen)return;P.heat+=level;const lv=P.heat<1?0:P.heat<4?1:P.heat<9?2:P.heat<16?3:P.heat<26?4:5;const nl=Math.max(P.wanted,lv);if(nl>P.wanted){P.wanted=Math.min(5,nl);sfx('siren1')}P.hideT=0;P.lastCrime=clk}
+ if(!seen)return;P.heat+=level;const lv=P.heat<1?0:P.heat<5?1:P.heat<12?2:P.heat<22?3:P.heat<35?4:5;const nl=Math.max(P.wanted,lv);if(nl>P.wanted){P.wanted=Math.min(5,nl);sfx('siren1')}P.hideT=0;P.lastCrime=clk}
 function heardShot(x,z){for(const p of PEDS)if((p.kind==='cop'||p.kind==='gang')&&!p.dead&&dist2(p.x,p.z,x,z)<1600){if(p.kind==='cop'&&P.wanted===0)crime(1,x,z);p.state='fight'}}
-function setWanted(n){P.wanted=n;P.heat=[0,1,4,9,16,26][n];P.hideT=0}
+function setWanted(n){P.wanted=n;P.heat=[0,1,5,12,22,35][n];P.hideT=0}
 let copSpawnT=0;
 function updatePolice(dt){if(P.wanted<=0){for(const V of VEH)if(V.copChase){V.copChase=false;V.siren=false}return}
  const px=P.car?P.car.x:P.x,pz=P.car?P.car.z:P.z;let near=false,chasers=0;
- for(const V of VEH)if(V.copChase&&!V.burnt){chasers++;if(dist2(V.x,V.z,px,pz)<130*130)near=true}
- for(const p of PEDS)if(p.kind==='cop'&&!p.dead&&dist2(p.x,p.z,px,pz)<90*90)near=true;
- if(near){P.hideT=0}else{P.hideT+=dt;if(P.hideT>5+P.wanted*4){P.wanted=0;P.heat=0;toast('Perdiste a la <b>policía</b>');sfx('chime')}}
- copSpawnT-=dt;const want=Math.min(6,P.wanted+ (P.wanted>=3?1:0));
- if(copSpawnT<=0&&chasers<want){copSpawnT=3.5;for(let t=0;t<8;t++){const a=Math.random()*TAU,d=110+Math.random()*60;const x=px+Math.cos(a)*d,z=pz+Math.sin(a)*d;const axis=Math.random()<.5?'z':'x';const C=axis==='z'?Math.round(x/100)*100:Math.round(z/100)*100;const s=axis==='z'?z:x;
+ for(const V of VEH)if(V.copChase&&!V.burnt){chasers++;if(dist2(V.x,V.z,px,pz)<100*100)near=true}
+ for(const p of PEDS)if(p.kind==='cop'&&!p.dead&&dist2(p.x,p.z,px,pz)<60*60)near=true;
+ if(near){P.hideT=0}else{P.hideT+=dt;if(P.hideT>4+P.wanted*2.5){P.wanted=0;P.heat=0;toast('Perdiste a la <b>policía</b>');sfx('chime')}}
+ copSpawnT-=dt;const want=[0,1,2,2,3,4][P.wanted];
+ if(copSpawnT<=0&&chasers<want){copSpawnT=6;for(let t=0;t<8;t++){const a=Math.random()*TAU,d=110+Math.random()*60;const x=px+Math.cos(a)*d,z=pz+Math.sin(a)*d;const axis=Math.random()<.5?'z':'x';const C=axis==='z'?Math.round(x/100)*100:Math.round(z/100)*100;const s=axis==='z'?z:x;
    if(!lineExists(axis,C,s))continue;const cx=axis==='z'?C:s,cz=axis==='z'?s:C;if(!CHUNKS.get(ck(Math.floor(cx/CH),Math.floor(cz/CH))))continue;
    const V=newVeh('patrulla',cx,cz,Math.atan2(-(px-cx),-(pz-cz)),{driver:'cop',lights:true});V.copChase=true;V.siren=true;V.crew=2;break}}}
 /* conducción de persecución: hacia el jugador, siguiendo calles en ciudad */
@@ -211,13 +213,13 @@ function updateChaser(V,dt){const tgt=P.car||P;const tx=tgt.x,tz=tgt.z;let wx=tx
  /* bajan a pie si el jugador está cerca y a pie */
  if(!P.car&&d<16&&Math.abs(vf)<2&&V.crew>0&&!V.burnt){while(V.crew>0){V.crew--;const s=V.crew?1:-1;const cop=newPed(Math.random()<.5?COPT:COPT2,V.x+Math.cos(V.yaw)*s*1.6,V.z-Math.sin(V.yaw)*s*1.6,{kind:'cop',state:'fight',wep:P.wanted>=3?'smg':'pistol',hp:100})}V.copChase=false;V.driver=null;V.parked=true}}
 
-/* ---------------- HELICÓPTERO (4+ estrellas) ---------------- */
+/* ---------------- HELICÓPTERO (5 estrellas) ---------------- */
 const HELI={g:new THREE.Group(),on:false,x:0,z:0,y:60,rot:null};{const B=MB(),N0=[0,0],DK=hex(0x1a1c24),WH=hex(0xe8e8ec),BL=hex(0x1a3ab8);mbox(B,0,0,0,1.8,1.7,4.2,WH,N0,{td:.8,tw:.9});mbox(B,0,-.2,-1.9,1.5,1.1,.6,hex(0x0c1024),N0);mbox(B,0,.25,3.6,.4,.4,3.6,WH,N0);mbox(B,0,.8,5.3,.1,1.2,.6,BL,N0);mbox(B,0,-.2,0,1.82,.3,4,BL,N0);for(const s of[-1,1])mbox(B,s*.9,-1.25,0,.1,.1,3.6,DK,N0);
  HELI.g.add(new THREE.Mesh(toGeo(B,'aX',2),mat({def:'#define VCOL'})));const R=MB();mbox(R,0,0,0,11,.06,.35,DK,N0);mbox(R,0,0,0,.35,.06,11,DK,N0);HELI.rot=new THREE.Mesh(toGeo(R,'aX',2),mat({def:'#define VCOL'}));HELI.rot.position.y=1.1;HELI.g.add(HELI.rot);
  const cone=new THREE.Mesh(new THREE.ConeGeometry(9,60,12,1,true),M.beam.clone());cone.material.uniforms.uOpacity.value=.16;cone.position.y=-31;HELI.g.add(cone);HELI.cone=cone;HELI.g.visible=false;scene.add(HELI.g)}
-function updateHeli(dt){const want=P.wanted>=4&&S.mode==='play';const px=P.car?P.car.x:P.x,pz=P.car?P.car.z:P.z;
+function updateHeli(dt){const want=P.wanted>=5&&S.mode==='play';const px=P.car?P.car.x:P.x,pz=P.car?P.car.z:P.z;
  if(want&&!HELI.on){HELI.on=true;HELI.x=px+120;HELI.z=pz+120;HELI.y=groundY(px,pz)+70}if(!want&&HELI.on){HELI.x+=dt*30;if(dist2(HELI.x,HELI.z,px,pz)>250*250)HELI.on=false}
  HELI.g.visible=HELI.on;if(!HELI.on)return;const tx=px+Math.sin(clk*.3)*14,tz=pz+Math.cos(clk*.3)*14;if(want){HELI.x=lerp(HELI.x,tx,1-Math.exp(-dt*.6));HELI.z=lerp(HELI.z,tz,1-Math.exp(-dt*.6))}HELI.y=lerp(HELI.y,groundY(px,pz)+38,1-Math.exp(-dt*.5));
  HELI.g.position.set(HELI.x-ORG.x,HELI.y,HELI.z-ORG.z);HELI.g.rotation.y=Math.atan2(px-HELI.x,pz-HELI.z)+PI;HELI.rot.rotation.y+=dt*30;const tilt=Math.atan2(HELI.y-groundY(px,pz),Math.max(1,Math.sqrt(dist2(HELI.x,HELI.z,px,pz))));HELI.cone.rotation.x=0;
- if(want&&P.wanted>=5&&Math.random()<dt*.8)npcShoot({x:HELI.x,y:HELI.y-2,z:HELI.z,h:0,wep:'rifle'},P.car||P);
+ if(want&&P.wanted>=5&&Math.random()<dt*.4)npcShoot({x:HELI.x,y:HELI.y-2,z:HELI.z,h:0,wep:'rifle'},P.car||P);
  flashLight(px,groundY(px,pz)+6,pz,[.9,.95,1.1],16,.05)}

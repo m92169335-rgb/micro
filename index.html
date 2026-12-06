@@ -52,7 +52,7 @@ h1{font-family:"Press Start 2P",monospace;font-size:clamp(24px,6.4vw,58px);line-
 .btn.alt{background:#c8d2ff}.btn:focus-visible{outline:3px solid #fff;outline-offset:3px}.btn:active{transform:translate(2px,2px);box-shadow:2px 2px 0 #1d3fb5}
 .help{margin-top:18px;font-size:clamp(16px,2.3vw,20px);color:#8f9cd6;line-height:1.15;max-width:900px}
 #pause,#opts,#list{z-index:31;justify-content:center;background:rgba(3,5,26,.72)}
-.panel{padding:18px 22px;width:min(480px,94vw);display:flex;flex-direction:column;gap:10px;align-items:stretch;text-align:left;max-height:90vh;overflow:auto}
+.panel{padding:18px 22px;width:min(480px,94vw);display:flex;flex-direction:column;gap:10px;align-items:stretch;text-align:left;max-height:90vh;overflow:auto}.panel>*{flex-shrink:0}
 .ptitle{font-family:"Press Start 2P",monospace;font-size:16px;color:#ffd54a;text-align:center;margin-bottom:4px}
 .orow{display:flex;justify-content:space-between;align-items:center;font-size:22px;gap:12px;color:#e8ecff}.orow input{width:55%;accent-color:#ffd54a;height:28px}
 .panel .btn{margin:0}
@@ -118,7 +118,7 @@ h1{font-family:"Press Start 2P",monospace;font-size:clamp(24px,6.4vw,58px);line-
 <label class="orow">Sensibilidad <input type="range" id="oSens" min="0.3" max="2.5" step="0.1"></label>
 <label class="orow">Volumen <input type="range" id="oVol" min="0" max="1" step="0.05"></label>
 <label class="orow">Música <input type="range" id="oMus" min="0" max="1" step="0.05"></label>
-<button class="btn alt" id="oInv">INVERTIR Y: NO</button><button class="btn alt" id="oQ">CALIDAD: ALTA</button><button class="btn alt" id="oCrt">EFECTO CRT: SÍ</button><button class="btn alt" id="oFps">VER FPS: NO</button><button class="btn" id="oBack">VOLVER</button></div></div>
+<button class="btn alt" id="oInv">INVERTIR Y: NO</button><button class="btn alt" id="oQ">CALIDAD: ALTA</button><button class="btn alt" id="oCrt">EFECTO CRT: SÍ</button><button class="btn alt" id="oFps">VER FPS: NO</button><button class="btn alt" id="oMy">MI MÚSICA: AÑADIR CANCIONES</button><button class="btn alt" id="oMyClr" hidden>BORRAR MI MÚSICA</button><input type="file" id="oMyF" accept="audio/*,.mp3,.m4a,.aac,.ogg,.wav" multiple hidden><button class="btn" id="oBack">VOLVER</button></div></div>
 <div id="list" class="ov" hidden><div class="box panel"><p class="ptitle" id="listT"></p><p class="orow" id="listS" style="font-size:19px;color:#9fb0ff"></p><div id="listI" style="display:flex;flex-direction:column;gap:6px"></div><button class="btn alt" id="listX">CERRAR</button></div></div>
 <div id="map" class="ov" hidden><canvas id="mapC" width="600" height="600"></canvas><div id="mapLeg"><span><b>▲</b> tú</span><span style="color:#ffd54a">● misión</span><span style="color:#8aff8a">$ taller</span><span style="color:#ff6ad8">✚ hospital</span><span style="color:#40e0ff">▣ cinta</span><span>Toca para poner destino</span></div><button class="btn alt" id="mapX" style="margin-top:8px">CERRAR</button></div>
 <div id="end" class="ov" hidden><h1 id="endT">AMANECER</h1><p class="sub" id="endS"></p><p class="help" id="endC" style="margin:0 0 18px;color:#9fe8ff"></p><div><button class="btn" id="endGo">SEGUIR JUGANDO</button></div></div>
@@ -136,9 +136,10 @@ const isTouch=matchMedia('(pointer:coarse)').matches;
 const canvas=$('#c');
 const renderer=new THREE.WebGLRenderer({canvas,antialias:false,powerPreference:'high-performance'});
 renderer.outputColorSpace=THREE.LinearSRGBColorSpace;renderer.autoClear=false;
-const rt=new THREE.WebGLRenderTarget(320,240,{minFilter:THREE.NearestFilter,magFilter:THREE.NearestFilter,generateMipmaps:false});
+/* profundidad de 24 bits: con 16 bits las ventanas y rayas pegadas a paredes y calle parpadeaban a distancia */
+const rt=new THREE.WebGLRenderTarget(320,240,{minFilter:THREE.NearestFilter,magFilter:THREE.NearestFilter,generateMipmaps:false,depthTexture:new THREE.DepthTexture(320,240,THREE.UnsignedIntType)});
 const scene=new THREE.Scene(),handScene=new THREE.Scene();
-const camera=new THREE.PerspectiveCamera(70,4/3,.1,1600);camera.rotation.order='YXZ';
+const camera=new THREE.PerspectiveCamera(70,4/3,.2,1600);camera.rotation.order='YXZ';
 const handCam=new THREE.PerspectiveCamera(70,4/3,.01,5);
 
 /* ================= SHADERS (PS1) ================= */
@@ -214,7 +215,7 @@ void main(){vec4 t=texture2D(map,mix(vUvP,vUv.xy/vUv.z,uAff));if(t.a<uAlphaTest)
  float e=min(uEmit+vEm,1.);vec3 c=t.rgb*uColor*vCol*(min(vLight,vec3(1.6))*(1.-e)+uEmit+vEm);
  gl_FragColor=vec4(mix(c,uFogC,vFog*(1.-.6*e)),t.a*uOpacity);}`;
 
-function tex(w,h,draw,rep=true){const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d');draw(g,w,h);const t=new THREE.CanvasTexture(c);t.magFilter=THREE.NearestFilter;t.minFilter=THREE.NearestMipmapLinearFilter;t.generateMipmaps=true;t.colorSpace=THREE.NoColorSpace;if(rep)t.wrapS=t.wrapT=THREE.RepeatWrapping;t.g=g;t.w=w;t.h=h;return t}
+function tex(w,h,draw,rep=true){const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d');draw(g,w,h);const t=new THREE.CanvasTexture(c);t.magFilter=THREE.NearestFilter;t.minFilter=THREE.LinearMipmapLinearFilter;t.anisotropy=4;t.generateMipmaps=true;t.colorSpace=THREE.NoColorSpace;if(rep)t.wrapS=t.wrapT=THREE.RepeatWrapping;t.g=g;t.w=w;t.h=h;return t}
 const WHITE=tex(2,2,g=>{g.fillStyle='#fff';g.fillRect(0,0,2,2)});
 function mat(o={},U=G){const m=new THREE.ShaderMaterial({uniforms:{...U,map:{value:o.map||WHITE},uColor:{value:new THREE.Color(o.color??0xffffff)},uEmit:{value:o.emit||0},uAlphaTest:{value:o.alpha||0},uOpacity:{value:o.opacity??1},uAdd:{value:o.add?1:0},uUvOff:{value:new THREE.Vector2()},uL:{value:new THREE.Vector4(0,0,0,0)},uPaint:{value:new THREE.Color(1,1,1)}},vertexShader:VS(o.def||''),fragmentShader:FS,transparent:!!(o.transparent||o.add),side:o.side??THREE.FrontSide,depthWrite:!(o.transparent||o.add)});if(o.add)m.blending=THREE.AdditiveBlending;return m}
 
@@ -485,7 +486,7 @@ function boxR(m,cx,cy,cz,w,h,d,ry=0,ts=.5){const c=Math.cos(ry),s=Math.sin(ry),h
 function cylY(m,x,y,z,rb,rt,h,n=6,ts=.5,rot=0){for(let i=0;i<n;i++){const a1=rot+i/n*TAU,a0=rot+(i+1)/n*TAU,am=(a0+a1)/2;const c0=Math.cos(a0),s0=Math.sin(a0),c1=Math.cos(a1),s1=Math.sin(a1);
  Q4(m,x+c0*rb,y,z+s0*rb,x+c1*rb,y,z+s1*rb,x+c1*rt,y+h,z+s1*rt,x+c0*rt,y+h,z+s0*rt,Math.cos(am),(rb-rt)/h*.6,Math.sin(am),i/n*rb*TAU*ts,0,(i+1)/n*rb*TAU*ts,h*ts)}}
 /* calcomanía vertical: n = 'pz','nz','px','nx' */
-function deco(n,c,a,y,w,h,m,off=.04){const hw=w/2,y0=y-h/2,y1=y+h/2;
+function deco(n,c,a,y,w,h,m,off=.04){off+=.06;/* separadas de la pared para que no parpadeen a distancia */const hw=w/2,y0=y-h/2,y1=y+h/2;
  if(n==='pz')Q4(m,a-hw,y0,c+off,a+hw,y0,c+off,a+hw,y1,c+off,a-hw,y1,c+off,0,0,1,0,0,1,1);
  else if(n==='nz')Q4(m,a+hw,y0,c-off,a-hw,y0,c-off,a-hw,y1,c-off,a+hw,y1,c-off,0,0,-1,0,0,1,1);
  else if(n==='px')Q4(m,c+off,y0,a+hw,c+off,y0,a-hw,c+off,y1,a-hw,c+off,y1,a+hw,1,0,0,0,0,1,1);
@@ -1189,8 +1190,10 @@ function updatePed(p,dt){p.flash=Math.max(0,p.flash-dt*4);if(p.dead){p.deadT+=dt
  else if(p.state==='flee'){const a=Math.atan2(p.x-p.fx,p.z-p.fz)+Math.sin(clk+p.id*9)*.4;tx=p.x+Math.sin(a)*5;tz=p.z+Math.cos(a)*5;spd=5.4;if(p.t<0){p.state='walk';p.goal=null}}
  else if(p.state==='fight'){/* policía o pandilla contra el jugador */const tgt=P.car||P;const d=Math.sqrt(dist2(p.x,p.z,tgt.x,tgt.z));p.h=Math.atan2(tgt.x-p.x,tgt.z-p.z);
   if(p.kind==='cop'&&P.wanted===0){p.state='walk';p.goal=null}
-  else if(d>(p.wep?16:1.4)){tx=tgt.x;tz=tgt.z;spd=d>30?5.2:3.6}
-  if(p.wep&&d<38){p.shootT-=dt;if(p.shootT<=0){p.shootT=(WEAPONS.find(w=>w.id===p.wep).rate)*(p.wep==='smg'?3:1.8)+Math.random()*.6;npcShoot(p,tgt)}}
+  else if(d>(p.wep&&!(p.kind==='cop'&&P.wanted<=1)?16:1.4)){tx=tgt.x;tz=tgt.z;spd=d>30?5.2:3.6}
+  /* con 1 estrella la policía solo intenta arrestarte, no dispara */
+  if(p.kind==='cop'&&P.wanted<=1){}
+  else if(p.wep&&d<38){p.shootT-=dt;if(p.shootT<=0){p.shootT=(WEAPONS.find(w=>w.id===p.wep).rate)*(p.wep==='smg'?3:1.8)*(p.kind==='cop'?1.6:1)+Math.random()*.8;npcShoot(p,tgt)}}
   else if(!p.wep&&d<1.5){p.shootT-=dt;if(p.shootT<=0){p.shootT=1;if(!P.car){hurtPlayer(6);sfx('punch')}}}
   if(p.kind==='cop'&&P.wanted===1&&!P.car&&d<1.6&&WEAPONS[P.wep].melee&&!P.dead){busted();}}
  if(tx!==null&&spd>0){const want=Math.atan2(tx-p.x,tz-p.z);p.h+=angDiff(want,p.h)*Math.min(1,dt*8);const d=Math.sqrt(dist2(p.x,p.z,tx,tz));const st=Math.min(d,spd*dt);p.x+=Math.sin(p.h)*st;p.z+=Math.cos(p.h)*st}
@@ -1244,27 +1247,27 @@ function autoTarget(deg){const cp=camera.position;const dir=new THREE.Vector3();
  for(const p of PEDS){if(p.dead||p.kind==='civ'&&!p.mission&&p.state!=='fight'&&deg>6)continue;const dx=p.x-ox,dy=p.y+1.2-cp.y,dz=p.z-oz;const d=Math.hypot(dx,dy,dz);if(d>50||d<1)continue;const a=Math.acos(clamp((dx*dir.x+dy*dir.y+dz*dir.z)/d,-1,1));if(a<bs){bs=a;best=p}}
  for(const t of TARGETS){if(t.dead)continue;const dx=t.x-ox,dy=t.y-cp.y,dz=t.z-oz;const d=Math.hypot(dx,dy,dz);if(d>60)continue;const a=Math.acos(clamp((dx*dir.x+dy*dir.y+dz*dir.z)/d,-1,1));if(a<bs){bs=a;best={x:t.x,y:t.y-1.25,z:t.z}}}return best}
 function npcShoot(p,tgt){const W=WEAPONS.find(w=>w.id===p.wep);const d=Math.sqrt(dist2(p.x,p.z,tgt.x,tgt.z));const mz=[p.x+Math.sin(p.h)*.6,p.y+1.4,p.z+Math.cos(p.h)*.6];
- const acc=clamp(.75-d/50,.12,.75)*(P.car?.6:1)*(P.run&&!P.car?.7:1);const hit=Math.random()<acc;const ty=(P.car?P.car.y+1:P.y+1.2)+(hit?0:(Math.random()-.5)*2);const tx=tgt.x+(hit?0:(Math.random()-.5)*3),tz=tgt.z+(hit?0:(Math.random()-.5)*3);
+ const acc=clamp(.75-d/50,.12,.75)*.6*(P.car?.6:1)*(P.run&&!P.car?.7:1);const hit=Math.random()<acc;const ty=(P.car?P.car.y+1:P.y+1.2)+(hit?0:(Math.random()-.5)*2);const tx=tgt.x+(hit?0:(Math.random()-.5)*3),tz=tgt.z+(hit?0:(Math.random()-.5)*3);
  /* línea de visión contra edificios */const dx=tx-mz[0],dy=ty-mz[1],dz=tz-mz[2],L=Math.hypot(dx,dy,dz);for(const s of solidsNear((mz[0]+tx)/2,(mz[2]+tz)/2)){const t=rayAABB(mz[0],mz[1],mz[2],dx/L,dy/L,dz/L,s,L);if(t>=0&&t<L-1){tracer(mz,[mz[0]+dx/L*t,mz[1]+dy/L*t,mz[2]+dz/L*t]);fx('flash',mz[0],mz[1],mz[2],.6,.05);sfx(W.snd,.4);return}}
  tracer(mz,[tx,ty,tz]);fx('flash',mz[0],mz[1],mz[2],.6,.05);flashLight(mz[0],mz[1],mz[2],[2,1.4,.7],7,.06);sfx(W.snd,clamp(1-d/60,.15,.8));
- if(hit){if(P.car){damageVeh(P.car,W.dmg*2.5)}else hurtPlayer(W.dmg*.55)}}
+ if(hit){if(P.car){damageVeh(P.car,W.dmg*1.6)}else hurtPlayer(W.dmg*.38)}}
 function hurtPlayer(d){if(P.dead||P.god)return;if(P.ar>0){const a=Math.min(P.ar,d*.7);P.ar-=a;d-=a}P.hp-=d;P.flash=Math.min(1,P.flash+.4+d/60);if(P.hp<=0){P.hp=0;wasted()}}
 /* objetivos destructibles (antenas, cajas de la misión) */
 const TARGETS=[];
 
 /* ---------------- BÚSQUEDA POLICIAL ---------------- */
 function crime(level,x,z,needWitness){if(S.mode!=='play')return;let seen=!needWitness;if(needWitness){for(const p of PEDS)if(!p.dead&&dist2(p.x,p.z,x,z)<900){seen=true;break}for(const V of VEH)if(V.type==='patrulla'&&V.driver&&dist2(V.x,V.z,x,z)<3600)seen=true}
- if(!seen)return;P.heat+=level;const lv=P.heat<1?0:P.heat<4?1:P.heat<9?2:P.heat<16?3:P.heat<26?4:5;const nl=Math.max(P.wanted,lv);if(nl>P.wanted){P.wanted=Math.min(5,nl);sfx('siren1')}P.hideT=0;P.lastCrime=clk}
+ if(!seen)return;P.heat+=level;const lv=P.heat<1?0:P.heat<5?1:P.heat<12?2:P.heat<22?3:P.heat<35?4:5;const nl=Math.max(P.wanted,lv);if(nl>P.wanted){P.wanted=Math.min(5,nl);sfx('siren1')}P.hideT=0;P.lastCrime=clk}
 function heardShot(x,z){for(const p of PEDS)if((p.kind==='cop'||p.kind==='gang')&&!p.dead&&dist2(p.x,p.z,x,z)<1600){if(p.kind==='cop'&&P.wanted===0)crime(1,x,z);p.state='fight'}}
-function setWanted(n){P.wanted=n;P.heat=[0,1,4,9,16,26][n];P.hideT=0}
+function setWanted(n){P.wanted=n;P.heat=[0,1,5,12,22,35][n];P.hideT=0}
 let copSpawnT=0;
 function updatePolice(dt){if(P.wanted<=0){for(const V of VEH)if(V.copChase){V.copChase=false;V.siren=false}return}
  const px=P.car?P.car.x:P.x,pz=P.car?P.car.z:P.z;let near=false,chasers=0;
- for(const V of VEH)if(V.copChase&&!V.burnt){chasers++;if(dist2(V.x,V.z,px,pz)<130*130)near=true}
- for(const p of PEDS)if(p.kind==='cop'&&!p.dead&&dist2(p.x,p.z,px,pz)<90*90)near=true;
- if(near){P.hideT=0}else{P.hideT+=dt;if(P.hideT>5+P.wanted*4){P.wanted=0;P.heat=0;toast('Perdiste a la <b>policía</b>');sfx('chime')}}
- copSpawnT-=dt;const want=Math.min(6,P.wanted+ (P.wanted>=3?1:0));
- if(copSpawnT<=0&&chasers<want){copSpawnT=3.5;for(let t=0;t<8;t++){const a=Math.random()*TAU,d=110+Math.random()*60;const x=px+Math.cos(a)*d,z=pz+Math.sin(a)*d;const axis=Math.random()<.5?'z':'x';const C=axis==='z'?Math.round(x/100)*100:Math.round(z/100)*100;const s=axis==='z'?z:x;
+ for(const V of VEH)if(V.copChase&&!V.burnt){chasers++;if(dist2(V.x,V.z,px,pz)<100*100)near=true}
+ for(const p of PEDS)if(p.kind==='cop'&&!p.dead&&dist2(p.x,p.z,px,pz)<60*60)near=true;
+ if(near){P.hideT=0}else{P.hideT+=dt;if(P.hideT>4+P.wanted*2.5){P.wanted=0;P.heat=0;toast('Perdiste a la <b>policía</b>');sfx('chime')}}
+ copSpawnT-=dt;const want=[0,1,2,2,3,4][P.wanted];
+ if(copSpawnT<=0&&chasers<want){copSpawnT=6;for(let t=0;t<8;t++){const a=Math.random()*TAU,d=110+Math.random()*60;const x=px+Math.cos(a)*d,z=pz+Math.sin(a)*d;const axis=Math.random()<.5?'z':'x';const C=axis==='z'?Math.round(x/100)*100:Math.round(z/100)*100;const s=axis==='z'?z:x;
    if(!lineExists(axis,C,s))continue;const cx=axis==='z'?C:s,cz=axis==='z'?s:C;if(!CHUNKS.get(ck(Math.floor(cx/CH),Math.floor(cz/CH))))continue;
    const V=newVeh('patrulla',cx,cz,Math.atan2(-(px-cx),-(pz-cz)),{driver:'cop',lights:true});V.copChase=true;V.siren=true;V.crew=2;break}}}
 /* conducción de persecución: hacia el jugador, siguiendo calles en ciudad */
@@ -1278,15 +1281,15 @@ function updateChaser(V,dt){const tgt=P.car||P;const tx=tgt.x,tz=tgt.z;let wx=tx
  /* bajan a pie si el jugador está cerca y a pie */
  if(!P.car&&d<16&&Math.abs(vf)<2&&V.crew>0&&!V.burnt){while(V.crew>0){V.crew--;const s=V.crew?1:-1;const cop=newPed(Math.random()<.5?COPT:COPT2,V.x+Math.cos(V.yaw)*s*1.6,V.z-Math.sin(V.yaw)*s*1.6,{kind:'cop',state:'fight',wep:P.wanted>=3?'smg':'pistol',hp:100})}V.copChase=false;V.driver=null;V.parked=true}}
 
-/* ---------------- HELICÓPTERO (4+ estrellas) ---------------- */
+/* ---------------- HELICÓPTERO (5 estrellas) ---------------- */
 const HELI={g:new THREE.Group(),on:false,x:0,z:0,y:60,rot:null};{const B=MB(),N0=[0,0],DK=hex(0x1a1c24),WH=hex(0xe8e8ec),BL=hex(0x1a3ab8);mbox(B,0,0,0,1.8,1.7,4.2,WH,N0,{td:.8,tw:.9});mbox(B,0,-.2,-1.9,1.5,1.1,.6,hex(0x0c1024),N0);mbox(B,0,.25,3.6,.4,.4,3.6,WH,N0);mbox(B,0,.8,5.3,.1,1.2,.6,BL,N0);mbox(B,0,-.2,0,1.82,.3,4,BL,N0);for(const s of[-1,1])mbox(B,s*.9,-1.25,0,.1,.1,3.6,DK,N0);
  HELI.g.add(new THREE.Mesh(toGeo(B,'aX',2),mat({def:'#define VCOL'})));const R=MB();mbox(R,0,0,0,11,.06,.35,DK,N0);mbox(R,0,0,0,.35,.06,11,DK,N0);HELI.rot=new THREE.Mesh(toGeo(R,'aX',2),mat({def:'#define VCOL'}));HELI.rot.position.y=1.1;HELI.g.add(HELI.rot);
  const cone=new THREE.Mesh(new THREE.ConeGeometry(9,60,12,1,true),M.beam.clone());cone.material.uniforms.uOpacity.value=.16;cone.position.y=-31;HELI.g.add(cone);HELI.cone=cone;HELI.g.visible=false;scene.add(HELI.g)}
-function updateHeli(dt){const want=P.wanted>=4&&S.mode==='play';const px=P.car?P.car.x:P.x,pz=P.car?P.car.z:P.z;
+function updateHeli(dt){const want=P.wanted>=5&&S.mode==='play';const px=P.car?P.car.x:P.x,pz=P.car?P.car.z:P.z;
  if(want&&!HELI.on){HELI.on=true;HELI.x=px+120;HELI.z=pz+120;HELI.y=groundY(px,pz)+70}if(!want&&HELI.on){HELI.x+=dt*30;if(dist2(HELI.x,HELI.z,px,pz)>250*250)HELI.on=false}
  HELI.g.visible=HELI.on;if(!HELI.on)return;const tx=px+Math.sin(clk*.3)*14,tz=pz+Math.cos(clk*.3)*14;if(want){HELI.x=lerp(HELI.x,tx,1-Math.exp(-dt*.6));HELI.z=lerp(HELI.z,tz,1-Math.exp(-dt*.6))}HELI.y=lerp(HELI.y,groundY(px,pz)+38,1-Math.exp(-dt*.5));
  HELI.g.position.set(HELI.x-ORG.x,HELI.y,HELI.z-ORG.z);HELI.g.rotation.y=Math.atan2(px-HELI.x,pz-HELI.z)+PI;HELI.rot.rotation.y+=dt*30;const tilt=Math.atan2(HELI.y-groundY(px,pz),Math.max(1,Math.sqrt(dist2(HELI.x,HELI.z,px,pz))));HELI.cone.rotation.x=0;
- if(want&&P.wanted>=5&&Math.random()<dt*.8)npcShoot({x:HELI.x,y:HELI.y-2,z:HELI.z,h:0,wep:'rifle'},P.car||P);
+ if(want&&P.wanted>=5&&Math.random()<dt*.4)npcShoot({x:HELI.x,y:HELI.y-2,z:HELI.z,h:0,wep:'rifle'},P.car||P);
  flashLight(px,groundY(px,pz)+6,pz,[.9,.95,1.1],16,.05)}
 
 
@@ -1316,26 +1319,105 @@ const mf=n=>440*Math.pow(2,(n-69)/12);
 function tone(f,t,dur,vol,type,dest,att=.01,det=true){const C=A.ctx,o=C.createOscillator(),g=C.createGain();o.type=type;o.frequency.value=f;if(det)A.wobG.connect(o.detune);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+att);g.gain.exponentialRampToValueAtTime(.0001,t+dur);o.connect(g);g.connect(dest);o.start(t);o.stop(t+dur+.05)}
 function nzAt(dest,t,dur,fr,vol,type='lowpass',q=1){const C=A.ctx,s=C.createBufferSource();s.buffer=A.nb;const fl=C.createBiquadFilter();fl.type=type;fl.frequency.value=fr;fl.Q.value=q;const g=C.createGain();g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0001,t+dur);s.connect(fl);fl.connect(g);g.connect(dest);s.start(t,Math.random());s.stop(t+dur+.05)}
 function kick(t,v=.32){const C=A.ctx,o=C.createOscillator(),g=C.createGain();o.frequency.setValueAtTime(130,t);o.frequency.exponentialRampToValueAtTime(42,t+.14);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+.22);o.connect(g);g.connect(A.bus);o.start(t);o.stop(t+.25)}
-const STATIONS=['RADIO TECOLOTE 91.2 · LA DE LAS 3:12','SONIDO POLILLA 99.9 · CUMBIA REBAJADA','NEÓN FM 104.1 · SINTES DE MADRUGADA','XEN 1270 AM · ESTACIÓN DE NÚMEROS','RADIO APAGADO'];
-const CHA=[[56,60,63,67],[53,56,60,63],[49,53,56,60],[51,55,58,63]],PENT=[68,70,72,75,77,80,82],SYN=[[57,60,64],[53,57,60],[55,59,62],[52,55,59]],NUM=[3,1,2,0,1,2,0,4];
-const CUM=[[57,60,64],[50,53,57],[52,56,59],[57,60,64]],CUMM=[69,72,71,69,67,69,64,0,65,64,62,64,60,0,64,0];
+/* ---------------- RADIO: 7 estaciones de música + números + apagado ----------------
+   Cada canción se genera con su propio tono, tempo, acordes y melodía (siempre suena igual
+   la misma canción). Cambia de canción cada minuto aprox. con la cortinilla de la estación. */
+const RADIO=[
+ {n:'RADIO TECOLOTE 91.2',d:'la de las 3:12',g:'amb',songs:[['Las 3:12','Ojo de Tecolote'],['Neblina en Insurgentes','Ojo de Tecolote'],['Luz de Farol','Marisol Desvelo'],['Nadie Duerme Aquí','Los Insomnes'],['Azotea','Marisol Desvelo']]},
+ {n:'SONIDO POLILLA 99.9',d:'cumbia rebajada',g:'cum',songs:[['Cumbia del Desvelo','Los Tecolotes del Ritmo'],['La Polilla Bailadora','Sonido Polilla'],['Rebajada del Mercado','Grupo Foco Fundido'],['Cumbia de la Luna Quieta','Los Tecolotes del Ritmo'],['El Farolito','Sonido Polilla'],['Tianguis de Noche','Grupo Foco Fundido']]},
+ {n:'LA NORTEÑITA 88.5',d:'norteño y polka',g:'nor',songs:[['El Corrido del Furgón','Los Primos del Llano'],['Polka de la Feria','Acordeón de Oro'],['La Troca Azul','Los Primos del Llano'],['Ojitos de Aguascalientes','Los Hermanos Tecolote'],['Brincando el Bordo','Acordeón de Oro']]},
+ {n:'BOHEMIA 95.3',d:'boleros de trasnoche',g:'bol',songs:[['Sin Amanecer','Trío Medianoche'],['Bésame en la Glorieta','Lupita Sereno'],['Reloj Detenido','Trío Medianoche'],['Farolito de Mi Calle','Los Bohemios del Centro'],['Te Esperé a las Tres','Lupita Sereno']]},
+ {n:'ROLA 101.7',d:'rock pesado',g:'rok',songs:[['Periférico en Llamas','Cráter'],['No Hay Mañana','Los Desvelados'],['Motor Viejo','Asfalto Rojo'],['Sirenas','Cráter'],['Fundido a Negro','Asfalto Rojo']]},
+ {n:'NEÓN FM 104.1',d:'sintes de madrugada',g:'syn',songs:[['Autopista 3:12','Neón Tropical'],['Ciudad de Cristal','Vector Moreno'],['Persecución','Neón Tropical'],['Pantalla Rota','Vector Moreno'],['Horizonte Rosa','Señal Fantasma']]},
+ {n:'DESVELO FM 106.9',d:'lo-fi para no dormir',g:'lof',songs:[['Café Frío','beto beats'],['Lluvia en la Ventana','Insomnia Club'],['Tarea Pendiente','beto beats'],['Cuarto 12','Insomnia Club'],['Microbús Vacío','Lunita.wav']]},
+ {n:'MI MÚSICA',d:'tus canciones',g:'my',songs:[]},
+ {n:'XEN 1270 AM',d:'estación de números',g:'num',songs:[]},
+ {n:'RADIO APAGADO',d:'',g:'off',songs:[]}];
+const STATIONS=RADIO.map(r=>r.n+(r.d?' · '+r.d.toUpperCase():''));
+const R_OFF=RADIO.length-1,R_NUM=R_OFF-1,R_MY=R_NUM-1;
+const NUM=[3,1,2,0,1,2,0,4];
+const SC_MA=[0,2,4,5,7,9,11],SC_MI=[0,2,3,5,7,8,10];
+const PR_MA=[[0,4,5,3],[0,3,4,3],[0,5,3,4],[1,4,0,0],[0,3,0,4]],PR_MI=[[0,5,2,6],[0,3,4,0],[0,6,5,4],[0,3,6,2]];
+/* nota de la escala (grado d, puede pasar de 7) y acorde diatónico */
+const dg=(S2,d)=>S2.r+S2.sc[((d%7)+7)%7]+12*Math.floor(d/7);
+const chd=(S2,d,n=3)=>[0,2,4,6].slice(0,n).map(k=>dg(S2,d+k));
+/* forma de cada género: tono base, prob. de menor, duración de un tiempo [mín,máx] */
+const GEN_P={amb:[57,.5,1,1],cum:[57,.7,.66,.8],nor:[60,.1,.27,.32],bol:[57,.6,.58,.7],rok:[52,.7,.36,.44],syn:[57,.6,.11,.135],lof:[57,.4,.62,.74]};
+function newSong(si){const R=RADIO[si];let k;do{k=Math.random()*R.songs.length|0}while(R.songs.length>1&&k===A.songK);A.songK=k;
+ let s=(si*131+k*17+7)*9301%2147483647;const rnd=()=>(s=s*16807%2147483647)/2147483647;const G=GEN_P[R.g];
+ const mi=rnd()<G[1];const S2={t:R.songs[k][0],a:R.songs[k][1],sc:mi?SC_MI:SC_MA,r:G[0]+(rnd()*7|0)-3,q:lerp(G[2],G[3],rnd()),len:52+rnd()*22};
+ const PR=mi?PR_MI:PR_MA;S2.pr=PR[rnd()*PR.length|0];S2.mel=[];for(let i=0;i<16;i++)S2.mel.push(rnd()<.18?-99:Math.round(rnd()*7));S2.hook=rnd();return S2}
+/* instrumentos */
+const NT=(n,t,d,v,ty='triangle',a=.01,det=false,dst)=>tone(mf(n),t,d,v,ty,dst||A.bus,a,det);
+const HAT=(t,v=.04,d=.04)=>nzAt(A.bus,t,d,7000,v,'highpass');
+const SNR=(t,v=.11)=>{nzAt(A.bus,t,.15,1900,v,'bandpass',.7);tone(190,t,.08,v*.7,'triangle',A.bus,.002,false)};
+const TOM=(t,f,v=.12)=>{const C=A.ctx,o=C.createOscillator(),g=C.createGain();o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(f*.55,t+.18);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+.22);o.connect(g);g.connect(A.bus);o.start(t);o.stop(t+.25)};
+function distBus(){if(A.dsB!==A.bus){const C=A.ctx;if(!A.curve){A.curve=new Float32Array(256);for(let i=0;i<256;i++){const x=i/128-1;A.curve[i]=Math.tanh(x*5)}}A.ds=C.createWaveShaper();A.ds.curve=A.curve;const g=C.createGain();g.gain.value=.5;A.ds.connect(g);g.connect(A.bus);A.dsB=A.bus}return A.ds}
+/* cada generador toca un compás que empieza en T y devuelve cuánto dura */
+const GEN={
+ amb(S2,T,b){const c=chd(S2,S2.pr[b%4]-7,4);c.forEach((n,i)=>NT(n,T+i*.03,4.2,.15,'triangle',.9,true));
+  for(let i=0;i<8;i++){const m=S2.mel[(b%2)*8+i];if(m>-9&&(i%2===0||Math.random()<.4))NT(dg(S2,m+7),T+i*.5,1.3,.1,'sine',.01,true)}
+  if(b%8>=4)NT(c[0]+24,T+.2,3.6,.035,'sine',1.2,true);return 4},
+ cum(S2,T,b){const q=S2.q,d=S2.pr[(b>>1)%4],c=chd(S2,d);NT(c[0]-24,T,q*.9,.36);NT(c[2]-24,T+q*2,q*.9,.32);
+  for(let e=0;e<8;e++)nzAt(A.bus,T+e*q/2,e%2?.06:.13,5200,e%2?.05:.08,'highpass');
+  for(let k=0;k<4;k++)c.forEach(n=>NT(n,T+k*q+q/2,.16,.055,'square',.005));kick(T,.28);kick(T+q*2,.24);
+  const B=b%8>=4?2:0;for(let k=0;k<4;k++){const m=S2.mel[(b%2)*8+k*2];if(m>-9&&Math.random()<.85)NT(dg(S2,m+7+B),T+k*q,q*.95,.08,'sawtooth',.03,true)}
+  if(b%8===7){TOM(T+q*3,260);TOM(T+q*3.5,200)}return q*4},
+ nor(S2,T,b){const q=S2.q,d=S2.pr[(b>>1)%4],c=chd(S2,d);
+  for(let k=0;k<4;k++){NT((k%2?dg(S2,d+4):c[0])-24,T+k*q,q*.8,.28,'triangle');c.forEach(n=>NT(n-12,T+k*q+q/2,.09,.04,'square',.003));kick(T+k*q,k%2?.12:.2);SNR(T+k*q+q/2,.045)}
+  const B=b%8>=4?2:0;for(let i=0;i<8;i++){const m=S2.mel[(b%2)*8+i];if(m<-9)continue;const n=dg(S2,m+7+B),n2=dg(S2,m+5+B);NT(n,T+i*q/2,q*.48,.045,'sawtooth',.01,true);NT(n2,T+i*q/2,q*.48,.03,'square',.01,true)}
+  if(b%8===7){TOM(T+q*3,300,.1);TOM(T+q*3.5,240,.1)}return q*4},
+ bol(S2,T,b){const q=S2.q,d=S2.pr[b%4],c=chd(S2,d,4);NT(c[0]-24,T,q*1.8,.24,'sine');NT(dg(S2,d+4)-24,T+q*2,q*1.8,.2,'sine');
+  const ar=[0,1,2,3,2,1,2,1];for(let i=0;i<8;i++)NT(c[ar[i]]-(i%4?0:12),T+i*q/2,.4,.06,'triangle',.004);
+  const BG=[1,0,1,1,0,1,1,0];for(let i=0;i<8;i++){if(BG[i])TOM(T+i*q/2,i%3?420:320,.07);HAT(T+i*q/2,.018,.05)}
+  for(let k=0;k<2;k++){const m=S2.mel[(b%4)*4+k*2];if(m>-9)NT(dg(S2,m+7+(b%8>=4?2:0)),T+k*q*2,q*1.9,.07,'sine',.15,true)}return q*4},
+ rok(S2,T,b){const q=S2.q,d=S2.pr[(b>>1)%4],r=dg(S2,d)-12,D=distBus();
+  kick(T,.3);kick(T+q*1.5,.24);kick(T+q*2,.3);SNR(T+q,.14);SNR(T+q*3,.14);for(let i=0;i<8;i++)HAT(T+i*q/2,.035,.03);
+  if(b%4===3){[r,r+7,r+12].forEach(n=>{NT(n,T,q*3.8,.06,'sawtooth',.005,false,D);NT(n+.1,T,q*3.8,.04,'square',.005,false,D)})}
+  else for(let i=0;i<8;i++){const n=i===6?r+3:r;NT(n,T+i*q/2,q*.42,.06,'sawtooth',.003,false,D);NT(n+7,T+i*q/2,q*.42,.04,'sawtooth',.003,false,D)}
+  for(let i=0;i<8;i++)NT(r-12,T+i*q/2,q*.45,.12,'sawtooth',.003);
+  if(b%8>=4)for(let k=0;k<4;k++){const m=S2.mel[(b%2)*8+k*2];if(m>-9)NT(dg(S2,m+14),T+k*q,q*.95,.035,'square',.01,true,D)}
+  if(b%8===7)for(let i=0;i<4;i++)SNR(T+q*3+i*q/4,.08+i*.02);return q*4},
+ syn(S2,T,b){const q=S2.q,c=chd(S2,S2.pr[b%4]);for(let s=0;s<16;s++)NT(c[s%3]+(s%8<4?12:24),T+s*q,q*.9,.05,'square',.004);
+  for(let s=0;s<16;s+=2)NT(c[0]-24+(s%4?12:0),T+s*q,q*1.8,.11,'sawtooth',.004);c.forEach(n=>NT(n-12,T,q*16,.06,'sawtooth',.05,true));
+  for(let k=0;k<4;k++)kick(T+k*q*4);SNR(T+q*4,.08);SNR(T+q*12,.08);for(let k=0;k<4;k++)HAT(T+k*q*4+q*2,.04);
+  if(b%8>=4)for(let k=0;k<4;k++){const m=S2.mel[(b%2)*8+k*2];if(m>-9)NT(dg(S2,m+14),T+k*q*4,q*3.8,.045,'square',.02,true)}return q*16},
+ lof(S2,T,b){const q=S2.q,sw=q*.6,c=chd(S2,S2.pr[b%4],4);kick(T,.2);kick(T+q*2+sw,.15);SNR(T+q,.06);SNR(T+q*3,.06);
+  for(let k=0;k<4;k++){HAT(T+k*q,.025);HAT(T+k*q+sw,.018)}
+  c.forEach((n,i)=>{NT(n,T+i*.02,q*1.8,.05,'sine',.02,true);NT(n,T+q*2+sw+i*.02,q*1.4,.04,'triangle',.02,true)});
+  NT(c[0]-24,T,q*1.6,.26,'sine');NT(dg(S2,S2.pr[b%4]+4)-24,T+q*2,q*1.6,.2,'sine');
+  for(let k=0;k<4;k++){const m=S2.mel[(b%4)*4+k];if(m>-9&&Math.random()<.55)NT(dg(S2,m+14),T+k*q+(k%2?sw-q/2:0),q*.9,.04,'sine',.01,true)}
+  for(let k=0;k<5;k++)nzAt(A.bus,T+Math.random()*q*4,.02,3000,.03,'bandpass',3);return q*4}};
+function jingle(T,si){nzAt(A.bus,T,1.1,2600,.06,'bandpass',2);const r=57+si;[0,4,7,12].forEach((k,i)=>{NT(r+12+k,T+.3+i*.12,.9-i*.12,.06,'square',.005);NT(r+24+k,T+.3+i*.12,.7,.03,'sine',.005)});return 2.4}
+/* ---------------- MI MÚSICA: canciones del propio jugador ----------------
+   Se eligen desde Opciones, se guardan SOLO en este aparato (IndexedDB) y nunca se suben a ningún lado. */
+const MY={list:[],el:null,g:null,cur:null,db:null};
+function myDB(cb){if(MY.db)return cb(MY.db);try{const r=indexedDB.open('desvelados_musica',1);r.onupgradeneeded=()=>r.result.createObjectStore('s',{autoIncrement:true});r.onsuccess=()=>{MY.db=r.result;cb(MY.db)};r.onerror=()=>cb(null)}catch(_){cb(null)}}
+function myLoad(){myDB(db=>{if(!db)return;try{const out=[];db.transaction('s').objectStore('s').openCursor().onsuccess=e=>{const c=e.target.result;if(c){out.push(c.value);c.continue()}else{MY.list=out;syncOpts()}}}catch(_){}})}
+function myAdd(files){const add=[...files].filter(f=>/^audio\//.test(f.type)||/\.(mp3|m4a|aac|ogg|wav|flac)$/i.test(f.name)).map(f=>({name:f.name.replace(/\.[^.]+$/,'').replace(/[<>&]/g,''),blob:f}));if(!add.length){toast('Esos archivos no son música','MI MÚSICA');return}
+ MY.list.push(...add);syncOpts();toast(`${add.length} ${add.length>1?'canciones añadidas':'canción añadida'}. Ponla en el coche con la radio`,'MI MÚSICA');myDB(db=>{if(!db)return;try{const os=db.transaction('s','readwrite').objectStore('s');for(const s of add)os.add(s)}catch(_){}})}
+function myClear(){if(MY.el){MY.el.pause();MY.el.removeAttribute('src')}MY.list=[];MY.cur=null;syncOpts();myDB(db=>{if(db)try{db.transaction('s','readwrite').objectStore('s').clear()}catch(_){}});toast('Se borró tu música','MI MÚSICA')}
+function myNext(){if(!MY.list.length){MY.cur=null;return}let k;do{k=Math.random()*MY.list.length|0}while(MY.list.length>1&&MY.list[k]===MY.cur);MY.cur=MY.list[k];
+ if(MY.el.src)URL.revokeObjectURL(MY.el.src);MY.el.src=URL.createObjectURL(MY.cur.blob);MY.el.play().catch(()=>{})}
+function myTick(on){if(!on||!MY.list.length){if(MY.el&&!MY.el.paused)MY.el.pause();return}
+ if(!MY.el){MY.el=new Audio();MY.el.onended=myNext;MY.el.onerror=()=>{if(MY.cur)setTimeout(myNext,300)};if(A.ctx)try{const s=A.ctx.createMediaElementSource(MY.el);MY.g=A.ctx.createGain();s.connect(MY.g);MY.g.connect(A.out)}catch(_){MY.g=null}}
+ if(MY.g)MY.g.gain.value=OPT.mus*1.1;else MY.el.volume=clamp(OPT.vol*OPT.mus,0,1);
+ if(!MY.cur)myNext();else if(MY.el.paused&&!MY.el.ended)MY.el.play().catch(()=>{})}
+function announce(st){if(st===R_MY){if(MY.cur)toast(`♪ <b>${MY.cur.name}</b>`,'MI MÚSICA');else toast('Añade tus canciones en <b>Opciones › MI MÚSICA</b>','MI MÚSICA')}
+ else if(st<R_MY&&A.song)toast(`♪ <b>${A.song.t}</b> — ${A.song.a}`,RADIO[st].n);else toast(STATIONS[st],'Radio')}
 function audioTick(dt){if(!A.ctx)return;const C=A.ctx,t=C.currentTime;const sm=(p,v,k=.3)=>p.setTargetAtTime(v,t,k);const play=S.mode==='play'&&!S.paused;
- const st=S.mode==='menu'?0:P.car&&play?S.station:-1;if(st!==A.st){A.st=st;const ob=A.bus;ob.gain.setTargetAtTime(0,t,.04);setTimeout(()=>{try{ob.disconnect()}catch(_){}},500);A.bus=C.createGain();A.bus.connect(A.musIn);A.next=t+.08;A.ci=0}
- sm(A.mus.gain,st>=0&&st<4?.13*OPT.mus*(S.mode==='menu'?.7:1.4):0);
- if(st>=0&&st<4)while(A.next<t+.5){
-  if(st===0){const ch=CHA[A.ci%4];ch.forEach((n,i)=>tone(mf(n-12),A.next+i*.03,4.2,.22,'triangle',A.bus,.9));for(let b=0;b<8;b++)if(Math.random()<.33)tone(mf(PENT[Math.random()*7|0]),A.next+b*.5,1.2,.12,'sine',A.bus,.01);A.next+=4}
-  else if(st===1){/* cumbia rebajada: bajo en 1 y 3, güiro en corcheas, acordes a contratiempo, acordeón */const q=.72,ch=CUM[(A.ci>>1)%4],T0=A.next;
-   tone(mf(ch[0]-24),T0,q*.9,.3,'triangle',A.bus,.01,false);tone(mf(ch[2]-24),T0+q*2,q*.9,.26,'triangle',A.bus,.01,false);
-   for(let e=0;e<8;e++)nzAt(A.bus,T0+e*q/2,e%2?.06:.13,5200,e%2?.05:.08,'highpass');
-   for(let b=0;b<4;b++)ch.forEach(n=>tone(mf(n),T0+b*q+q/2,.16,.05,'square',A.bus,.005,false));
-   kick(T0,.22);kick(T0+q*2,.18);
-   for(let k=0;k<4;k++){const n=CUMM[((A.ci%2)*8+k*2)%16];if(n&&Math.random()<.8)tone(mf(n),T0+k*q,q*.95,.06,'sawtooth',A.bus,.03)}
-   A.next+=q*4}
-  else if(st===2){const ch=SYN[A.ci%4];for(let s=0;s<16;s++)tone(mf(ch[s%3]+(s%8<4?12:24)),A.next+s*.125,.12,.06,'square',A.bus,.004,false);ch.forEach(n=>tone(mf(n-12),A.next,2,.09,'sawtooth',A.bus,.05));for(let k=0;k<4;k++)kick(A.next+k*.5);A.next+=2}
-  else{const dg=NUM[A.ci%NUM.length],cnt=dg||1;for(let k=0;k<cnt;k++)tone(dg?880:440,A.next+k*.28,dg?.16:.8,.08,'sine',A.bus,.005,false);A.next+=Math.max(1.4,cnt*.28+.9)+(A.ci%NUM.length===NUM.length-1?1.5:0)}
-  A.ci++}
+ const st=S.mode==='menu'?0:P.car&&play?S.station:-1;if(st!==A.st){A.st=st;const ob=A.bus;ob.gain.setTargetAtTime(0,t,.04);setTimeout(()=>{try{ob.disconnect()}catch(_){}},500);A.bus=C.createGain();A.bus.connect(A.musIn);A.next=t+.08;A.ci=0;A.song=null;A.annW=0;A.annD=A.annFast?0:1.8;A.annFast=0}
+ sm(A.mus.gain,st>=0&&st<R_OFF&&st!==R_MY?.13*OPT.mus*(S.mode==='menu'?.7:1.4):0);
+ myTick(st===R_MY&&play);
+ if(st>=0&&st<R_OFF&&st!==R_MY)while(A.next<t+.5){let d;
+  if(st===R_NUM){const dg2=NUM[A.ci%NUM.length],cnt=dg2||1;for(let k=0;k<cnt;k++)tone(dg2?880:440,A.next+k*.28,dg2?.16:.8,.08,'sine',A.bus,.005,false);d=Math.max(1.4,cnt*.28+.9)+(A.ci%NUM.length===NUM.length-1?1.5:0)}
+  else if(!A.song||A.sgT>=A.song.len){d=A.song?jingle(A.next,st):0;A.song=newSong(st);A.sgT=0;A.ci=-1;if(d)A.annD=Math.max(A.annD-A.annW,.4),A.annW=0}
+  else{d=GEN[RADIO[st].g](A.song,A.next,A.ci);A.sgT+=d}
+  A.next+=d;A.ci++}
+ /* anunciar estación y canción (una vez por canción) */
+ if(play&&P.car&&st>=0){const w=st<R_MY?A.song:st===R_MY?(MY.cur||st):st;if(w!==A.annO){A.annW+=dt;if(A.annW>=A.annD){announce(st);A.annO=w;A.annW=0}}}
  const pl=placeAt(P.x,P.z,100),city=play&&pl&&pl.type!=='peak',rural=play&&!city;
- sm(A.city.g.gain,city?(P.car?.02:.045):0);sm(A.wind.g.gain,rural?(P.car?.03:.06):0);sm(A.stat.g.gain,play&&P.car&&st===3?.025:0);
+ sm(A.city.g.gain,city?(P.car?.02:.045):0);sm(A.wind.g.gain,rural?(P.car?.03:.06):0);sm(A.stat.g.gain,play&&P.car&&st===R_NUM?.025:0);
  const V=P.car,sp=V?Math.abs(vFwdSpeed(V)):0;sm(A.engG.gain,play&&V&&!V.burnt?.05+Math.min(.06,sp*.0015)+(P.thr>0?.02:0):0,.08);A.eng.frequency.setTargetAtTime(34+sp*2.6+(P.thr>0?10:0)-(Math.floor(sp/14)*8),t,.08);A.engF.frequency.setTargetAtTime(220+sp*8,t,.1);
  sm(A.road.g.gain,play&&V?Math.min(.08,sp*.002):0);
  let td=99,tv=0;if(play)for(const W of VEH){if(W===V||!W.driver)continue;const d=Math.sqrt(dist2(W.x,W.z,P.x,P.z));if(d<td){td=d;tv=W.ai?W.ai.v:vSpeed(W)}}sm(A.trG.gain,.04*clamp(1-td/35,0,1));A.tro.frequency.setTargetAtTime(32+tv*3,t,.2);
@@ -1445,7 +1527,7 @@ function pollPad(){const ps=navigator.getGamepads?navigator.getGamepads():[];let
 /* ---------------- JUGADOR ---------------- */
 function cycleWeapon(d){if(P.car)return;let k=P.wep;for(let n=0;n<WEAPONS.length;n++){k=(k+d+WEAPONS.length)%WEAPONS.length;const w=WEAPONS[k];if(w.melee||(P.ammo[w.id]||0)>0)break}if(k!==P.wep){P.wep=k;sfx('click')}}
 function selWeapon(k){const w=WEAPONS[k];if(w&&(w.melee||(P.ammo[w.id]||0)>0)){P.wep=k;sfx('click')}}
-function radio(){if(!P.car)return;S.station=(S.station+1)%STATIONS.length;sfx('static',.5);toast(STATIONS[S.station],'Radio')}
+function radio(){if(!P.car)return;S.station=(S.station+1)%STATIONS.length;sfx('static',.5);A.annFast=1;if(S.station===R_MY)myTick(true);if(!A.ctx)toast(STATIONS[S.station],'Radio')}
 let hornT=0;function horn(){if(!P.car||hornT>0)return;hornT=.5;sfx('horn');if(P.car.type==='patrulla'){P.car.siren=!P.car.siren;toast(P.car.siren?'Sirena encendida':'Sirena apagada')}for(const p of PEDS)if(!p.dead&&p.kind==='civ'&&!p.mission&&dist2(p.x,p.z,P.car.x,P.car.z)<100&&Math.random()<.5){p.state='flee';p.fx=P.car.x;p.fz=P.car.z;p.t=3}}
 function camToggle(){if(P.car){S.carCam=(S.carCam+1)%2}else{S.camMode=(S.camMode+1)%2}sfx('click')}
 function enterExit(){if(P.dead||S.mode!=='play')return;if(P.car){exitCar();return}
@@ -1453,11 +1535,11 @@ function enterExit(){if(P.dead||S.mode!=='play')return;if(P.car){exitCar();retur
  if(!best)return;const V=best;const C=CARS[V.type];
  if(V.driver&&V.driver!=='player'){const cop=V.type==='patrulla'||V.driver==='cop';const rx=Math.cos(V.yaw),rz=-Math.sin(V.yaw);const ex=V.x-rx*(C.w/2+.8),ez=V.z-rz*(C.w/2+.8);
   const p=newPed(cop?COPT:(V.ped||CIV[Math.random()*CIV.length|0]),ex,ez,{kind:cop?'cop':V.driver==='gang'?'gang':'civ',state:cop||V.driver==='gang'?'fight':'flee',wep:cop?'pistol':V.driver==='gang'?'pistol':null});p.fx=P.x;p.fz=P.z;p.t=8;if(!cop&&Math.random()<.5)sfx('scream',.6);
-  crime(cop?2:1,V.x,V.z,true);toast('¡Coche robado!')}else if(V.type==='patrulla')crime(1,V.x,V.z,true);else if(V.parked&&Math.random()<.35){crime(.6,V.x,V.z,true)}
+  crime(cop?2:1,V.x,V.z,true);toast('¡Coche robado!')}else if(V.type==='patrulla')crime(1,V.x,V.z,true);else if(V.parked&&Math.random()<.15){crime(.6,V.x,V.z,true)}
  V.ai=null;V.driver='player';V.parked=false;V.copChase=false;V.lights=true;V.horn=0;if(V.type!=='patrulla')V.siren=false;if(!V.everMine){V.everMine=true;S.stats.stolen++}
  P.car=V;S.ccYaw=V.yaw;S.carLook=0;setPlayerCarModel(V.type,V.col);sfx('door');setTimeout(()=>sfx('start',.8),260);touchBtns();
  if(!S.tipCar){S.tipCar=1;toast(isTouch?'Joystick: arriba acelera, abajo frena · FRENO derrapa':'W/S acelerar y frenar · A/D girar · Espacio freno de mano · R radio · C cámara','Coche')}else toast(CARS[V.type].n,'Vehículo');
- setTimeout(()=>{if(P.car===V)toast(STATIONS[S.station],'Radio')},1800);missionEvent('enter',V)}
+ missionEvent('enter',V)}
 function exitCar(force){const V=P.car;if(!V)return;const sp=vSpeed(V);const C=CARS[V.type];const rx=Math.cos(V.yaw),rz=-Math.sin(V.yaw);
  const tries=[[-1,0],[1,0],[0,1],[0,-1]];let pos=null;for(const[s,f]of tries){const x=V.x+rx*s*(C.w/2+.7)+(-Math.sin(V.yaw))*f*(C.l/2+.8),z=V.z+rz*s*(C.w/2+.7)+(-Math.cos(V.yaw))*f*(C.l/2+.8);let ok=true;for(const q of solidsNear(x,z))if(q[4]>groundY(x,z)+.5&&x>q[0]-.3&&x<q[1]+.3&&z>q[2]-.3&&z<q[3]+.3){ok=false;break}if(ok){pos=[x,z];break}}
  if(!pos)pos=[V.x,V.z];P.x=pos[0];P.z=pos[1];P.y=groundY(P.x,P.z);P.vy=0;P.yaw=Math.atan2(-Math.sin(V.yaw),-Math.cos(V.yaw));P.camYaw=V.yaw;P.camPitch=-.12;
@@ -1526,7 +1608,8 @@ function updateCamera(dt){let cx,cy,cz,yaw,pitch;const sk=S.shake;S.shake=Math.m
 function setPause(on){if(S.mode!=='play')return;S.paused=on;$('#pause').hidden=!on;if(on){if(document.pointerLockElement)document.exitPointerLock();mouseFire=mouseAim=false;
   const m=Math.floor(S.stats.t/60);$('#pStats').innerHTML=`Misión: <b style="color:#ffd54a">${S.m<MIS.length?MIS[S.m].t:'Libre'}</b> · Dinero $${P.money}<br>Cintas ${S.tapes.size}/${TAPES.length} · Coches robados ${S.stats.stolen} · ${S.stats.km.toFixed(1)} km · ${m} min`}else lockPointer()}
 $('#resume').onclick=()=>setPause(false);$('#pMap').onclick=()=>{openMap()};$('#pOpt').onclick=()=>openOpts();$('#pMenu').onclick=()=>{saveGame();location.reload()};
-function syncOpts(){$('#oSens').value=OPT.sens;$('#oVol').value=OPT.vol;$('#oMus').value=OPT.mus;$('#oInv').textContent='INVERTIR Y: '+(OPT.invY?'SÍ':'NO');$('#oQ').textContent='CALIDAD: '+(OPT.perf?'MÓVIL (RÁPIDA)':'ALTA');$('#oCrt').textContent='EFECTO CRT: '+(OPT.crt?'SÍ':'NO');$('#oFps').textContent='VER FPS: '+(OPT.fps?'SÍ':'NO')}
+function syncOpts(){$('#oMy').textContent=MY.list.length?`MI MÚSICA: ${MY.list.length} · AÑADIR MÁS`:'MI MÚSICA: AÑADIR CANCIONES';$('#oMyClr').hidden=!MY.list.length;$('#oSens').value=OPT.sens;$('#oVol').value=OPT.vol;$('#oMus').value=OPT.mus;$('#oInv').textContent='INVERTIR Y: '+(OPT.invY?'SÍ':'NO');$('#oQ').textContent='CALIDAD: '+(OPT.perf?'MÓVIL (RÁPIDA)':'ALTA');$('#oCrt').textContent='EFECTO CRT: '+(OPT.crt?'SÍ':'NO');$('#oFps').textContent='VER FPS: '+(OPT.fps?'SÍ':'NO')}
+$('#oMy').onclick=()=>$('#oMyF').click();$('#oMyF').onchange=e=>{myAdd(e.target.files);e.target.value=''};$('#oMyClr').onclick=myClear;myLoad();
 let optFrom=null;function openOpts(){optFrom=S.ui;S.ui='opts';syncOpts();$('#opts').hidden=false}
 function closeOpts(){$('#opts').hidden=true;S.ui=null;saveOpts()}
 $('#oSens').oninput=e=>{OPT.sens=+e.target.value};$('#oVol').oninput=e=>{OPT.vol=+e.target.value;applyAudio()};$('#oMus').oninput=e=>{OPT.mus=+e.target.value};
@@ -1858,8 +1941,8 @@ function resize(){const w=innerWidth,h=innerHeight;renderer.setPixelRatio(OPT.pe
  const lines=(OPT.perf?190:240)*RES;const s=Math.min(w,h)/lines;const lw=Math.max(120,Math.round(w/s)),lh=Math.max(90,Math.round(h/s));rt.setSize(lw,lh);post.uniforms.uRes.value.set(lw,lh);post.uniforms.uBloom.value=OPT.perf?0:1;G.uSnap.value.set(lw*.5,lh*.5);
  const a=w/h;camera.aspect=a;baseFov=a<1?78:70;camera.fov=baseFov;camera.updateProjectionMatrix()}
 /* resolución dinámica: si el móvil va lento bajamos la resolución interna poco a poco */
-function dynRes(dt){FT.avg=lerp(FT.avg,dt*1000,.05);FT.t+=dt;if(FT.t<2)return;FT.t=0;
- if(FT.avg>24&&RES>.62){RES=Math.max(.62,RES-.08);resize()}else if(FT.avg<15&&RES<1){RES=Math.min(1,RES+.04);resize()}}
+function dynRes(dt){FT.avg=lerp(FT.avg,dt*1000,.05);FT.t+=dt;if(FT.t<4)return;FT.t=0;
+ if(FT.avg>26&&RES>.62){RES=Math.max(.62,RES-.08);resize()}else if(FT.avg<13&&RES<1){RES=Math.min(1,RES+.04);resize()}}
 function render(){renderer.setRenderTarget(rt);renderer.setClearColor(0x03051a,1);renderer.clear();renderer.render(scene,camera);renderer.setRenderTarget(null);renderer.render(postScene,postCam)}
 
 
@@ -1940,7 +2023,7 @@ function resetPlayer(){Object.assign(P,{x:0,y:0,z:0,vy:0,yaw:PI,camYaw:0,camPitc
 function beginPlay(){initAudio();if(A.ctx&&A.ctx.state==='suspended')A.ctx.resume();applyAudio();['#menu','#end','#opts','#pause'].forEach(q=>$(q).hidden=true);S.mode='play';S.paused=false;S.ui=null;$('#hud').hidden=false;$('#touch').hidden=!isTouch;touchBtns();lockPointer();camera.fov=baseFov}
 function newGame(){resetPlayer();S.m=0;S.tapes=new Set();S.stats={kills:0,stolen:0,km:0,t:0,shots:0};S.dawn=false;S.dawnT=0;S.dawnK=0;S.wp=null;
  const[x,z]=LOC.estacion;teleport(x,z,0);P.yaw=0;P.camYaw=PI;spawnTapes();beginPlay();setTimeout(()=>{big('CIUDAD TECOLOTE<small>3:12 AM</small>',false,3.2);setTimeout(()=>startMission(0),2600)},400)}
-function continueGame(sv){resetPlayer();S.m=sv.m||0;P.money=sv.money||0;P.ammo=sv.ammo||{fist:1};P.wep=sv.wep||0;P.ar=sv.ar||0;S.tapes=new Set(sv.tapes||[]);S.stats=Object.assign({kills:0,stolen:0,km:0,t:0,shots:0},sv.stats||{});S.station=sv.station||0;S.dawn=!!sv.dawn;S.dawnT=S.dawn?99:0;
+function continueGame(sv){resetPlayer();S.m=sv.m||0;P.money=sv.money||0;P.ammo=sv.ammo||{fist:1};P.wep=sv.wep||0;P.ar=sv.ar||0;S.tapes=new Set(sv.tapes||[]);S.stats=Object.assign({kills:0,stolen:0,km:0,t:0,shots:0},sv.stats||{});S.station=(sv.station|0)%STATIONS.length;S.dawn=!!sv.dawn;S.dawnT=S.dawn?99:0;
  const[x,z]=S.m===0?LOC.estacion:LOC.taller;teleport(x,z,PI);spawnTapes();beginPlay();toast(S.m<MIS.length?`Siguiente misión: <b>${MIS[S.m].t}</b>`:'La ciudad es tuya. Juego libre.');if(S.m===0)setTimeout(()=>startMission(0),800)}
 let playArm=0;$('#play').onclick=()=>{const sv=loadGame();if(sv&&sv.m>0&&Date.now()-playArm>4000){playArm=Date.now();$('#play').textContent='¿BORRAR PARTIDA? TOCA OTRA VEZ';setTimeout(()=>$('#play').textContent='NUEVA PARTIDA',4000);return}try{localStorage.removeItem('lumenOA_save')}catch(_){}newGame()};
 $('#cont').onclick=()=>{const sv=loadGame();if(sv)continueGame(sv)};
@@ -1953,7 +2036,8 @@ resize();addEventListener('resize',resize);post.uniforms.uCRT.value=OPT.crt?1:0;
  const tick=()=>{const left=streamWorld(0,-40,30);steps++;bar.style.width=Math.min(100,steps*9)+'%';
   if(left>0&&steps<40){setTimeout(tick,0);return}bar.style.width='100%';
   setTimeout(()=>{$('#load').hidden=true;requestAnimationFrame(t=>{last=t;frame(t)});playIntro(()=>{$('#menu').hidden=false;if(loadGame())$('#cont').hidden=false})},120)};tick()})();
-window.__G={missionFail,dropPickup,P,S,VEH,PEDS,MIS,CHUNKS,ORG,teleport,startMission,setWanted,spawnTraffic,newVeh,OPT,camera,renderer,get MS(){return MS},missionPass,nextStep,TARGETS,PICKS,enterExit,exitCar,K,FT};
+window.__view=(x,z,yaw,h=1.7,pitch=0)=>{S.mode='debug';rebaseIfNeeded(x,z);streamWorld(x,z,0,true);const y=groundY(x,z)+h;camera.position.set(x-ORG.x,y,z-ORG.z);camera.rotation.set(pitch,yaw,0);return true};
+window.__G={A,radio,missionFail,dropPickup,P,S,VEH,PEDS,MIS,CHUNKS,ORG,teleport,startMission,setWanted,spawnTraffic,newVeh,OPT,camera,renderer,get MS(){return MS},missionPass,nextStep,TARGETS,PICKS,enterExit,exitCar,K,FT};
 
 
 }

@@ -17,6 +17,6 @@ function resize(){const w=innerWidth,h=innerHeight;renderer.setPixelRatio(OPT.pe
  const lines=(OPT.perf?190:240)*RES;const s=Math.min(w,h)/lines;const lw=Math.max(120,Math.round(w/s)),lh=Math.max(90,Math.round(h/s));rt.setSize(lw,lh);post.uniforms.uRes.value.set(lw,lh);post.uniforms.uBloom.value=OPT.perf?0:1;G.uSnap.value.set(lw*.5,lh*.5);
  const a=w/h;camera.aspect=a;baseFov=a<1?78:70;camera.fov=baseFov;camera.updateProjectionMatrix()}
 /* resolución dinámica: si el móvil va lento bajamos la resolución interna poco a poco */
-function dynRes(dt){FT.avg=lerp(FT.avg,dt*1000,.05);FT.t+=dt;if(FT.t<2)return;FT.t=0;
- if(FT.avg>24&&RES>.62){RES=Math.max(.62,RES-.08);resize()}else if(FT.avg<15&&RES<1){RES=Math.min(1,RES+.04);resize()}}
+function dynRes(dt){FT.avg=lerp(FT.avg,dt*1000,.05);FT.t+=dt;if(FT.t<4)return;FT.t=0;
+ if(FT.avg>26&&RES>.62){RES=Math.max(.62,RES-.08);resize()}else if(FT.avg<13&&RES<1){RES=Math.min(1,RES+.04);resize()}}
 function render(){renderer.setRenderTarget(rt);renderer.setClearColor(0x03051a,1);renderer.clear();renderer.render(scene,camera);renderer.setRenderTarget(null);renderer.render(postScene,postCam)}
