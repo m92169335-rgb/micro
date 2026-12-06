@@ -21,8 +21,9 @@ function drivePhys(V,th,st,hb,dt){const C=CARS[V.type];const f=fwdOf(V.yaw),r=[f
  if(!air){if(th>0){vf+=(vf<-.5?C.acc*2.2:C.acc)*th*dt*(1-Math.max(0,vf)/C.vmax)}else if(th<0){vf+=(vf>.5?-C.acc*2.4:-C.acc*.7)*-th*dt;if(vf<-C.vmax*.35)vf=-C.vmax*.35}
   else vf*=Math.exp(-dt*.35);
   if(hb){vf*=Math.exp(-dt*1.4)}vr*=Math.exp(-dt*(hb?C.grip*.18:C.grip)*(1-.22*WX.k));vf*=Math.exp(-dt*.04)}
- const sm=Math.max(.32,1-Math.abs(vf)/C.vmax*.62);V.steer=lerp(V.steer,st*sm,1-Math.exp(-dt*8));
- if(!air)V.yaw-=V.steer*.62*vf/2.7*dt*(hb?1.35:1);
+ /* dirección: a más velocidad gira menos (no tan nerviosa); el volante del jugador se mueve suave y vuelve rápido al centro */
+ const sm=1/(1+Math.pow(Math.abs(vf)/16,1.4))*(C.tn||1);const sr=V!==P.car?8:Math.abs(st)>Math.abs(V.steer)?3.4:7;V.steer=lerp(V.steer,st,1-Math.exp(-dt*sr));
+ if(!air)V.yaw-=V.steer*sm*.62*vf/2.7*dt*(hb?1.35:1);
  const f2=fwdOf(V.yaw),rr2=[Math.cos(V.yaw),-Math.sin(V.yaw)];V.vx=f2[0]*vf+rr2[0]*vr;V.vz=f2[1]*vf+rr2[1]*vr;
  V.x+=V.vx*dt;V.z+=V.vz*dt;V.wrot+=vf*dt/((CARG[V.type].wr)||.34);V.brake=th<0&&vf>1||hb;
  /* suelo + inclinación + saltos */
@@ -70,7 +71,6 @@ function spawnTraffic(px,pz){/* elige una calle cercana fuera de la vista */
   const dir=Math.random()<.5?1:-1;const off=laneOff(C);const p=placeAt(cx,cz);
   let type=pickTraffic(p);const[x2,z2]=axis2xz(axis,C,s,dir,off);if(VEH.some(V=>dist2(V.x,V.z,x2,z2)<100))continue;
   const V=newVeh(type,x2,z2,axisYaw(axis,dir),{driver:'ai',lights:true});V.ai={axis,C,s,dir,off,v:0,tv:hwLine(C)&&!p?22+Math.random()*6:11+Math.random()*4,turn:null};V.ped=CIV[Math.random()*CIV.length|0];return V}}
-function pickTraffic(p){const r=Math.random();if(p&&p.type==='port')return r<.35?'mula':r<.55?'toro':'condor';if(p&&p.id==='lumen'){if(r<.16)return'taxi';if(r<.24)return'pesero';if(r<.27)return'bus'}if(r<.3)return'brisa';if(r<.6)return'condor';if(r<.75)return'toro';if(r<.87)return'mula';if(r<.92)return'zorro';return'taxi'}
 function updateTraffic(V,dt){const A=V.ai;const C=CARS[V.type];
  if(A.turn){const T2=A.turn;T2.t+=Math.max(A.v,3)*dt/T2.len;const t=Math.min(1,T2.t);const a=1-t;const x=a*a*T2.p0[0]+2*a*t*T2.p1[0]+t*t*T2.p2[0],z=a*a*T2.p0[1]+2*a*t*T2.p1[1]+t*t*T2.p2[1];
   const dx=2*a*(T2.p1[0]-T2.p0[0])+2*t*(T2.p2[0]-T2.p1[0]),dz=2*a*(T2.p1[1]-T2.p0[1])+2*t*(T2.p2[1]-T2.p1[1]);V.yaw=Math.atan2(-dx,-dz);V.x=x;V.z=z;

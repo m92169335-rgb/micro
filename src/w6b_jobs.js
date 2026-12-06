@@ -10,7 +10,8 @@ const JOBS=[
  {id:'boost',ch:'E',n:'ENCARGOS DE MARTA',at:nearStreet(850,500),car:false}];
 const jobsOpen=()=>S.m>=1||S.dawn;
 let JOB=null,jobHintT=0,jobObjOn=false;const jSet=h=>{jobObjOn=true;setObj(h)};
-const BOOST={brisa:300,condor:350,taxi:300,toro:420,mula:450,pesero:520,bus:700,zorro:900};
+/* encargos: Marta pide coches que sí se ven en la calle; paga según la familia */
+const BOOST={};{const PAY={eco:300,mid:380,lux:650,sport:950,muscle:800,suv:520,pick:450,van:450,truck:900,bus:700};for(const k in CARS){const C=CARS[k];if(PAY[C.cat]&&(C.wt>=.6||k==='zorro'||k==='pesero'||k==='bus'))BOOST[k]=PAY[C.cat]+Math.round((C.vmax-40)*4/10)*10}}
 const RIDERS=['Pasajero: Voy tarde a un turno que empieza a las 3:12. Siempre voy tarde. Siempre empieza a las 3:12.','Pasajera: ¿Me sube la radio? Esa canción la ponen cada noche y cada noche me gusta más.','Pasajero: Dicen que en la Feria del Tecolote la rueda gira sola. Yo la vi.','Pasajera: No me cobre de más, que ya me sé el camino de memoria.','Pasajero: Mi jefe dice que el amanecer es un rumor. Yo le creo a medias.','Pasajera: Lléveme por donde no haya patrullas, por favor. Nada grave, solo traigo prisa.','Pasajero: Este taxi huele a gasolina y a pan dulce. Me gusta.','Pasajera: ¿Usted también sueña con un camión que nunca llega?'];
 
 /* ---------------- arrancar trabajos ---------------- */

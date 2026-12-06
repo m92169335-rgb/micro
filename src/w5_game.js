@@ -35,6 +35,7 @@ const RADIO=[
  {n:'ROLA 101.7',d:'rock pesado',g:'rok',songs:[['Periférico en Llamas','Cráter'],['No Hay Mañana','Los Desvelados'],['Motor Viejo','Asfalto Rojo'],['Sirenas','Cráter'],['Fundido a Negro','Asfalto Rojo']]},
  {n:'NEÓN FM 104.1',d:'sintes de madrugada',g:'syn',songs:[['Autopista 3:12','Neón Tropical'],['Ciudad de Cristal','Vector Moreno'],['Persecución','Neón Tropical'],['Pantalla Rota','Vector Moreno'],['Horizonte Rosa','Señal Fantasma']]},
  {n:'DESVELO FM 106.9',d:'lo-fi para no dormir',g:'lof',songs:[['Café Frío','beto beats'],['Lluvia en la Ventana','Insomnia Club'],['Tarea Pendiente','beto beats'],['Cuarto 12','Insomnia Club'],['Microbús Vacío','Lunita.wav']]},
+ {n:'TERCIOPELO 93.7',d:'baladas de los ochenta',g:'bal',songs:[['Amor de Madrugada','Rodrigo Celeste'],['Me Olvidé de Olvidarte','Julián Bermejo'],['Labios de Neón','Lalo Terciopelo'],['Cuando Amanezca Contigo','Rodrigo Celeste'],['Tu Nombre en la Neblina','Julián Bermejo'],['Hotel Luna, Cuarto 3','Lalo Terciopelo'],['Volver a Querer','Rodrigo Celeste'],['Llámame a las Tres','Lalo Terciopelo']]},
  {n:'MI MÚSICA',d:'tus canciones',g:'my',songs:[]},
  {n:'XEN 1270 AM',d:'estación de números',g:'num',songs:[]},
  {n:'RADIO APAGADO',d:'',g:'off',songs:[]}];
@@ -42,16 +43,17 @@ const STATIONS=RADIO.map(r=>r.n+(r.d?' · '+r.d.toUpperCase():''));
 const R_OFF=RADIO.length-1,R_NUM=R_OFF-1,R_MY=R_NUM-1;
 const NUM=[3,1,2,0,1,2,0,4];
 const SC_MA=[0,2,4,5,7,9,11],SC_MI=[0,2,3,5,7,8,10];
+const PR_BAL=[[0,5,3,4],[0,4,5,3],[0,2,3,4],[0,5,1,4],[3,4,2,5]];
 const PR_MA=[[0,4,5,3],[0,3,4,3],[0,5,3,4],[1,4,0,0],[0,3,0,4]],PR_MI=[[0,5,2,6],[0,3,4,0],[0,6,5,4],[0,3,6,2]];
 /* nota de la escala (grado d, puede pasar de 7) y acorde diatónico */
 const dg=(S2,d)=>S2.r+S2.sc[((d%7)+7)%7]+12*Math.floor(d/7);
 const chd=(S2,d,n=3)=>[0,2,4,6].slice(0,n).map(k=>dg(S2,d+k));
 /* forma de cada género: tono base, prob. de menor, duración de un tiempo [mín,máx] */
-const GEN_P={amb:[57,.5,1,1],cum:[57,.7,.66,.8],nor:[60,.1,.27,.32],bol:[57,.6,.58,.7],rok:[52,.7,.36,.44],syn:[57,.6,.11,.135],lof:[57,.4,.62,.74]};
+const GEN_P={amb:[57,.5,1,1],cum:[57,.7,.66,.8],nor:[60,.1,.27,.32],bol:[57,.6,.58,.7],rok:[52,.7,.36,.44],syn:[57,.6,.11,.135],lof:[57,.4,.62,.74],bal:[60,.25,.8,.9]};
 function newSong(si){const R=RADIO[si];let k;do{k=Math.random()*R.songs.length|0}while(R.songs.length>1&&k===A.songK);A.songK=k;
  let s=(si*131+k*17+7)*9301%2147483647;const rnd=()=>(s=s*16807%2147483647)/2147483647;const G=GEN_P[R.g];
  const mi=rnd()<G[1];const S2={t:R.songs[k][0],a:R.songs[k][1],sc:mi?SC_MI:SC_MA,r:G[0]+(rnd()*7|0)-3,q:lerp(G[2],G[3],rnd()),len:52+rnd()*22};
- const PR=mi?PR_MI:PR_MA;S2.pr=PR[rnd()*PR.length|0];S2.mel=[];for(let i=0;i<16;i++)S2.mel.push(rnd()<.18?-99:Math.round(rnd()*7));S2.hook=rnd();return S2}
+ const PR=R.g==='bal'&&!mi?PR_BAL:mi?PR_MI:PR_MA;S2.pr=PR[rnd()*PR.length|0];S2.mel=[];for(let i=0;i<16;i++)S2.mel.push(rnd()<.18?-99:Math.round(rnd()*7));S2.hook=rnd();return S2}
 /* instrumentos */
 const NT=(n,t,d,v,ty='triangle',a=.01,det=false,dst)=>tone(mf(n),t,d,v,ty,dst||A.bus,a,det);
 const HAT=(t,v=.04,d=.04)=>nzAt(A.bus,t,d,7000,v,'highpass');
@@ -87,6 +89,16 @@ const GEN={
   for(let s=0;s<16;s+=2)NT(c[0]-24+(s%4?12:0),T+s*q,q*1.8,.11,'sawtooth',.004);c.forEach(n=>NT(n-12,T,q*16,.06,'sawtooth',.05,true));
   for(let k=0;k<4;k++)kick(T+k*q*4);SNR(T+q*4,.08);SNR(T+q*12,.08);for(let k=0;k<4;k++)HAT(T+k*q*4+q*2,.04);
   if(b%8>=4)for(let k=0;k<4;k++){const m=S2.mel[(b%2)*8+k*2];if(m>-9)NT(dg(S2,m+14),T+k*q*4,q*3.8,.045,'square',.02,true)}return q*16},
+ /* balada romántica de los ochenta: piano eléctrico, cuerdas, bajo redondo, tarola con eco, sax de melodía
+    y el clásico cambio de tono (sube un tono a media canción) */
+ bal(S2,T,b){const q=S2.q,up=b>=12?2:0,d=S2.pr[b%4],c=chd(S2,d,4).map(n=>n+up),ch=b%8>=4;
+  NT(c[0]-24,T,q*1.7,.24,'sine',.02);NT(c[0]-24,T+q*2.5,q*.45,.16,'sine',.02);NT(dg(S2,d+4)+up-24,T+q*3,q*.95,.18,'sine',.02);
+  for(let i=0;i<8;i++){const n=c[[0,1,2,3,2,1,2,1][i]];NT(n,T+i*q/2,q*1.2,.05,'sine',.004);NT(n+12,T+i*q/2,.28,.016,'triangle',.002)}
+  c.slice(0,3).forEach(n=>NT(n+12,T,q*4.3,ch?.022:.014,'sawtooth',q*1.2,true));
+  kick(T,.2);kick(T+q*2.5,.14);for(const k of[1,3]){SNR(T+k*q,.1);nzAt(A.bus,T+k*q+.02,.5,1400,.035,'bandpass',.6)}for(let i=0;i<8;i++)HAT(T+i*q/2,i%2?.012:.02,.05);
+  if(b>=2)for(let k=0;k<(ch?4:2);k++){const m=S2.mel[(b%4)*4+k*(ch?1:2)];if(m>-9)NT(dg(S2,m+7+(ch?2:0))+up,T+k*q*(ch?1:2)+.03,q*(ch?.95:1.9),.065,'sawtooth',.09,true)}
+  if(b%8===7){TOM(T+q*3,300,.1);TOM(T+q*3.25,240,.1);TOM(T+q*3.5,190,.1);TOM(T+q*3.75,150,.1)}
+  if(b===11)for(let k=0;k<4;k++)NT(c[k]+24,T+q*3+k*q/4,.6,.03,'sine',.003);return q*4},
  lof(S2,T,b){const q=S2.q,sw=q*.6,c=chd(S2,S2.pr[b%4],4);kick(T,.2);kick(T+q*2+sw,.15);SNR(T+q,.06);SNR(T+q*3,.06);
   for(let k=0;k<4;k++){HAT(T+k*q,.025);HAT(T+k*q+sw,.018)}
   c.forEach((n,i)=>{NT(n,T+i*.02,q*1.8,.05,'sine',.02,true);NT(n,T+q*2+sw+i*.02,q*1.4,.04,'triangle',.02,true)});
@@ -116,6 +128,7 @@ const DJ={
  3:['Bohemia, noventa y cinco punto tres. Boleros para los corazones que no duermen.','Una canción para alguien que espera a las tres de la mañana. Bohemia.','Cierre los ojos… bueno, si va manejando, mejor no. Bohemia, noventa y cinco tres.'],
  4:['¡Rola, ciento uno punto siete! Rock pesado para el Periférico.','Aquí no hay amanecer, pero hay guitarras. ¡Rola!','Súbanle al volumen. Si la policía pregunta, ustedes no nos oyeron.'],
  5:['Neón FM, ciento cuatro punto uno. Sintes de madrugada.','La ciudad brilla en neón y tú vas a toda velocidad. Neón FM.','Transmitiendo desde el piso cuarenta de una torre que no existe. Neón FM.'],
+ 7:['Terciopelo, noventa y tres punto siete. Baladas para enamorados que no duermen.','Esta va para los que siguen esperando una llamada a las tres de la mañana. Terciopelo.','Hombreras, laca y corazones rotos. Bienvenidos a los ochenta, en Terciopelo.','Si va con alguien especial, súbale. Si va solo, súbale más. Terciopelo, noventa y tres siete.'],
  6:['Desvelo FM, ciento seis punto nueve. Música para no dormir… o para intentarlo.','Prepárate un café. Desvelo FM sigue contigo.','Si estás estudiando a esta hora, ánimo. Si no, también. Desvelo FM.']};
 const ADS=['¿Hambre a las tres doce? Tacos El Desvelado, en el Zócalo. Abiertos hasta que amanezca. O sea, siempre.','Pinta y Listo: ¿problemas con la ley? Pintura nueva en un minuto. Sin preguntas.','Taller de Marta: grúas, llantas y consejos que nadie le pidió.','Videoclub Rewind: rente dos películas y la tercera le sale igual de cara.','Pan dulce La Polilla: el mismo sabor de ayer. Exactamente el mismo.','Hospital General de Ciudad Tecolote: le cobramos con cariño.'];
 const NUMW=['cero','uno','dos','tres','cuatro','cinco','seis','siete','ocho','nueve'];
@@ -191,7 +204,8 @@ const clockEl=document.createElement('div');clockEl.id='clock';clockEl.style.css
 let toastT=0;function toast(h,lab){UI.toast.innerHTML=(lab?`<b>${lab}:</b> `:'')+h;UI.toast.style.opacity=1;clearTimeout(toastT);toastT=setTimeout(()=>UI.toast.style.opacity=0,3200)}
 let bigT=0;function big(h,red,dur=2.6){UI.big.innerHTML=h;UI.big.classList.toggle('red',!!red);UI.big.style.opacity=1;clearTimeout(bigT);bigT=setTimeout(()=>UI.big.style.opacity=0,dur*1000)}
 function setObj(h){if(h){UI.obj.innerHTML=h;UI.obj.hidden=false}else UI.obj.hidden=true}
-let zoneT=0;function showZone(n){UI.zone.textContent=n;UI.zone.style.opacity=1;clearTimeout(zoneT);zoneT=setTimeout(()=>UI.zone.style.opacity=0,2600)}
+let zoneT=0;function showCar(C){UI.zone.innerHTML=`<small style="display:block;font-size:.7em;color:#fff;margin-bottom:.35em">${C.b}</small>${C.m}`;UI.zone.style.opacity=1;clearTimeout(zoneT);zoneT=setTimeout(()=>{UI.zone.style.opacity=0},3200)}
+function showZone(n){UI.zone.textContent=n;UI.zone.style.opacity=1;clearTimeout(zoneT);zoneT=setTimeout(()=>UI.zone.style.opacity=0,2600)}
 /* subtítulos: no pausan el juego (como una llamada) */
 const SAY={q:[],t:0,done:null};
 function say(lines,done){SAY.q=lines.slice();SAY.done=done||null;nextLine()}
@@ -269,7 +283,7 @@ function enterExit(){if(P.dead||S.mode!=='play')return;if(P.car){exitCar();retur
   crime(cop?2:1,V.x,V.z,true);toast('¡Coche robado!')}else if(V.type==='patrulla')crime(1,V.x,V.z,true);else if(V.parked&&Math.random()<.15){crime(.6,V.x,V.z,true)}
  V.ai=null;V.driver='player';V.parked=false;V.copChase=false;V.lights=true;V.horn=0;if(V.type!=='patrulla')V.siren=false;if(!V.everMine){V.everMine=true;S.stats.stolen++}
  P.car=V;S.ccYaw=V.yaw;S.carLook=0;setPlayerCarModel(V.type,V.col);sfx('door');setTimeout(()=>sfx('start',.8),260);touchBtns();
- if(!S.tipCar){S.tipCar=1;toast(isTouch?'Joystick: arriba acelera, abajo frena · FRENO derrapa':'W/S acelerar y frenar · A/D girar · Espacio freno de mano · R radio · C cámara','Coche')}else toast(CARS[V.type].n,'Vehículo');
+ if(!S.tipCar){S.tipCar=1;toast(isTouch?'Joystick: arriba acelera, abajo frena · FRENO derrapa':'W/S acelerar y frenar · A/D girar · Espacio freno de mano · R radio · C cámara','Coche')}showCar(CARS[V.type]);
  missionEvent('enter',V)}
 function exitCar(force){const V=P.car;if(!V)return;const sp=vSpeed(V);const C=CARS[V.type];const rx=Math.cos(V.yaw),rz=-Math.sin(V.yaw);
  const tries=[[-1,0],[1,0],[0,1],[0,-1]];let pos=null;for(const[s,f]of tries){const x=V.x+rx*s*(C.w/2+.7)+(-Math.sin(V.yaw))*f*(C.l/2+.8),z=V.z+rz*s*(C.w/2+.7)+(-Math.cos(V.yaw))*f*(C.l/2+.8);let ok=true;for(const q of solidsNear(x,z))if(q[4]>groundY(x,z)+.5&&x>q[0]-.3&&x<q[1]+.3&&z>q[2]-.3&&z<q[3]+.3){ok=false;break}if(ok){pos=[x,z];break}}
@@ -295,7 +309,9 @@ function updateFoot(dt){let mx=(K.KeyD||K.ArrowRight?1:0)-(K.KeyA||K.ArrowLeft?1
  const moving=sp>.3;P.amp=lerp(P.amp,moving?Math.min(.95,sp*.17):0,.2);P.ph+=dt*(run?11:6.6)*(moving?1:0);P.stepT=(P.stepT||0)-dt*sp;if(moving&&P.ground&&P.stepT<0){P.stepT=2.4;sfx('step',.7)}
  P.aim=lerp(P.aim,aiming?1:0,.3);P.run=run;
  const fire=(mouseFire||touchFire||GP.fire)&&!P.dead;if(fire)playerShoot();P.shootT=Math.max(0,P.shootT-dt);P.punchT=Math.max(0,(P.punchT||0)-dt)}
-function updateDrive(dt){const V=P.car;let th=(K.KeyW||K.ArrowUp?1:0)-(K.KeyS||K.ArrowDown?1:0)-J.y+GP.acc-GP.brk,st=(K.KeyD||K.ArrowRight?1:0)-(K.KeyA||K.ArrowLeft?1:0)+J.x+GP.x;
+/* curva suave del joystick: los toques pequeños giran poco */
+const crv=x=>Math.abs(x)<.06?0:Math.sign(x)*Math.pow(Math.abs(x),1.6);
+function updateDrive(dt){const V=P.car;let th=(K.KeyW||K.ArrowUp?1:0)-(K.KeyS||K.ArrowDown?1:0)-J.y+GP.acc-GP.brk,st=(K.KeyD||K.ArrowRight?1:0)-(K.KeyA||K.ArrowLeft?1:0)+crv(J.x)+crv(GP.x);
  if(isTouch&&Math.abs(J.y)<.25&&Math.abs(J.x)>.2)th=Math.max(th,.55);/* en móvil girar sin empujar acelera suave */
  th=clamp(th,-1,1);st=clamp(st,-1,1);if(P.dead){th=0;st=0}const hb=!!K.Space||touchHB||GP.hb;P.thr=th;
  drivePhys(V,th,st,hb,dt);const hit=vehCollide(V,dt);
@@ -357,7 +373,7 @@ function closeList(){$('#list').hidden=true;S.ui=null;lockPointer()}
 $('#listX').onclick=closeList;
 
 /* ---------------- GUARDAR ---------------- */
-function saveGame(){if(S.mode!=='play'&&S.mode!=='end')return;try{localStorage.setItem('lumenOA_save',JSON.stringify({m:S.m,money:P.money,ammo:P.ammo,wep:P.wep,ar:P.ar,tapes:[...S.tapes],stats:S.stats,dawn:S.dawn,station:S.station,jobs:S.jobs,order:S.order,garage:S.garage}))}catch(_){}}
+function saveGame(){if(S.mode!=='play'&&S.mode!=='end')return;try{localStorage.setItem('lumenOA_save',JSON.stringify({m:S.m,money:P.money,ammo:P.ammo,wep:P.wep,ar:P.ar,tapes:[...S.tapes],stats:S.stats,dawn:S.dawn,station:S.station,rv:2,jobs:S.jobs,order:S.order,garage:S.garage}))}catch(_){}}
 /* guardado automático: cada 45 s y al salir o cambiar de app */
 setInterval(()=>{if(S.mode==='play'&&!P.dead&&!MS)saveGame()},45000);
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&S.mode==='play'&&!P.dead&&!MS)saveGame()});
