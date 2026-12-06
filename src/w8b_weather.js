@@ -16,7 +16,7 @@ const RAIN=(()=>{const N=OPT.perf?360:720,pos=new Float32Array(N*6),seed=new Flo
 function weatherTick(dt){const play=S.mode==='play'&&!S.paused&&!S.ui;
  if(play&&!S.dawn){WX.t-=dt;if(WX.t<=0){if(WX.goal>0){WX.goal=0;WX.t=240+Math.random()*240}else{WX.goal=.55+Math.random()*.45;WX.t=90+Math.random()*90;toast('Empieza a llover','Clima')}}}
  if(S.dawn)WX.goal=0;
- WX.k+=(WX.goal-WX.k)*Math.min(1,dt*.12);if(WX.k<.003&&WX.goal===0)WX.k=0;
+ WX.k+=(WX.goal-WX.k)*Math.min(1,dt*.12);/* el piso tarda en mojarse y en secarse */WX.wet=lerp(WX.wet||0,WX.k>.05?Math.min(1,WX.k*1.2):0,Math.min(1,dt*(WX.k>.05?.08:.02)));if(WX.k<.003&&WX.goal===0)WX.k=0;
  /* truenos: destello y, un poco después, el retumbo */
  WX.flash=Math.max(0,WX.flash-dt*3.5);if(play&&WX.k>.6&&Math.random()<dt*.025){WX.flash=1;WX.thunder=.6+Math.random()*1.8}
  if(WX.thunder>0){WX.thunder-=dt;if(WX.thunder<=0&&A.ctx){const t=A.ctx.currentTime;nzAt(A.out,t,3.2,140,.35);nzAt(A.out,t+.1,1.4,420,.12);tone(48,t,2.6,.12,'sine',A.out,.2,false)}}
@@ -24,5 +24,5 @@ function weatherTick(dt){const play=S.mode==='play'&&!S.paused&&!S.ui;
  if(A.ctx&&A.rain){const t=A.ctx.currentTime;A.rain.g.gain.setTargetAtTime(play?WX.k*(P.car?.05:.1):0,t,.4);A.rain.fl.frequency.setTargetAtTime(P.car?900:2200,t,.3);
   if(play&&P.car&&WX.k>.2&&Math.random()<dt*WX.k*14)tone(1800+Math.random()*1600,t,.03,.012,'sine',A.out,.002,false)}}
 /* después de applyEnv: niebla de lluvia y destello del rayo */
-function weatherEnv(){if(WX.k>0){const k=WX.k*.45;G.uFogN.value=lerp(G.uFogN.value,14,k);G.uFogF.value=lerp(G.uFogF.value,95,k);G.uFogC.value.multiplyScalar(1-.3*k);starM.uniforms.uVis.value*=1-WX.k}
+function weatherEnv(){G.uWet.value=WX.wet;if(WX.k>0){const k=WX.k*.45;G.uFogN.value=lerp(G.uFogN.value,14,k);G.uFogF.value=lerp(G.uFogF.value,95,k);G.uFogC.value.multiplyScalar(1-.3*k);starM.uniforms.uVis.value*=1-WX.k}
  if(WX.flash>0){const f=WX.flash*WX.flash*.5;G.uSkyC.value.r+=f;G.uSkyC.value.g+=f;G.uSkyC.value.b+=f*1.1;G.uFogC.value.r+=f*.3;G.uFogC.value.g+=f*.3;G.uFogC.value.b+=f*.4}}

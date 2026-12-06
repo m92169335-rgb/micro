@@ -16,12 +16,12 @@ const handCam=new THREE.PerspectiveCamera(70,4/3,.01,5);
 
 /* ================= SHADERS (PS1) ================= */
 const NL=6;
-function mkU(){return{uLP:{value:Array.from({length:NL},()=>new THREE.Vector3())},uLC:{value:Array.from({length:NL},()=>new THREE.Vector3())},uLR:{value:new Array(NL).fill(1)},uSkyC:{value:new THREE.Color()},uGndC:{value:new THREE.Color()},uMoonD:{value:new THREE.Vector3(-.3,.75,.6).normalize()},uMoonC:{value:new THREE.Color()},uFogC:{value:new THREE.Color()},uFogN:{value:20},uFogF:{value:100},uSnap:{value:new THREE.Vector2(160,120)},uAff:{value:.3}}}
+function mkU(){return{uLP:{value:Array.from({length:NL},()=>new THREE.Vector3())},uLC:{value:Array.from({length:NL},()=>new THREE.Vector3())},uLR:{value:new Array(NL).fill(1)},uSkyC:{value:new THREE.Color()},uGndC:{value:new THREE.Color()},uMoonD:{value:new THREE.Vector3(-.3,.75,.6).normalize()},uMoonC:{value:new THREE.Color()},uFogC:{value:new THREE.Color()},uFogN:{value:20},uFogF:{value:100},uSnap:{value:new THREE.Vector2(160,120)},uAff:{value:.3},uWet:{value:0}}}
 const G=mkU(),HG=mkU();
 const VS=(D='')=>`#define NL ${NL}
 ${D}
 uniform vec3 uLP[NL];uniform vec3 uLC[NL];uniform float uLR[NL];
-uniform vec3 uSkyC,uGndC,uMoonD,uMoonC;uniform float uFogN,uFogF;uniform vec2 uSnap,uUvOff;
+uniform vec3 uSkyC,uGndC,uMoonD,uMoonC,uFogC;uniform float uFogN,uFogF,uWet;uniform vec2 uSnap,uUvOff;
 attribute vec3 aL;
 #ifdef VCOL
 attribute vec3 aCol;
@@ -69,11 +69,13 @@ void main(){
 #endif
  vec4 wp=modelMatrix*lp;
  vec3 n=normalize(mat3(modelMatrix)*nr);
- vec3 L=mix(uGndC,uSkyC,n.y*.5+.5)+uMoonC*max(dot(n,uMoonD),0.)+aL;
+ /* con lluvia, lo horizontal se oscurece y brilla más con las luces (charcos) */
+ float wt=uWet*smoothstep(.75,.95,n.y);
+ vec3 L=(mix(uGndC,uSkyC,n.y*.5+.5)+uMoonC*max(dot(n,uMoonD),0.))*(1.-.45*wt)+aL*(1.+wt*1.3)+uFogC*.55*wt;
 #ifdef PED
  L+=vec3(1.25,.85,.45)*iA.w;
 #endif
- for(int i=0;i<NL;i++){vec3 d=uLP[i]-wp.xyz;float dl=length(d)+1e-4;float a=clamp(1.-dl/uLR[i],0.,1.);a*=a;L+=uLC[i]*a*(max(dot(n,d/dl),0.)*.75+.25);}
+ for(int i=0;i<NL;i++){vec3 d=uLP[i]-wp.xyz;float dl=length(d)+1e-4;float a=clamp(1.-dl/uLR[i],0.,1.);a*=a;L+=uLC[i]*a*(max(dot(n,d/dl),0.)*.75+.25)*(1.+wt*2.2);}
  vLight=L;
  vec4 mv=viewMatrix*wp;
  vFog=smoothstep(uFogN,uFogF,length(mv.xyz));
