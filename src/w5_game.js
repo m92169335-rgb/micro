@@ -180,6 +180,7 @@ function audioTick(dt){if(!A.ctx)return;const C=A.ctx,t=C.currentTime;const sm=(
  let td=99,tv=0;if(play)for(const W of VEH){if(W===V||!W.driver)continue;const d=Math.sqrt(dist2(W.x,W.z,P.x,P.z));if(d<td){td=d;tv=W.ai?W.ai.v:vSpeed(W)}}sm(A.trG.gain,.04*clamp(1-td/35,0,1));A.tro.frequency.setTargetAtTime(32+tv*3,t,.2);
  let sd=999;if(play)for(const W of VEH)if(W.siren&&W!==V){sd=Math.min(sd,Math.sqrt(dist2(W.x,W.z,P.x,P.z)))}if(V&&V.siren)sd=6;sm(A.sirG.gain,play?.035*clamp(1-sd/160,0,1):0,.1);A.sir.frequency.setTargetAtTime(Math.floor(clk*1.6)%2?960:720,t,.05);
  sm(A.heliG.gain,play&&HELI.on?.05*clamp(1-Math.sqrt(dist2(HELI.x,HELI.z,P.x,P.z))/200,0,1):0);A.heli.frequency.setTargetAtTime(22+Math.sin(clk*40)*3,t,.02);
+ A.birdT=(A.birdT||0)-dt;if(S.dawnK>1.3&&A.birdT<0&&!(P.car&&vSpeed(P.car)>8)){A.birdT=.8+Math.random()*2.6;const f=2400+Math.random()*1800,n=2+Math.random()*3|0;for(let k=0;k<n;k++)tone(f*(1-k*.07),t+k*.11,.07,.009,'sine',A.out,.004,false)}
  A.crickT-=dt;if(rural&&A.crickT<0&&S.dawnK<1){A.crickT=.25+Math.random()*.6;const fq=4200+Math.random()*700;for(let k=0;k<3;k++)tone(fq,t+k*.06,.05,.014,'sine',A.out,.005,false)}
  A.dogT-=dt;if(city&&A.dogT<0){A.dogT=10+Math.random()*25;if(!P.car)for(let k=0;k<2+Math.random()*2;k++)nzAt(A.out,t+k*.32,.12,700,.04,'bandpass',3)}
  /* sonidos de la calle: silbato del camotero y pregones a lo lejos (solo a pie, en la ciudad) */

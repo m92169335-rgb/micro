@@ -175,20 +175,23 @@ function updateHUD(dt){hudMoney=Math.abs(hudMoney-P.money)<2?P.money:lerp(hudMon
  if(S.dawn&&S.dawnT<60)S.dawnT+=dt;
  if(story)S.x.tod=192;else S.x.tod=(S.x.tod+dt*(S.dawn&&S.dawnT<18?12:1))%1440;
  const cs=clockStr(story&&Math.floor(clk*1.2)%2);if(clockEl.textContent!==cs)clockEl.textContent=cs;
- S.dawnK=story?0:dayKOf(S.x.tod);dayTick()}
+ S.dawnK=story?0:dayKOf(S.x.tod);dayTick(dt)}
 /* ---------- DÍA Y NOCHE ---------- */
 function storyFrozen(){return!!(MS&&!MS.d.side&&!S.dawn)}
 function dayKOf(t){t=((t%1440)+1440)%1440;if(t<300||t>=1230)return 0;if(t<390)return(t-300)/90;if(t<480)return 1+(t-390)/90;if(t<1050)return 2;if(t<1140)return 2-(t-1050)/90;return 1-(t-1140)/90}
 function isDay(){if(!S.x||S.x.tod==null)return false;if(storyFrozen())return false;const t=S.x.tod%1440;return t>=420&&t<1110}
 function clockStr(blink){const t=(S.x&&S.x.tod!=null?S.x.tod:192)%1440,h=Math.floor(t/60),m=Math.floor(t%60);return`${h%12||12}${blink?' ':':'}${String(m).padStart(2,'0')} ${h<12?'AM':'PM'}`}
 const DAYS={last:null,glows:null,wins:null};
-function dayTick(){const dk=clamp(S.dawnK-1,0,1);G.uLit.value=1-.82*dk;skyM.uniforms.uDay.value=dk;
+function dayTick(dt=0){const dk=clamp(S.dawnK-1,0,1);G.uLit.value=1-.82*dk;skyM.uniforms.uDay.value=dk;
  if(!DAYS.glows){DAYS.glows=Object.values(M).filter(m=>m&&m.uniforms&&m.uniforms.map&&m.uniforms.map.value===T.glow).map(m=>[m,m.uniforms.uOpacity.value]);DAYS.wins=['winW','winC','winTV1','winTV2','lampE'].map(k=>M[k]).filter(Boolean).map(m=>[m,m.uniforms.uEmit.value])}
  for(const[m,o]of DAYS.glows)m.uniforms.uOpacity.value=o*(1-.85*dk);for(const[m,e]of DAYS.wins)m.uniforms.uEmit.value=e*(1-.55*dk);
  /* el tianguis del Zócalo se pone de día y se quita de noche */
  const d=isDay();if(d!==DAYS.last){const first=DAYS.last===null;DAYS.last=d;if(!first)for(const k of DAYCH){const old=CHUNKS.get(k);if(!old)continue;const C=buildChunk(old.i,old.j,old.lod);C.taken=old.taken;disposeChunk(old);CHUNKS.set(k,C);if(window.onChunk)onChunk(C,old)}
   if(!first&&S.mode==='play')toast(d?'Ya es de día: hay <b>tianguis</b> en el Zócalo y más gente en la calle':'Ya es de noche: se prenden las luces de la ciudad',d?'Buenos días':'Buenas noches')}
- vendTick(d)}
+ vendTick(d);
+ if(d&&!P.car&&!MS&&dist2(P.x,P.z,50,50)<75*75){DAYS.callT=(DAYS.callT??4)-dt;if(DAYS.callT<0){DAYS.callT=13+Math.random()*10;tianguisCall()}}}
+const TCALLS=['¡Pásele, pásele, güerito! ¿Qué va a llevar?','¡Elotes, esquites, calientitos!','¡A diez, a diez, todo a diez!','¡Aguas frescas, de horchata, de jamaica!','¡Pruébele sin compromiso, marchanta!'];
+function tianguisCall(){if(!OPT.dj||!(djVoice||djPick()))return;try{if(speechSynthesis.speaking)return;const u=new SpeechSynthesisUtterance(TCALLS[Math.random()*TCALLS.length|0]);u.voice=djVoice;u.lang=djVoice.lang;u.pitch=1.15;u.rate=1;u.volume=clamp(OPT.vol*.4,0,1);speechSynthesis.speak(u)}catch(_){}}
 /* vendedores del tianguis (solo de día) */
 const VEND=[];
 function vendTick(day){for(let i=VEND.length-1;i>=0;i--){const p=VEND[i];if(!day||p.dead||PEDS.indexOf(p)<0){if(!day&&!p.dead){const k=PEDS.indexOf(p);if(k>=0)PEDS.splice(k,1)}VEND.splice(i,1)}}

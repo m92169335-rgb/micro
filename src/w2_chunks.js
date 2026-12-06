@@ -260,6 +260,9 @@ const starM=new THREE.ShaderMaterial({uniforms:{uT:{value:0},uVis:{value:1}},ver
 const stars=new THREE.Points(sg,starM);stars.renderOrder=-1;stars.frustumCulled=false;scene.add(stars);
 const water=new THREE.Mesh(new THREE.PlaneGeometry(3000,3000,30,30),M.water);water.rotation.x=-PI/2;water.position.y=-.35;{const uv=water.geometry.attributes.uv;for(let k=0;k<uv.count;k++)uv.setXY(k,uv.getX(k)*300,uv.getY(k)*300)}scene.add(water);
 const moonMesh=new THREE.Mesh(new THREE.CircleGeometry(9,16),new THREE.MeshBasicMaterial({color:0xf0ecd8,fog:false,depthWrite:false}));moonMesh.renderOrder=-1;scene.add(moonMesh);
+/* el sol: sale por el oriente, pasa por arriba al mediodía y se mete por el poniente */
+const sunMesh=new THREE.Mesh(new THREE.CircleGeometry(7,20),new THREE.MeshBasicMaterial({color:0xfff6d8,fog:false,depthWrite:false}));sunMesh.renderOrder=-1;scene.add(sunMesh);
+const sunGlow=new THREE.Mesh(new THREE.PlaneGeometry(70,70),new THREE.MeshBasicMaterial({map:T.glow,color:0xffd890,transparent:true,blending:THREE.AdditiveBlending,fog:false,depthWrite:false,opacity:.6}));sunGlow.renderOrder=-1;scene.add(sunGlow);
 
 /* ---------------- AMBIENTE POR REGIÓN ---------------- */
 const ENVS={city:{sky:[.2,.22,.52],gnd:[.09,.08,.22],moon:[.16,.17,.34],fog:[.08,.08,.3],fn:34,ff:175,top:[.015,.025,.17],hor:[.22,.14,.5],stars:1},

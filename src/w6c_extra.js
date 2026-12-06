@@ -125,6 +125,7 @@ const REYEST=mkPedT({skin:'#c99a74',hair:'#1a1008',shirtCss:'#f0f0f4',pants:0x5a
 const TONOT=mkPedT({skin:'#c99a74',hair:'#1a1008',shirtCss:'#f4f0e4',pants:0xe8e4dc,polo:1,cap:0xf4f0e4,cap0:2});
 const cdown=v=>Math.max(0,Math.ceil(v.tm));
 const killN=v=>v.g.filter(p=>p.dead).length;
+const CHELAT=mkPedT({skin:'#b07a54',hair:'#2a1a10',shirtCss:'#d8406a',pants:0x2a2a4a,long:1});
 const PILOTT=mkPedT({skin:'#c99a74',hair:'#1a1008',shirtCss:'#f4f4f8',pants:0x1a1a2a,long:1,cap0:2});
 const DINEROT=mkPedT({skin:'#e0b898',hair:'#d8d8d8',shirtCss:'#d8b040',pants:0x1a1a1a,vest:'#1a1a1a',glasses:1,cap0:2});
 const PATYT=mkPedT({skin:'#c99a74',hair:'#5a2a1a',shirtCss:'#e0508a',pants:0x2a2a3a,long:1,long2:1,cap0:2});
@@ -198,6 +199,13 @@ const SIDE=[
  {obj:v=>`Protege el concierto (<b>${killN(v)}/8</b>)`,on(v){v.g=[];for(let k=0;k<8;k++){const a=k/8*TAU;v.g.push(mPed(k%2?GANGT2:GANGT,-1450+Math.cos(a)*48,-1150+Math.sin(a)*44,{wep:k%3?'pistol':'smg',hp:120,state:'fight'}))}say(['Polilla: ¡Que se calle el cantante!'])},tick:v=>v.g.every(p=>p.dead),arrowPeds:v=>v.g},
  TK(['Leonel: ¡Gracias, Ciudad Tecolote! Esta va dedicada a Dani, el de la grúa…','Leonel: ♪ Ahora que te vas, la noche se queda conmigo… ♪','El Sol 97.1: Y así terminó el concierto más desvelado de la historia.'])]},
 /* ---------- encargos del aeropuerto ---------- */
+{id:'ratero',who:'Doña Chela',T:CHELAT,at:[50,30],req:0,day:true,t:'RATERO EN EL TIANGUIS',pay:600,news:'Atrapan a un ratero en el tianguis del Zócalo. Los marchantes le aplaudieron al que lo agarró.',steps:[
+ TK(['Doña Chela: ¡Ay, joven! ¡Un ratero se llevó la caja de todo el tianguis!','Doña Chela: Va corriendo por allá. ¡Alcáncelo, ándele!']),
+ {obj:'Alcanza al <b>ratero</b>',on(v){v.r=mPed(GANGT,75,35,{kind:'civ',state:'flee',hp:60});v.r.fx=P.x;v.r.fz=P.z;v.r.t=99},
+  tick(v){const r=v.r;if(!r.dead){r.state='flee';r.fx=P.x;r.fz=P.z;r.t=99;if(dP(r.x,r.z)<2.4){r.state='idle';r.spd=0;toast('¡Lo agarraste! Soltó la caja','Tianguis');return true}}return r.dead},arrowPeds:v=>v.r.dead?[]:[v.r]},
+ {obj:'Recoge la <b>caja</b>',on(v){const r=v.r;v.k=dropPickup(r.x+1,r.z,'key');v.k.onPick=()=>{v.got=1;toast('Caja del tianguis')}},tick:v=>v.got,arrow:v=>!v.got&&{x:v.k.x,y:v.k.y-.6,z:v.k.z}},
+ GO(50,30,4,'Regrésale la caja a <b>Doña Chela</b>'),
+ TK(['Doña Chela: ¡Bendito sea! Ya los marchantes le iban a hacer una colecta.','Doña Chela: Tenga, y pásele por un elote cuando quiera.'])]},
 {id:'despegue',who:'Capitana Ruiz',T:PILOTT,at:[2960,-105],req:1,t:'PRIMER VUELO',pay:1500,news:'Una avioneta pasó rozando las torres del aeropuerto. La capitana Ruiz dice que fue "a propósito".',steps:[
  TK(['Capitana Ruiz: ¿Tú eres el que maneja todo lo que tiene motor? Soy piloto de Aero Tecolote.','Capitana Ruiz: Te enseño a volar. Ve a los hangares, súbete a una avioneta Gavilán y pasa por los cuatro haces.',isTouch?'Capitana Ruiz: Palanca arriba para acelerar y subir; abajo para bajar. Cerca del suelo la avioneta se endereza sola.':'Capitana Ruiz: W acelera y sube, S frena y baja, A y D giran. Cerca del suelo la avioneta se endereza sola.']),
  {obj:'Súbete a una <b>avioneta Gavilán</b>',tick:()=>P.car&&P.car.type==='gavilan',arrow:()=>nearType(['gavilan'])},
@@ -239,7 +247,7 @@ const SIDE=[
  TK(['Profa. Anaya: El disco… ya no brilla. Pero marca las 3:16. ¿Viste? ¡Se movió un minuto!','Profa. Anaya: Toma. Y no le digas a nadie, que me van a decir loca.'])]}
 ];
 SIDE.forEach(d=>d.side=true);
-const sideAvail=d=>!S.x.side.includes(d.id)&&S.m>=d.req&&(!d.after||S.x.side.includes(d.after));
+const sideAvail=d=>!S.x.side.includes(d.id)&&S.m>=d.req&&(!d.after||S.x.side.includes(d.after))&&(!d.day||isDay());
 const SGIV={};
 function sideGive(){if(S.mode!=='play'||P.dead||JOB)return;const t=P.car||P;
  for(const d of SIDE){const av=sideAvail(d);
@@ -333,7 +341,7 @@ const LUG=[
  ['Compras',[['Autos del Sol (comprar coches)',()=>LOC.agencia],['La Pasarela (ropa)',()=>LOC.ropa],['Armería El Calibre',()=>LOC.armeria],['Mejoras del coche (Marta)',()=>LOC.mejoras],['Pinta y Listo (pintar y arreglar)',()=>LOC.pinta],['Tu depa',()=>LOC.casa]]],
  ['Comida y tienditas',null],
  ['Servicios',[['Taller de Marta (guardar partida)',()=>LOC.taller],['Hospital',()=>LOC.hospital],['Comisaría',()=>LOC.policia],['Estación de camiones',()=>LOC.estacion],['Motel Luna',()=>LOC.motel],['Mercado',()=>LOC.mercado]]],
- ['Trabajos',[['Carreras callejeras',()=>JOBS[0].at],['Viajes Tecolote (taxi)',()=>JOBS[1].at],['Encargos de Marta',()=>JOBS[2].at],['Carreras aéreas (aeropuerto)',()=>JOBS[3].at]]],
+ ['Trabajos',[['Carreras callejeras',()=>JOBS[0].at],['Viajes Tecolote (taxi)',()=>JOBS[1].at],['Encargos de Marta',()=>JOBS[2].at],['Carreras aéreas (aeropuerto)',()=>JOBS[3].at],['Reparto de agua (de día)',()=>JOBS[4].at],['Tianguis del Zócalo (de día)',()=>[50,30]]]],
  ['Aeropuerto',[['Aeropuerto Internacional Tecolote (terminal)',()=>[3050,-105]],['Jet y helicóptero junto a la entrada',()=>[2600,-100]],['Aviones de Aero Tecolote',()=>[2880,-260]],['Jets de millonario (Hangares de lujo)',()=>[3200,-700]],['Helicópteros',()=>[2620,-630]],['Avionetas',()=>[2700,-740]]]],
  ['Paseos',[['Estadio',()=>LOC.estadio],['Pirámides Los Soles',()=>LOC.ruinas],['Puerto Ceniza',()=>[24600,0]],['Costa Neón (playa)',()=>[24800,18000]],['Pueblo Pino',()=>[-12000,-12000]],['Villa Sal (desierto)',()=>[-18000,18000]],['Aeródromo Sal',()=>[-24000,24000]],['Antena de Sierra Morada',()=>[-6000,-27000]]]]];
 const fmtD=d=>d<1000?Math.round(d/10)*10+' m':(d/1000).toFixed(1)+' km';
@@ -362,3 +370,8 @@ function extraTick(dt){if(S.mode!=='play')return;nitroTick(dt);bubTick(dt);pullT
 $('#celBtn').onclick=e=>{e.stopPropagation();openPhone()};
 if(typeof TIPS!=='undefined'&&TIPS.push)TIPS.push('T abre el CELULAR: mensajes, pedirle a Marta tus coches y "arreglar" a la policía.','En Autos del Sol compras coches; en La Pasarela, ropa; con Marta, mejoras como el nitro.','Los haces morados son encargos de personajes de la ciudad.');
 window.__X={openMisiones,get MOFF(){return MOFF()},openLugares,LUG,SHOP,enterShop,closeList:()=>closeList(),killPed,damageVeh,nextLine,SIDE,LOC,BUY,openPhone,buyCar,LIFE,NITRO,BUB,OUTF,carPrice,callMarta,interact:()=>interact(),get MS(){return MS},nextStep,streetPoint,PEDS,VEH};
+
+/* ---------- TIANGUIS: comprarles a los vendedores (solo de día) ---------- */
+const TFOOD=[['un elote con todo',25,20],['un esquite grande',30,25],['agua de horchata',15,10],['tacos de canasta',40,40],['fruta con chile',30,25]];
+TFOOD.forEach((f,k)=>BUY.push({get at(){const q=TIANG[k*2];return q?[q[0],q[1]+(q[2]===0?3.6:-3.6)]:[1e9,1e9]},lab:`Comprar ${f[0]} ($${f[1]})`,ok:()=>isDay()&&!!TIANG[k*2],
+ fn(){if(P.money<f[1]){toast('No te alcanza','Tianguis');return}P.money-=f[1];heal(f[2],'¡Qué rico!')}}));
