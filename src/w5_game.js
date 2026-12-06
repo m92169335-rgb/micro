@@ -146,7 +146,7 @@ function pollPad(){const ps=navigator.getGamepads?navigator.getGamepads():[];let
  else if(S.ui==='map'){if(pr(1)||pr(8))closeMap()}
  else if(S.ui==='opts'){if(pr(1))closeOpts()}
  else if(S.mode==='play'){if(pr(9))setPause(!S.paused);else if(!S.paused){if(pr(3)){if(!interact())enterExit()}if(pr(0)&&!P.car)P.wantJump=true;if(pr(5))cycleWeapon(1);if(pr(4))cycleWeapon(-1);if(pr(15))radio();if(pr(10)){hornHold=true;horn()}if(!now[10])hornHold=false;if(pr(11))camToggle();if(pr(8))openMap();if(pr(14)&&!UI.sub.hidden)nextLine()}else{if(pr(1)||pr(0))setPause(false)}}
- else if(S.mode==='menu'&&pr(0)){($('#cont').hidden?$('#play'):$('#cont')).click()}
+ else if(S.mode==='menu'&&pr(0)&&!$('#menu').hidden){($('#cont').hidden?$('#play'):$('#cont')).click()}
  else if(S.mode==='end'&&pr(0))$('#endGo').click();
  GP.prev=now;if(S.mode==='play'&&!S.paused&&!S.ui&&(GP.lx||GP.ly))look(GP.lx*14,GP.ly*10)}
 

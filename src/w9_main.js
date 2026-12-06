@@ -87,5 +87,5 @@ resize();addEventListener('resize',resize);post.uniforms.uCRT.value=OPT.crt?1:0;
 (function boot(){const bar=$('#loadBar i');let steps=0;camera.position.set(70,26,-40);
  const tick=()=>{const left=streamWorld(0,-40,30);steps++;bar.style.width=Math.min(100,steps*9)+'%';
   if(left>0&&steps<40){setTimeout(tick,0);return}bar.style.width='100%';
-  setTimeout(()=>{$('#load').hidden=true;$('#menu').hidden=false;if(loadGame())$('#cont').hidden=false;requestAnimationFrame(t=>{last=t;frame(t)})},120)};tick()})();
+  setTimeout(()=>{$('#load').hidden=true;requestAnimationFrame(t=>{last=t;frame(t)});playIntro(()=>{$('#menu').hidden=false;if(loadGame())$('#cont').hidden=false})},120)};tick()})();
 window.__G={missionFail,dropPickup,P,S,VEH,PEDS,MIS,CHUNKS,ORG,teleport,startMission,setWanted,spawnTraffic,newVeh,OPT,camera,renderer,get MS(){return MS},missionPass,nextStep,TARGETS,PICKS,enterExit,exitCar,K,FT};
