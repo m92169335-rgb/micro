@@ -258,7 +258,7 @@ function pollPad(){const ps=navigator.getGamepads?navigator.getGamepads():[];let
 /* ---------------- JUGADOR ---------------- */
 function cycleWeapon(d){if(P.car)return;let k=P.wep;for(let n=0;n<WEAPONS.length;n++){k=(k+d+WEAPONS.length)%WEAPONS.length;const w=WEAPONS[k];if(w.melee||(P.ammo[w.id]||0)>0)break}if(k!==P.wep){P.wep=k;sfx('click')}}
 function selWeapon(k){const w=WEAPONS[k];if(w&&(w.melee||(P.ammo[w.id]||0)>0)){P.wep=k;sfx('click')}}
-function radio(){if(!P.car)return;S.station=(S.station+1)%STATIONS.length;sfx('static',.5);A.annFast=1;if(S.station===R_MY)myTick(true);if(!A.ctx)toast(STATIONS[S.station],'Radio')}
+function radio(){if(!P.car)return;S.station=(S.station+1)%STATIONS.length;if(S.station===R_MY&&!MY.list.length)S.station++;sfx('static',.5);A.annFast=1;if(S.station===R_MY)myTick(true);if(!A.ctx)toast(STATIONS[S.station],'Radio')}
 let hornT=0;function horn(){if(!P.car||hornT>0)return;hornT=.5;sfx('horn');if(P.car.type==='patrulla'){P.car.siren=!P.car.siren;toast(P.car.siren?'Sirena encendida':'Sirena apagada')}for(const p of PEDS)if(!p.dead&&p.kind==='civ'&&!p.mission&&dist2(p.x,p.z,P.car.x,P.car.z)<100&&Math.random()<.5){p.state='flee';p.fx=P.car.x;p.fz=P.car.z;p.t=3}}
 function camToggle(){if(P.car){S.carCam=(S.carCam+1)%2}else{S.camMode=(S.camMode+1)%2}sfx('click')}
 function enterExit(){if(P.dead||S.mode!=='play')return;if(P.car){exitCar();return}
