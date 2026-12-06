@@ -122,7 +122,7 @@ function missionPass(){const d=MS.d;cleanupMission(true);P.money+=d.pay;S.m++;bi
 function missionEvent(kind,V){}
 function startDawn(){S.dawn=true;S.dawnT=0;sfx('chime')}
 function endScreen(){S.mode='end';if(document.pointerLockElement)document.exitPointerLock();$('#end').hidden=false;const m=Math.floor(S.stats.t/60);
- $('#endS').innerHTML=`6:47 AM. Por fin amaneció en Ciudad Tecolote.<br>Dinero $${P.money} · Cintas ${S.tapes.size}/${TAPES.length} · Coches robados ${S.stats.stolen} · ${S.stats.km.toFixed(1)} km · ${m} min`;
+ const it=a=>a.map(t=>`<span style="white-space:nowrap">${t}</span>`).join(' · ');$('#endS').innerHTML=`6:47 AM. Por fin amaneció en Ciudad Tecolote.<br><span style="font-size:.8em;color:#c8d2ff">${it([`Dinero $${P.money}`,`Cintas ${S.tapes.size}/${TAPES.length}`,`Coches robados ${S.stats.stolen}`,`${S.stats.km.toFixed(1)} km`,`${m} min`])}${S.jobs.race+S.jobs.taxi+S.jobs.boost?'<br>'+it([`Carreras ${S.jobs.race}`,`Viajes ${S.jobs.taxi}`,`Encargos ${S.jobs.boost}`]):''}</span>`;
  $('#endC').textContent='Marta abrió el taller a las nueve, como la gente normal. Vero cambió el lema de la radio. Nadie volvió a ver a La Polilla. La ciudad es tuya, ahora de día.';saveGame()}
 $('#endGo').onclick=()=>{$('#end').hidden=true;S.mode='play';lockPointer()};
 

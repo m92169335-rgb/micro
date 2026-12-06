@@ -5,7 +5,7 @@ const S={mode:'menu',jobs:{race:0,taxi:0,boost:0,best:0},order:null,garage:null,
 const OPT={sens:1,invY:false,vol:.9,mus:.6,perf:isTouch,crt:true,fps:false,dj:true};
 try{Object.assign(OPT,JSON.parse(localStorage.getItem('lumenOA_opt')||'{}'))}catch(_){}
 function saveOpts(){try{localStorage.setItem('lumenOA_opt',JSON.stringify(OPT))}catch(_){}}
-function shake(a){S.shake=Math.max(S.shake,a)}
+function shake(a){S.shake=Math.max(S.shake,a);if(isTouch&&a>.15&&navigator.vibrate)try{navigator.vibrate(Math.round(Math.min(120,a*220)))}catch(_){}}
 
 /* ---------------- AUDIO (sintetizado, sin archivos) ---------------- */
 const A={};
@@ -122,6 +122,8 @@ const NUMW=['cero','uno','dos','tres','cuatro','cinco','seis','siete','ocho','nu
 let djVoice=null;function djPick(){try{if(!window.speechSynthesis)return null;const vs=speechSynthesis.getVoices().filter(v=>/^es/i.test(v.lang));djVoice=vs.find(v=>/MX/i.test(v.lang))||vs.find(v=>/US|419/i.test(v.lang))||vs[0]||null}catch(_){djVoice=null}return djVoice}
 try{if(window.speechSynthesis)speechSynthesis.onvoiceschanged=djPick}catch(_){}
 function djSay(txt,pitch=1,rate=1.05){if(!OPT.dj||!(djVoice||djPick()))return false;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(txt);u.voice=djVoice;u.lang=djVoice.lang;u.pitch=pitch;u.rate=rate;u.volume=clamp(OPT.vol*1.1,0,1);A.duck=1;A.duckUntil=performance.now()+txt.length*95/rate+1500;u.onend=u.onerror=()=>{A.duck=0};speechSynthesis.speak(u);return true}catch(_){A.duck=0;return false}}
+const CALLS=['Se compran colchones, tambores, refrigeradores, estufas, lavadoras, microondas, o algo de fierro viejo que vendan.','Ricos tamales oaxaqueños. Tamales calientitos.','Lleve sus elotes, sus esquites. Calientitos.','El gas. El gaaas.'];
+function streetCall(){if(!OPT.dj||!(djVoice||djPick()))return;try{if(speechSynthesis.speaking)return;const u=new SpeechSynthesisUtterance(CALLS[Math.random()*CALLS.length|0]);u.voice=djVoice;u.lang=djVoice.lang;u.pitch=.85;u.rate=.92;u.volume=clamp(OPT.vol*.35,0,1);speechSynthesis.speak(u)}catch(_){}}
 function djStop(){A.duck=0;try{if(window.speechSynthesis&&speechSynthesis.speaking)speechSynthesis.cancel()}catch(_){}}
 /* entre canciones: a veces habla el locutor, a veces un comercial */
 function djBreak(st){if(S.mode!=='play'||!P.car||Math.random()>.55)return;const ad=Math.random()<.35;const L=ad?ADS:DJ[st];if(!L)return;const p=[1,1.05,.95,1.1,.9,1,1.08][st]||1;setTimeout(()=>{if(A.st===st&&P.car)djSay(L[Math.random()*L.length|0],ad?1.15:p,ad?1.12:1.02)},2600)}
@@ -146,7 +148,12 @@ function audioTick(dt){if(!A.ctx)return;const C=A.ctx,t=C.currentTime;const sm=(
  let sd=999;if(play)for(const W of VEH)if(W.siren&&W!==V){sd=Math.min(sd,Math.sqrt(dist2(W.x,W.z,P.x,P.z)))}if(V&&V.siren)sd=6;sm(A.sirG.gain,play?.035*clamp(1-sd/160,0,1):0,.1);A.sir.frequency.setTargetAtTime(Math.floor(clk*1.6)%2?960:720,t,.05);
  sm(A.heliG.gain,play&&HELI.on?.05*clamp(1-Math.sqrt(dist2(HELI.x,HELI.z,P.x,P.z))/200,0,1):0);A.heli.frequency.setTargetAtTime(22+Math.sin(clk*40)*3,t,.02);
  A.crickT-=dt;if(rural&&A.crickT<0&&S.dawnK<1){A.crickT=.25+Math.random()*.6;const fq=4200+Math.random()*700;for(let k=0;k<3;k++)tone(fq,t+k*.06,.05,.014,'sine',A.out,.005,false)}
- A.dogT-=dt;if(city&&A.dogT<0){A.dogT=10+Math.random()*25;if(!P.car)for(let k=0;k<2+Math.random()*2;k++)nzAt(A.out,t+k*.32,.12,700,.04,'bandpass',3)}}
+ A.dogT-=dt;if(city&&A.dogT<0){A.dogT=10+Math.random()*25;if(!P.car)for(let k=0;k<2+Math.random()*2;k++)nzAt(A.out,t+k*.32,.12,700,.04,'bandpass',3)}
+ /* sonidos de la calle: silbato del camotero y pregones a lo lejos (solo a pie, en la ciudad) */
+ A.streetT=(A.streetT??70)-dt;if(city&&!P.car&&!P.dead&&!SAY.q.length&&A.streetT<0){A.streetT=80+Math.random()*90;
+  if(Math.random()<.45){const o=C.createOscillator(),g=C.createGain(),lf=C.createOscillator(),lg=C.createGain();o.type='sine';o.frequency.value=1480;lf.frequency.value=6;lg.gain.value=22;lf.connect(lg);lg.connect(o.frequency);
+   g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.022,t+.4);g.gain.setValueAtTime(.022,t+2.6);g.gain.linearRampToValueAtTime(0,t+3.2);o.connect(g);g.connect(A.out);o.start(t);lf.start(t);o.stop(t+3.3);lf.stop(t+3.3);nzAt(A.out,t,3.2,1500,.012,'bandpass',4)}
+  else streetCall()}}
 function sfx(n,v=1){if(!A.ctx)return;const C=A.ctx,t=C.currentTime,o=A.out;const nz=(dur,fr,vol,type='lowpass')=>nzAt(o,t,dur,fr,vol*v,type);
  const sw=(type,f0,f1,dur,vol,tt=t)=>{const os=C.createOscillator(),g=C.createGain();os.type=type;os.frequency.setValueAtTime(f0,tt);os.frequency.exponentialRampToValueAtTime(f1,tt+dur);g.gain.setValueAtTime(vol*v,tt);g.gain.exponentialRampToValueAtTime(.0001,tt+dur);os.connect(g);g.connect(o);os.start(tt);os.stop(tt+dur+.05)};
  switch(n){
@@ -331,7 +338,7 @@ function setPause(on){if(S.mode!=='play')return;S.paused=on;$('#pause').hidden=!
   const m=Math.floor(S.stats.t/60);$('#pStats').innerHTML=`Misión: <b style="color:#ffd54a">${S.m<MIS.length?MIS[S.m].t:'Libre'}</b> · Dinero $${P.money}<br>Cintas ${S.tapes.size}/${TAPES.length} · Coches robados ${S.stats.stolen} · ${S.stats.km.toFixed(1)} km · ${m} min${S.jobs.race+S.jobs.taxi+S.jobs.boost?`<br>Carreras ganadas ${S.jobs.race} · Viajes ${S.jobs.taxi} · Encargos ${S.jobs.boost}`:''}`;$('#pStats').innerHTML+=`<br><span style="color:#8f9cd6">Consejo: ${TIPS[Math.random()*TIPS.length|0]}</span>`;$('#pQuit').hidden=!JOB}else lockPointer()}
 $('#resume').onclick=()=>setPause(false);$('#pMap').onclick=()=>{openMap()};$('#pOpt').onclick=()=>openOpts();$('#pMenu').onclick=()=>{saveGame();location.reload()};$('#pQuit').onclick=()=>{setPause(false);jobEnd('TRABAJO ABANDONADO')};
 const TIPS=['Guarda tu coche favorito en el taller: estaciónate en el haz verde <b>G</b>.','Pon tus propias canciones en Opciones › <b>MI MÚSICA</b>.','Los haces naranjas son <b>trabajos</b>: carreras, viajes y encargos.','Toca el mapa para poner un destino: la <b>ruta</b> aparece en el minimapa.','Con lluvia el piso resbala: frena antes de las curvas.','Pinta y Listo (<b>P</b>) te quita a la policía por $100.','Si te persiguen, escóndete: las estrellas parpadean cuando ya no te ven.','Las <b>cintas</b> azules cuentan la historia de la ciudad.'];
-function syncOpts(){$('#oMy').textContent=MY.list.length?`MI MÚSICA: ${MY.list.length} · AÑADIR MÁS`:'MI MÚSICA: AÑADIR CANCIONES';$('#oMyClr').hidden=!MY.list.length;$('#oSens').value=OPT.sens;$('#oVol').value=OPT.vol;$('#oMus').value=OPT.mus;$('#oInv').textContent='INVERTIR Y: '+(OPT.invY?'SÍ':'NO');$('#oQ').textContent='CALIDAD: '+(OPT.perf?'MÓVIL (RÁPIDA)':'ALTA');$('#oCrt').textContent='EFECTO CRT: '+(OPT.crt?'SÍ':'NO');$('#oFps').textContent='VER FPS: '+(OPT.fps?'SÍ':'NO');$('#oDj').textContent='LOCUTORES DE RADIO: '+(OPT.dj?'SÍ':'NO')}
+function syncOpts(){$('#oMy').textContent=MY.list.length?`MI MÚSICA: ${MY.list.length} · AÑADIR MÁS`:'MI MÚSICA: AÑADIR CANCIONES';$('#oMyClr').hidden=!MY.list.length;$('#oSens').value=OPT.sens;$('#oVol').value=OPT.vol;$('#oMus').value=OPT.mus;$('#oInv').textContent='INVERTIR Y: '+(OPT.invY?'SÍ':'NO');$('#oQ').textContent='CALIDAD: '+(OPT.perf?'MÓVIL (RÁPIDA)':'ALTA');$('#oCrt').textContent='EFECTO CRT: '+(OPT.crt?'SÍ':'NO');$('#oFps').textContent='VER FPS: '+(OPT.fps?'SÍ':'NO');$('#oDj').textContent='VOCES (RADIO Y CALLE): '+(OPT.dj?'SÍ':'NO')}
 $('#oMy').onclick=()=>$('#oMyF').click();$('#oMyF').onchange=e=>{myAdd(e.target.files);e.target.value=''};$('#oMyClr').onclick=myClear;myLoad();
 let optFrom=null;function openOpts(){optFrom=S.ui;S.ui='opts';syncOpts();$('#opts').hidden=false}
 function closeOpts(){$('#opts').hidden=true;S.ui=null;saveOpts()}
