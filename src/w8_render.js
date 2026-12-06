@@ -19,4 +19,4 @@ function resize(){const w=innerWidth,h=innerHeight;renderer.setPixelRatio(OPT.pe
 /* resolución dinámica: si el móvil va lento bajamos la resolución interna poco a poco */
 function dynRes(dt){FT.avg=lerp(FT.avg,dt*1000,.05);FT.t+=dt;if(FT.t<4)return;FT.t=0;
  if(FT.avg>26&&RES>.6){RES=Math.max(.6,RES-.08);resize()}else if(FT.avg<13&&RES<1){RES=Math.min(1,RES+.04);resize()}}
-function render(){renderer.setRenderTarget(rt);renderer.setClearColor(0x03051a,1);renderer.clear();renderer.render(scene,camera);renderer.setRenderTarget(null);renderer.render(postScene,postCam)}
+function render(){renderer.setRenderTarget(rt);renderer.setClearColor(0x03051a,1);renderer.clear();if(VR.on&&VR.split&&S.mode==='play')vrStereo();else renderer.render(scene,camera);renderer.setRenderTarget(null);renderer.render(postScene,postCam)}

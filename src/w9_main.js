@@ -54,12 +54,12 @@ let last=performance.now(),fpsAcc=0,fpsN=0,menuT=0;
 function frame(now){requestAnimationFrame(frame);let dt=Math.min(.05,(now-last)/1000);last=now;pollPad();clk+=dt;
  const run=S.mode==='play'&&!S.paused&&!S.ui;const _t0=performance.now();
  if(run){S.stats.t+=dt;hornT-=dt;
-  if(P.car)updateDrive(dt);else updateFoot(dt);
+  vrPre(dt);if(P.car)updateDrive(dt);else updateFoot(dt);
   if(P.dead){S.deadT+=dt;if(S.deadT>3.2&&!fadeBusy&&S.deadT<50){S.deadT=99;respawn()}}
   const t=P.car||P;if(rebaseIfNeeded(t.x,t.z)){}streamWorld(t.x,t.z,OPT.perf?3:5);
   populate(dt);updateVehicles(dt);ambientChase(dt);for(const p of PEDS)updatePed(p,dt);updatePolice(dt);updateHeli(dt);checkBust(dt);
   updateInteract(dt);missionTick(dt);jobTick(dt);extraTick(dt);gpsTick(dt);sayTick(dt);updatePicks(dt);updateTargets();updateTLights(dt);
-  updateCamera(dt);updateHUD(dt);drawMinimap(dt)}
+  updateCamera(dt);vrPost();updateHUD(dt);drawMinimap(dt)}
  else if(S.mode==='menu'){menuT+=dt*.05;const x=Math.cos(menuT)*70,z=Math.sin(menuT)*70-40;streamWorld(0,-40,4);camera.position.set(x-ORG.x,26,z-ORG.z);camera.lookAt(-ORG.x,6,-40-ORG.z)}
  else if(S.mode==='end'||S.paused||S.ui){if(S.mode==='end')updateHUD(dt)}
  if(S.mode!=='menu'||true){updateFX(dt);for(const f of FERIA)if(f.g.parent)f.g.rotation.z+=dt*.12;for(let i=FERIA.length-1;i>=0;i--)if(!FERIA[i].g.parent||!FERIA[i].g.parent.parent)FERIA.splice(i,1)}
@@ -68,7 +68,7 @@ function frame(now){requestAnimationFrame(frame);let dt=Math.min(.05,(now-last)/
  sky.position.copy(camera.position);stars.position.copy(camera.position);water.position.set(camera.position.x,-.35,camera.position.z);
  moonMesh.position.set(camera.position.x-45,camera.position.y+110,camera.position.z-90);moonMesh.lookAt(camera.position);moonMesh.visible=S.dawnK<1.2;
  {const t=(S.x&&S.x.tod!=null?S.x.tod:192)%1440,a=(t-360)/720*PI,sy=Math.sin(a),on=!storyFrozen()&&sy>-.08;sunMesh.visible=sunGlow.visible=on;if(on){const R=140,qx=camera.position.x+Math.cos(a)*R*.9,qy=camera.position.y+sy*R,qz=camera.position.z-R*.35;sunMesh.position.set(qx,qy,qz);sunGlow.position.set(qx,qy,qz);sunMesh.lookAt(camera.position);sunGlow.lookAt(camera.position);const k=clamp(sy*3+.3,0,1);sunMesh.material.color.setRGB(1,.72+.24*k,.45+.45*k);sunGlow.material.opacity=.35+.3*k}}
- post.uniforms.uT.value=clk;if(S.mode==='play')dynRes(dt);audioTick(dt);const _t2=performance.now();render();const _t3=performance.now();FT.sim=lerp(FT.sim||0,_t1-_t0,.1);FT.prep=lerp(FT.prep||0,_t2-_t1,.1);FT.gpu=lerp(FT.gpu||0,_t3-_t2,.1);
+ post.uniforms.uT.value=clk;if(S.mode==='play')dynRes(dt);audioTick(dt);vrHudTick(dt);const _t2=performance.now();render();const _t3=performance.now();FT.sim=lerp(FT.sim||0,_t1-_t0,.1);FT.prep=lerp(FT.prep||0,_t2-_t1,.1);FT.gpu=lerp(FT.gpu||0,_t3-_t2,.1);
  if(OPT.fps){fpsAcc+=dt;fpsN++;if(fpsAcc>.5){fpsEl.textContent=`${Math.round(fpsN/fpsAcc)} FPS · ${Math.round(RES*100)}% · ${VEH.length} coches · ${PEDS.length} gente · ${renderer.info.render.calls} dibujos · sim ${FT.sim.toFixed(1)} prep ${FT.prep.toFixed(1)} render ${FT.gpu.toFixed(1)} ms`;fpsAcc=0;fpsN=0}}}
 
 /* ---------- arranque ---------- */
@@ -91,4 +91,4 @@ resize();addEventListener('resize',resize);post.uniforms.uCRT.value=OPT.crt?1:0;
   setTimeout(()=>{$('#load').hidden=true;requestAnimationFrame(t=>{last=t;frame(t)});playIntro(()=>{$('#menu').hidden=false;if(loadGame())$('#cont').hidden=false})},120)};tick()})();
 window.__bc=(i,j,l)=>buildChunk(i,j,l);window.__dc=C=>disposeChunk(C);
 window.__view=(x,z,yaw,h=1.7,pitch=0)=>{S.mode='debug';rebaseIfNeeded(x,z);streamWorld(x,z,0,true);const y=groundY(x,z)+h;camera.position.set(x-ORG.x,y,z-ORG.z);camera.rotation.set(pitch,yaw,0);return true};
-window.__G={sunMesh,sunGlow,TIANG,VEND,CARS,CARG,BOOST,get A(){return A},get AMB(){return AMB},setChaseT:v=>{chaseT=v},radio,WX,SKID,endScreen,GARAGE,GAR,JOBS,get JOB(){return JOB},GPS,gRoute,missionFail,dropPickup,P,S,VEH,PEDS,MIS,CHUNKS,ORG,teleport,startMission,setWanted,spawnTraffic,newVeh,OPT,camera,renderer,get MS(){return MS},missionPass,nextStep,TARGETS,PICKS,enterExit,exitCar,K,FT};
+window.__G={VR,vrSet,sunMesh,sunGlow,TIANG,VEND,CARS,CARG,BOOST,get A(){return A},get AMB(){return AMB},setChaseT:v=>{chaseT=v},radio,WX,SKID,endScreen,GARAGE,GAR,JOBS,get JOB(){return JOB},GPS,gRoute,missionFail,dropPickup,P,S,VEH,PEDS,MIS,CHUNKS,ORG,teleport,startMission,setWanted,spawnTraffic,newVeh,OPT,camera,renderer,get MS(){return MS},missionPass,nextStep,TARGETS,PICKS,enterExit,exitCar,K,FT};

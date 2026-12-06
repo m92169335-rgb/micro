@@ -17,6 +17,26 @@ html,body{width:100%;height:100%;overflow:hidden;background:#03051a;color:#e8ecf
 canvas#c{display:block;position:fixed;inset:0;width:100%;height:100%}
 .box{background:rgba(6,10,44,.86);border:3px double #aab8ff;box-shadow:0 0 0 2px #03051a,0 6px 24px rgba(0,0,0,.5)}
 .px{font-family:"Press Start 2P",monospace}
+/* modo casco */
+body.vr #hud,body.vr #touch,body.vr #big,body.vr #sub,body.vr #prompt,body.vr #cross{visibility:hidden!important}
+#vrHud{position:fixed;inset:0;z-index:55;pointer-events:none;color:#fff}
+#vrHud .ve{position:absolute;top:0;bottom:0;left:0;width:100%}
+body.vr2 #vrHud .ve{width:50%}body.vr2 #vrHud .ve+.ve{left:50%}
+body.vr:not(.vr2) #vrHud .ve+.ve,body.vr:not(.vr2) #vrHud .vdiv{display:none}
+#vrHud .vdiv{position:absolute;left:50%;top:0;bottom:0;width:4px;margin-left:-2px;background:#000}
+#vrHud .vtop{position:absolute;left:14%;right:14%;top:16%;text-align:center;font-size:19px;line-height:1.1;text-shadow:1px 1px 0 #000,0 0 5px #000}
+body.vr2 #vrHud .vtop{font-size:13px;left:16%;right:16%;top:24%}
+#vrHud .vret{position:absolute;left:50%;top:50%;width:34px;height:34px;transform:translate(-50%,-50%)}
+#vrHud svg{width:100%;height:100%;transform:rotate(-90deg)}
+#vrHud circle{fill:none;stroke:transparent;stroke-width:3}
+#vrHud .vret.on circle{stroke:rgba(255,255,255,.3)}
+#vrHud .vret .vp{stroke:#ffd54a!important;stroke-dasharray:94.2;stroke-dashoffset:94.2}
+#vrHud .vret i{position:absolute;left:50%;top:50%;width:5px;height:5px;margin:-2.5px;border-radius:50%;background:#fff;box-shadow:0 0 0 1px #000}
+#vrHud .vlab{position:absolute;left:6%;right:6%;top:calc(50% + 22px);text-align:center;font-size:18px;color:#ffd54a;text-shadow:1px 1px 0 #000}
+#vrHud .vnav{position:absolute;left:0;right:0;top:calc(50% + 42px);text-align:center;font-size:18px;color:#8fe0ff;text-shadow:1px 1px 0 #000}
+body.vr2 #vrHud .vlab,body.vr2 #vrHud .vnav{font-size:13px}
+#vrHud .vbig{font-family:"Press Start 2P",monospace;color:#ffd54a;font-size:.8em;line-height:1.5}
+#vrHud .vobj{color:#cfe0ff}
 #load{position:fixed;inset:0;display:flex;flex-direction:column;gap:14px;align-items:center;justify-content:center;font-size:28px;letter-spacing:2px;color:#9fb0ff;z-index:50;background:#03051a}
 #loadBar{width:min(320px,70vw);height:12px;border:2px solid #aab8ff}#loadBar i{display:block;height:100%;width:0;background:#ffd54a}
 #hud{position:fixed;inset:0;z-index:9;pointer-events:none}
@@ -121,7 +141,7 @@ h1{font-family:"Press Start 2P",monospace;font-size:clamp(24px,6.4vw,58px);line-
 <label class="orow">Sensibilidad <input type="range" id="oSens" min="0.3" max="2.5" step="0.1"></label>
 <label class="orow">Volumen <input type="range" id="oVol" min="0" max="1" step="0.05"></label>
 <label class="orow">Música <input type="range" id="oMus" min="0" max="1" step="0.05"></label>
-<button class="btn alt" id="oInv">INVERTIR Y: NO</button><button class="btn alt" id="oQ">CALIDAD: ALTA</button><button class="btn alt" id="oCrt">EFECTO CRT: SÍ</button><button class="btn alt" id="oFps">VER FPS: NO</button><button class="btn alt" id="oDj">VOCES (RADIO Y CALLE): SÍ</button><button class="btn alt" id="oMy">MI MÚSICA: AÑADIR CANCIONES</button><button class="btn alt" id="oMyClr" hidden>BORRAR MI MÚSICA</button><input type="file" id="oMyF" accept="audio/*,.mp3,.m4a,.aac,.ogg,.wav" multiple hidden><button class="btn" id="oBack">VOLVER</button></div></div>
+<button class="btn alt" id="oVR">MODO CASCO: NO</button><button class="btn alt" id="oInv">INVERTIR Y: NO</button><button class="btn alt" id="oQ">CALIDAD: ALTA</button><button class="btn alt" id="oCrt">EFECTO CRT: SÍ</button><button class="btn alt" id="oFps">VER FPS: NO</button><button class="btn alt" id="oDj">VOCES (RADIO Y CALLE): SÍ</button><button class="btn alt" id="oMy">MI MÚSICA: AÑADIR CANCIONES</button><button class="btn alt" id="oMyClr" hidden>BORRAR MI MÚSICA</button><input type="file" id="oMyF" accept="audio/*,.mp3,.m4a,.aac,.ogg,.wav" multiple hidden><button class="btn" id="oBack">VOLVER</button></div></div>
 <div id="list" class="ov" hidden><div class="box panel"><p class="ptitle" id="listT"></p><p class="orow" id="listS" style="font-size:19px;color:#9fb0ff"></p><div id="listI" style="display:flex;flex-direction:column;gap:6px"></div><button class="btn alt" id="listX">CERRAR</button></div></div>
 <div id="map" class="ov" hidden><canvas id="mapC" width="600" height="600"></canvas><div id="mapLeg"><span><b>▲</b> tú</span><span style="color:#ffd54a">● misión</span><span style="color:#8aff8a">$ taller</span><span style="color:#ff6ad8">✚ hospital</span><span style="color:#40e0ff">▣ cinta</span><span style="color:#ff8a30">C V E A R trabajos</span><span style="color:#8aff8a">G garaje</span><span>Toca para poner destino</span></div><button class="btn alt" id="mapX" style="margin-top:8px">CERRAR</button></div>
 <div id="end" class="ov" hidden><h1 id="endT">AMANECER</h1><p class="sub" id="endS"></p><p class="help" id="endC" style="margin:0 0 18px;color:#9fe8ff"></p><div><button class="btn" id="endGo">SEGUIR JUGANDO</button></div></div>
