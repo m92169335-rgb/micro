@@ -2,7 +2,7 @@
    JUEGO: estado, opciones, audio, interfaz, controles, jugador, cámara
    ===================================================================== */
 const S={mode:'menu',jobs:{race:0,taxi:0,boost:0,best:0},order:null,garage:null,paused:false,ui:null,m:0,mi:null,step:-1,dawnK:0,dawn:false,station:0,tapes:new Set(),stats:{kills:0,stolen:0,km:0,t:0,shots:0},wp:null,zone:'',shake:0,camMode:0,carCam:0,lookT:0,carLook:0,ccYaw:0,ended:false,taxiOK:true,deadT:0};
-const OPT={sens:1,invY:false,vol:.9,mus:.6,perf:isTouch,crt:true,fps:false};
+const OPT={sens:1,invY:false,vol:.9,mus:.6,perf:isTouch,crt:true,fps:false,dj:true};
 try{Object.assign(OPT,JSON.parse(localStorage.getItem('lumenOA_opt')||'{}'))}catch(_){}
 function saveOpts(){try{localStorage.setItem('lumenOA_opt',JSON.stringify(OPT))}catch(_){}}
 function shake(a){S.shake=Math.max(S.shake,a)}
@@ -108,15 +108,32 @@ function myTick(on){if(!on||!MY.list.length){if(MY.el&&!MY.el.paused)MY.el.pause
  if(!MY.el){MY.el=new Audio();MY.el.onended=myNext;MY.el.onerror=()=>{if(MY.cur)setTimeout(myNext,300)};if(A.ctx)try{const s=A.ctx.createMediaElementSource(MY.el);MY.g=A.ctx.createGain();s.connect(MY.g);MY.g.connect(A.out)}catch(_){MY.g=null}}
  if(MY.g)MY.g.gain.value=OPT.mus*1.1;else MY.el.volume=clamp(OPT.vol*OPT.mus,0,1);
  if(!MY.cur)myNext();else if(MY.el.paused&&!MY.el.ended)MY.el.play().catch(()=>{})}
+/* ---------------- LOCUTORES Y COMERCIALES (voz en español del propio aparato) ---------------- */
+const DJ={
+ 0:['Radio Tecolote, noventa y uno punto dos. Son las tres doce. Como siempre.','Para los que no duermen: Radio Tecolote. Aquí nadie apaga la luz.','Sigue la neblina en Insurgentes. Maneje despacio, que la noche es larga.'],
+ 1:['¡Sonido Polilla, noventa y nueve punto nueve! La cumbia más rebajada de Ciudad Tecolote.','Saludos a todos los del mercado, a los del taller y a los que andan desvelados.','Bájale tantito, compadre… pero nomás tantito. ¡Sonido Polilla!'],
+ 2:['La Norteñita, ochenta y ocho punto cinco. Puro acordeón para la carretera.','Saludos hasta el Cruce del Pino y Villa Sal, raza. Aquí sigue La Norteñita.','Si va manejando, no se le olvide el cinturón. Y súbale a La Norteñita.'],
+ 3:['Bohemia, noventa y cinco punto tres. Boleros para los corazones que no duermen.','Una canción para alguien que espera a las tres de la mañana. Bohemia.','Cierre los ojos… bueno, si va manejando, mejor no. Bohemia, noventa y cinco tres.'],
+ 4:['¡Rola, ciento uno punto siete! Rock pesado para el Periférico.','Aquí no hay amanecer, pero hay guitarras. ¡Rola!','Súbanle al volumen. Si la policía pregunta, ustedes no nos oyeron.'],
+ 5:['Neón FM, ciento cuatro punto uno. Sintes de madrugada.','La ciudad brilla en neón y tú vas a toda velocidad. Neón FM.','Transmitiendo desde el piso cuarenta de una torre que no existe. Neón FM.'],
+ 6:['Desvelo FM, ciento seis punto nueve. Música para no dormir… o para intentarlo.','Prepárate un café. Desvelo FM sigue contigo.','Si estás estudiando a esta hora, ánimo. Si no, también. Desvelo FM.']};
+const ADS=['¿Hambre a las tres doce? Tacos El Desvelado, en el Zócalo. Abiertos hasta que amanezca. O sea, siempre.','Pinta y Listo: ¿problemas con la ley? Pintura nueva en un minuto. Sin preguntas.','Taller de Marta: grúas, llantas y consejos que nadie le pidió.','Videoclub Rewind: rente dos películas y la tercera le sale igual de cara.','Pan dulce La Polilla: el mismo sabor de ayer. Exactamente el mismo.','Hospital General de Ciudad Tecolote: le cobramos con cariño.'];
+const NUMW=['cero','uno','dos','tres','cuatro','cinco','seis','siete','ocho','nueve'];
+let djVoice=null;function djPick(){try{if(!window.speechSynthesis)return null;const vs=speechSynthesis.getVoices().filter(v=>/^es/i.test(v.lang));djVoice=vs.find(v=>/MX/i.test(v.lang))||vs.find(v=>/US|419/i.test(v.lang))||vs[0]||null}catch(_){djVoice=null}return djVoice}
+try{if(window.speechSynthesis)speechSynthesis.onvoiceschanged=djPick}catch(_){}
+function djSay(txt,pitch=1,rate=1.05){if(!OPT.dj||!(djVoice||djPick()))return false;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(txt);u.voice=djVoice;u.lang=djVoice.lang;u.pitch=pitch;u.rate=rate;u.volume=clamp(OPT.vol*1.1,0,1);A.duck=1;A.duckUntil=performance.now()+txt.length*95/rate+1500;u.onend=u.onerror=()=>{A.duck=0};speechSynthesis.speak(u);return true}catch(_){A.duck=0;return false}}
+function djStop(){A.duck=0;try{if(window.speechSynthesis&&speechSynthesis.speaking)speechSynthesis.cancel()}catch(_){}}
+/* entre canciones: a veces habla el locutor, a veces un comercial */
+function djBreak(st){if(S.mode!=='play'||!P.car||Math.random()>.55)return;const ad=Math.random()<.35;const L=ad?ADS:DJ[st];if(!L)return;const p=[1,1.05,.95,1.1,.9,1,1.08][st]||1;setTimeout(()=>{if(A.st===st&&P.car)djSay(L[Math.random()*L.length|0],ad?1.15:p,ad?1.12:1.02)},2600)}
 function announce(st){if(st===R_MY){if(MY.cur)toast(`♪ <b>${MY.cur.name}</b>`,'MI MÚSICA');else toast('Añade tus canciones en <b>Opciones › MI MÚSICA</b>','MI MÚSICA')}
  else if(st<R_MY&&A.song)toast(`♪ <b>${A.song.t}</b> — ${A.song.a}`,RADIO[st].n);else toast(STATIONS[st],'Radio')}
 function audioTick(dt){if(!A.ctx)return;const C=A.ctx,t=C.currentTime;const sm=(p,v,k=.3)=>p.setTargetAtTime(v,t,k);const play=S.mode==='play'&&!S.paused;
- const st=S.mode==='menu'?0:P.car&&play?S.station:-1;if(st!==A.st){A.st=st;const ob=A.bus;ob.gain.setTargetAtTime(0,t,.04);setTimeout(()=>{try{ob.disconnect()}catch(_){}},500);A.bus=C.createGain();A.bus.connect(A.musIn);A.next=t+.08;A.ci=0;A.song=null;A.annW=0;A.annD=A.annFast?0:1.8;A.annFast=0}
- sm(A.mus.gain,st>=0&&st<R_OFF&&st!==R_MY?.13*OPT.mus*(S.mode==='menu'?.7:1.4):0);
+ const st=S.mode==='menu'?0:P.car&&play?S.station:-1;if(st!==A.st){A.st=st;const ob=A.bus;ob.gain.setTargetAtTime(0,t,.04);setTimeout(()=>{try{ob.disconnect()}catch(_){}},500);A.bus=C.createGain();A.bus.connect(A.musIn);A.next=t+.08;A.ci=0;A.song=null;A.annW=0;djStop();A.annD=A.annFast?0:1.8;A.annFast=0}
+ sm(A.mus.gain,st>=0&&st<R_OFF&&st!==R_MY?.13*OPT.mus*(S.mode==='menu'?.7:1.4)*(A.duck?.35:1):0);if(A.duck&&(!(play&&P.car)||performance.now()>A.duckUntil))djStop();
  myTick(st===R_MY&&play);
  if(st>=0&&st<R_OFF&&st!==R_MY)while(A.next<t+.5){let d;
-  if(st===R_NUM){const dg2=NUM[A.ci%NUM.length],cnt=dg2||1;for(let k=0;k<cnt;k++)tone(dg2?880:440,A.next+k*.28,dg2?.16:.8,.08,'sine',A.bus,.005,false);d=Math.max(1.4,cnt*.28+.9)+(A.ci%NUM.length===NUM.length-1?1.5:0)}
-  else if(!A.song||A.sgT>=A.song.len){d=A.song?jingle(A.next,st):0;A.song=newSong(st);A.sgT=0;A.ci=-1;if(d)A.annD=Math.max(A.annD-A.annW,.4),A.annW=0}
+  if(st===R_NUM){const dg2=NUM[A.ci%NUM.length],cnt=dg2||1;for(let k=0;k<cnt;k++)tone(dg2?880:440,A.next+k*.28,dg2?.16:.8,.08,'sine',A.bus,.005,false);if(A.ci%NUM.length===NUM.length-1&&play&&P.car&&Math.random()<.5){const q=[0,0,0,0,0].map(()=>NUMW[Math.random()*10|0]).join('… ');setTimeout(()=>{if(A.st===R_NUM)djSay(q,.55,.7)},1200)}d=Math.max(1.4,cnt*.28+.9)+(A.ci%NUM.length===NUM.length-1?1.5:0)}
+  else if(!A.song||A.sgT>=A.song.len){d=A.song?jingle(A.next,st):0;if(d)djBreak(st);A.song=newSong(st);A.sgT=0;A.ci=-1;if(d)A.annD=Math.max(A.annD-A.annW,.4),A.annW=0}
   else{d=GEN[RADIO[st].g](A.song,A.next,A.ci);A.sgT+=d}
   A.next+=d;A.ci++}
  /* anunciar estación y canción (una vez por canción) */
@@ -314,12 +331,12 @@ function setPause(on){if(S.mode!=='play')return;S.paused=on;$('#pause').hidden=!
   const m=Math.floor(S.stats.t/60);$('#pStats').innerHTML=`Misión: <b style="color:#ffd54a">${S.m<MIS.length?MIS[S.m].t:'Libre'}</b> · Dinero $${P.money}<br>Cintas ${S.tapes.size}/${TAPES.length} · Coches robados ${S.stats.stolen} · ${S.stats.km.toFixed(1)} km · ${m} min${S.jobs.race+S.jobs.taxi+S.jobs.boost?`<br>Carreras ganadas ${S.jobs.race} · Viajes ${S.jobs.taxi} · Encargos ${S.jobs.boost}`:''}`;$('#pStats').innerHTML+=`<br><span style="color:#8f9cd6">Consejo: ${TIPS[Math.random()*TIPS.length|0]}</span>`;$('#pQuit').hidden=!JOB}else lockPointer()}
 $('#resume').onclick=()=>setPause(false);$('#pMap').onclick=()=>{openMap()};$('#pOpt').onclick=()=>openOpts();$('#pMenu').onclick=()=>{saveGame();location.reload()};$('#pQuit').onclick=()=>{setPause(false);jobEnd('TRABAJO ABANDONADO')};
 const TIPS=['Guarda tu coche favorito en el taller: estaciónate en el haz verde <b>G</b>.','Pon tus propias canciones en Opciones › <b>MI MÚSICA</b>.','Los haces naranjas son <b>trabajos</b>: carreras, viajes y encargos.','Toca el mapa para poner un destino: la <b>ruta</b> aparece en el minimapa.','Con lluvia el piso resbala: frena antes de las curvas.','Pinta y Listo (<b>P</b>) te quita a la policía por $100.','Si te persiguen, escóndete: las estrellas parpadean cuando ya no te ven.','Las <b>cintas</b> azules cuentan la historia de la ciudad.'];
-function syncOpts(){$('#oMy').textContent=MY.list.length?`MI MÚSICA: ${MY.list.length} · AÑADIR MÁS`:'MI MÚSICA: AÑADIR CANCIONES';$('#oMyClr').hidden=!MY.list.length;$('#oSens').value=OPT.sens;$('#oVol').value=OPT.vol;$('#oMus').value=OPT.mus;$('#oInv').textContent='INVERTIR Y: '+(OPT.invY?'SÍ':'NO');$('#oQ').textContent='CALIDAD: '+(OPT.perf?'MÓVIL (RÁPIDA)':'ALTA');$('#oCrt').textContent='EFECTO CRT: '+(OPT.crt?'SÍ':'NO');$('#oFps').textContent='VER FPS: '+(OPT.fps?'SÍ':'NO')}
+function syncOpts(){$('#oMy').textContent=MY.list.length?`MI MÚSICA: ${MY.list.length} · AÑADIR MÁS`:'MI MÚSICA: AÑADIR CANCIONES';$('#oMyClr').hidden=!MY.list.length;$('#oSens').value=OPT.sens;$('#oVol').value=OPT.vol;$('#oMus').value=OPT.mus;$('#oInv').textContent='INVERTIR Y: '+(OPT.invY?'SÍ':'NO');$('#oQ').textContent='CALIDAD: '+(OPT.perf?'MÓVIL (RÁPIDA)':'ALTA');$('#oCrt').textContent='EFECTO CRT: '+(OPT.crt?'SÍ':'NO');$('#oFps').textContent='VER FPS: '+(OPT.fps?'SÍ':'NO');$('#oDj').textContent='LOCUTORES DE RADIO: '+(OPT.dj?'SÍ':'NO')}
 $('#oMy').onclick=()=>$('#oMyF').click();$('#oMyF').onchange=e=>{myAdd(e.target.files);e.target.value=''};$('#oMyClr').onclick=myClear;myLoad();
 let optFrom=null;function openOpts(){optFrom=S.ui;S.ui='opts';syncOpts();$('#opts').hidden=false}
 function closeOpts(){$('#opts').hidden=true;S.ui=null;saveOpts()}
 $('#oSens').oninput=e=>{OPT.sens=+e.target.value};$('#oVol').oninput=e=>{OPT.vol=+e.target.value;applyAudio()};$('#oMus').oninput=e=>{OPT.mus=+e.target.value};
-$('#oInv').onclick=()=>{OPT.invY=!OPT.invY;syncOpts()};$('#oQ').onclick=()=>{OPT.perf=!OPT.perf;syncOpts();resize()};$('#oCrt').onclick=()=>{OPT.crt=!OPT.crt;post.uniforms.uCRT.value=OPT.crt?1:0;syncOpts()};$('#oFps').onclick=()=>{OPT.fps=!OPT.fps;fpsEl.hidden=!OPT.fps;syncOpts()};$('#oBack').onclick=closeOpts;$('#optBtn').onclick=openOpts;
+$('#oDj').onclick=()=>{OPT.dj=!OPT.dj;if(!OPT.dj)djStop();else djSay('Locutores encendidos.');syncOpts()};$('#oInv').onclick=()=>{OPT.invY=!OPT.invY;syncOpts()};$('#oQ').onclick=()=>{OPT.perf=!OPT.perf;syncOpts();resize()};$('#oCrt').onclick=()=>{OPT.crt=!OPT.crt;post.uniforms.uCRT.value=OPT.crt?1:0;syncOpts()};$('#oFps').onclick=()=>{OPT.fps=!OPT.fps;fpsEl.hidden=!OPT.fps;syncOpts()};$('#oBack').onclick=closeOpts;$('#optBtn').onclick=openOpts;
 const fpsEl=document.createElement('div');fpsEl.style.cssText='position:fixed;left:50%;bottom:4px;transform:translateX(-50%);font:14px monospace;color:#8aff8a;z-index:60;pointer-events:none;text-shadow:1px 1px 0 #000';fpsEl.hidden=!OPT.fps;document.body.appendChild(fpsEl);
 /* lista (tiendas) con navegación por mando */
 let LIST=[],listK=0;
