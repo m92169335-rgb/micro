@@ -17,7 +17,7 @@ T.topes=tex(32,32,g=>{g.clearRect(0,0,32,32);g.fillStyle='#f2c22c';g.beginPath()
 const LONAS=[0xff4aa0,0x2a7aff,0xffd030,0x30c870,0xff6a20].map(c=>mat({color:c,emit:.35}));
 M.jaca=mat({map:T.needle,color:0xc89aff});M.mezq=mat({map:T.needle,color:0x8aa070});M.nopal=mat({map:T.needle,color:0x9ad890});M.maguey=mat({color:0x5a8a7a});M.palm=mat({map:T.needle,color:0x9ad070});
 M.gold=mat({color:0xffc84a,emit:.55});M.copper=mat({color:0x3a8a72});M.kiosk=mat({color:0xe8e4dc});
-T.feriaS=tex(160,40,(g,w,h)=>{g.fillStyle='#2a0a3a';g.fillRect(0,0,w,h);for(let x=4;x<w;x+=8){g.fillStyle=['#ffd54a','#ff4aa0','#40e0ff'][(x/8|0)%3];g.fillRect(x,2,3,3);g.fillRect(x,h-5,3,3)}txt(g,'FERIA DE LUMEN',w/2,h/2,w-16,`bold 15px ${SANS}`,'#ffd54a')},false);M.feriaS=mat({map:T.feriaS,emit:1});
+T.feriaS=tex(160,40,(g,w,h)=>{g.fillStyle='#2a0a3a';g.fillRect(0,0,w,h);for(let x=4;x<w;x+=8){g.fillStyle=['#ffd54a','#ff4aa0','#40e0ff'][(x/8|0)%3];g.fillRect(x,2,3,3);g.fillRect(x,h-5,3,3)}txt(g,'FERIA DEL TECOLOTE',w/2,h/2,w-16,`bold 15px ${SANS}`,'#ffd54a')},false);M.feriaS=mat({map:T.feriaS,emit:1});
 T.metroS=tex(32,32,(g,w,h)=>{g.fillStyle='#e8803a';g.fillRect(0,0,w,h);g.fillStyle='#fff';g.fillRect(3,3,26,26);txt(g,'M',16,17,24,`bold 22px ${SANS}`,'#e8803a')},false);M.metroS=mat({map:T.metroS,emit:.8});
 T.pesero=signTex(64,16,'#111','#40ff80','RUTA 12',null,null);
 

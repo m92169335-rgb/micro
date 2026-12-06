@@ -100,7 +100,7 @@ const MIS=[
    v.g=[];for(let k=0;k<8;k++){const a=k/8*TAU;v.g.push(mPed(k%2?GANGT2:GANGT,tx+Math.cos(a)*21,tz+Math.sin(a)*21,{wep:k%3?'smg':'rifle',hp:120}))}v.b=mPed(BOSST,tx,tz+19,{wep:'rifle',hp:600})}return v.t&&dP(-5960,-27040)<90}},
  {obj:'Destruye el <b>transmisor</b>',on(v){v.g.forEach(p=>p.state='fight');v.b.state='fight';say(['La Polilla: ¿Y para qué quieres que amanezca, Dani?','La Polilla: De día todos se van a acordar de lo que hicieron de noche.'])},tick:v=>v.t.dead,arrow:v=>!v.t.dead&&{x:v.t.x,y:v.t.y+4,z:v.t.z}},
  {obj:'',on(v){startDawn();v.w=0},tick:(v,dt)=>(v.w+=dt)>7},
- TK(['Vero (radio): Son las… 3:13. 3:14. ¡Dani, son las 3:15!','Marta (radio): Mira al oriente. Ya se ve el sol.','Vero (radio): Buenos días, Lumen. Aquí Radio Lumen 91.2. Ya no somos la de las 3:12.'])],
+ TK(['Vero (radio): Son las… 3:13. 3:14. ¡Dani, son las 3:15!','Marta (radio): Mira al oriente. Ya se ve el sol.','Vero (radio): Buenos días, Ciudad Tecolote. Aquí Radio Tecolote 91.2. Ya no somos la de las 3:12.'])],
  end(){}}];
 
 /* ---------- motor de misiones ---------- */
@@ -121,8 +121,8 @@ function missionPass(){const d=MS.d;cleanupMission(true);P.money+=d.pay;S.m++;bi
 function missionEvent(kind,V){}
 function startDawn(){S.dawn=true;S.dawnT=0;sfx('chime')}
 function endScreen(){S.mode='end';if(document.pointerLockElement)document.exitPointerLock();$('#end').hidden=false;const m=Math.floor(S.stats.t/60);
- $('#endS').innerHTML=`6:47 AM. Por fin amaneció en Lumen.<br>Dinero $${P.money} · Cintas ${S.tapes.size}/${TAPES.length} · Coches robados ${S.stats.stolen} · ${S.stats.km.toFixed(1)} km · ${m} min`;
- $('#endC').textContent='Marta abrió el taller a las nueve, como la gente normal. Vero cambió el lema de la radio. Nadie volvió a ver a La Polilla. Lumen es tuya, ahora de día.';saveGame()}
+ $('#endS').innerHTML=`6:47 AM. Por fin amaneció en Ciudad Tecolote.<br>Dinero $${P.money} · Cintas ${S.tapes.size}/${TAPES.length} · Coches robados ${S.stats.stolen} · ${S.stats.km.toFixed(1)} km · ${m} min`;
+ $('#endC').textContent='Marta abrió el taller a las nueve, como la gente normal. Vero cambió el lema de la radio. Nadie volvió a ver a La Polilla. La ciudad es tuya, ahora de día.';saveGame()}
 $('#endGo').onclick=()=>{$('#end').hidden=true;S.mode='play';lockPointer()};
 
 /* ---------- 12 cintas escondidas ---------- */

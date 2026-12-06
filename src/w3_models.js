@@ -85,7 +85,7 @@ const CARS={
  toro:{n:'TORO',w:1.9,l:4.9,h:1.8,vmax:44,acc:11,grip:6.5,mass:1.5,cols:[0xb81a1a,0x8a8e96,0x2a3a5a,0x3a3a2a,0xe8e8e8]},
  mula:{n:'MULA',w:2,l:5,h:2.4,vmax:38,acc:9,grip:6,mass:1.8,cols:[0xe8e8e8,0x2a4a8a,0x6a6a6a,0xb8a080]},
  zorro:{n:'ZORRO GT',w:1.9,l:4.4,h:1.2,vmax:72,acc:20,grip:9.5,mass:1.1,cols:[0xd83010,0xf2c22c,0x101010,0x1a6ad8,0xe8e8e8]},
- bus:{n:'BUS LUMEN',w:2.5,l:10,h:3.1,vmax:32,acc:6,grip:5.5,mass:3.5,cols:[0x1e4fd8]},
+ bus:{n:'BUS TECOLOTE',w:2.5,l:10,h:3.1,vmax:32,acc:6,grip:5.5,mass:3.5,cols:[0x1e4fd8]},
  polilla:{n:'FURGÓN POLILLA',w:2.1,l:5.6,h:2.6,vmax:46,acc:11,grip:6,mass:2.6,cols:[0x2a1a3a]}};
 function carGeo(type){const B=MB(),C=CARS[type],w=C.w,l=C.l,hl=l/2;const P=[1,0],N0=[0,0],E1=[0,1],E2=[0,2],E3=[0,3],E4=[0,4],E5=[0,5];
  const bodyH=type==='zorro'?.5:.6,by=type==='zorro'?.55:.62;const WHT=[1,1,1],GRY=hex(0x6a6a72),BLK=hex(0x0a0a0c),DRK=hex(0x17181e),SIL=hex(0xb8bcc4),RED=hex(0xd01818),HL=hex(0xfff0c0),TL=hex(0xff2020);

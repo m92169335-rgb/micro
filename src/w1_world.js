@@ -12,7 +12,7 @@ function ridge(x,z){let t=0,a=.5,f=1;for(let i=0;i<4;i++){t+=(1-Math.abs(vn(x*f,
 
 /* ---------- lugares ---------- */
 const PLACES=[
- {id:'lumen',name:'LUMEN',x:0,z:0,r:2500,type:'city'},
+ {id:'lumen',name:'CIUDAD TECOLOTE',x:0,z:0,r:2500,type:'city'},
  {id:'puerto',name:'PUERTO CENIZA',x:24600,z:0,r:1200,type:'port'},
  {id:'pino',name:'PUEBLO PINO',x:-12000,z:-12000,r:600,type:'town'},
  {id:'sal',name:'VILLA SAL',x:-18000,z:18000,r:600,type:'town',desert:1},
@@ -49,7 +49,7 @@ function H(x,z){
  for(const p of PLACES){const ox=Math.max(0,Math.abs(x-p.x)-p.r),oz=Math.max(0,Math.abs(z-p.z)-p.r);if(ox<450&&oz<450){const od=Math.hypot(ox,oz);if(od<450)h=lerp(h,p.e,1-sstep(0,450,od))}}
  return h}
 function biome(x,z){if(x>coastX(z)-320)return'beach';if(desertW(x,z)>.45)return'desert';if(z<-14500)return'mount';return fbm(x*.0009,z*.0009,2,21)>.5?'forest':'field'}
-function zoneName(x,z){const p=placeAt(x,z,150);if(p)return p.name;if(x>coastX(z)-400)return'COSTA ESTE';const b=biome(x,z);return{desert:'DESIERTO DE SAL',mount:'SIERRA MORADA',forest:'BOSQUE DEL PINO',field:'LLANOS DE LUMEN',beach:'COSTA ESTE'}[b]}
+function zoneName(x,z){const p=placeAt(x,z,150);if(p)return p.name;if(x>coastX(z)-400)return'COSTA ESTE';const b=biome(x,z);return{desert:'DESIERTO DE SAL',mount:'SIERRA MORADA',forest:'BOSQUE DEL PINO',field:'LLANOS DEL TECOLOTE',beach:'COSTA ESTE'}[b]}
 
 /* ---------- texturas nuevas ---------- */
 T.sand=flat('#8a7656',900,['#6e5c42','#a89070','#7a6a4c'],.55);
@@ -62,12 +62,12 @@ function signTex(w,h,bg,fg,t1,t2,acc){return tex(w,h,(g)=>{g.fillStyle=bg;g.fill
 T.sTaller=signTex(192,40,'#1a1a1a','#ffc72c','TALLER LA GRÚA','DESGUACE · 24 H','#ffc72c');
 T.sPinta=signTex(160,40,'#e8e8e8','#1e4fd8','PINTA Y LISTO','PINTURA EXPRÉS $100','#d0202a');
 T.sArm=signTex(192,40,'#1a0a0a','#e8e8e8','ARMERÍA EL PLOMO','DEFENSA PERSONAL','#b8121a');
-T.sHosp=signTex(160,32,'#f4f4f4','#c01818','HOSPITAL SAN LUMEN',null,'#c01818');
+T.sHosp=signTex(160,32,'#f4f4f4','#c01818','HOSPITAL GENERAL',null,'#c01818');
 T.sPol=signTex(160,32,'#14205a','#f4f4f4','COMISARÍA',null,'#f2c94c');
 T.sMotel=signTex(128,40,'#3a0a3a','#ff6ad8','MOTEL','ESTRELLA · HAY CUARTOS','#40e0ff');
 T.sBus=signTex(160,32,'#1e4fd8','#ffffff','ESTACIÓN CENTRAL',null,'#f2c94c');
 T.sRadio=signTex(96,24,'#2a0a3a','#c8a8ff','88.8',null,null);
-T.hwSign=tex(128,48,(g,w,h)=>{g.fillStyle='#14603a';g.fillRect(0,0,w,h);g.strokeStyle='#e8f0e8';g.lineWidth=2;g.strokeRect(3,3,w-6,h-6);txt(g,'LUMEN',w/2,16,w-16,`bold 15px ${SANS}`,'#f4f4f4');txt(g,'PUERTO · SIERRA',w/2,34,w-16,`bold 11px ${SANS}`,'#d8e8d8')},false);
+T.hwSign=tex(128,48,(g,w,h)=>{g.fillStyle='#14603a';g.fillRect(0,0,w,h);g.strokeStyle='#e8f0e8';g.lineWidth=2;g.strokeRect(3,3,w-6,h-6);txt(g,'TECOLOTE',w/2,16,w-16,`bold 15px ${SANS}`,'#f4f4f4');txt(g,'PUERTO · SIERRA',w/2,34,w-16,`bold 11px ${SANS}`,'#d8e8d8')},false);
 T.runway=tex(64,64,g=>{g.fillStyle='#2e2e34';g.fillRect(0,0,64,64);speck(g,64,64,500,['#1e1e24','#44444c'],.5);g.fillStyle='#e8e8e0';g.fillRect(29,0,6,40)});
 T.lattice=tex(32,32,g=>{g.clearRect(0,0,32,32);g.strokeStyle='#c8ccd4';g.lineWidth=2;g.strokeRect(1,1,30,30);g.beginPath();g.moveTo(0,0);g.lineTo(32,32);g.moveTo(32,0);g.lineTo(0,32);g.stroke()});
 add('sand',{map:T.sand});add('rock',{map:T.rock});add('concrete',{map:T.concrete});add('roll',{map:T.roll});
