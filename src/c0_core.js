@@ -25,15 +25,34 @@ attribute vec3 aL;
 #ifdef VCOL
 attribute vec3 aCol;
 #endif
+#ifdef CAR
+attribute float aPaint;attribute float aEm;uniform vec4 uL;uniform vec3 uPaint;
+#ifdef USE_INSTANCING
+attribute vec4 iL;
+#endif
+#endif
 #ifdef PED
 attribute vec4 aPart;attribute vec4 iA;attribute vec4 iB;
 mat3 rx(float a){float c=cos(a),s=sin(a);return mat3(1.,0.,0.,0.,c,s,0.,-s,c);}
 #endif
-varying vec3 vUv;varying vec2 vUvP;varying vec3 vLight;varying float vFog;varying vec3 vCol;
+varying vec3 vUv;varying vec2 vUvP;varying vec3 vLight;varying float vFog;varying vec3 vCol;varying float vEm;
 void main(){
- vec3 pos=position;vec3 nr=normal;vCol=vec3(1.);
+ vec3 pos=position;vec3 nr=normal;vCol=vec3(1.);vEm=0.;
 #ifdef VCOL
  vCol=aCol;
+#endif
+#ifdef CAR
+#ifdef USE_INSTANCING
+ vec4 lf=iL;vec3 pc=vec3(1.);
+#ifdef USE_INSTANCING_COLOR
+ pc=instanceColor;
+#endif
+#else
+ vec4 lf=uL;vec3 pc=uPaint;
+#endif
+ vCol=mix(vCol,vCol*pc,aPaint);
+ float em=0.;if(aEm>.5&&aEm<1.5)em=.15+lf.x*.85;else if(aEm>1.5&&aEm<2.5)em=.25+lf.x*.35+lf.y*.6;else if(aEm>2.5&&aEm<3.5)em=(lf.z>.5&&lf.z<1.5)?1.:.12;else if(aEm>3.5&&aEm<4.5)em=lf.z>1.5?1.:.12;else if(aEm>4.5)em=lf.x*.9;
+ vEm=em*(1.-lf.w);vCol*=1.-lf.w*.8;
 #endif
 #ifdef PED
  float pid=aPart.x;vec3 pv=aPart.yzw;float ph=iA.x,amp=iA.y,aim=iA.z;float ang=0.;
@@ -61,15 +80,15 @@ void main(){
  if(p.w>0.){p.xy=floor(p.xy/p.w*uSnap+.5)/uSnap*p.w;}
  vUv=vec3((uv+uUvOff)*p.w,p.w);vUvP=uv+uUvOff;gl_Position=p;}`;
 const FS=`uniform sampler2D map;uniform vec3 uColor,uFogC;uniform float uEmit,uAlphaTest,uOpacity,uAff,uAdd;
-varying vec3 vUv;varying vec2 vUvP;varying vec3 vLight;varying float vFog;varying vec3 vCol;
+varying vec3 vUv;varying vec2 vUvP;varying vec3 vLight;varying float vFog;varying vec3 vCol;varying float vEm;
 void main(){vec4 t=texture2D(map,mix(vUvP,vUv.xy/vUv.z,uAff));if(t.a<uAlphaTest)discard;
  if(uAdd>.5){gl_FragColor=vec4(t.rgb*uColor*(1.-vFog),t.a*uOpacity);return;}
- float e=min(uEmit,1.);vec3 c=t.rgb*uColor*vCol*(min(vLight,vec3(1.6))*(1.-e)+uEmit);
+ float e=min(uEmit+vEm,1.);vec3 c=t.rgb*uColor*vCol*(min(vLight,vec3(1.6))*(1.-e)+uEmit+vEm);
  gl_FragColor=vec4(mix(c,uFogC,vFog*(1.-.6*e)),t.a*uOpacity);}`;
 
 function tex(w,h,draw,rep=true){const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d');draw(g,w,h);const t=new THREE.CanvasTexture(c);t.magFilter=THREE.NearestFilter;t.minFilter=THREE.NearestMipmapLinearFilter;t.generateMipmaps=true;t.colorSpace=THREE.NoColorSpace;if(rep)t.wrapS=t.wrapT=THREE.RepeatWrapping;t.g=g;t.w=w;t.h=h;return t}
 const WHITE=tex(2,2,g=>{g.fillStyle='#fff';g.fillRect(0,0,2,2)});
-function mat(o={},U=G){const m=new THREE.ShaderMaterial({uniforms:{...U,map:{value:o.map||WHITE},uColor:{value:new THREE.Color(o.color??0xffffff)},uEmit:{value:o.emit||0},uAlphaTest:{value:o.alpha||0},uOpacity:{value:o.opacity??1},uAdd:{value:o.add?1:0},uUvOff:{value:new THREE.Vector2()}},vertexShader:VS(o.def||''),fragmentShader:FS,transparent:!!(o.transparent||o.add),side:o.side??THREE.FrontSide,depthWrite:!(o.transparent||o.add)});if(o.add)m.blending=THREE.AdditiveBlending;return m}
+function mat(o={},U=G){const m=new THREE.ShaderMaterial({uniforms:{...U,map:{value:o.map||WHITE},uColor:{value:new THREE.Color(o.color??0xffffff)},uEmit:{value:o.emit||0},uAlphaTest:{value:o.alpha||0},uOpacity:{value:o.opacity??1},uAdd:{value:o.add?1:0},uUvOff:{value:new THREE.Vector2()},uL:{value:new THREE.Vector4(0,0,0,0)},uPaint:{value:new THREE.Color(1,1,1)}},vertexShader:VS(o.def||''),fragmentShader:FS,transparent:!!(o.transparent||o.add),side:o.side??THREE.FrontSide,depthWrite:!(o.transparent||o.add)});if(o.add)m.blending=THREE.AdditiveBlending;return m}
 
 /* ================= TEXTURES ================= */
 function speck(g,w,h,n,cols,a){for(let i=0;i<n;i++){g.globalAlpha=a*(.3+sr()*.7);g.fillStyle=cols[sr()*cols.length|0];g.fillRect(sr()*w|0,sr()*h|0,1+(sr()<.2),1)}g.globalAlpha=1}

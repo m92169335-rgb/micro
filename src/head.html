@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Lumen: Noche Abierta</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
+<style>
+/* VOICE: nostalgia nocturna de 2003, crimen de madrugada, un poco inquietante.
+   IDEA: un juego de mundo abierto de PS1 encontrado en un CD quemado.
+   PICTURE: el propio juego a pantalla completa, pixeles gordos y CRT.
+   COLOUR and TYPE: azul marino de noche, amarillo de farola; VT323 + Press Start 2P.
+   LAYOUT: escena completa; HUD en esquinas como los clásicos de mundo abierto. */
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:100%;height:100%;overflow:hidden;background:#03051a;color:#e8ecff;font-family:"VT323",ui-monospace,monospace;user-select:none;-webkit-user-select:none;touch-action:none}
+canvas#c{display:block;position:fixed;inset:0;width:100%;height:100%}
+.box{background:rgba(6,10,44,.86);border:3px double #aab8ff;box-shadow:0 0 0 2px #03051a,0 6px 24px rgba(0,0,0,.5)}
+.px{font-family:"Press Start 2P",monospace}
+#load{position:fixed;inset:0;display:flex;flex-direction:column;gap:14px;align-items:center;justify-content:center;font-size:28px;letter-spacing:2px;color:#9fb0ff;z-index:50;background:#03051a}
+#loadBar{width:min(320px,70vw);height:12px;border:2px solid #aab8ff}#loadBar i{display:block;height:100%;width:0;background:#ffd54a}
+#hud{position:fixed;inset:0;z-index:9;pointer-events:none}
+#tl{position:absolute;left:max(12px,env(safe-area-inset-left));top:12px;display:flex;flex-direction:column;gap:6px;align-items:flex-start}
+#mmWrap{width:150px;height:150px;border-radius:50%;overflow:hidden;border:3px double #aab8ff;box-shadow:0 0 0 2px #03051a,0 6px 24px rgba(0,0,0,.5);background:#05081e;position:relative;pointer-events:auto;cursor:pointer}
+#mm{width:100%;height:100%;display:block}
+#mmN{position:absolute;left:50%;top:3px;transform:translateX(-50%);font-family:"Press Start 2P",monospace;font-size:8px;color:#ffd54a;text-shadow:1px 1px 0 #000}
+.bars{width:150px;display:flex;flex-direction:column;gap:3px}
+.bar{height:9px;border:2px solid #03051a;background:#1a1a2a;box-shadow:0 0 0 1px #aab8ff}.bar i{display:block;height:100%;width:100%}
+#hp i{background:#e0303a}#ar i{background:#4a8aff}#ar.none{display:none}
+#tr{position:absolute;right:max(12px,env(safe-area-inset-right));top:12px;display:flex;flex-direction:column;align-items:flex-end;gap:6px}
+#money{font-family:"Press Start 2P",monospace;font-size:clamp(14px,2.2vw,20px);color:#8aff8a;text-shadow:2px 2px 0 #03051a,-1px -1px 0 #03051a}
+#stars{font-size:28px;letter-spacing:2px;color:#3a3f66;text-shadow:2px 2px 0 #03051a;line-height:1}#stars b{color:#ffd54a;font-weight:normal}#stars.blink b{animation:blink .5s steps(2) infinite}
+#wep{display:flex;align-items:center;gap:8px;padding:2px 10px;font-size:22px;min-width:120px;justify-content:flex-end}#wep b{font-weight:normal;color:#ffd54a}
+#trBtns{display:flex;gap:6px;pointer-events:auto}
+.sb{font-family:"Press Start 2P",monospace;font-size:10px;padding:8px 10px;color:#c8d2ff;background:rgba(6,10,44,.7);border:2px solid #aab8ff;min-width:44px;min-height:40px;cursor:pointer}
+#obj{position:absolute;left:50%;top:12px;transform:translateX(-50%);font-size:21px;padding:3px 12px;max-width:min(560px,54vw);text-align:center;line-height:1.05}#obj b{color:#ffd54a;font-weight:normal}
+#zone{position:absolute;right:max(16px,env(safe-area-inset-right));bottom:150px;font-family:"Press Start 2P",monospace;font-size:clamp(14px,2.6vw,24px);color:#ffd54a;text-shadow:3px 3px 0 #1d3fb5,5px 5px 0 #03051a;opacity:0;transition:opacity .8s;text-align:right}
+#toast{position:absolute;left:50%;top:60px;transform:translateX(-50%);font-size:20px;padding:3px 12px;transition:opacity .5s;white-space:nowrap;max-width:94vw;overflow:hidden;text-overflow:ellipsis;opacity:0}#toast b{color:#ffd54a;font-weight:normal}
+#spd{position:absolute;right:max(16px,env(safe-area-inset-right));bottom:20px;text-align:right;padding:4px 12px;font-size:20px}#spd b{font-family:"Press Start 2P",monospace;font-size:22px;color:#ffd54a;font-weight:normal}
+#cross{position:absolute;left:50%;top:50%;width:18px;height:18px;margin:-9px 0 0 -9px}#cross:before,#cross:after{content:"";position:absolute;background:#e8ecff;opacity:.85;box-shadow:0 0 0 1px #03051a}#cross:before{left:8px;top:0;width:2px;height:18px}#cross:after{top:8px;left:0;height:2px;width:18px}#cross.lock:before,#cross.lock:after{background:#ff4040}
+#prompt{position:absolute;left:50%;bottom:26%;transform:translateX(-50%);font-size:23px;padding:3px 14px;white-space:nowrap}#prompt b{color:#ffd54a;font-weight:normal}
+#sub{position:absolute;left:50%;bottom:22px;transform:translateX(-50%);width:min(720px,94vw);padding:10px 18px 12px;font-size:25px;line-height:1.08;pointer-events:auto}
+#sub b{display:block;color:#ffd54a;font-weight:normal;font-size:21px;margin-bottom:3px}
+#big{position:absolute;left:50%;top:40%;transform:translate(-50%,-50%);font-family:"Press Start 2P",monospace;font-size:clamp(18px,4.6vw,40px);color:#ffd54a;text-shadow:3px 3px 0 #1d3fb5,6px 6px 0 #03051a;text-align:center;opacity:0;transition:opacity .4s;line-height:1.4;white-space:nowrap}#big small{display:block;font-size:.45em;color:#8aff8a}
+#big.red{color:#ff4a4a}
+#flash{position:fixed;inset:0;background:#c00;opacity:0;pointer-events:none;z-index:8;transition:opacity .25s}
+#fade{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;z-index:20;transition:opacity .45s}
+.ov{position:fixed;inset:0;z-index:30;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding:0 16px 7vh;text-align:center;background:linear-gradient(180deg,rgba(3,5,26,0) 30%,rgba(3,5,26,.88) 78%)}
+h1{font-family:"Press Start 2P",monospace;font-size:clamp(24px,6.4vw,58px);line-height:1.15;color:#ffd54a;text-shadow:3px 3px 0 #1d3fb5,6px 6px 0 #03051a;letter-spacing:2px;margin-bottom:14px}
+.sub{font-size:clamp(20px,3vw,26px);color:#c8d2ff;margin-bottom:22px}
+.btn{font-family:"Press Start 2P",monospace;font-size:clamp(12px,2.2vw,16px);color:#03051a;background:#ffd54a;border:0;padding:14px 22px;margin:6px;cursor:pointer;box-shadow:4px 4px 0 #1d3fb5;min-height:44px}
+.btn.alt{background:#c8d2ff}.btn:focus-visible{outline:3px solid #fff;outline-offset:3px}.btn:active{transform:translate(2px,2px);box-shadow:2px 2px 0 #1d3fb5}
+.help{margin-top:18px;font-size:clamp(16px,2.3vw,20px);color:#8f9cd6;line-height:1.15;max-width:900px}
+#pause,#opts,#list{z-index:31;justify-content:center;background:rgba(3,5,26,.72)}
+.panel{padding:18px 22px;width:min(480px,94vw);display:flex;flex-direction:column;gap:10px;align-items:stretch;text-align:left;max-height:90vh;overflow:auto}
+.ptitle{font-family:"Press Start 2P",monospace;font-size:16px;color:#ffd54a;text-align:center;margin-bottom:4px}
+.orow{display:flex;justify-content:space-between;align-items:center;font-size:22px;gap:12px;color:#e8ecff}.orow input{width:55%;accent-color:#ffd54a;height:28px}
+.panel .btn{margin:0}
+.li{font-family:"VT323",monospace;font-size:23px;text-align:left;color:#e8ecff;background:rgba(20,30,90,.6);border:2px solid #aab8ff;padding:6px 10px;cursor:pointer;min-height:44px;display:flex;justify-content:space-between;gap:10px}
+.li:hover:not(:disabled),.li.gpf{background:#ffd54a;color:#03051a}.li:disabled{opacity:.45;cursor:default}
+.gpf{outline:3px solid #fff!important;outline-offset:3px}
+#map{z-index:32;justify-content:center;background:rgba(3,5,26,.92);padding:10px}
+#mapC{border:3px double #aab8ff;max-width:96vw;max-height:78vh;touch-action:none;image-rendering:pixelated;cursor:crosshair}
+#mapLeg{font-size:19px;color:#c8d2ff;margin-top:8px;display:flex;gap:14px;flex-wrap:wrap;justify-content:center}#mapLeg b{color:#ffd54a;font-weight:normal}
+#end{z-index:40;justify-content:center;background:#03051a}
+#touch{position:fixed;inset:0;z-index:7}
+#joy{position:absolute;left:max(26px,env(safe-area-inset-left));bottom:30px;width:140px;height:140px;border-radius:50%;border:3px double #aab8ff;background:rgba(6,10,44,.35);pointer-events:none}
+#knob{position:absolute;left:50%;top:50%;width:54px;height:54px;margin:-27px 0 0 -27px;border-radius:50%;background:rgba(200,210,255,.55)}
+.tb{position:absolute;font-family:"Press Start 2P",monospace;font-size:9px;color:#e8ecff;background:rgba(6,10,44,.7);border:3px double #aab8ff;width:70px;height:70px;border-radius:50%;touch-action:none}
+.tb.on{background:#ffd54a;color:#03051a}
+#tFire{right:28px;bottom:118px;width:88px;height:88px;color:#ff8080;font-size:10px}
+#tJump{right:122px;bottom:30px}
+#tCar{right:28px;bottom:24px;color:#ffd54a}
+#tRun{right:122px;bottom:110px}
+#tWep{right:126px;bottom:196px;width:60px;height:60px;font-size:8px}
+#tHorn{right:44px;bottom:218px;width:60px;height:60px;font-size:8px}
+#tRadio{right:196px;bottom:30px;width:60px;height:60px;font-size:8px}
+#tLook{right:206px;bottom:110px;width:60px;height:60px;font-size:8px}
+@media(max-width:700px){#mmWrap{width:112px;height:112px}.bars{width:112px}#obj{top:auto;bottom:auto;top:12px;max-width:44vw;font-size:18px}#zone{bottom:250px}#money{font-size:13px}#stars{font-size:22px}#wep{font-size:19px;min-width:90px}#spd{bottom:auto;top:150px}}
+@media(max-height:480px){#mmWrap{width:100px;height:100px}.bars{width:100px}#zone{bottom:110px}}
+@media(max-height:500px){#sub{bottom:auto;top:8px;width:min(560px,58vw);font-size:18px;padding:6px 12px 8px}#sub b{font-size:15px;margin-bottom:1px}
+ #obj{top:auto;bottom:10px;font-size:17px;max-width:40vw}#toast{top:96px;font-size:17px;max-width:60vw}#zone{bottom:auto;top:44%;font-size:14px}
+ #spd{bottom:12px;right:auto;left:50%;transform:translateX(-50%);font-size:16px;padding:2px 10px}#spd b{font-size:16px}#mmWrap{width:100px;height:100px}.bars{width:100px}
+ #tr{gap:3px}#money{font-size:12px}#stars{font-size:18px}#wep{font-size:17px;min-width:84px}.sb{min-height:34px;padding:6px 8px}#big{font-size:clamp(16px,3.6vw,30px)}
+ .tb{width:56px;height:56px;font-size:7px}#tCar{right:16px;bottom:14px;width:58px;height:58px}#tJump{right:84px;bottom:14px}#tFire{right:16px;bottom:82px;width:68px;height:68px;font-size:8px}
+ #tRun,#tHorn{right:94px;bottom:82px;width:52px;height:52px}#tWep,#tRadio{right:152px;bottom:24px;width:48px;height:48px}#tLook{right:152px;bottom:82px;width:48px;height:48px}
+ #obj:not([hidden])~#spd{bottom:48px}
+ #mapC{max-height:70vh}#mapLeg{font-size:14px;margin-top:2px;gap:8px}#map .btn{padding:8px 12px;font-size:10px;margin:4px 3px 0;min-height:34px}}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div id="load"><div class="px" style="font-size:16px;color:#ffd54a">LUMEN</div><div>CARGANDO EL CONDADO…</div><div id="loadBar"><i></i></div></div>
+<canvas id="c"></canvas>
+<div id="hud" hidden>
+ <div id="tl"><div id="mmWrap" title="Mapa"><canvas id="mm" width="150" height="150"></canvas><span id="mmN">N</span></div><div class="bars"><div class="bar" id="hp"><i></i></div><div class="bar none" id="ar"><i></i></div></div></div>
+ <div id="tr"><div id="money">$0</div><div id="stars"></div><div id="wep" class="box"><span id="wepN">PUÑOS</span><b id="wepA"></b></div><div id="trBtns"><button class="sb" id="mapBtn" aria-label="Mapa">MAPA</button><button class="sb" id="pauseBtn" aria-label="Pausa">II</button></div></div>
+ <div id="obj" class="box" hidden></div>
+ <div id="zone"></div><div id="toast" class="box"></div>
+ <div id="spd" class="box" hidden><b id="spdV">0</b> km/h<br><span id="vehN"></span></div>
+ <div id="cross" hidden></div>
+ <div id="prompt" class="box" hidden></div>
+ <div id="sub" class="box" hidden><b id="subW"></b><span id="subT"></span></div>
+ <div id="big"></div>
+</div>
+<div id="touch" hidden><div id="joy"><div id="knob"></div></div>
+ <button class="tb" id="tFire">DISPARA</button><button class="tb" id="tJump">SALTA</button><button class="tb" id="tCar">COCHE</button><button class="tb" id="tRun">CORRE</button>
+ <button class="tb" id="tWep">ARMA</button><button class="tb" id="tHorn" hidden>CLAXON</button><button class="tb" id="tRadio" hidden>RADIO</button><button class="tb" id="tLook">VISTA</button></div>
+<div id="flash"></div><div id="fade"></div>
+<div id="menu" class="ov" hidden>
+ <h1>LUMEN<br><span style="font-size:.5em">NOCHE ABIERTA</span></h1>
+ <p class="sub">60 km de condado. Son las 3:12 AM. Siempre son las 3:12 AM.</p>
+ <div><button class="btn" id="cont" hidden>CONTINUAR</button><button class="btn" id="play">NUEVA PARTIDA</button><button class="btn alt" id="optBtn">OPCIONES</button></div>
+ <p class="help" id="helpTxt">WASD moverse/conducir · Ratón apuntar · Clic disparar · F robar/entrar coche · Espacio saltar/freno de mano · Shift correr · Q/Rueda arma · R radio · H claxon · M mapa · C cámara · Esc pausa · Mando compatible</p>
+</div>
+<div id="pause" class="ov" hidden><h1 style="font-size:clamp(18px,4vw,32px)">PAUSA</h1><p class="sub" id="pStats"></p><div><button class="btn" id="resume">CONTINUAR</button><button class="btn alt" id="pMap">MAPA</button><button class="btn alt" id="pOpt">OPCIONES</button><button class="btn alt" id="pMenu">MENÚ</button></div></div>
+<div id="opts" class="ov" hidden><div class="box panel"><p class="ptitle">OPCIONES</p>
+<label class="orow">Sensibilidad <input type="range" id="oSens" min="0.3" max="2.5" step="0.1"></label>
+<label class="orow">Volumen <input type="range" id="oVol" min="0" max="1" step="0.05"></label>
+<label class="orow">Música <input type="range" id="oMus" min="0" max="1" step="0.05"></label>
+<button class="btn alt" id="oInv">INVERTIR Y: NO</button><button class="btn alt" id="oQ">CALIDAD: ALTA</button><button class="btn alt" id="oCrt">EFECTO CRT: SÍ</button><button class="btn alt" id="oFps">VER FPS: NO</button><button class="btn" id="oBack">VOLVER</button></div></div>
+<div id="list" class="ov" hidden><div class="box panel"><p class="ptitle" id="listT"></p><p class="orow" id="listS" style="font-size:19px;color:#9fb0ff"></p><div id="listI" style="display:flex;flex-direction:column;gap:6px"></div><button class="btn alt" id="listX">CERRAR</button></div></div>
+<div id="map" class="ov" hidden><canvas id="mapC" width="600" height="600"></canvas><div id="mapLeg"><span><b>▲</b> tú</span><span style="color:#ffd54a">● misión</span><span style="color:#8aff8a">$ taller</span><span style="color:#ff6ad8">✚ hospital</span><span style="color:#40e0ff">▣ cinta</span><span>Toca para poner destino</span></div><button class="btn alt" id="mapX" style="margin-top:8px">CERRAR</button></div>
+<div id="end" class="ov" hidden><h1 id="endT">AMANECER</h1><p class="sub" id="endS"></p><p class="help" id="endC" style="margin:0 0 18px;color:#9fe8ff"></p><div><button class="btn" id="endGo">SEGUIR JUGANDO</button></div></div>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js';
+{
