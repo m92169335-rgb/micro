@@ -83,16 +83,17 @@ void main(){
  vec4 mv=viewMatrix*wp;
  vFog=smoothstep(uFogN,uFogF,length(mv.xyz));
  vec4 p=projectionMatrix*mv;
- if(p.w>0.){p.xy=floor(p.xy/p.w*uSnap+.5)/uSnap*p.w;}
+ /* sin temblor de vértices: hacía que paredes, calles y ventanas parpadearan al moverse */
  vUv=vec3((uv+uUvOff)*p.w,p.w);vUvP=uv+uUvOff;gl_Position=p;}`;
 const FS=`uniform sampler2D map;uniform vec3 uColor,uFogC;uniform float uEmit,uAlphaTest,uOpacity,uAff,uAdd;
 varying vec3 vUv;varying vec2 vUvP;varying vec3 vLight;varying float vFog;varying vec3 vCol;varying float vEm;
-void main(){vec4 t=texture2D(map,mix(vUvP,vUv.xy/vUv.z,uAff));if(t.a<uAlphaTest)discard;
+void main(){vec4 t=texture2D(map,vUvP);if(t.a<uAlphaTest)discard;
  if(uAdd>.5){gl_FragColor=vec4(t.rgb*uColor*(1.-vFog),t.a*uOpacity);return;}
  float e=min(uEmit+vEm,1.);vec3 c=t.rgb*uColor*vCol*(min(vLight,vec3(1.6))*(1.-e)+uEmit+vEm);
  gl_FragColor=vec4(mix(c,uFogC,vFog*(1.-.6*e)),t.a*uOpacity);}`;
 
-function tex(w,h,draw,rep=true){const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d');draw(g,w,h);const t=new THREE.CanvasTexture(c);t.magFilter=THREE.NearestFilter;t.minFilter=THREE.LinearMipmapLinearFilter;t.anisotropy=4;t.generateMipmaps=true;t.colorSpace=THREE.NoColorSpace;if(rep)t.wrapS=t.wrapT=THREE.RepeatWrapping;t.g=g;t.w=w;t.h=h;return t}
+const ANISO=Math.min(8,renderer.capabilities.getMaxAnisotropy()||1);
+function tex(w,h,draw,rep=true){const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d');draw(g,w,h);const t=new THREE.CanvasTexture(c);t.magFilter=THREE.NearestFilter;t.minFilter=THREE.LinearMipmapLinearFilter;t.anisotropy=ANISO;t.generateMipmaps=true;t.colorSpace=THREE.NoColorSpace;if(rep)t.wrapS=t.wrapT=THREE.RepeatWrapping;t.g=g;t.w=w;t.h=h;return t}
 const WHITE=tex(2,2,g=>{g.fillStyle='#fff';g.fillRect(0,0,2,2)});
 function mat(o={},U=G){const m=new THREE.ShaderMaterial({uniforms:{...U,map:{value:o.map||WHITE},uColor:{value:new THREE.Color(o.color??0xffffff)},uEmit:{value:o.emit||0},uAlphaTest:{value:o.alpha||0},uOpacity:{value:o.opacity??1},uAdd:{value:o.add?1:0},uUvOff:{value:new THREE.Vector2()},uL:{value:new THREE.Vector4(0,0,0,0)},uPaint:{value:new THREE.Color(1,1,1)}},vertexShader:VS(o.def||''),fragmentShader:FS,transparent:!!(o.transparent||o.add),side:o.side??THREE.FrontSide,depthWrite:!(o.transparent||o.add)});if(o.add)m.blending=THREE.AdditiveBlending;return m}
 

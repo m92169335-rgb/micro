@@ -294,7 +294,8 @@ function radio(){if(!P.car)return;S.station=(S.station+1)%STATIONS.length;if(S.s
 let hornT=0;function horn(){if(!P.car||hornT>0)return;hornT=.5;sfx('horn');if(P.car.type==='patrulla'){P.car.siren=!P.car.siren;toast(P.car.siren?'Sirena encendida':'Sirena apagada')}for(const p of PEDS)if(!p.dead&&p.kind==='civ'&&!p.mission&&dist2(p.x,p.z,P.car.x,P.car.z)<100&&Math.random()<.5){p.state='flee';p.fx=P.car.x;p.fz=P.car.z;p.t=3}}
 function camToggle(){if(P.car){S.carCam=(S.carCam+1)%2}else{S.camMode=(S.camMode+1)%2}sfx('click')}
 function enterExit(){if(P.dead||S.mode!=='play')return;if(P.car){exitCar();return}
- let best=null,bd=4.2*4.2;for(const V of VEH){if(V.burnt||V.locked)continue;const cs=circles(V);for(const c of cs){const d=dist2(c[0],c[1],P.x,P.z);if(d<bd){bd=d;best=V}}}
+ let best=null,bd=4.2*4.2;for(const V of VEH){if(V.burnt||V.locked)continue;const cs=circles(V);for(const c of cs){const d=dist2(c[0],c[1],P.x,P.z);if(d<bd){bd=d;best=V}}
+  /* aviones y helicópteros: basta estar cerca de cualquier parte */const CA=CARS[V.type];if(CA.air&&!best){const R=Math.min(CA.l*.5,14)+2.5;if(dist2(V.x,V.z,P.x,P.z)<R*R)best=V}}
  if(!best)return;const V=best;const C=CARS[V.type];
  if(V.driver&&V.driver!=='player'){const cop=V.type==='patrulla'||V.driver==='cop';const rx=Math.cos(V.yaw),rz=-Math.sin(V.yaw);const ex=V.x-rx*(C.w/2+.8),ez=V.z-rz*(C.w/2+.8);
   const p=newPed(cop?COPT:(V.ped||CIV[Math.random()*CIV.length|0]),ex,ez,{kind:cop?'cop':V.driver==='gang'?'gang':'civ',state:cop||V.driver==='gang'?'fight':'flee',wep:cop?'pistol':V.driver==='gang'?'pistol':null});p.fx=P.x;p.fz=P.z;p.t=8;if(!cop&&Math.random()<.5)sfx('scream',.6);

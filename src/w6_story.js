@@ -140,7 +140,7 @@ const BUY=[
 let paintT=0;
 function updateInteract(dt){curInt=null;let lab='';
  if(!P.car&&!P.dead){for(const s of BUY)if(near(s.at[0],s.at[1],2.6)&&(!s.ok||s.ok())){curInt=s;lab=s.lab;break}
-  if(!curInt){let bd=4.2*4.2,b=null;for(const V of VEH){if(V.burnt)continue;for(const c of circles(V)){const d=dist2(c[0],c[1],P.x,P.z);if(d<bd){bd=d;b=V}}}if(b)lab=(b.driver&&b.driver!=='player'?'Robar ':'Subir al ')+CARS[b.type].n.toLowerCase()}}
+  if(!curInt){let bd=4.2*4.2,b=null;for(const V of VEH){if(V.burnt)continue;for(const c of circles(V)){const d=dist2(c[0],c[1],P.x,P.z);if(d<bd){bd=d;b=V}}const CA=CARS[V.type];if(CA.air&&!b){const R=Math.min(CA.l*.5,14)+2.5;if(dist2(V.x,V.z,P.x,P.z)<R*R)b=V}}if(b)lab=(b.driver&&b.driver!=='player'?'Robar ':'Subir al ')+CARS[b.type].n.toLowerCase()}}
  /* Pinta y Listo: entra y espera un segundo */
  if(P.car&&near(LOC.pinta[0],LOC.pinta[1],7)&&vSpeed(P.car)<3){paintT+=dt;if(paintT>1&&paintT<9){paintT=10;if(P.money<100&&P.wanted)toast('Pinta y Listo cuesta $100');else{if(P.wanted||!MS)P.money-=100;const C=CARS[P.car.type];P.car.col=C.cols.length>1?C.cols[(C.cols.indexOf(P.car.col)+1)%C.cols.length]:[0x2a5ab8,0x5a1a1a,0x1a3a2a,0xc8a020][Math.random()*4|0];setPlayerCarModel(P.car.type,P.car.col);P.car.hp=Math.max(P.car.hp,1000);P.car.fire=0;
   fadeTo(()=>{});sfx('spray');setWanted(0);toast('Pinta y Listo: pintura nueva y reparado <b>-$100</b>')}}}else if(!P.car||!near(LOC.pinta[0],LOC.pinta[1],9))paintT=0;

@@ -214,16 +214,17 @@ void main(){
  vec4 mv=viewMatrix*wp;
  vFog=smoothstep(uFogN,uFogF,length(mv.xyz));
  vec4 p=projectionMatrix*mv;
- if(p.w>0.){p.xy=floor(p.xy/p.w*uSnap+.5)/uSnap*p.w;}
+ /* sin temblor de vértices: hacía que paredes, calles y ventanas parpadearan al moverse */
  vUv=vec3((uv+uUvOff)*p.w,p.w);vUvP=uv+uUvOff;gl_Position=p;}`;
 const FS=`uniform sampler2D map;uniform vec3 uColor,uFogC;uniform float uEmit,uAlphaTest,uOpacity,uAff,uAdd;
 varying vec3 vUv;varying vec2 vUvP;varying vec3 vLight;varying float vFog;varying vec3 vCol;varying float vEm;
-void main(){vec4 t=texture2D(map,mix(vUvP,vUv.xy/vUv.z,uAff));if(t.a<uAlphaTest)discard;
+void main(){vec4 t=texture2D(map,vUvP);if(t.a<uAlphaTest)discard;
  if(uAdd>.5){gl_FragColor=vec4(t.rgb*uColor*(1.-vFog),t.a*uOpacity);return;}
  float e=min(uEmit+vEm,1.);vec3 c=t.rgb*uColor*vCol*(min(vLight,vec3(1.6))*(1.-e)+uEmit+vEm);
  gl_FragColor=vec4(mix(c,uFogC,vFog*(1.-.6*e)),t.a*uOpacity);}`;
 
-function tex(w,h,draw,rep=true){const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d');draw(g,w,h);const t=new THREE.CanvasTexture(c);t.magFilter=THREE.NearestFilter;t.minFilter=THREE.LinearMipmapLinearFilter;t.anisotropy=4;t.generateMipmaps=true;t.colorSpace=THREE.NoColorSpace;if(rep)t.wrapS=t.wrapT=THREE.RepeatWrapping;t.g=g;t.w=w;t.h=h;return t}
+const ANISO=Math.min(8,renderer.capabilities.getMaxAnisotropy()||1);
+function tex(w,h,draw,rep=true){const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d');draw(g,w,h);const t=new THREE.CanvasTexture(c);t.magFilter=THREE.NearestFilter;t.minFilter=THREE.LinearMipmapLinearFilter;t.anisotropy=ANISO;t.generateMipmaps=true;t.colorSpace=THREE.NoColorSpace;if(rep)t.wrapS=t.wrapT=THREE.RepeatWrapping;t.g=g;t.w=w;t.h=h;return t}
 const WHITE=tex(2,2,g=>{g.fillStyle='#fff';g.fillRect(0,0,2,2)});
 function mat(o={},U=G){const m=new THREE.ShaderMaterial({uniforms:{...U,map:{value:o.map||WHITE},uColor:{value:new THREE.Color(o.color??0xffffff)},uEmit:{value:o.emit||0},uAlphaTest:{value:o.alpha||0},uOpacity:{value:o.opacity??1},uAdd:{value:o.add?1:0},uUvOff:{value:new THREE.Vector2()},uL:{value:new THREE.Vector4(0,0,0,0)},uPaint:{value:new THREE.Color(1,1,1)}},vertexShader:VS(o.def||''),fragmentShader:FS,transparent:!!(o.transparent||o.add),side:o.side??THREE.FrontSide,depthWrite:!(o.transparent||o.add)});if(o.add)m.blending=THREE.AdditiveBlending;return m}
 
@@ -401,7 +402,7 @@ const PLACES=[
  {id:'sal',name:'VILLA SAL',x:-18000,z:18000,r:600,type:'town',desert:1},
  {id:'costa',name:'COSTA NEÓN',x:24800,z:18000,r:800,type:'town',beach:1},
  {id:'aero',name:'AERÓDROMO SAL',x:-24000,z:24000,r:800,type:'air'},
- {id:'aicm',name:'AEROPUERTO INTERNACIONAL TECOLOTE',x:5000,z:-2500,r:2500,type:'airport'},
+ {id:'aicm',name:'AEROPUERTO INTERNACIONAL TECOLOTE',x:3000,z:-500,r:500,type:'airport'},
  {id:'sierra',name:'ANTENA DE SIERRA MORADA',x:-6000,z:-27000,r:300,type:'peak'},
  {id:'soles',name:'ZONA ARQUEOLÓGICA LOS SOLES',x:6400,z:6400,r:260,type:'peak'},
  {id:'c1',name:'CRUCE DEL PINO',x:12000,z:-12000,r:100,type:'stop'},
@@ -420,12 +421,14 @@ function hN(x,z){
  const cx=coastX(z);if(x>cx-1600){h=lerp(h,1.2,sstep(cx-1600,cx-250,x));if(x>cx-120)h=lerp(1.2,-9,sstep(cx-120,cx+60,x))}
  return h}
 for(const p of PLACES){p.e=Math.max(1.5,hN(p.x,p.z));if(p.type==='peak')p.e=hN(p.x,p.z)}
+/* el aeropuerto está pegado a la ciudad: misma altura, sin escalón en la orilla */
+PLACES.find(p=>p.id==='aicm').e=PLACES[0].e;
 function placeAt(x,z,m=0){for(const p of PLACES)if(Math.abs(x-p.x)<=p.r+m&&Math.abs(z-p.z)<=p.r+m)return p;return null}
 const isOcean=(x,z)=>x>coastX(z)-60;
 function hwLine(v){return v%HW_SP===0&&Math.abs(v)<=WMAX-HW_SP}
 /* calle a lo largo de x = X cerca de z (tramo de 100 m) */
-function lineX(X,zm){if(hwLine(X)){const q=placeAt(X,zm);if(q&&q.type==='airport'&&zm<q.z+q.r-420)return 0}if(hwLine(X)&&Math.abs(zm)<WMAX-400&&!isOcean(X,zm))return hwLine(X)&&!placeAt(X,zm)?2:1;if(X%100)return 0;const p=placeAt(X,zm);if(p&&p.type==='airport')return X%500===0&&zm>p.z+p.r-420?1:0;return p&&p.type!=='peak'&&!isOcean(X+40,zm)?1:0}
-function lineZ(Z,xm){if(hwLine(Z)&&Math.abs(xm)<WMAX-400&&!isOcean(xm+60,Z))return hwLine(Z)&&!placeAt(xm,Z)?2:1;if(Z%100)return 0;const p=placeAt(xm,Z);if(p&&p.type==='airport')return Z===p.z+p.r-400?1:0;return p&&p.type!=='peak'&&!isOcean(xm+40,Z)?1:0}
+function lineX(X,zm){if(hwLine(X)){const q=placeAt(X,zm);if(q&&q.type==='airport'&&zm<q.z+q.r-420)return 0}if(hwLine(X)&&Math.abs(zm)<WMAX-400&&!isOcean(X,zm))return hwLine(X)&&!placeAt(X,zm)?2:1;if(X%100)return 0;const p=placeAt(X,zm);if(p&&p.type==='airport')return 0;return p&&p.type!=='peak'&&!isOcean(X+40,zm)?1:0}
+function lineZ(Z,xm){if(hwLine(Z)&&Math.abs(xm)<WMAX-400&&!isOcean(xm+60,Z))return hwLine(Z)&&!placeAt(xm,Z)?2:1;if(Z%100)return 0;const p=placeAt(xm,Z);if(p&&p.type==='airport')return 0;return p&&p.type!=='peak'&&!isOcean(xm+40,Z)?1:0}
 const HWOF=v=>hwLine(v)?8:6;
 function H(x,z){
  let h=hN(x,z);
@@ -1292,66 +1295,62 @@ T.aeroL=tex(128,32,(g,w,h)=>{g.fillStyle='#ffffff';g.fillRect(0,0,w,h);g.fillSty
 T.fbo=tex(128,32,(g,w,h)=>{g.fillStyle='#111';g.fillRect(0,0,w,h);g.strokeStyle='#d8b040';g.strokeRect(2,2,w-4,h-4);txt(g,'HANGARES DE LUJO',w/2,13,w-14,`bold 13px ${SANS}`,'#d8b040');txt(g,'JETS PRIVADOS · HALCÓN',w/2,25,w-20,`9px ${SANS}`,'#fff')},false);M.fbo=mat({map:T.fbo,emit:.85});
 T.heliH=tex(32,32,g=>{g.clearRect(0,0,32,32);g.strokeStyle='#f2c22c';g.lineWidth=2;g.beginPath();g.arc(16,16,14,0,TAU);g.stroke();txt(g,'H',16,17,20,`bold 20px ${SANS}`,'#f2f2f2')},false);M.heliH=mat({map:T.heliH,alpha:.5,emit:.3});
 T.glassA=tex(32,32,g=>{g.fillStyle='#6204a';g.fillRect(0,0,32,32);for(let x=0;x<32;x+=8){g.fillStyle='#3a5a9a';g.fillRect(x,0,1,32)}g.fillStyle='#2a3a6a';g.fillRect(0,15,32,2);for(let k=0;k<10;k++){g.fillStyle=sr()<.6?'#ffe0a0':'#a8c8ff';g.fillRect(sr()*30|0,sr()*30|0,3,3)}});M.glassA=mat({map:T.glassA,emit:.55});
-const AIR={x:5000,z:-2500,r:2500};
-/* zonas (coordenadas del mundo) */
-const AZ={landS:-400,termF:-410,termB:-560,apron:[-900,-560],twA:[-1000,-960],rw1:[-1430,-1370],twB:[-1840,-1800],rw2:[-2230,-2170],fbo:[-2600,-2300],rw3:[-3830,-3770],x0:2700,x1:7300,tx0:3600,tx1:6400};
+const AIR={x:3000,z:-500,r:500};
+/* zonas (coordenadas del mundo) · 1 km x 1 km, pegado al lado este de la ciudad */
+const AZ={landS:-10,termF:-110,termB:-180,apron:[-330,-180],twA:[-360,-340],rw1:[-430,-390],twB:[-485,-465],rw2:[-560,-520],fbo:[-930,-600],x0:2530,x1:3470,tx0:2760,tx1:3340,gates:[2820,2940,3060,3180,3300]};
 function airportChunk(p,i,j,E){const x0=i*CH,z0=j*CH,x1=x0+CH,z1=z0+CH,y=p.e;
  const clip=(a0,a1,b0,b1)=>{const A0=Math.max(a0,x0),A1=Math.min(a1,x1),B0=Math.max(b0,z0),B1=Math.min(b1,z1);return A1-A0>.01&&B1-B0>.01?[A0,A1,B0,B1]:null};
  const R=(m,a0,a1,b0,b1,yo,ts=.25,seg=25)=>{const c=clip(a0,a1,b0,b1);if(c)hplane(m,c[0],c[2],c[1],c[3],y+yo,ts,LO?100:seg);return c};
  const inX=x=>x>=x0&&x<x1,inZ=z=>z>=z0&&z<z1,inC=(x,z)=>inX(x)&&inZ(z);
  /* suelo: pasto en todo el trozo (sin las calles) */
  const gx0=x0+(E.w||0),gx1=x1-(E.e||0),gz0=z0+(E.n||0),gz1=z1-(E.s||0);hplane(M.grass,gx0,gz0,gx1,gz1,y,.25,LO?100:50);
- /* lado tierra: estacionamientos */
- if(z0>=AZ.landS-1){if(!(E.n&&E.s&&E.w&&E.e)||true){const c=clip(gx0+3,gx1-3,gz0+3,gz1-3);if(c&&z1<=0+1){hplane(M.lot,c[0],c[2],c[1],c[3],y+.02,.25,LO?100:25);if(!LO)for(let x=c[0]+3;x<c[1]-3;x+=3.2){for(const zz of[c[2]+8,c[3]-8]){if(sr()<.35)parked(x+1.6,zz,zz<(c[2]+c[3])/2?0:PI)}}}}}
+ /* lado tierra: estacionamiento, banqueta de la terminal y la zona VIP (jets y helicóptero junto a la entrada) */
+ {const c=R(M.lot,2705,3380,AZ.termF+10,AZ.landS,.05,.25,25);if(c&&!LO)for(let x=c[0]+3;x<c[1]-3;x+=3.2)for(const zz of[-30,-80])if(inZ(zz)&&sr()<.35)parked(x+1.6,zz,zz<-55?PI:0)}
+ R(M.walk,AZ.tx0-60,AZ.tx1+40,AZ.termF,AZ.termF+10,.15,.5,10);
+ {const c=R(M.concrete,2512,2700,-175,AZ.landS,.05,.25,25);if(c&&!LO&&inX(2600)&&inZ(-14)){boxR(M.pole,2592,y+2.5,-12,.4,5,.4);boxR(M.pole,2608,y+2.5,-12,.4,5,.4);boxR(M.fbo,2600,y+5.5,-12,18,4.5,.3);CUR.lights.push([2600,y+5,-20,[1.2,1,.7],24])}}
  /* terminal */
- if(z1>AZ.termB&&z0<AZ.termF+6){R(M.walk,AZ.tx0-40,AZ.tx1+40,AZ.termF,AZ.landS-6,.15,.5,10);
-  const c=clip(AZ.tx0,AZ.tx1,AZ.termB,AZ.termF);if(c){const h=20,yy=y+.15;
+ {const c=clip(AZ.tx0,AZ.tx1,AZ.termB,AZ.termF);if(c){const h=16,yy=y+.15;
    wall(M.glassA,c[0],AZ.termF,c[1],AZ.termF,yy,yy+h*.75,.25,4,true);wall(M.concrete,c[0],AZ.termF,c[1],AZ.termF,yy+h*.75,yy+h,.25,4,false);
    wall(M.glassA,c[1],AZ.termB,c[0],AZ.termB,yy,yy+h*.6,.25,4,true);wall(M.concrete,c[1],AZ.termB,c[0],AZ.termB,yy+h*.6,yy+h,.25,4,false);
    if(c[0]===AZ.tx0)wall(M.concrete,AZ.tx0,AZ.termB,AZ.tx0,AZ.termF,yy,yy+h,.25,4,false);if(c[1]===AZ.tx1)wall(M.concrete,AZ.tx1,AZ.termF,AZ.tx1,AZ.termB,yy,yy+h,.25,4,false);
    hquad(M.roof,c[0],AZ.termB,c[1],AZ.termF,yy+h,.1);solidW(c[0],c[1],AZ.termB,AZ.termF,yy+h);
-   if(!LO){/* techo ondulado (como la terminal 1) y marquesina */for(let x=Math.ceil(c[0]/40)*40;x<c[1];x+=40){boxR(M.white,x,yy+h+1.2,(AZ.termB+AZ.termF)/2,18,2.4,AZ.termF-AZ.termB-6);}
+   if(!LO){for(let x=Math.ceil(c[0]/40)*40;x<c[1];x+=40)boxR(M.white,x,yy+h+1.2,(AZ.termB+AZ.termF)/2,18,2.4,AZ.termF-AZ.termB-6);
     boxR(M.concrete,(c[0]+c[1])/2,yy+5.5,AZ.termF+5,c[1]-c[0],.4,10);for(let x=Math.ceil(c[0]/25)*25;x<c[1];x+=25){boxR(M.pole,x,yy+2.75,AZ.termF+9,.4,5.5,.4);CUR.lights.push([x,yy+5,AZ.termF+6,[1.1,1,.85],16])}
-    for(let x=Math.ceil((c[0]-150)/300)*300+150;x<c[1];x+=300)if(x>c[0]+15&&x<c[1]-15)deco('pz',AZ.termF,x,yy+h*.85,60,7.5,M.aeroS,.08);
-    if(inX(5000))deco('pz',AZ.termF,5000,yy+h+4.5,80,10,M.aeroS,.1);
-    /* puertas (gates) con pasillo telescópico hacia los aviones */
-    for(let g=0;g<24;g++){const gx=AZ.tx0+60+g*115;if(!inX(gx))continue;boxR(M.concrete,gx,yy+4.5,AZ.termB-22,3.2,3.2,44);boxR(M.dark,gx,yy+1.5,AZ.termB-40,.6,3,.6);boxR(M.lampE,gx,yy+6.4,AZ.termB-44,.4,.3,.4);deco('nz',AZ.termB,gx,yy+h*.75,8,2.2,M.aeroL,.08)}}}}
+    if(inX(3050))deco('pz',AZ.termF,3050,yy+h+4.5,80,10,M.aeroS,.1);
+    for(const gx of AZ.gates){if(!inX(gx))continue;boxR(M.concrete,gx,yy+4.5,AZ.termB-22,3.2,3.2,44);boxR(M.dark,gx,yy+1.5,AZ.termB-40,.6,3,.6);boxR(M.lampE,gx,yy+6.4,AZ.termB-44,.4,.3,.4);deco('nz',AZ.termB,gx,yy+h*.75,8,2.2,M.aeroL,.08)}}}}
  /* torre de control */
- {const tx=3200,tz=-700;if(inC(tx,tz)){const yy=y+.1;cylY(M.concrete,tx,yy,tz,6,4.5,48,8);cylY(M.glassA,tx,yy+48,tz,9,10,6,8);cylY(M.roof,tx,yy+54,tz,10,6,2,8);boxR(M.redBlink,tx,yy+58,tz,.8,.8,.8);boxR(M.pole,tx,yy+57,tz,.2,4,.2);solidW(tx-6,tx+6,tz-6,tz+6,yy+56);CUR.lights.push([tx,yy+50,tz,[.6,1,.8],22])}}
+ {const tx=3430,tz=-140;if(inC(tx,tz)){const yy=y+.1;cylY(M.concrete,tx,yy,tz,6,4.5,40,8);cylY(M.glassA,tx,yy+40,tz,9,10,6,8);cylY(M.roof,tx,yy+46,tz,10,6,2,8);boxR(M.redBlink,tx,yy+50,tz,.8,.8,.8);boxR(M.pole,tx,yy+49,tz,.2,4,.2);solidW(tx-6,tx+6,tz-6,tz+6,yy+48);CUR.lights.push([tx,yy+42,tz,[.6,1,.8],22])}}
  /* plataforma (apron), calles de rodaje y pistas */
- R(M.concrete,3000,7000,AZ.apron[0],AZ.apron[1],.02,.25,25);
- for(const[za,zb]of[AZ.twA,AZ.twB]){R(M.asph,AZ.x0+100,AZ.x1-100,za,zb,.03,.25,25);if(!LO)R(M.yLine,AZ.x0+100,AZ.x1-100,(za+zb)/2-.25,(za+zb)/2+.25,.05,1,100);
-  if(!LO&&inZ(za))for(let x=Math.ceil(x0/30)*30;x<x1;x+=30)if(x>AZ.x0+100&&x<AZ.x1-100){boxR(M.rwyB,x,y+.25,za+.5,.3,.3,.3);boxR(M.rwyB,x,y+.25,zb-.5,.3,.3,.3)}}
- for(const cx of[3000,4000,5000,6000,7000]){R(M.asph,cx-20,cx+20,AZ.twB[0],AZ.apron[0],.031,.25,25);R(M.asph,cx-20,cx+20,AZ.rw2[0]-10,AZ.twB[0],.031,.25,25);if(!LO)R(M.yLine,cx-.25,cx+.25,AZ.rw2[1],AZ.apron[0],.052,1,100)}
- for(const cx of[3000,5000,7000])R(M.asph,cx-20,cx+20,AZ.rw3[1],AZ.fbo[0],.031,.25,25);
- for(const[za,zb,len0,len1]of[[...AZ.rw1,AZ.x0,AZ.x1],[...AZ.rw2,AZ.x0+100,AZ.x1-100],[...AZ.rw3,AZ.x0+300,AZ.x1-300]]){R(M.asph,len0,len1,za,zb,.04,.25,25);
-  if(LO)continue;const zc=(za+zb)/2;for(let x=Math.ceil(x0/60)*60;x<x1;x+=60)if(x>len0+80&&x<len1-80&&inX(x))R(M.wLine,x,x+30,zc-.5,zc+.5,.06,1,100);
-  R(M.wLine,len0,len1,za+2,za+2.6,.06,1,100);R(M.wLine,len0,len1,zb-2.6,zb-2,.06,1,100);
-  for(const e of[len0,len1]){const s=e===len0?1:-1;for(let k=0;k<8;k++){const zz=za+6+k*6.4;R(M.wLine,Math.min(e+s*10,e+s*50),Math.max(e+s*10,e+s*50),zz,zz+3,.06,1,100)}
+ R(M.concrete,2512,3488,AZ.apron[0],AZ.apron[1],.05,.25,25);
+ for(const[za,zb]of[AZ.twA,AZ.twB]){R(M.asph,AZ.x0,AZ.x1,za,zb,.05,.25,25);if(!LO)R(M.yLine,AZ.x0,AZ.x1,(za+zb)/2-.25,(za+zb)/2+.25,.1,1,100)}
+ for(const cx of[2600,3000,3400]){R(M.asph,cx-15,cx+15,AZ.twA[1],AZ.apron[0],.05,.25,25);R(M.asph,cx-15,cx+15,AZ.twB[1],AZ.rw1[0],.05,.25,25);R(M.asph,cx-15,cx+15,AZ.rw1[1],AZ.twA[0],.05,.25,25);R(M.asph,cx-15,cx+15,AZ.fbo[1],AZ.rw2[0],.05,.25,25);R(M.asph,cx-15,cx+15,AZ.rw2[1],AZ.twB[0],.05,.25,25)}
+ for(const[za,zb,len0,len1]of[[...AZ.rw1,AZ.x0,AZ.x1],[...AZ.rw2,AZ.x0+70,AZ.x1]]){R(M.asph,len0,len1,za,zb,.05,.25,25);
+  if(LO)continue;const zc=(za+zb)/2;for(let x=Math.ceil(x0/60)*60;x<x1;x+=60)if(x>len0+60&&x<len1-60&&inX(x))R(M.wLine,x,x+30,zc-.5,zc+.5,.1,1,100);
+  R(M.wLine,len0,len1,za+2,za+2.6,.1,1,100);R(M.wLine,len0,len1,zb-2.6,zb-2,.1,1,100);
+  for(const e of[len0,len1]){const s=e===len0?1:-1;for(let k=0;k<5;k++){const zz=za+6+k*6.4;R(M.wLine,Math.min(e+s*8,e+s*40),Math.max(e+s*8,e+s*40),zz,zz+3,.1,1,100)}
    if(inX(e))for(let zz=za;zz<=zb;zz+=5)boxR(e===len0?M.rwyG:M.rwyR,e,y+.3,zz,.5,.4,.5)}
   if(inZ(za))for(let x=Math.ceil(x0/50)*50;x<x1;x+=50)if(x>=len0&&x<=len1){boxR(M.rwyW,x,y+.3,za-1,.4,.4,.4);boxR(M.rwyW,x,y+.3,zb+1,.4,.4,.4)}}
- /* luces de aproximación al oeste de la pista 1 */
- if(!LO&&inZ(-1400))for(let x=AZ.x0-300;x<AZ.x0;x+=30)if(inX(x)){boxR(M.pole,x,y+1,-1400,.2,2,.2);boxR(M.rwyW,x,y+2.2,-1400,2,.3,.3)}
- /* hangares de lujo (jets privados) y helipuertos */
- R(M.concrete,5800,7300,AZ.fbo[0],AZ.fbo[1],.02,.25,25);R(M.concrete,2900,3700,AZ.fbo[0],AZ.fbo[1],.02,.25,25);R(M.concrete,3900,5600,AZ.fbo[0],AZ.fbo[1],.02,.25,25);
- for(let k=0;k<3;k++){const hx=6050+k*420,hz=-2560;const c=clip(hx-160,hx+160,hz-40,hz+40);if(!c)continue;const h0=y+.1;
-  bbox(M.metal,c[0],c[1],c[2],c[3],h0,h0+22,.25,true,M.roof);solidW(c[0],c[1],c[2],c[3],h0+22);if(!LO&&inX(hx)&&inZ(hz+40))deco('pz',hz+40,hx,h0+17,40,10,M.fbo,.08);if(!LO&&inX(hx))CUR.lights.push([hx,h0+12,hz+50,[1.2,1,.7],30])}
- for(let k=0;k<3;k++){const hx=4100+k*500,hz=-2560;const c=clip(hx-180,hx+180,hz-40,hz+40);if(!c)continue;const h0=y+.1;bbox(M.roll,c[0],c[1],c[2],c[3],h0,h0+16,.25,true,M.roof);solidW(c[0],c[1],c[2],c[3],h0+16)}
- if(!LO)for(let k=0;k<6;k++){const hx=3000+k*120,hz=-2420;if(inC(hx,hz)){glowQ(M.heliH,hx,y+.06,hz,9);CUR.lights.push([hx,y+4,hz,[1,1,.7],14])}}
+ /* zona privada: avionetas, helipuertos, jets de millonario y hangares */
+ R(M.concrete,2512,3488,AZ.fbo[0],AZ.fbo[1],.05,.25,25);
+ for(let k=0;k<2;k++){const hx=3060+k*270,hz=-880;const c=clip(hx-110,hx+110,hz-40,hz+40);if(!c)continue;const h0=y+.1;
+  bbox(M.metal,c[0],c[1],c[2],c[3],h0,h0+20,.25,true,M.roof);solidW(c[0],c[1],c[2],c[3],h0+20);if(!LO&&inX(hx)&&inZ(hz+40))deco('pz',hz+40,hx,h0+15,40,10,M.fbo,.08);if(!LO&&inX(hx))CUR.lights.push([hx,h0+12,hz+50,[1.2,1,.7],30])}
+ {const hx=2700,hz=-880;const c=clip(hx-130,hx+130,hz-40,hz+40);if(c){const h0=y+.1;bbox(M.roll,c[0],c[1],c[2],c[3],h0,h0+16,.25,true,M.roof);solidW(c[0],c[1],c[2],c[3],h0+16)}}
+ if(!LO)for(let k=0;k<5;k++){const hx=2560+k*60,hz=-650;if(inC(hx,hz)){glowQ(M.heliH,hx,y+.12,hz,9);CUR.lights.push([hx,y+4,hz,[1,1,.7],14])}}
  /* tanques de combustible */
- for(let k=0;k<4;k++){const fx=6200+k*60,fz=-3300;if(inC(fx,fz)){cylY(M.white,fx,y,fz,20,20,14,10);solidW(fx-18,fx+18,fz-18,fz+18,y+14)}}
- /* barda perimetral */
- if(!LO){if(inX(AIR.x-AIR.r+20))fenceLine(AIR.x-AIR.r+20,Math.max(z0,-5000),AIR.x-AIR.r+20,Math.min(z1,AZ.landS-20),y);if(inX(AIR.x+AIR.r-20))fenceLine(AIR.x+AIR.r-20,Math.max(z0,-5000),AIR.x+AIR.r-20,Math.min(z1,AZ.landS-20),y);if(inZ(AIR.z-AIR.r+20))fenceLine(x0,AIR.z-AIR.r+20,x1,AIR.z-AIR.r+20,y)}
+ for(let k=0;k<3;k++){const fx=2900+k*30,fz=-960;if(inC(fx,fz)){cylY(M.white,fx,y,fz,12,12,10,10);solidW(fx-11,fx+11,fz-11,fz+11,y+10)}}
+ /* barda perimetral (con hueco junto a la terminal para entrar caminando) */
+ if(!LO){if(inX(2510))fenceLine(2510,Math.max(z0,-990),2510,Math.min(z1,-190),y);if(inX(3490))fenceLine(3490,Math.max(z0,-990),3490,Math.min(z1,-190),y);if(inZ(-990))fenceLine(Math.max(x0,2510),-990,Math.min(x1,3490),-990,y)}
  /* vehículos estacionados (aviones, helis, carritos) */
- for(let g=0;g<24;g++){const gx=AZ.tx0+60+g*115,gz=AZ.termB-72-(g%5===2?12:0);if(inC(gx,gz)){CUR.park.push([gx,gz-(g%5===2?12:0),PI,g%5===2?'tec777':'tec320']);if(inC(gx+18,gz+18))CUR.park.push([gx+18,gz+22,PI/2,['tug','escalera','turbosina','sigueme'][g%4]])}}
- for(let k=0;k<12;k++){const jx=5900+k*110,jz=-2440;if(inC(jx,jz))CUR.park.push([jx,jz,PI,k%4===1?'dorado':'halcon'])}
- for(let k=0;k<6;k++){const hx=3000+k*120,hz=-2420;if(inC(hx,hz))CUR.park.push([hx,hz,PI,k%3===2?'condorh':'colibri'])}
- for(let k=0;k<10;k++){const ax=4000+k*45,az=-2440;if(inC(ax,az))CUR.park.push([ax,az,PI,'gavilan'])}
- for(let k=0;k<8;k++){const tx=3300+k*400,tz=-760;if(inC(tx,tz))CUR.park.push([tx,tz,k%2?0:PI,k%3?'tug':'sigueme'])}
+ AZ.gates.forEach((gx,g)=>{const big=g===2,gz=AZ.termB-(big?84:72);if(inC(gx,gz))CUR.park.push([gx,gz,PI,big?'tec777':'tec320']);if(inC(gx+26,AZ.termB-20))CUR.park.push([gx+26,AZ.termB-20,PI/2,['tug','escalera','turbosina','sigueme','tug'][g]])});
+ for(const[vx,vz,t]of[[2560,-60,'halcon'],[2620,-60,'dorado'],[2660,-130,'colibri'],[2560,-140,'gavilan']])if(inC(vx,vz))CUR.park.push([vx,vz,PI,t]);
+ for(let k=0;k<8;k++){const jx=3020+k*58,jz=-720;if(inC(jx,jz))CUR.park.push([jx,jz,PI,k%3===1?'dorado':'halcon'])}
+ for(let k=0;k<5;k++){const hx=2560+k*60,hz=-650;if(inC(hx,hz))CUR.park.push([hx,hz,PI,k%3===2?'condorh':'colibri'])}
+ for(let k=0;k<8;k++){const ax=2560+k*40,az=-760;if(inC(ax,az))CUR.park.push([ax,az,PI,'gavilan'])}
+ for(let k=0;k<4;k++){const tx=2580+k*30,tz=-210;if(inC(tx,tz))CUR.park.push([tx,tz,k%2?0:PI,k%3?'tug':'sigueme'])}
  /* letrero de entrada */
- if(!LO&&inC(5000,-120)){boxR(M.pole,4985,y+5,-115,.6,10,.6);boxR(M.pole,5015,y+5,-115,.6,10,.6);boxR(M.aeroS,5000,y+9,-115,34,4.2,.4);CUR.lights.push([5000,y+8,-110,[1,.8,1],18])}
+ if(!LO&&inC(3050,-14)){boxR(M.pole,3035,y+5,-14,.6,10,.6);boxR(M.pole,3065,y+5,-14,.6,10,.6);boxR(M.aeroS,3050,y+9,-14,34,4.2,.4);CUR.lights.push([3050,y+8,-20,[1,.8,1],18])}
  /* postes de luz en la plataforma */
- if(!LO)for(const lz of[-700,-880,-2470])for(let lx=Math.ceil(x0/150)*150;lx<x1;lx+=150)if(inZ(lz)&&lx>3000&&lx<7000){boxR(M.pole,lx,y+9,lz,.5,18,.5);boxR(M.lampE,lx,y+18,lz,2.4,.5,1.2);CUR.lights.push([lx,y+15,lz,[1.15,1,.8],40]);solidW(lx-.3,lx+.3,lz-.3,lz+.3,y+18)}}
+ if(!LO)for(const lz of[-186,-325,-605])for(let lx=Math.ceil(x0/120)*120;lx<x1;lx+=120)if(inZ(lz)&&lx>2520&&lx<3480){boxR(M.pole,lx,y+9,lz,.5,18,.5);boxR(M.lampE,lx,y+18,lz,2.4,.5,1.2);CUR.lights.push([lx,y+15,lz,[1.15,1,.8],40]);solidW(lx-.3,lx+.3,lz-.3,lz+.3,y+18)}}
 
 /* =====================================================================
    VOLAR: avión (arcade) y helicóptero
@@ -1402,10 +1401,10 @@ const AIRHELP=()=>isTouch?'Palanca arriba = acelera y sube · abajo = frena y ba
 /* aviones de Aero Tecolote que despegan y aterrizan solos (decorado) */
 const AIRAMB=(()=>{const m=mat({map:CARATL,def:'#define CAR\n#define VCOL'});m.uniforms.uPaint.value.setHex(0x6a2ab8);m.uniforms.uL.value.set(1,0,0,0);
  const L=[0,1].map(()=>{const me=new THREE.Mesh(CARG.tec320.all,m);me.rotation.order='YXZ';me.visible=false;me.frustumCulled=false;scene.add(me);return{me,t:Math.random()*80,kind:0}});return L})();
-function ambAirTick(dt){const near=dist2(P.x,P.z,AIR.x,AIR.z)<7000*7000;for(const a of AIRAMB){a.t+=dt;const T=80;if(!near){a.me.visible=false;continue}
+function ambAirTick(dt){const near=dist2(P.x,P.z,AIR.x,AIR.z)<4000*4000;for(const a of AIRAMB){a.t+=dt;const T=80;if(!near){a.me.visible=false;continue}
  const k=a.t%T,dep=AIRAMB.indexOf(a)===0;let x,y,z,yaw,pitch=0;const g=AIRPORT_E();
- if(dep){/* despega hacia el este por la pista 1 */z=-1400;yaw=-PI/2;if(k<22){x=AZ.x0+80+1.2*k*k;y=g}else{const u=k-22;x=AZ.x0+80+580.8+55*u;y=g+u*u*.8+u*2;pitch=Math.min(.28,.03+u*.03)}if(y>1000){a.me.visible=false;continue}}
- else{/* aterriza desde el oeste en la pista 2 */z=-2200;yaw=-PI/2;const tl=50;if(k<tl){x=AZ.x0+150-(tl-k)*70;y=g+(tl-k)*70*.055;pitch=.05}else{const u=Math.min(35,k-tl);x=AZ.x0+150+70*u-u*u;y=g}}
+ if(dep){/* despega hacia el este por la pista 1 */z=(AZ.rw1[0]+AZ.rw1[1])/2;yaw=-PI/2;if(k<18){x=AZ.x0+40+1.2*k*k;y=g}else{const u=k-18;x=AZ.x0+40+388.8+43*u;y=g+u*u*.8+u*2;pitch=Math.min(.28,.03+u*.03)}if(y>1000){a.me.visible=false;continue}}
+ else{/* aterriza desde el este en la pista 2 */z=(AZ.rw2[0]+AZ.rw2[1])/2;yaw=PI/2;const tl=50;if(k<tl){x=AZ.x1-100+(tl-k)*50;y=g+(tl-k)*50*.055;pitch=.05}else{const u=Math.min(25,k-tl);x=AZ.x1-100-(50*u-u*u);y=g}}
  a.me.visible=true;a.me.position.set(x-ORG.x,y,z-ORG.z);a.me.rotation.set(pitch,yaw,0)}}
 function AIRPORT_E(){const p=PLACES.find(q=>q.id==='aicm');return p.e}
 
@@ -1946,7 +1945,8 @@ function radio(){if(!P.car)return;S.station=(S.station+1)%STATIONS.length;if(S.s
 let hornT=0;function horn(){if(!P.car||hornT>0)return;hornT=.5;sfx('horn');if(P.car.type==='patrulla'){P.car.siren=!P.car.siren;toast(P.car.siren?'Sirena encendida':'Sirena apagada')}for(const p of PEDS)if(!p.dead&&p.kind==='civ'&&!p.mission&&dist2(p.x,p.z,P.car.x,P.car.z)<100&&Math.random()<.5){p.state='flee';p.fx=P.car.x;p.fz=P.car.z;p.t=3}}
 function camToggle(){if(P.car){S.carCam=(S.carCam+1)%2}else{S.camMode=(S.camMode+1)%2}sfx('click')}
 function enterExit(){if(P.dead||S.mode!=='play')return;if(P.car){exitCar();return}
- let best=null,bd=4.2*4.2;for(const V of VEH){if(V.burnt||V.locked)continue;const cs=circles(V);for(const c of cs){const d=dist2(c[0],c[1],P.x,P.z);if(d<bd){bd=d;best=V}}}
+ let best=null,bd=4.2*4.2;for(const V of VEH){if(V.burnt||V.locked)continue;const cs=circles(V);for(const c of cs){const d=dist2(c[0],c[1],P.x,P.z);if(d<bd){bd=d;best=V}}
+  /* aviones y helicópteros: basta estar cerca de cualquier parte */const CA=CARS[V.type];if(CA.air&&!best){const R=Math.min(CA.l*.5,14)+2.5;if(dist2(V.x,V.z,P.x,P.z)<R*R)best=V}}
  if(!best)return;const V=best;const C=CARS[V.type];
  if(V.driver&&V.driver!=='player'){const cop=V.type==='patrulla'||V.driver==='cop';const rx=Math.cos(V.yaw),rz=-Math.sin(V.yaw);const ex=V.x-rx*(C.w/2+.8),ez=V.z-rz*(C.w/2+.8);
   const p=newPed(cop?COPT:(V.ped||CIV[Math.random()*CIV.length|0]),ex,ez,{kind:cop?'cop':V.driver==='gang'?'gang':'civ',state:cop||V.driver==='gang'?'fight':'flee',wep:cop?'pistol':V.driver==='gang'?'pistol':null});p.fx=P.x;p.fz=P.z;p.t=8;if(!cop&&Math.random()<.5)sfx('scream',.6);
@@ -2193,7 +2193,7 @@ const BUY=[
 let paintT=0;
 function updateInteract(dt){curInt=null;let lab='';
  if(!P.car&&!P.dead){for(const s of BUY)if(near(s.at[0],s.at[1],2.6)&&(!s.ok||s.ok())){curInt=s;lab=s.lab;break}
-  if(!curInt){let bd=4.2*4.2,b=null;for(const V of VEH){if(V.burnt)continue;for(const c of circles(V)){const d=dist2(c[0],c[1],P.x,P.z);if(d<bd){bd=d;b=V}}}if(b)lab=(b.driver&&b.driver!=='player'?'Robar ':'Subir al ')+CARS[b.type].n.toLowerCase()}}
+  if(!curInt){let bd=4.2*4.2,b=null;for(const V of VEH){if(V.burnt)continue;for(const c of circles(V)){const d=dist2(c[0],c[1],P.x,P.z);if(d<bd){bd=d;b=V}}const CA=CARS[V.type];if(CA.air&&!b){const R=Math.min(CA.l*.5,14)+2.5;if(dist2(V.x,V.z,P.x,P.z)<R*R)b=V}}if(b)lab=(b.driver&&b.driver!=='player'?'Robar ':'Subir al ')+CARS[b.type].n.toLowerCase()}}
  /* Pinta y Listo: entra y espera un segundo */
  if(P.car&&near(LOC.pinta[0],LOC.pinta[1],7)&&vSpeed(P.car)<3){paintT+=dt;if(paintT>1&&paintT<9){paintT=10;if(P.money<100&&P.wanted)toast('Pinta y Listo cuesta $100');else{if(P.wanted||!MS)P.money-=100;const C=CARS[P.car.type];P.car.col=C.cols.length>1?C.cols[(C.cols.indexOf(P.car.col)+1)%C.cols.length]:[0x2a5ab8,0x5a1a1a,0x1a3a2a,0xc8a020][Math.random()*4|0];setPlayerCarModel(P.car.type,P.car.col);P.car.hp=Math.max(P.car.hp,1000);P.car.fire=0;
   fadeTo(()=>{});sfx('spray');setWanted(0);toast('Pinta y Listo: pintura nueva y reparado <b>-$100</b>')}}}else if(!P.car||!near(LOC.pinta[0],LOC.pinta[1],9))paintT=0;
@@ -2597,41 +2597,41 @@ const SIDE=[
  {obj:v=>`Protege el concierto (<b>${killN(v)}/8</b>)`,on(v){v.g=[];for(let k=0;k<8;k++){const a=k/8*TAU;v.g.push(mPed(k%2?GANGT2:GANGT,-1450+Math.cos(a)*48,-1150+Math.sin(a)*44,{wep:k%3?'pistol':'smg',hp:120,state:'fight'}))}say(['Polilla: ¡Que se calle el cantante!'])},tick:v=>v.g.every(p=>p.dead),arrowPeds:v=>v.g},
  TK(['Leonel: ¡Gracias, Ciudad Tecolote! Esta va dedicada a Dani, el de la grúa…','Leonel: ♪ Ahora que te vas, la noche se queda conmigo… ♪','El Sol 97.1: Y así terminó el concierto más desvelado de la historia.'])]},
 /* ---------- encargos del aeropuerto ---------- */
-{id:'despegue',who:'Capitana Ruiz',T:PILOTT,at:[4960,-385],req:1,t:'PRIMER VUELO',pay:1500,news:'Una avioneta pasó rozando las torres del aeropuerto. La capitana Ruiz dice que fue "a propósito".',steps:[
+{id:'despegue',who:'Capitana Ruiz',T:PILOTT,at:[2960,-105],req:1,t:'PRIMER VUELO',pay:1500,news:'Una avioneta pasó rozando las torres del aeropuerto. La capitana Ruiz dice que fue "a propósito".',steps:[
  TK(['Capitana Ruiz: ¿Tú eres el que maneja todo lo que tiene motor? Soy piloto de Aero Tecolote.','Capitana Ruiz: Te enseño a volar. Ve a los hangares, súbete a una avioneta Gavilán y pasa por los cuatro haces.',isTouch?'Capitana Ruiz: Palanca arriba para acelerar y subir; abajo para bajar. Cerca del suelo la avioneta se endereza sola.':'Capitana Ruiz: W acelera y sube, S frena y baja, A y D giran. Cerca del suelo la avioneta se endereza sola.']),
  {obj:'Súbete a una <b>avioneta Gavilán</b>',tick:()=>P.car&&P.car.type==='gavilan',arrow:()=>nearType(['gavilan'])},
- {obj:v=>`Despega y pasa por los haces (<b>${v.i}/4</b>)`,on(v){v.cp=[[4600,-1400],[6600,-2000],[5000,-3400],[3200,-2200]];v.i=0},at:v=>[...v.cp[v.i],18],
+ {obj:v=>`Despega y pasa por los haces (<b>${v.i}/4</b>)`,on(v){v.cp=[[3900,-410],[4300,-1300],[3000,-1700],[2700,-900]];v.i=0},at:v=>[...v.cp[v.i],18],
   tick(v){if(!P.car||P.car.type!=='gavilan')return false;const c=v.cp[v.i];if(P.car.fly&&near(c[0],c[1],45)){v.i++;sfx('chime');if(v.i>=4)return true}return false}},
- {obj:'Aterriza en la <b>pista 2</b> y frena',at:[4600,-2200,30],tick:()=>P.car&&!P.car.fly&&Math.abs(P.car.z+2200)<35&&P.car.x>2800&&P.car.x<7200&&vSpeed(P.car)<4},
+ {obj:'Aterriza en la <b>pista 2</b> y frena',at:[3000,-540,30],tick:()=>P.car&&!P.car.fly&&Math.abs(P.car.z+540)<35&&P.car.x>2550&&P.car.x<3500&&vSpeed(P.car)<4},
  TK(['Capitana Ruiz (radio): ¡Aterrizaje de libro! Bueno, de libro chueco. Bienvenido al aire.'])]},
-{id:'patron',who:'Don Dinero',T:DINEROT,at:[6400,-2405],req:2,after:'despegue',t:'EL JET DEL PATRÓN',pay:4000,news:'Un jet dorado sobrevoló el Zócalo y el estadio a las tres de la mañana. Un millonario lo llamó "paseo de rutina".',steps:[
+{id:'patron',who:'Don Dinero',T:DINEROT,at:[3240,-690],req:2,after:'despegue',t:'EL JET DEL PATRÓN',pay:4000,news:'Un jet dorado sobrevoló el Zócalo y el estadio a las tres de la mañana. Un millonario lo llamó "paseo de rutina".',steps:[
  TK(['Don Dinero: Joven, tengo un jet dorado y nadie que lo maneje. Mi piloto se quedó dormido. El único en toda la ciudad.','Don Dinero: Quiero ver mi ciudad desde arriba: el Zócalo y el estadio. Luego me regresas aquí, al aeropuerto.']),
  {obj:'Súbete al <b>Dorado X</b>',tick:()=>P.car&&P.car.type==='dorado',arrow:()=>nearType(['dorado'])},
  {obj:'Vuela sobre el <b>Zócalo</b>',at:[50,50,25],tick:()=>P.car&&P.car.type==='dorado'&&P.car.fly&&near(50,50,90)},
  {obj:'Vuela sobre el <b>estadio</b>',at:[-1450,-1150,25],tick:()=>P.car&&P.car.type==='dorado'&&P.car.fly&&near(-1450,-1150,110)},
- {obj:'Regresa y <b>aterriza</b> en el aeropuerto',at:[4600,-1400,30],tick:()=>P.car&&P.car.type==='dorado'&&!P.car.fly&&placeAt(P.car.x,P.car.z)?.id==='aicm'&&vSpeed(P.car)<4},
+ {obj:'Regresa y <b>aterriza</b> en el aeropuerto',at:[3000,-410,30],tick:()=>P.car&&P.car.type==='dorado'&&!P.car.fly&&placeAt(P.car.x,P.car.z)?.id==='aicm'&&vSpeed(P.car)<4},
  TK(['Don Dinero: ¡Magnífico! Desde arriba la ciudad parece un pastel con velitas.','Don Dinero: Tome, para sus chicles. Bueno, para muchos chicles.'])]},
-{id:'noticias',who:'Paty Noticias',T:PATYT,at:[3300,-2405],req:1,t:'NOTICIAS DESDE EL AIRE',pay:1800,news:'Paty Noticias transmitió en vivo desde un helicóptero. "Ciudad Tecolote nunca duerme", dijo al aire.',steps:[
+{id:'noticias',who:'Paty Noticias',T:PATYT,at:[2620,-620],req:1,t:'NOTICIAS DESDE EL AIRE',pay:1800,news:'Paty Noticias transmitió en vivo desde un helicóptero. "Ciudad Tecolote nunca duerme", dijo al aire.',steps:[
  TK(['Paty Noticias: ¡Hola, hola! Paty Noticias, Canal 3 de la madrugada. Necesito tomas aéreas y mi piloto renunció.','Paty: Toma un helicóptero, vuela sobre tres lugares y quédate quieto arriba unos segundos para la toma.']),
  {obj:'Súbete a un <b>helicóptero</b>',tick:()=>P.car&&CARS[P.car.type].air==='heli',arrow:()=>nearType(['colibri','condorh'])},
  {obj:v=>`Toma aérea <b>${v.i+1}/3</b>: quédate arriba del haz${v.h>0?` · <b>${Math.ceil(3-v.h)} s</b>`:''}`,on(v){v.cp=[[1050,892.5],[-1450,-1150],[1350,-850]];v.i=0;v.h=0},at:v=>[...v.cp[v.i],12],
   tick(v,dt){const c=v.cp[v.i];if(P.car&&CARS[P.car.type].air==='heli'&&P.car.fly&&near(c[0],c[1],35)){v.h+=dt;if(v.h>=3){v.h=0;v.i++;sfx('chime');if(v.i>=3)return true}}else v.h=0;return false}},
- {obj:'Regresa el helicóptero al <b>helipuerto</b>',at:[3300,-2420,10],tick:()=>P.car&&!P.car.fly&&near(3300,-2420,40)},
+ {obj:'Regresa el helicóptero al <b>helipuerto</b>',at:[2680,-650,10],tick:()=>P.car&&!P.car.fly&&near(2680,-650,45)},
  TK(['Paty Noticias: ¡Quedó precioso! Mañana sales en la tele. Bueno, hoy. Siempre es hoy.'])]},
-{id:'maletas',who:'Don Chava',T:CHAVAT,at:[4030,-735],req:1,t:'MALETAS PERDIDAS',pay:700,news:'Por primera vez en la historia, ninguna maleta se perdió en el aeropuerto. Don Chava no lo puede creer.',steps:[
+{id:'maletas',who:'Don Chava',T:CHAVAT,at:[2720,-195],req:1,t:'MALETAS PERDIDAS',pay:700,news:'Por primera vez en la historia, ninguna maleta se perdió en el aeropuerto. Don Chava no lo puede creer.',steps:[
  TK(['Don Chava: ¡Joven! Se me revolvieron las maletas de cinco vuelos. Agarre un tractor de maletas.','Don Chava: Lleve una a cada puerta antes de que despeguen. ¡Ándele, que se van!']),
  {obj:'Súbete a un <b>tractor de maletas</b>',tick:()=>P.car&&P.car.type==='tug',arrow:()=>nearType(['tug'])},
- {obj:v=>`Entrega en la puerta <b>${v.i+1}/5</b> · <b>${cdown(v)} s</b>`,on(v){v.cp=[0,1,2,3,4].map(k=>[AZ.tx0+60+(3+k*4)*115,AZ.termB-30]);v.i=0;v.tm=170},at:v=>[...v.cp[v.i],5],
+ {obj:v=>`Entrega en la puerta <b>${v.i+1}/5</b> · <b>${cdown(v)} s</b>`,on(v){v.cp=[3,0,4,1,2].map(k=>[AZ.gates[k],AZ.termB-30]);v.i=0;v.tm=100},at:v=>[...v.cp[v.i],5],
   tick(v,dt){v.tm-=dt;if(v.tm<0){missionFail('Los aviones se fueron sin maletas. Otra vez.');return false}const c=v.cp[v.i];if(P.car&&near(c[0],c[1],9)){v.i++;sfx('cash');if(v.i>=5)return true}return false}},
  TK(['Don Chava: ¡Cinco de cinco! Esto no pasa ni en el aeropuerto de la capital. Tome, joven.'])]},
-{id:'carga',who:'Comandante Solís',T:SOLIST,at:[5600,-385],req:2,t:'CARGA SOSPECHOSA',pay:2200,news:'Decomisan carga de La Polilla en los hangares del aeropuerto. Nadie sabe quién ayudó.',steps:[
+{id:'carga',who:'Comandante Solís',T:SOLIST,at:[3140,-105],req:2,t:'CARGA SOSPECHOSA',pay:2200,news:'Decomisan carga de La Polilla en los hangares del aeropuerto. Nadie sabe quién ayudó.',steps:[
  TK(['Comandante Solís: Soy de seguridad del aeropuerto. La Polilla esconde algo en los hangares de carga.','Solís: Son varios y están armados. Sácalos y tráeme la llave del contenedor.']),
- {obj:v=>`Elimina a los de <b>La Polilla</b> en los hangares (${killN(v)}/5)`,on(v){const bx=4600,bz=-2490;v.g=[0,1,2,3,4].map(k=>mPed(k%2?GANGT2:GANGT,bx+(k-2)*7,bz+(k%2)*5,{wep:k===2?'smg':'pistol',hp:110}))},
-  tick(v){if(dP(4600,-2490)<80||v.g.some(p=>p.dead||p.flash>0))v.g.forEach(p=>{if(p.state==='idle')p.state='fight'});return v.g.every(p=>p.dead)},arrowPeds:v=>v.g},
+ {obj:v=>`Elimina a los de <b>La Polilla</b> en los hangares (${killN(v)}/5)`,on(v){const bx=2700,bz=-825;v.g=[0,1,2,3,4].map(k=>mPed(k%2?GANGT2:GANGT,bx+(k-2)*7,bz+(k%2)*5,{wep:k===2?'smg':'pistol',hp:110}))},
+  tick(v){if(dP(2700,-825)<80||v.g.some(p=>p.dead||p.flash>0))v.g.forEach(p=>{if(p.state==='idle')p.state='fight'});return v.g.every(p=>p.dead)},arrowPeds:v=>v.g},
  {obj:'Toma la <b>llave</b>',on(v){const q=v.g[2];v.k=dropPickup(q.x,q.z,'key');v.k.onPick=()=>{v.got=1;toast('Llave del contenedor')}},tick:v=>v.got,arrow:v=>!v.got&&{x:v.k.x,y:v.k.y-.6,z:v.k.z}},
- GO(5600,-385,4,'Lleva la llave al <b>Comandante Solís</b> (terminal)'),
+ GO(3140,-105,4,'Lleva la llave al <b>Comandante Solís</b> (terminal)'),
  TK(['Solís: Ahí venía todo lo que La Polilla se roba en la ciudad. Buen trabajo. Esto no lo vio nadie, ¿eh?'])]},
-{id:'taxiaereo',who:'Profa. Anaya',T:PROFT,at:[3360,-2405],req:3,after:'tesoro',t:'TAXI AÉREO',pay:2500,news:'Un helicóptero aterrizó junto a la pirámide del Sol. La arqueóloga a bordo dijo que "era urgente".',steps:[
+{id:'taxiaereo',who:'Profa. Anaya',T:PROFT,at:[2700,-620],req:3,after:'tesoro',t:'TAXI AÉREO',pay:2500,news:'Un helicóptero aterrizó junto a la pirámide del Sol. La arqueóloga a bordo dijo que "era urgente".',steps:[
  TK(['Profa. Anaya: ¡Otra vez tú! Necesito llegar a Los Soles ya: dicen que el disco está brillando.','Profa. Anaya: En coche es lejísimos. ¿Sabes manejar helicóptero? Claro que sí.']),
  {obj:'Súbete a un <b>helicóptero</b>',tick:()=>P.car&&CARS[P.car.type].air==='heli',arrow:()=>nearType(['colibri','condorh'])},
  {obj:'Aterriza junto a <b>Los Soles</b>',at:[6400,6470,12],tick:()=>P.car&&!P.car.fly&&near(6400,6470,70)},
@@ -2733,7 +2733,7 @@ const LUG=[
  ['Comida y tienditas',null],
  ['Servicios',[['Taller de Marta (guardar partida)',()=>LOC.taller],['Hospital',()=>LOC.hospital],['Comisaría',()=>LOC.policia],['Estación de camiones',()=>LOC.estacion],['Motel Luna',()=>LOC.motel],['Mercado',()=>LOC.mercado]]],
  ['Trabajos',[['Carreras callejeras',()=>JOBS[0].at],['Viajes Tecolote (taxi)',()=>JOBS[1].at],['Encargos de Marta',()=>JOBS[2].at]]],
- ['Aeropuerto',[['Aeropuerto Internacional Tecolote (terminal)',()=>[5000,-385]],['Aviones de Aero Tecolote',()=>[4400,-600]],['Jets de millonario (Hangares de lujo)',()=>[6400,-2425]],['Helicópteros',()=>[3300,-2425]],['Avionetas',()=>[4200,-2425]]]],
+ ['Aeropuerto',[['Aeropuerto Internacional Tecolote (terminal)',()=>[3050,-105]],['Jet y helicóptero junto a la entrada',()=>[2600,-100]],['Aviones de Aero Tecolote',()=>[2880,-260]],['Jets de millonario (Hangares de lujo)',()=>[3200,-700]],['Helicópteros',()=>[2620,-630]],['Avionetas',()=>[2700,-740]]]],
  ['Paseos',[['Estadio',()=>LOC.estadio],['Pirámides Los Soles',()=>LOC.ruinas],['Puerto Ceniza',()=>[24600,0]],['Costa Neón (playa)',()=>[24800,18000]],['Pueblo Pino',()=>[-12000,-12000]],['Villa Sal (desierto)',()=>[-18000,18000]],['Aeródromo Sal',()=>[-24000,24000]],['Antena de Sierra Morada',()=>[-6000,-27000]]]]];
 const fmtD=d=>d<1000?Math.round(d/10)*10+' m':(d/1000).toFixed(1)+' km';
 function shopsNear(){const best={};for(const C of CHUNKS.values())for(const s of C.shops||[]){const d=dP(s.x,s.z);if(!best[s.si]||d<best[s.si].d)best[s.si]={s,d}}
@@ -2844,11 +2844,11 @@ void main(){vec2 uv=vUv;vec2 cc=uv-.5;float r2=dot(cc,cc);
 const postScene=new THREE.Scene(),postCam=new THREE.OrthographicCamera(-1,1,1,-1,0,1);postScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2,2),post));
 let RES=1,baseFov=70;const FT={avg:16,t:0};
 function resize(){const w=innerWidth,h=innerHeight;renderer.setPixelRatio(OPT.perf?1:Math.min(devicePixelRatio||1,2));renderer.setSize(w,h,false);
- const lines=(OPT.perf?190:240)*RES;const s=Math.min(w,h)/lines;const lw=Math.max(120,Math.round(w/s)),lh=Math.max(90,Math.round(h/s));rt.setSize(lw,lh);post.uniforms.uRes.value.set(lw,lh);post.uniforms.uBloom.value=OPT.perf?0:1;G.uSnap.value.set(lw*.5,lh*.5);
+ const lines=(OPT.perf?250:320)*RES;const s=Math.min(w,h)/lines;const lw=Math.max(120,Math.round(w/s)),lh=Math.max(90,Math.round(h/s));rt.setSize(lw,lh);post.uniforms.uRes.value.set(lw,lh);post.uniforms.uBloom.value=OPT.perf?0:1;G.uSnap.value.set(lw*.5,lh*.5);
  const a=w/h;camera.aspect=a;baseFov=a<1?78:70;camera.fov=baseFov;camera.updateProjectionMatrix()}
 /* resolución dinámica: si el móvil va lento bajamos la resolución interna poco a poco */
 function dynRes(dt){FT.avg=lerp(FT.avg,dt*1000,.05);FT.t+=dt;if(FT.t<4)return;FT.t=0;
- if(FT.avg>26&&RES>.62){RES=Math.max(.62,RES-.08);resize()}else if(FT.avg<13&&RES<1){RES=Math.min(1,RES+.04);resize()}}
+ if(FT.avg>26&&RES>.6){RES=Math.max(.6,RES-.08);resize()}else if(FT.avg<13&&RES<1){RES=Math.min(1,RES+.04);resize()}}
 function render(){renderer.setRenderTarget(rt);renderer.setClearColor(0x03051a,1);renderer.clear();renderer.render(scene,camera);renderer.setRenderTarget(null);renderer.render(postScene,postCam)}
 
 

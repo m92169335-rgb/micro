@@ -14,9 +14,9 @@ void main(){vec2 uv=vUv;vec2 cc=uv-.5;float r2=dot(cc,cc);
 const postScene=new THREE.Scene(),postCam=new THREE.OrthographicCamera(-1,1,1,-1,0,1);postScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2,2),post));
 let RES=1,baseFov=70;const FT={avg:16,t:0};
 function resize(){const w=innerWidth,h=innerHeight;renderer.setPixelRatio(OPT.perf?1:Math.min(devicePixelRatio||1,2));renderer.setSize(w,h,false);
- const lines=(OPT.perf?190:240)*RES;const s=Math.min(w,h)/lines;const lw=Math.max(120,Math.round(w/s)),lh=Math.max(90,Math.round(h/s));rt.setSize(lw,lh);post.uniforms.uRes.value.set(lw,lh);post.uniforms.uBloom.value=OPT.perf?0:1;G.uSnap.value.set(lw*.5,lh*.5);
+ const lines=(OPT.perf?250:320)*RES;const s=Math.min(w,h)/lines;const lw=Math.max(120,Math.round(w/s)),lh=Math.max(90,Math.round(h/s));rt.setSize(lw,lh);post.uniforms.uRes.value.set(lw,lh);post.uniforms.uBloom.value=OPT.perf?0:1;G.uSnap.value.set(lw*.5,lh*.5);
  const a=w/h;camera.aspect=a;baseFov=a<1?78:70;camera.fov=baseFov;camera.updateProjectionMatrix()}
 /* resolución dinámica: si el móvil va lento bajamos la resolución interna poco a poco */
 function dynRes(dt){FT.avg=lerp(FT.avg,dt*1000,.05);FT.t+=dt;if(FT.t<4)return;FT.t=0;
- if(FT.avg>26&&RES>.62){RES=Math.max(.62,RES-.08);resize()}else if(FT.avg<13&&RES<1){RES=Math.min(1,RES+.04);resize()}}
+ if(FT.avg>26&&RES>.6){RES=Math.max(.6,RES-.08);resize()}else if(FT.avg<13&&RES<1){RES=Math.min(1,RES+.04);resize()}}
 function render(){renderer.setRenderTarget(rt);renderer.setClearColor(0x03051a,1);renderer.clear();renderer.render(scene,camera);renderer.setRenderTarget(null);renderer.render(postScene,postCam)}
