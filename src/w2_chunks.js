@@ -271,8 +271,8 @@ const ENVS={city:{sky:[.2,.22,.52],gnd:[.09,.08,.22],moon:[.16,.17,.34],fog:[.08
  desert:{sky:[.24,.2,.4],gnd:[.12,.09,.16],moon:[.24,.22,.34],fog:[.15,.09,.22],fn:60,ff:320,top:[.02,.015,.12],hor:[.36,.17,.42],stars:1},
  mount:{sky:[.17,.17,.3],gnd:[.07,.07,.14],moon:[.2,.2,.32],fog:[.13,.13,.24],fn:30,ff:230,top:[.008,.01,.09],hor:[.17,.13,.32],stars:1},
  beach:{sky:[.19,.21,.5],gnd:[.08,.08,.2],moon:[.22,.22,.4],fog:[.08,.09,.32],fn:55,ff:320,top:[.015,.03,.2],hor:[.24,.16,.56],stars:1},
- dawn:{sky:[.6,.5,.52],gnd:[.22,.17,.18],moon:[.55,.38,.26],fog:[.78,.5,.42],fn:60,ff:330,top:[.22,.3,.62],hor:[1,.58,.34],stars:0},
- day:{sky:[.8,.8,.85],gnd:[.35,.32,.3],moon:[.6,.55,.45],fog:[.62,.66,.78],fn:80,ff:420,top:[.25,.42,.8],hor:[.72,.78,.9],stars:0}};
+ dawn:{sky:[.5,.43,.5],gnd:[.2,.15,.17],moon:[.85,.5,.3],fog:[.78,.5,.42],fn:60,ff:330,top:[.22,.3,.62],hor:[1,.58,.34],stars:0},
+ day:{sky:[.6,.64,.76],gnd:[.27,.24,.23],moon:[1.02,.9,.7],fog:[.62,.66,.78],fn:80,ff:420,top:[.25,.42,.8],hor:[.72,.78,.9],stars:0}};
 const ENVC={};for(const k of['sky','gnd','moon','fog','top','hor'])ENVC[k]=ENVS.city[k].slice();ENVC.fn=34;ENVC.ff=175;ENVC.stars=1;
 function envTarget(x,z){const p=placeAt(x,z,250);let e=p&&p.type!=='peak'?ENVS.city:ENVS[biome(x,z)];return e}
 function applyEnv(dt,x,z,dawnK,weather){let e=envTarget(x,z);if(dawnK>0){const d=dawnK<1?ENVS.dawn:ENVS.day;const k=dawnK<1?dawnK:Math.min(1,dawnK-1);const b=dawnK<1?e:ENVS.dawn;const o={};for(const q of['sky','gnd','moon','fog','top','hor'])o[q]=b[q].map((v,i)=>lerp(v,d[q][i],k));o.fn=lerp(b.fn,d.fn,k);o.ff=lerp(b.ff,d.ff,k);o.stars=lerp(b.stars,0,Math.min(1,k*2));e=o}

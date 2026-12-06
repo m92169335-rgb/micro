@@ -183,8 +183,12 @@ function isDay(){if(!S.x||S.x.tod==null)return false;if(storyFrozen())return fal
 function clockStr(blink){const t=(S.x&&S.x.tod!=null?S.x.tod:192)%1440,h=Math.floor(t/60),m=Math.floor(t%60);return`${h%12||12}${blink?' ':':'}${String(m).padStart(2,'0')} ${h<12?'AM':'PM'}`}
 const DAYS={last:null,glows:null,wins:null};
 function dayTick(dt=0){const dk=clamp(S.dawnK-1,0,1);G.uLit.value=1-.82*dk;skyM.uniforms.uDay.value=dk;
- if(!DAYS.glows){DAYS.glows=Object.values(M).filter(m=>m&&m.uniforms&&m.uniforms.map&&m.uniforms.map.value===T.glow).map(m=>[m,m.uniforms.uOpacity.value]);DAYS.wins=['winW','winC','winTV1','winTV2','lampE'].map(k=>M[k]).filter(Boolean).map(m=>[m,m.uniforms.uEmit.value])}
- for(const[m,o]of DAYS.glows)m.uniforms.uOpacity.value=o*(1-.85*dk);for(const[m,e]of DAYS.wins)m.uniforms.uEmit.value=e*(1-.55*dk);
+ /* el sol ilumina desde donde está: caras al sol claras, caras a la sombra más azules */
+ {const t=(S.x.tod??192)%1440,a=(t-360)/720*PI,w=clamp((S.dawnK-.3)/.7,0,1);if(!DAYS.moon0)DAYS.moon0=G.uMoonD.value.clone();
+  const sx=Math.cos(a)*.9,sy=Math.max(Math.sin(a),.14),sz=-.35,l=Math.hypot(sx,sy,sz),m=DAYS.moon0;
+  G.uMoonD.value.set(lerp(m.x,sx/l,w),lerp(m.y,sy/l,w),lerp(m.z,sz/l,w)).normalize()}
+ if(!DAYS.glows){DAYS.glows=Object.values(M).filter(m=>m&&m.uniforms&&m.uniforms.map&&m.uniforms.map.value===T.glow).map(m=>[m,m.uniforms.uOpacity.value]);DAYS.wins=['winW','winC','winTV1','winTV2','lampE','archL'].map(k=>M[k]).filter(Boolean).map(m=>[m,m.uniforms.uEmit.value,m.uniforms.uColor.value.clone()])}
+ for(const[m,o]of DAYS.glows)m.uniforms.uOpacity.value=o*(1-.85*dk);for(const[m,e,c]of DAYS.wins){m.uniforms.uEmit.value=e*(1-.9*dk);m.uniforms.uColor.value.setRGB(lerp(c.r,.62,dk),lerp(c.g,.72,dk),lerp(c.b,.9,dk))}
  /* el tianguis del Zócalo se pone de día y se quita de noche */
  const d=isDay();if(d!==DAYS.last){const first=DAYS.last===null;DAYS.last=d;if(!first)for(const k of DAYCH){const old=CHUNKS.get(k);if(!old)continue;const C=buildChunk(old.i,old.j,old.lod);C.taken=old.taken;disposeChunk(old);CHUNKS.set(k,C);if(window.onChunk)onChunk(C,old)}
   if(!first&&S.mode==='play')toast(d?'Ya es de día: hay <b>tianguis</b> en el Zócalo y más gente en la calle':'Ya es de noche: se prenden las luces de la ciudad',d?'Buenos días':'Buenas noches')}

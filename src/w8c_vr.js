@@ -75,3 +75,16 @@ const oVR=$('#oVR');const VRN=['NO','PANTALLA COMPLETA (CAJA LARGA)','PANTALLA P
 function vrSync(){oVR.textContent='MODO CASCO: '+VRN[VR.on?(VR.split?2:1):0]}
 oVR.onclick=async()=>{const n=((VR.on?(VR.split?2:1):0)+1)%3;if(n===1&&!VR.has){const ok=await vrPerm();if(!ok)toast('El celular no dio permiso de movimiento. Ábrelo en Safari.','Casco')}vrSet(n);vrSync();
  if(n===1)toast('Cierra el menú, ponte el casco y mira al frente 5 segundos','Casco')};vrSync();
+
+/* ---------- SOMBRAS: una mancha suave bajo cada coche y cada persona ---------- */
+const SHT=tex(32,32,(g,w,h)=>{const gr=g.createRadialGradient(16,16,2,16,16,16);gr.addColorStop(0,'rgba(0,0,0,.85)');gr.addColorStop(.6,'rgba(0,0,0,.5)');gr.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=gr;g.fillRect(0,0,32,32)},false,1);
+const SHN=160,shGeo=new THREE.PlaneGeometry(1,1);shGeo.rotateX(-PI/2);
+const shMat=new THREE.MeshBasicMaterial({map:SHT,color:0x000000,transparent:true,depthWrite:false,opacity:.5,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
+const SHM=new THREE.InstancedMesh(shGeo,shMat,SHN);SHM.frustumCulled=false;SHM.count=0;SHM.renderOrder=1;scene.add(SHM);
+const _sd=new THREE.Object3D();
+function shadowTick(){let n=0;const cx=camera.position.x+ORG.x,cz=camera.position.z+ORG.z,R2=90*90;
+ const put=(x,y,z,yaw,sw,sl)=>{if(n>=SHN)return;_sd.position.set(x-ORG.x,y+.04,z-ORG.z);_sd.rotation.set(0,yaw,0);_sd.scale.set(sw,1,sl);_sd.updateMatrix();SHM.setMatrixAt(n++,_sd.matrix)};
+ for(const V of VEH){if(dist2(V.x,V.z,cx,cz)>R2||V.sunk)continue;const C=CARS[V.type];let y=V.y,k=1;if(C.air){const g=groundY(V.x,V.z);k=clamp(1-(V.y-g)/60,.25,1);y=g}put(V.x,y,V.z,V.yaw,C.w*1.35*k,C.l*1.12*k)}
+ for(const p of PEDS){if(p.dead||dist2(p.x,p.z,cx,cz)>50*50)continue;put(p.x,p.y,p.z,0,.95,.95)}
+ if(!P.car&&!P.dead)put(P.x,groundY(P.x,P.z),P.z,0,1,1);
+ SHM.count=n;SHM.instanceMatrix.needsUpdate=true;shMat.opacity=.28+.3*clamp(S.dawnK-1,0,1)}
