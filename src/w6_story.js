@@ -108,7 +108,7 @@ let MS=null;
 function startMission(k){const d=MIS[k];MS={d,k,i:-1,v:{},peds:[],vehs:[],tg:[],st:null};S.mwp=null;big(`<small>MISIÓN ${k+1} DE ${MIS.length}</small>${d.t}`,false,3);sfx('chime');nextStep()}
 function nextStep(){if(!MS)return;const prev=MS.st;if(prev&&prev.done)prev.done(MS.v);if(!MS)return;MS.i++;const st=MS.d.steps[MS.i];if(!st){missionPass();return}MS.st=st;S.mwp=null;
  if(st.on)st.on(MS.v);if(!MS||MS.st!==st)return;if(st.talk){setObj(null);const me=st;say(st.talk,()=>{if(MS&&MS.st===me)nextStep()})}else setObj(typeof st.obj==='function'?st.obj(MS.v):st.obj)}
-function missionTick(dt){if(!MS){const g=S.m<MIS.length&&!P.dead?MIS[S.m].giver:null;if(g&&S.mode==='play'&&near(g[0],g[1]+(P.car?4:0),P.car?7:2.6)&&(!P.car||vSpeed(P.car)<5)&&P.wanted===0)startMission(S.m);return}
+function missionTick(dt){if(!MS){const g=S.m<MIS.length&&!P.dead?MIS[S.m].giver:null;if(g&&S.mode==='play'&&near(g[0],g[1]+(P.car?4:0),P.car?7:2.6)&&(!P.car||vSpeed(P.car)<5)&&P.wanted===0&&!JOB)startMission(S.m);return}
  const st=MS.st;if(!st)return;const f=MS.d.fail&&MS.d.fail(MS.v);if(f){missionFail(f);return}
  if(st.obj&&typeof st.obj==='function')setObj(st.obj(MS.v));
  if(st.tick&&!st.talk){if(st.tick(MS.v,dt)&&MS&&MS.st===st)nextStep()}}
@@ -152,9 +152,11 @@ function updateMarkers(){let b=0,a=0;const put=(x,z,r,m)=>{if(b>=BEAMS.length)re
  if(!MS&&S.m<MIS.length){const g=MIS[S.m].giver;put(g[0],g[1],3,BM.y)}
  if(S.wp)put(S.wp[0],S.wp[1],4,BM.p);
  if(!P.car)for(const s of BUY)put(s.at[0],s.at[1],2,BM.b);put(LOC.pinta[0],LOC.pinta[1],6,BM.g);
+ jobBeams(put);
  for(;b<BEAMS.length;b++)BEAMS[b].visible=false;
  const arr=(x,y,z)=>{if(a>=ARROWS.length)return;const m=ARROWS[a++];m.position.set(x-ORG.x,y+2.3+Math.sin(clk*4)*.15,z-ORG.z);m.rotation.y=clk*2;m.visible=true};
  if(MS&&MS.st){const st=MS.st;if(st.arrow){const t=st.arrow(MS.v);if(t)arr(t.x,(t.y||0)+(t.type?CARS[t.type].h-1:0),t.z)}if(st.arrowPeds)for(const p of st.arrowPeds(MS.v))if(!p.dead)arr(p.x,p.y,p.z)}
+ jobArrows(arr);
  for(;a<ARROWS.length;a++)ARROWS[a].visible=false}
 
 /* ---------- HUD ---------- */
@@ -181,6 +183,7 @@ function drawMinimap(dt){mmT-=dt;if(mmT>0)return;mmT=OPT.perf?.15:.09;const W=15
  /* lugares */for(const p of PLACES){if(p.type==='peak')continue;const ox=p.x-px,oz=p.z-pz;if(Math.abs(ox)>p.r+R||Math.abs(oz)>p.r+R)continue;c.fillStyle='#1c1f44';c.fillRect(ox-p.r,oz-p.r,p.r*2,p.r*2)}
  /* calles */c.lineCap='square';const x0=Math.floor((px-R)/100)*100,x1=px+R,z0=Math.floor((pz-R)/100)*100,z1=pz+R;
  for(let X=x0;X<=x1;X+=100)for(let Z=z0;Z<=z1;Z+=100){const a=lineX(X,Z+50);if(a){c.strokeStyle=a===2?'#c8b070':'#5a6290';c.lineWidth=(a===2?12:7);c.beginPath();c.moveTo(X-px,Z-pz);c.lineTo(X-px,Z+100-pz);c.stroke()}const b=lineZ(Z,X+50);if(b){c.strokeStyle=b===2?'#c8b070':'#5a6290';c.lineWidth=(b===2?12:7);c.beginPath();c.moveTo(X-px,Z-pz);c.lineTo(X+100-px,Z-pz);c.stroke()}}
+ drawRouteMini(c,px,pz,s);
  c.setTransform(1,0,0,1,0,0);
  const blip=(x,z,col,shape,clampE)=>{const dx=x-px,dz=z-pz;let u=(dx*cy-dz*sy)*s,v=(dx*sy+dz*cy)*s;const d=Math.hypot(u,v);if(d>66){if(!clampE)return;u*=66/d;v*=66/d}c.fillStyle=col;c.strokeStyle='#03051a';c.lineWidth=2;
   if(shape==='sq'){c.strokeRect(75+u-4,75+v-4,8,8);c.fillRect(75+u-4,75+v-4,8,8)}else if(typeof shape==='string'&&shape.length===1){c.font='bold 11px monospace';c.textAlign='center';c.textBaseline='middle';c.strokeText(shape,75+u,75+v);c.fillText(shape,75+u,75+v)}else{c.beginPath();c.arc(75+u,75+v,shape||4,0,TAU);c.fill();c.stroke()}};
@@ -188,6 +191,7 @@ function drawMinimap(dt){mmT-=dt;if(mmT>0)return;mmT=OPT.perf?.15:.09;const W=15
  for(const V of VEH)if(V.copChase||(V.type==='patrulla'&&V.driver))blip(V.x,V.z,Math.floor(clk*4)%2?'#ff3030':'#3a6aff',3);
  if(MS)for(const p of MS.peds)if(!p.dead&&p.kind!=='civ')blip(p.x,p.z,'#ff4040',3);
  if(S.wp)blip(S.wp[0],S.wp[1],'#ff6ad8','sq',true);
+ jobBlips(blip);
  const mk=curMarker();if(mk)blip(mk[0],mk[1],'#ffd54a',6,true);else if(MS&&MS.st&&MS.st.arrow){const a=MS.st.arrow(MS.v);if(a)blip(a.x,a.z,'#ffd54a',5,true)}
  if(!MS&&S.m<MIS.length){const g=MIS[S.m].giver;blip(g[0],g[1],'#ffd54a','M',true)}
  mmN.style.left=(50+sy*41)+'%';mmN.style.top=(50-cy*41)+'%';
@@ -209,6 +213,7 @@ function drawMap(){if(!mapBase)buildMapBase();const c=mpc,W=600,v=mapView(),s=W/
   c.font='14px "VT323",monospace';c.textAlign='center';c.fillStyle='#e8ecff';for(const p of PLACES){if(p.type==='stop')continue;c.strokeStyle='#03051a';c.lineWidth=3;c.strokeText(p.name,X(p.x),Z(p.z)-p.r*s-4);c.fillText(p.name,X(p.x),Z(p.z)-p.r*s-4)}}
  const dot=(x,z,col,r=5,ch)=>{const u=X(x),w=Z(z);if(u<-10||w<-10||u>W+10||w>W+10)return;c.fillStyle=col;c.strokeStyle='#03051a';c.lineWidth=2;if(ch){c.font='bold 16px monospace';c.textAlign='center';c.textBaseline='middle';c.strokeText(ch,u,w);c.fillText(ch,u,w)}else{c.beginPath();c.arc(u,w,r,0,TAU);c.fill();c.stroke()}};
  if(mapZoom===1){for(const[x,z,ch,col]of[[...LOC.taller,'$','#8aff8a'],[...LOC.hospital,'+','#ff6ad8'],[...LOC.armeria,'A','#40e0ff'],[...LOC.pinta,'P','#8aff8a'],[...LOC.policia,'★','#6a8aff']])dot(x,z,col,5,ch)}
+ drawRouteMap(c,X,Z);jobDots(dot);
  TAPES.forEach(([x,z],k)=>{if(!S.tapes.has(k))dot(x,z,'#40e0ff',3)});
  const mk=curMarker();if(mk)dot(mk[0],mk[1],'#ffd54a',7);if(!MS&&S.m<MIS.length){const g=MIS[S.m].giver;dot(g[0],g[1],'#ffd54a',7);dot(g[0],g[1],'#03051a',4,'M')}
  if(MS&&MS.st&&MS.st.arrow){const a=MS.st.arrow(MS.v);if(a)dot(a.x,a.z,'#ffd54a',6)}

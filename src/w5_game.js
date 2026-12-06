@@ -1,7 +1,7 @@
 /* =====================================================================
    JUEGO: estado, opciones, audio, interfaz, controles, jugador, cámara
    ===================================================================== */
-const S={mode:'menu',paused:false,ui:null,m:0,mi:null,step:-1,dawnK:0,dawn:false,station:0,tapes:new Set(),stats:{kills:0,stolen:0,km:0,t:0,shots:0},wp:null,zone:'',shake:0,camMode:0,carCam:0,lookT:0,carLook:0,ccYaw:0,ended:false,taxiOK:true,deadT:0};
+const S={mode:'menu',jobs:{race:0,taxi:0,boost:0,best:0},order:null,paused:false,ui:null,m:0,mi:null,step:-1,dawnK:0,dawn:false,station:0,tapes:new Set(),stats:{kills:0,stolen:0,km:0,t:0,shots:0},wp:null,zone:'',shake:0,camMode:0,carCam:0,lookT:0,carLook:0,ccYaw:0,ended:false,taxiOK:true,deadT:0};
 const OPT={sens:1,invY:false,vol:.9,mus:.6,perf:isTouch,crt:true,fps:false};
 try{Object.assign(OPT,JSON.parse(localStorage.getItem('lumenOA_opt')||'{}'))}catch(_){}
 function saveOpts(){try{localStorage.setItem('lumenOA_opt',JSON.stringify(OPT))}catch(_){}}
@@ -330,5 +330,5 @@ function closeList(){$('#list').hidden=true;S.ui=null;lockPointer()}
 $('#listX').onclick=closeList;
 
 /* ---------------- GUARDAR ---------------- */
-function saveGame(){if(S.mode!=='play'&&S.mode!=='end')return;try{localStorage.setItem('lumenOA_save',JSON.stringify({m:S.m,money:P.money,ammo:P.ammo,wep:P.wep,ar:P.ar,tapes:[...S.tapes],stats:S.stats,dawn:S.dawn,station:S.station}))}catch(_){}}
+function saveGame(){if(S.mode!=='play'&&S.mode!=='end')return;try{localStorage.setItem('lumenOA_save',JSON.stringify({m:S.m,money:P.money,ammo:P.ammo,wep:P.wep,ar:P.ar,tapes:[...S.tapes],stats:S.stats,dawn:S.dawn,station:S.station,jobs:S.jobs,order:S.order}))}catch(_){}}
 function loadGame(){try{return JSON.parse(localStorage.getItem('lumenOA_save')||'null')}catch(_){return null}}

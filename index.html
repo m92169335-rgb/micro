@@ -120,7 +120,7 @@ h1{font-family:"Press Start 2P",monospace;font-size:clamp(24px,6.4vw,58px);line-
 <label class="orow">Música <input type="range" id="oMus" min="0" max="1" step="0.05"></label>
 <button class="btn alt" id="oInv">INVERTIR Y: NO</button><button class="btn alt" id="oQ">CALIDAD: ALTA</button><button class="btn alt" id="oCrt">EFECTO CRT: SÍ</button><button class="btn alt" id="oFps">VER FPS: NO</button><button class="btn alt" id="oMy">MI MÚSICA: AÑADIR CANCIONES</button><button class="btn alt" id="oMyClr" hidden>BORRAR MI MÚSICA</button><input type="file" id="oMyF" accept="audio/*,.mp3,.m4a,.aac,.ogg,.wav" multiple hidden><button class="btn" id="oBack">VOLVER</button></div></div>
 <div id="list" class="ov" hidden><div class="box panel"><p class="ptitle" id="listT"></p><p class="orow" id="listS" style="font-size:19px;color:#9fb0ff"></p><div id="listI" style="display:flex;flex-direction:column;gap:6px"></div><button class="btn alt" id="listX">CERRAR</button></div></div>
-<div id="map" class="ov" hidden><canvas id="mapC" width="600" height="600"></canvas><div id="mapLeg"><span><b>▲</b> tú</span><span style="color:#ffd54a">● misión</span><span style="color:#8aff8a">$ taller</span><span style="color:#ff6ad8">✚ hospital</span><span style="color:#40e0ff">▣ cinta</span><span>Toca para poner destino</span></div><button class="btn alt" id="mapX" style="margin-top:8px">CERRAR</button></div>
+<div id="map" class="ov" hidden><canvas id="mapC" width="600" height="600"></canvas><div id="mapLeg"><span><b>▲</b> tú</span><span style="color:#ffd54a">● misión</span><span style="color:#8aff8a">$ taller</span><span style="color:#ff6ad8">✚ hospital</span><span style="color:#40e0ff">▣ cinta</span><span style="color:#ff8a30">C V E trabajos</span><span>Toca para poner destino</span></div><button class="btn alt" id="mapX" style="margin-top:8px">CERRAR</button></div>
 <div id="end" class="ov" hidden><h1 id="endT">AMANECER</h1><p class="sub" id="endS"></p><p class="help" id="endC" style="margin:0 0 18px;color:#9fe8ff"></p><div><button class="btn" id="endGo">SEGUIR JUGANDO</button></div></div>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js';
@@ -1296,7 +1296,7 @@ function updateHeli(dt){const want=P.wanted>=5&&S.mode==='play';const px=P.car?P
 /* =====================================================================
    JUEGO: estado, opciones, audio, interfaz, controles, jugador, cámara
    ===================================================================== */
-const S={mode:'menu',paused:false,ui:null,m:0,mi:null,step:-1,dawnK:0,dawn:false,station:0,tapes:new Set(),stats:{kills:0,stolen:0,km:0,t:0,shots:0},wp:null,zone:'',shake:0,camMode:0,carCam:0,lookT:0,carLook:0,ccYaw:0,ended:false,taxiOK:true,deadT:0};
+const S={mode:'menu',jobs:{race:0,taxi:0,boost:0,best:0},order:null,paused:false,ui:null,m:0,mi:null,step:-1,dawnK:0,dawn:false,station:0,tapes:new Set(),stats:{kills:0,stolen:0,km:0,t:0,shots:0},wp:null,zone:'',shake:0,camMode:0,carCam:0,lookT:0,carLook:0,ccYaw:0,ended:false,taxiOK:true,deadT:0};
 const OPT={sens:1,invY:false,vol:.9,mus:.6,perf:isTouch,crt:true,fps:false};
 try{Object.assign(OPT,JSON.parse(localStorage.getItem('lumenOA_opt')||'{}'))}catch(_){}
 function saveOpts(){try{localStorage.setItem('lumenOA_opt',JSON.stringify(OPT))}catch(_){}}
@@ -1625,7 +1625,7 @@ function closeList(){$('#list').hidden=true;S.ui=null;lockPointer()}
 $('#listX').onclick=closeList;
 
 /* ---------------- GUARDAR ---------------- */
-function saveGame(){if(S.mode!=='play'&&S.mode!=='end')return;try{localStorage.setItem('lumenOA_save',JSON.stringify({m:S.m,money:P.money,ammo:P.ammo,wep:P.wep,ar:P.ar,tapes:[...S.tapes],stats:S.stats,dawn:S.dawn,station:S.station}))}catch(_){}}
+function saveGame(){if(S.mode!=='play'&&S.mode!=='end')return;try{localStorage.setItem('lumenOA_save',JSON.stringify({m:S.m,money:P.money,ammo:P.ammo,wep:P.wep,ar:P.ar,tapes:[...S.tapes],stats:S.stats,dawn:S.dawn,station:S.station,jobs:S.jobs,order:S.order}))}catch(_){}}
 function loadGame(){try{return JSON.parse(localStorage.getItem('lumenOA_save')||'null')}catch(_){return null}}
 
 
@@ -1739,7 +1739,7 @@ let MS=null;
 function startMission(k){const d=MIS[k];MS={d,k,i:-1,v:{},peds:[],vehs:[],tg:[],st:null};S.mwp=null;big(`<small>MISIÓN ${k+1} DE ${MIS.length}</small>${d.t}`,false,3);sfx('chime');nextStep()}
 function nextStep(){if(!MS)return;const prev=MS.st;if(prev&&prev.done)prev.done(MS.v);if(!MS)return;MS.i++;const st=MS.d.steps[MS.i];if(!st){missionPass();return}MS.st=st;S.mwp=null;
  if(st.on)st.on(MS.v);if(!MS||MS.st!==st)return;if(st.talk){setObj(null);const me=st;say(st.talk,()=>{if(MS&&MS.st===me)nextStep()})}else setObj(typeof st.obj==='function'?st.obj(MS.v):st.obj)}
-function missionTick(dt){if(!MS){const g=S.m<MIS.length&&!P.dead?MIS[S.m].giver:null;if(g&&S.mode==='play'&&near(g[0],g[1]+(P.car?4:0),P.car?7:2.6)&&(!P.car||vSpeed(P.car)<5)&&P.wanted===0)startMission(S.m);return}
+function missionTick(dt){if(!MS){const g=S.m<MIS.length&&!P.dead?MIS[S.m].giver:null;if(g&&S.mode==='play'&&near(g[0],g[1]+(P.car?4:0),P.car?7:2.6)&&(!P.car||vSpeed(P.car)<5)&&P.wanted===0&&!JOB)startMission(S.m);return}
  const st=MS.st;if(!st)return;const f=MS.d.fail&&MS.d.fail(MS.v);if(f){missionFail(f);return}
  if(st.obj&&typeof st.obj==='function')setObj(st.obj(MS.v));
  if(st.tick&&!st.talk){if(st.tick(MS.v,dt)&&MS&&MS.st===st)nextStep()}}
@@ -1783,9 +1783,11 @@ function updateMarkers(){let b=0,a=0;const put=(x,z,r,m)=>{if(b>=BEAMS.length)re
  if(!MS&&S.m<MIS.length){const g=MIS[S.m].giver;put(g[0],g[1],3,BM.y)}
  if(S.wp)put(S.wp[0],S.wp[1],4,BM.p);
  if(!P.car)for(const s of BUY)put(s.at[0],s.at[1],2,BM.b);put(LOC.pinta[0],LOC.pinta[1],6,BM.g);
+ jobBeams(put);
  for(;b<BEAMS.length;b++)BEAMS[b].visible=false;
  const arr=(x,y,z)=>{if(a>=ARROWS.length)return;const m=ARROWS[a++];m.position.set(x-ORG.x,y+2.3+Math.sin(clk*4)*.15,z-ORG.z);m.rotation.y=clk*2;m.visible=true};
  if(MS&&MS.st){const st=MS.st;if(st.arrow){const t=st.arrow(MS.v);if(t)arr(t.x,(t.y||0)+(t.type?CARS[t.type].h-1:0),t.z)}if(st.arrowPeds)for(const p of st.arrowPeds(MS.v))if(!p.dead)arr(p.x,p.y,p.z)}
+ jobArrows(arr);
  for(;a<ARROWS.length;a++)ARROWS[a].visible=false}
 
 /* ---------- HUD ---------- */
@@ -1812,6 +1814,7 @@ function drawMinimap(dt){mmT-=dt;if(mmT>0)return;mmT=OPT.perf?.15:.09;const W=15
  /* lugares */for(const p of PLACES){if(p.type==='peak')continue;const ox=p.x-px,oz=p.z-pz;if(Math.abs(ox)>p.r+R||Math.abs(oz)>p.r+R)continue;c.fillStyle='#1c1f44';c.fillRect(ox-p.r,oz-p.r,p.r*2,p.r*2)}
  /* calles */c.lineCap='square';const x0=Math.floor((px-R)/100)*100,x1=px+R,z0=Math.floor((pz-R)/100)*100,z1=pz+R;
  for(let X=x0;X<=x1;X+=100)for(let Z=z0;Z<=z1;Z+=100){const a=lineX(X,Z+50);if(a){c.strokeStyle=a===2?'#c8b070':'#5a6290';c.lineWidth=(a===2?12:7);c.beginPath();c.moveTo(X-px,Z-pz);c.lineTo(X-px,Z+100-pz);c.stroke()}const b=lineZ(Z,X+50);if(b){c.strokeStyle=b===2?'#c8b070':'#5a6290';c.lineWidth=(b===2?12:7);c.beginPath();c.moveTo(X-px,Z-pz);c.lineTo(X+100-px,Z-pz);c.stroke()}}
+ drawRouteMini(c,px,pz,s);
  c.setTransform(1,0,0,1,0,0);
  const blip=(x,z,col,shape,clampE)=>{const dx=x-px,dz=z-pz;let u=(dx*cy-dz*sy)*s,v=(dx*sy+dz*cy)*s;const d=Math.hypot(u,v);if(d>66){if(!clampE)return;u*=66/d;v*=66/d}c.fillStyle=col;c.strokeStyle='#03051a';c.lineWidth=2;
   if(shape==='sq'){c.strokeRect(75+u-4,75+v-4,8,8);c.fillRect(75+u-4,75+v-4,8,8)}else if(typeof shape==='string'&&shape.length===1){c.font='bold 11px monospace';c.textAlign='center';c.textBaseline='middle';c.strokeText(shape,75+u,75+v);c.fillText(shape,75+u,75+v)}else{c.beginPath();c.arc(75+u,75+v,shape||4,0,TAU);c.fill();c.stroke()}};
@@ -1819,6 +1822,7 @@ function drawMinimap(dt){mmT-=dt;if(mmT>0)return;mmT=OPT.perf?.15:.09;const W=15
  for(const V of VEH)if(V.copChase||(V.type==='patrulla'&&V.driver))blip(V.x,V.z,Math.floor(clk*4)%2?'#ff3030':'#3a6aff',3);
  if(MS)for(const p of MS.peds)if(!p.dead&&p.kind!=='civ')blip(p.x,p.z,'#ff4040',3);
  if(S.wp)blip(S.wp[0],S.wp[1],'#ff6ad8','sq',true);
+ jobBlips(blip);
  const mk=curMarker();if(mk)blip(mk[0],mk[1],'#ffd54a',6,true);else if(MS&&MS.st&&MS.st.arrow){const a=MS.st.arrow(MS.v);if(a)blip(a.x,a.z,'#ffd54a',5,true)}
  if(!MS&&S.m<MIS.length){const g=MIS[S.m].giver;blip(g[0],g[1],'#ffd54a','M',true)}
  mmN.style.left=(50+sy*41)+'%';mmN.style.top=(50-cy*41)+'%';
@@ -1840,6 +1844,7 @@ function drawMap(){if(!mapBase)buildMapBase();const c=mpc,W=600,v=mapView(),s=W/
   c.font='14px "VT323",monospace';c.textAlign='center';c.fillStyle='#e8ecff';for(const p of PLACES){if(p.type==='stop')continue;c.strokeStyle='#03051a';c.lineWidth=3;c.strokeText(p.name,X(p.x),Z(p.z)-p.r*s-4);c.fillText(p.name,X(p.x),Z(p.z)-p.r*s-4)}}
  const dot=(x,z,col,r=5,ch)=>{const u=X(x),w=Z(z);if(u<-10||w<-10||u>W+10||w>W+10)return;c.fillStyle=col;c.strokeStyle='#03051a';c.lineWidth=2;if(ch){c.font='bold 16px monospace';c.textAlign='center';c.textBaseline='middle';c.strokeText(ch,u,w);c.fillText(ch,u,w)}else{c.beginPath();c.arc(u,w,r,0,TAU);c.fill();c.stroke()}};
  if(mapZoom===1){for(const[x,z,ch,col]of[[...LOC.taller,'$','#8aff8a'],[...LOC.hospital,'+','#ff6ad8'],[...LOC.armeria,'A','#40e0ff'],[...LOC.pinta,'P','#8aff8a'],[...LOC.policia,'★','#6a8aff']])dot(x,z,col,5,ch)}
+ drawRouteMap(c,X,Z);jobDots(dot);
  TAPES.forEach(([x,z],k)=>{if(!S.tapes.has(k))dot(x,z,'#40e0ff',3)});
  const mk=curMarker();if(mk)dot(mk[0],mk[1],'#ffd54a',7);if(!MS&&S.m<MIS.length){const g=MIS[S.m].giver;dot(g[0],g[1],'#ffd54a',7);dot(g[0],g[1],'#03051a',4,'M')}
  if(MS&&MS.st&&MS.st.arrow){const a=MS.st.arrow(MS.v);if(a)dot(a.x,a.z,'#ffd54a',6)}
@@ -1855,6 +1860,107 @@ mapC.addEventListener('pointerdown',e=>{const r=mapC.getBoundingClientRect(),u=(
 function openMap(){if(S.mode!=='play')return;S.ui='map';if(document.pointerLockElement)document.exitPointerLock();$('#pause').hidden=true;$('#map').hidden=false;drawMap()}
 function closeMap(){$('#map').hidden=true;S.ui=null;if(S.paused){$('#pause').hidden=false}else lockPointer()}
 $('#mapX').onclick=closeMap;$('#mapBtn').onclick=e=>{e.stopPropagation();openMap()};$('#mmWrap').onclick=e=>{e.stopPropagation();openMap()};$('#pauseBtn').onclick=e=>{e.stopPropagation();setPause(true)};
+
+
+/* =====================================================================
+   TRABAJOS fuera de la historia (carreras, viajes, encargos) y RUTA GPS
+   ===================================================================== */
+const JM=beamM(0xff8a30),JM2=beamM(0xffb070);
+/* carril de calle más cercano dentro de Ciudad Tecolote */
+function nearStreet(x,z){let best=null,bd=1e18;for(let i=-4;i<=4;i++)for(let j=-4;j<=4;j++){const X=Math.round(x/100)*100+i*100+50,Z=Math.round(z/100)*100+j*100;const pl=placeAt(X,Z);if(!lineZ(Z,X)||!pl||pl.id!=='lumen')continue;const d=dist2(X,Z-3,x,z);if(d<bd){bd=d;best=[X,Z-3]}}return best||[x,z]}
+const JOBS=[
+ {id:'race',ch:'C',n:'CARRERAS CALLEJERAS',at:nearStreet(-650,-500),car:true},
+ {id:'taxi',ch:'V',n:'VIAJES TECOLOTE',at:nearStreet(150,620),car:true},
+ {id:'boost',ch:'E',n:'ENCARGOS DE MARTA',at:nearStreet(850,500),car:false}];
+const jobsOpen=()=>S.m>=1||S.dawn;
+let JOB=null,jobHintT=0,jobObjOn=false;const jSet=h=>{jobObjOn=true;setObj(h)};
+const BOOST={brisa:300,condor:350,taxi:300,toro:420,mula:450,pesero:520,bus:700,zorro:900};
+const RIDERS=['Pasajero: Voy tarde a un turno que empieza a las 3:12. Siempre voy tarde. Siempre empieza a las 3:12.','Pasajera: ¿Me sube la radio? Esa canción la ponen cada noche y cada noche me gusta más.','Pasajero: Dicen que en la Feria del Tecolote la rueda gira sola. Yo la vi.','Pasajera: No me cobre de más, que ya me sé el camino de memoria.','Pasajero: Mi jefe dice que el amanecer es un rumor. Yo le creo a medias.','Pasajera: Lléveme por donde no haya patrullas, por favor. Nada grave, solo traigo prisa.','Pasajero: Este taxi huele a gasolina y a pan dulce. Me gusta.','Pasajera: ¿Usted también sueña con un camión que nunca llega?'];
+
+/* ---------------- arrancar trabajos ---------------- */
+function jobLeg(a,b){return Math.hypot(a[0]-b[0],a[1]-b[1])/(15+Math.min(6,S.jobs.race))+4}
+/* siguiente punto de carrera: calle de la ciudad a 170-400 m, sin regresar al punto anterior */
+function raceNext(p,prev){const c=[];const i0=Math.round(p[0]/100),j0=Math.round(p[1]/100);for(let i=i0-4;i<=i0+4;i++)for(let j=j0-4;j<=j0+4;j++){const x=i*100+50,Z=j*100;const d=Math.hypot(x-p[0],Z-3-p[1]);if(d<170||d>400)continue;const pl=placeAt(x,Z);if(!pl||pl.id!=='lumen'||!lineZ(Z,x))continue;if(prev&&Math.hypot(x-prev[0],Z-3-prev[1])<200)continue;c.push([x,Z-3])}return c.length?c[Math.random()*c.length|0]:streetPoint(p[0],p[1],170,400).car}
+function startRace(){const lv=S.jobs.race,cps=[];let p=JOBS[0].at,pr=null;for(let k=0;k<6+Math.min(4,lv);k++){const q=raceNext(p,pr);cps.push(q);pr=p;p=q}
+ JOB={id:'race',cps,i:0,tm:jobLeg(JOBS[0].at,cps[0])+3,el:0,cnt:3.4,out:0,lastC:4};big(`CARRERA<small>Nivel ${lv+1} · pasa por los haces naranjas</small>`,false,2.4);sfx('chime')}
+function startTaxi(){JOB={id:'taxi',n:0,earn:0,out:0};big('VIAJES TECOLOTE<small>Recoge pasajeros y llévalos a tiempo</small>',false,2.4);sfx('chime');taxiNext()}
+function taxiNext(){const t=P.car||P;JOB.ph='pick';JOB.pt=streetPoint(t.x,t.z,150,480);JOB.pp=null}
+function jobEnd(msg,good){if(!JOB)return;if(JOB.pp){JOB.pp.mission=null;const k=PEDS.indexOf(JOB.pp);if(k>=0)PEDS.splice(k,1)}const d=JOBS.find(j=>j.id===JOB.id);if(d)d.cool=true;JOB=null;if(!MS)setObj(null);if(msg)big(msg,!good,3.2);sfx(good?'win':'fail');saveGame()}
+
+/* ---------------- cada frame ---------------- */
+function jobTick(dt){if(S.mode!=='play')return;const t=P.car||P;jobHintT-=dt;
+ if(JOB&&P.dead){jobEnd(JOB.id==='taxi'&&JOB.n?`TURNO TERMINADO<small>${JOB.n} viajes · $${JOB.earn}</small>`:'TRABAJO PERDIDO',!!(JOB.n));return}
+ for(const j of JOBS)if(j.cool&&dist2(t.x,t.z,j.at[0],j.at[1])>18*18)j.cool=false;
+ /* entrar a un punto de trabajo */
+ if(!JOB&&!MS&&jobsOpen()&&!P.dead)for(const j of JOBS){if(j.cool||!near(j.at[0],j.at[1],7))continue;if(P.car&&vSpeed(P.car)>6)continue;
+  if(j.id==='boost'){boostAt(j);break}
+  if(P.wanted>0){if(jobHintT<0){jobHintT=4;toast('Primero pierde a la policía','Trabajo')}break}
+  if(j.car&&!P.car){if(jobHintT<0){jobHintT=4;toast(`<b>${j.n}</b>: ven en un coche`,'Trabajo')}break}
+  j.cool=true;if(j.id==='race')startRace();else startTaxi();break}
+ /* encargo pendiente (no bloquea la historia) */
+ if(!JOB&&S.order&&!MS)jSet(P.car&&P.car.type===S.order.type?'Lleva el coche a <b>Marta</b> (haz naranja E)':`Encargo: consigue un <b>${CARS[S.order.type].n}</b> para Marta`);
+ else if(!JOB&&jobObjOn){jobObjOn=false;if(!MS)setObj(null)}
+ if(!JOB)return;
+ const out=!P.car;JOB.out=out?JOB.out+dt:0;
+ if(JOB.id==='race'){const R=JOB;if(R.cnt>0){R.cnt-=dt;if(P.car){P.car.vx=0;P.car.vz=0}const c=Math.ceil(R.cnt);if(c!==R.lastC&&c<=3){R.lastC=c;big(c>0?String(c):'¡YA!',false,.8);sfx(c>0?'blip':'chime')}jSet('Prepárate…');return}
+  if(R.out>5){jobEnd('CARRERA PERDIDA<small>te bajaste del coche</small>');return}
+  R.tm-=dt;R.el+=dt;const cp=R.cps[R.i];
+  if(near(cp[0],cp[1],10)){R.i++;sfx('blip');if(R.i>=R.cps.length){const lv=S.jobs.race;const pay=200+lv*100+Math.min(300,Math.round(R.tm*8));P.money+=pay;S.jobs.race++;const best=S.jobs.best||0;const rec=!best||R.el<best;if(rec)S.jobs.best=R.el;jobEnd(`¡GANASTE!<small>${R.el.toFixed(1)} s${rec?' · RÉCORD':''} · +$${pay}</small>`,true);sfx('cash');return}R.tm+=jobLeg(cp,R.cps[R.i])}
+  if(R.tm<=0){jobEnd('SE ACABÓ EL TIEMPO');return}
+  jSet(`CARRERA · punto <b>${R.i+1}/${R.cps.length}</b> · <b>${Math.ceil(R.tm)} s</b>`);return}
+ if(JOB.id==='taxi'){const T2=JOB;
+  if(T2.out>5){jobEnd(T2.n?`TURNO TERMINADO<small>${T2.n} viajes · $${T2.earn}</small>`:'TURNO TERMINADO',T2.n>0);return}
+  if(P.wanted>=2){jobEnd('NADIE SE SUBE CON LA POLICÍA DETRÁS');return}
+  if(T2.ph==='pick'){if(!T2.pp&&dP(...T2.pt.walk)<150){T2.pp=newPed(CIV[(T2.n*5+3)%CIV.length],...T2.pt.walk,{kind:'civ',state:'idle'});T2.pp.mission={};T2.pp.talk=1}
+   if(T2.pp&&T2.pp.dead){T2.pp=null;taxiNext();toast('Se espantó el pasajero. Busca otro.','Viajes')}
+   if(T2.pp&&P.car&&near(...T2.pt.car,8)&&vSpeed(P.car)<4){const k=PEDS.indexOf(T2.pp);if(k>=0)PEDS.splice(k,1);T2.pp=null;sfx('door');T2.ph='drop';T2.dst=streetPoint(P.car.x,P.car.z,400,900+Math.min(600,T2.n*60));T2.dd=dP(...T2.dst.car);T2.tm=T2.dd/(10+Math.min(4,T2.n*.4))+18}
+   jSet(`VIAJES · recoge al <b>pasajero ${T2.n+1}</b> · ganado $${T2.earn}`);return}
+  T2.tm-=dt;if(T2.tm<=0){jobEnd(`EL PASAJERO SE BAJÓ ENOJADO<small>${T2.n} viajes · $${T2.earn}</small>`,T2.n>0);return}
+  if(P.car&&near(...T2.dst.car,8)&&vSpeed(P.car)<5){const pay=50+Math.round(T2.dd/12),tip=Math.min(Math.round(pay*.6),Math.round(T2.tm*3));P.money+=pay+tip;T2.earn+=pay+tip;T2.n++;S.jobs.taxi++;sfx('cash');toast(`+$${pay}${tip?` · propina $${tip}`:''}`,'Viajes');say([RIDERS[(T2.n*3+S.jobs.taxi)%RIDERS.length]]);taxiNext();return}
+  jSet(`VIAJES · lleva al pasajero · <b>${Math.ceil(T2.tm)} s</b>`)}}
+
+/* encargos de Marta: pedir un coche, entregarlo aquí */
+function boostAt(j){const V=P.car;
+ if(!S.order){const ks=Object.keys(BOOST).filter(k=>!V||k!==V.type);const k=ks[(Math.random()*ks.length)|0];S.order={type:k,pay:BOOST[k]};j.cool=true;sfx('chime');
+  say([`Marta: Me pidieron un ${CARS[k].n}. Tráemelo aquí y te pago $${BOOST[k]}. Entre menos golpes, mejor.`]);saveGame();return}
+ if(!V){if(jobHintT<0){jobHintT=5;toast(`Marta espera un <b>${CARS[S.order.type].n}</b>`,'Encargo')}return}
+ if(V.type!==S.order.type){if(jobHintT<0){jobHintT=5;toast(`Este no. Marta quiere un <b>${CARS[S.order.type].n}</b>`,'Encargo')}return}
+ if(P.wanted>0){if(jobHintT<0){jobHintT=5;toast('Marta: Con la policía detrás, no. Piérdelos.','Encargo')}return}
+ const pay=Math.round(S.order.pay*clamp(V.hp/1000,.4,1));j.cool=true;S.order=null;S.jobs.boost++;P.money+=pay;sfx('cash');
+ exitCar(true);V.mission=null;fadeTo(()=>{removeVeh(V)});big(`ENCARGO ENTREGADO<small>+$${pay}</small>`,false,3);saveGame()}
+
+/* ---------------- marcadores, minimapa y mapa ---------------- */
+function jobMarker(){if(!JOB)return null;if(JOB.id==='race')return JOB.cps[JOB.i];if(JOB.id==='taxi')return JOB.ph==='pick'?JOB.pt.car:JOB.dst.car;return null}
+function jobBeams(put){if(JOB){const m=jobMarker();if(m)put(m[0],m[1],8,JM);if(JOB.id==='race'&&JOB.cps[JOB.i+1]){const n=JOB.cps[JOB.i+1];put(n[0],n[1],4,JM2)}return}
+ if(MS||!jobsOpen())return;for(const j of JOBS)put(j.at[0],j.at[1],5,JM)}
+function jobArrows(arr){if(JOB&&JOB.id==='taxi'&&JOB.pp&&!JOB.pp.dead)arr(JOB.pp.x,JOB.pp.y,JOB.pp.z);
+ if(!JOB&&S.order&&!(P.car&&P.car.type===S.order.type)){let b=null,bd=140*140;for(const V of VEH)if(V.type===S.order.type&&!V.burnt){const d=dist2(V.x,V.z,P.x,P.z);if(d<bd){bd=d;b=V}}if(b)arr(b.x,b.y+CARS[b.type].h-1,b.z)}}
+function jobBlips(blip){if(JOB){const m=jobMarker();if(m)blip(m[0],m[1],'#ff8a30',6,true);return}if(!jobsOpen())return;for(const j of JOBS)blip(j.at[0],j.at[1],'#ff8a30',j.ch,j.id==='boost'&&!!S.order&&!!P.car&&P.car.type===S.order.type)}
+function jobDots(dot){if(!jobsOpen())return;for(const j of JOBS)dot(j.at[0],j.at[1],'#ff8a30',6,j.ch);const m=jobMarker();if(m)dot(m[0],m[1],'#ff8a30',7)}
+
+/* ---------------- RUTA GPS: A* por la cuadrícula de calles y autopistas ---------------- */
+const GPS={pts:null,col:'#ffd54a',t:0,tx:1e9,tz:1e9},EC=new Map();
+function gEdge(i,j,di,dj){const k=(2*i+di)*131072+(2*j+dj);let v=EC.get(k);if(v===undefined){v=di?lineZ(j*100,i*100+di*50):lineX(i*100,j*100+dj*50);if(EC.size>250000)EC.clear();EC.set(k,v)}return v}
+const GD=[[1,0],[-1,0],[0,1],[0,-1]];
+function gSnap(x,z){let b=null,bd=1e18;const i0=Math.round(x/100),j0=Math.round(z/100);for(let i=i0-1;i<=i0+1;i++)for(let j=j0-1;j<=j0+1;j++){let ok=false;for(const[di,dj]of GD)if(gEdge(i,j,di,dj)){ok=true;break}if(!ok)continue;const d=dist2(i*100,j*100,x,z);if(d<bd){bd=d;b=[i,j]}}return bd<160*160?b:null}
+function gRoute(x0,z0,x1,z1){const s=gSnap(x0,z0),g=gSnap(x1,z1);if(!s||!g)return null;const key=(i,j)=>(i+400)*1000+(j+400);
+ const H=[],gs=new Map(),par=new Map();const push=(f,k)=>{H.push([f,k]);let n=H.length-1;while(n){const p=(n-1)>>1;if(H[p][0]<=H[n][0])break;[H[p],H[n]]=[H[n],H[p]];n=p}};
+ const pop=()=>{const top=H[0],last=H.pop();if(H.length){H[0]=last;let n=0;for(;;){const l=2*n+1,r=l+1;let m=n;if(l<H.length&&H[l][0]<H[m][0])m=l;if(r<H.length&&H[r][0]<H[m][0])m=r;if(m===n)break;[H[m],H[n]]=[H[n],H[m]];n=m}}return top};
+ const hh=(i,j)=>(Math.abs(i-g[0])+Math.abs(j-g[1]))*100*1.1;const ks=key(...s),kg=key(...g);gs.set(ks,0);push(hh(...s),ks);let n=0,found=false;
+ while(H.length&&n++<9000){const[,k]=pop();if(k===kg){found=true;break}const i=Math.floor(k/1000)-400,j=k%1000-400,gc=gs.get(k);
+  for(const[di,dj]of GD){const e=gEdge(i,j,di,dj);if(!e)continue;const ni=i+di,nj=j+dj,nk=key(ni,nj),c=gc+(e===2?55:100);if(c<(gs.get(nk)??1e18)){gs.set(nk,c);par.set(nk,k);push(c+hh(ni,nj),nk)}}}
+ if(!found)return null;const pts=[];let k=kg;while(k!==undefined){pts.push([(Math.floor(k/1000)-400)*100,(k%1000-400)*100]);k=par.get(k)}pts.reverse();
+ /* quedarse solo con las esquinas */const out=[pts[0]];for(let q=1;q<pts.length-1;q++){const a=out[out.length-1],b=pts[q],c=pts[q+1];if((b[0]-a[0])*(c[1]-b[1])!==(b[1]-a[1])*(c[0]-b[0]))out.push(b)}if(pts.length>1)out.push(pts[pts.length-1]);out.push([x1,z1]);return out}
+function gpsTarget(){if(JOB){const m=jobMarker();if(m)return[m[0],m[1],'#ff8a30']}const mk=curMarker();if(mk)return[mk[0],mk[1],'#ffd54a'];
+ if(MS&&MS.st&&MS.st.arrow){const a=MS.st.arrow(MS.v);if(a)return[a.x,a.z,'#ffd54a']}if(S.wp)return[S.wp[0],S.wp[1],'#ff6ad8'];
+ if(S.order&&P.car&&P.car.type===S.order.type)return[JOBS[2].at[0],JOBS[2].at[1],'#ff8a30'];if(!MS&&S.m<MIS.length){const g=MIS[S.m].giver;return[g[0],g[1],'#ffd54a']}return null}
+function gpsTick(dt){GPS.t-=dt;const tg=gpsTarget();if(!tg){GPS.pts=null;return}const t=P.car||P;
+ if(dist2(t.x,t.z,tg[0],tg[1])<35*35){GPS.pts=null;return}
+ const moved=dist2(tg[0],tg[1],GPS.tx,GPS.tz)>40*40;if(!moved&&GPS.t>0)return;GPS.t=OPT.perf?2.5:1.5;GPS.tx=tg[0];GPS.tz=tg[1];GPS.col=tg[2];
+ GPS.pts=gRoute(t.x,t.z,tg[0],tg[1])||[[tg[0],tg[1]]]}
+/* en el minimapa (coordenadas relativas al jugador, ya rotadas) */
+function drawRouteMini(c,px,pz,s){if(!GPS.pts)return;c.strokeStyle=GPS.col;c.globalAlpha=.85;c.lineWidth=4/s;c.lineJoin='round';c.beginPath();c.moveTo(0,0);for(const p of GPS.pts)c.lineTo(p[0]-px,p[1]-pz);c.stroke();c.globalAlpha=1}
+function drawRouteMap(c,X,Z){if(!GPS.pts)return;const t=P.car||P;c.strokeStyle=GPS.col;c.lineWidth=3;c.lineJoin='round';c.globalAlpha=.9;c.beginPath();c.moveTo(X(t.x),Z(t.z));for(const p of GPS.pts)c.lineTo(X(p[0]),Z(p[1]));c.stroke();c.globalAlpha=1}
 
 
 /* =====================================================================
@@ -2006,7 +2112,7 @@ function frame(now){requestAnimationFrame(frame);let dt=Math.min(.05,(now-last)/
   if(P.dead){S.deadT+=dt;if(S.deadT>3.2&&!fadeBusy&&S.deadT<50){S.deadT=99;respawn()}}
   const t=P.car||P;if(rebaseIfNeeded(t.x,t.z)){}streamWorld(t.x,t.z,OPT.perf?3:5);
   populate(dt);updateVehicles(dt);for(const p of PEDS)updatePed(p,dt);updatePolice(dt);updateHeli(dt);checkBust(dt);
-  updateInteract(dt);missionTick(dt);sayTick(dt);updatePicks(dt);updateTargets();updateTLights(dt);
+  updateInteract(dt);missionTick(dt);jobTick(dt);gpsTick(dt);sayTick(dt);updatePicks(dt);updateTargets();updateTLights(dt);
   updateCamera(dt);updateHUD(dt);drawMinimap(dt)}
  else if(S.mode==='menu'){menuT+=dt*.05;const x=Math.cos(menuT)*70,z=Math.sin(menuT)*70-40;streamWorld(0,-40,4);camera.position.set(x-ORG.x,26,z-ORG.z);camera.lookAt(-ORG.x,6,-40-ORG.z)}
  else if(S.mode==='end'||S.paused||S.ui){if(S.mode==='end')updateHUD(dt)}
@@ -2019,11 +2125,11 @@ function frame(now){requestAnimationFrame(frame);let dt=Math.min(.05,(now-last)/
  if(OPT.fps){fpsAcc+=dt;fpsN++;if(fpsAcc>.5){fpsEl.textContent=`${Math.round(fpsN/fpsAcc)} FPS · ${Math.round(RES*100)}% · ${VEH.length} coches · ${PEDS.length} gente · ${renderer.info.render.calls} dibujos · sim ${FT.sim.toFixed(1)} prep ${FT.prep.toFixed(1)} render ${FT.gpu.toFixed(1)} ms`;fpsAcc=0;fpsN=0}}}
 
 /* ---------- arranque ---------- */
-function resetPlayer(){Object.assign(P,{x:0,y:0,z:0,vy:0,yaw:PI,camYaw:0,camPitch:-.12,hp:100,ar:0,money:0,wanted:0,heat:0,hideT:0,car:null,ph:0,amp:0,aim:0,wep:0,ammo:{fist:1},dead:false,ground:true,flash:0,shootT:0});VEH.length=0;PEDS.length=0;clearTargets();for(const k of PICKS)scene.remove(k.g);PICKS.length=0}
+function resetPlayer(){Object.assign(P,{x:0,y:0,z:0,vy:0,yaw:PI,camYaw:0,camPitch:-.12,hp:100,ar:0,money:0,wanted:0,heat:0,hideT:0,car:null,ph:0,amp:0,aim:0,wep:0,ammo:{fist:1},dead:false,ground:true,flash:0,shootT:0});VEH.length=0;PEDS.length=0;clearTargets();for(const k of PICKS)scene.remove(k.g);PICKS.length=0;JOB=null;GPS.pts=null;GPS.tx=1e9}
 function beginPlay(){initAudio();if(A.ctx&&A.ctx.state==='suspended')A.ctx.resume();applyAudio();['#menu','#end','#opts','#pause'].forEach(q=>$(q).hidden=true);S.mode='play';S.paused=false;S.ui=null;$('#hud').hidden=false;$('#touch').hidden=!isTouch;touchBtns();lockPointer();camera.fov=baseFov}
-function newGame(){resetPlayer();S.m=0;S.tapes=new Set();S.stats={kills:0,stolen:0,km:0,t:0,shots:0};S.dawn=false;S.dawnT=0;S.dawnK=0;S.wp=null;
- const[x,z]=LOC.estacion;teleport(x,z,0);P.yaw=0;P.camYaw=PI;spawnTapes();beginPlay();setTimeout(()=>{big('CIUDAD TECOLOTE<small>3:12 AM</small>',false,3.2);setTimeout(()=>startMission(0),2600)},400)}
-function continueGame(sv){resetPlayer();S.m=sv.m||0;P.money=sv.money||0;P.ammo=sv.ammo||{fist:1};P.wep=sv.wep||0;P.ar=sv.ar||0;S.tapes=new Set(sv.tapes||[]);S.stats=Object.assign({kills:0,stolen:0,km:0,t:0,shots:0},sv.stats||{});S.station=(sv.station|0)%STATIONS.length;S.dawn=!!sv.dawn;S.dawnT=S.dawn?99:0;
+function newGame(){resetPlayer();S.m=0;S.tapes=new Set();S.stats={kills:0,stolen:0,km:0,t:0,shots:0};S.jobs={race:0,taxi:0,boost:0,best:0};S.order=null;S.dawn=false;S.dawnT=0;S.dawnK=0;S.wp=null;
+ const[x,z]=LOC.estacion;teleport(x,z,0);P.yaw=0;P.camYaw=PI;spawnTapes();beginPlay();setTimeout(()=>{big('CIUDAD TECOLOTE<small>3:12 AM</small>',false,3.2);setTimeout(()=>{if(!MS&&S.m===0&&S.mode==='play')startMission(0)},2600)},400)}
+function continueGame(sv){resetPlayer();S.m=sv.m||0;P.money=sv.money||0;P.ammo=sv.ammo||{fist:1};P.wep=sv.wep||0;P.ar=sv.ar||0;S.tapes=new Set(sv.tapes||[]);S.stats=Object.assign({kills:0,stolen:0,km:0,t:0,shots:0},sv.stats||{});S.station=(sv.station|0)%STATIONS.length;S.jobs=Object.assign({race:0,taxi:0,boost:0,best:0},sv.jobs||{});S.order=sv.order&&CARS[sv.order.type]?sv.order:null;S.dawn=!!sv.dawn;S.dawnT=S.dawn?99:0;
  const[x,z]=S.m===0?LOC.estacion:LOC.taller;teleport(x,z,PI);spawnTapes();beginPlay();toast(S.m<MIS.length?`Siguiente misión: <b>${MIS[S.m].t}</b>`:'La ciudad es tuya. Juego libre.');if(S.m===0)setTimeout(()=>startMission(0),800)}
 let playArm=0;$('#play').onclick=()=>{const sv=loadGame();if(sv&&sv.m>0&&Date.now()-playArm>4000){playArm=Date.now();$('#play').textContent='¿BORRAR PARTIDA? TOCA OTRA VEZ';setTimeout(()=>$('#play').textContent='NUEVA PARTIDA',4000);return}try{localStorage.removeItem('lumenOA_save')}catch(_){}newGame()};
 $('#cont').onclick=()=>{const sv=loadGame();if(sv)continueGame(sv)};
@@ -2037,7 +2143,7 @@ resize();addEventListener('resize',resize);post.uniforms.uCRT.value=OPT.crt?1:0;
   if(left>0&&steps<40){setTimeout(tick,0);return}bar.style.width='100%';
   setTimeout(()=>{$('#load').hidden=true;requestAnimationFrame(t=>{last=t;frame(t)});playIntro(()=>{$('#menu').hidden=false;if(loadGame())$('#cont').hidden=false})},120)};tick()})();
 window.__view=(x,z,yaw,h=1.7,pitch=0)=>{S.mode='debug';rebaseIfNeeded(x,z);streamWorld(x,z,0,true);const y=groundY(x,z)+h;camera.position.set(x-ORG.x,y,z-ORG.z);camera.rotation.set(pitch,yaw,0);return true};
-window.__G={A,radio,missionFail,dropPickup,P,S,VEH,PEDS,MIS,CHUNKS,ORG,teleport,startMission,setWanted,spawnTraffic,newVeh,OPT,camera,renderer,get MS(){return MS},missionPass,nextStep,TARGETS,PICKS,enterExit,exitCar,K,FT};
+window.__G={A,radio,JOBS,get JOB(){return JOB},GPS,gRoute,missionFail,dropPickup,P,S,VEH,PEDS,MIS,CHUNKS,ORG,teleport,startMission,setWanted,spawnTraffic,newVeh,OPT,camera,renderer,get MS(){return MS},missionPass,nextStep,TARGETS,PICKS,enterExit,exitCar,K,FT};
 
 
 }
