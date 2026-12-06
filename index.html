@@ -1667,6 +1667,10 @@ $('#listX').onclick=closeList;
 
 /* ---------------- GUARDAR ---------------- */
 function saveGame(){if(S.mode!=='play'&&S.mode!=='end')return;try{localStorage.setItem('lumenOA_save',JSON.stringify({m:S.m,money:P.money,ammo:P.ammo,wep:P.wep,ar:P.ar,tapes:[...S.tapes],stats:S.stats,dawn:S.dawn,station:S.station,jobs:S.jobs,order:S.order,garage:S.garage}))}catch(_){}}
+/* guardado automático: cada 45 s y al salir o cambiar de app */
+setInterval(()=>{if(S.mode==='play'&&!P.dead&&!MS)saveGame()},45000);
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&S.mode==='play'&&!P.dead&&!MS)saveGame()});
+addEventListener('pagehide',()=>{if(S.mode==='play'&&!P.dead&&!MS)saveGame()});
 function loadGame(){try{return JSON.parse(localStorage.getItem('lumenOA_save')||'null')}catch(_){return null}}
 
 
