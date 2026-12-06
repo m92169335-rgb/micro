@@ -18,7 +18,7 @@ const PLACES=[
  {id:'sal',name:'VILLA SAL',x:-18000,z:18000,r:600,type:'town',desert:1},
  {id:'costa',name:'COSTA NEÓN',x:24800,z:18000,r:800,type:'town',beach:1},
  {id:'aero',name:'AERÓDROMO SAL',x:-24000,z:24000,r:800,type:'air'},
- {id:'aicm',name:'AEROPUERTO INTERNACIONAL TECOLOTE',x:3000,z:-500,r:500,type:'airport'},
+ {id:'aicm',name:'AEROPUERTO INTERNACIONAL TECOLOTE',x:3000,z:-500,r:500,type:'airport',short:'AEROPUERTO',below:1},
  {id:'sierra',name:'ANTENA DE SIERRA MORADA',x:-6000,z:-27000,r:300,type:'peak'},
  {id:'soles',name:'ZONA ARQUEOLÓGICA LOS SOLES',x:6400,z:6400,r:260,type:'peak'},
  {id:'c1',name:'CRUCE DEL PINO',x:12000,z:-12000,r:100,type:'stop'},

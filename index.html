@@ -82,7 +82,7 @@ h1{font-family:"Press Start 2P",monospace;font-size:clamp(24px,6.4vw,58px);line-
 @media(max-width:700px){#mmWrap{width:112px;height:112px}.bars{width:112px}#obj{top:auto;bottom:auto;top:12px;max-width:44vw;font-size:18px}#zone{bottom:250px}#money{font-size:13px}#stars{font-size:22px}#wep{font-size:19px;min-width:90px}#spd{bottom:auto;top:150px}}
 @media(max-height:480px){#mmWrap{width:100px;height:100px}.bars{width:100px}#zone{bottom:110px}}
 @media(max-height:500px){#sub{bottom:auto;top:8px;width:min(560px,58vw);font-size:18px;padding:6px 12px 8px}#sub b{font-size:15px;margin-bottom:1px}
- #obj{top:auto;bottom:10px;font-size:17px;max-width:40vw}#toast{top:96px;font-size:17px;max-width:60vw}#zone{bottom:auto;top:44%;font-size:14px}
+ #obj{top:auto;bottom:10px;font-size:17px;max-width:40vw}#toast{top:96px;font-size:17px;max-width:52vw}#zone{bottom:auto;top:44%;font-size:14px}
  #spd{bottom:12px;right:auto;left:50%;transform:translateX(-50%);font-size:16px;padding:2px 10px}#spd b{font-size:16px}#mmWrap{width:100px;height:100px}.bars{width:100px}
  #tr{gap:3px}#money{font-size:12px}#stars{font-size:18px}#wep{font-size:17px;min-width:84px}.sb{min-height:34px;padding:6px 8px}#big{font-size:clamp(16px,3.6vw,30px)}
  .tb{width:56px;height:56px;font-size:7px}#tCar{right:16px;bottom:14px;width:58px;height:58px}#tJump{right:84px;bottom:14px}#tFire{right:16px;bottom:82px;width:68px;height:68px;font-size:8px}
@@ -402,7 +402,7 @@ const PLACES=[
  {id:'sal',name:'VILLA SAL',x:-18000,z:18000,r:600,type:'town',desert:1},
  {id:'costa',name:'COSTA NEÓN',x:24800,z:18000,r:800,type:'town',beach:1},
  {id:'aero',name:'AERÓDROMO SAL',x:-24000,z:24000,r:800,type:'air'},
- {id:'aicm',name:'AEROPUERTO INTERNACIONAL TECOLOTE',x:3000,z:-500,r:500,type:'airport'},
+ {id:'aicm',name:'AEROPUERTO INTERNACIONAL TECOLOTE',x:3000,z:-500,r:500,type:'airport',short:'AEROPUERTO',below:1},
  {id:'sierra',name:'ANTENA DE SIERRA MORADA',x:-6000,z:-27000,r:300,type:'peak'},
  {id:'soles',name:'ZONA ARQUEOLÓGICA LOS SOLES',x:6400,z:6400,r:260,type:'peak'},
  {id:'c1',name:'CRUCE DEL PINO',x:12000,z:-12000,r:100,type:'stop'},
@@ -2264,7 +2264,7 @@ function drawMap(){if(!mapBase)buildMapBase();const c=mpc,W=600,v=mapView(),s=W/
  c.lineCap='round';
  if(mapZoom===1){for(let x=Math.floor(ox/100)*100;x<=ox+v.span;x+=100)for(let z=Math.floor(oz/100)*100;z<=oz+v.span;z+=100){const a=lineX(x,z+50),b=lineZ(z,x+50);if(a){c.strokeStyle=a===2?'#c8b070':'#4a5280';c.lineWidth=a===2?3:1.5;c.beginPath();c.moveTo(X(x),Z(z));c.lineTo(X(x),Z(z+100));c.stroke()}if(b){c.strokeStyle=b===2?'#c8b070':'#4a5280';c.lineWidth=b===2?3:1.5;c.beginPath();c.moveTo(X(x),Z(z));c.lineTo(X(x+100),Z(z));c.stroke()}}}
  else{c.strokeStyle='#c8b070';c.lineWidth=2;for(let h=-24000;h<=24000;h+=6000){for(let z=-29600;z<29600;z+=400){if(lineX(h,z+200)===2||lineX(h,z+200)===1&&placeAt(h,z+200)){c.beginPath();c.moveTo(X(h),Z(z));c.lineTo(X(h),Z(z+400));c.stroke()}if(lineZ(h,z+200)){c.beginPath();c.moveTo(X(z),Z(h));c.lineTo(X(z+400),Z(h));c.stroke()}}}
-  c.font='14px "VT323",monospace';c.textAlign='center';c.fillStyle='#e8ecff';for(const p of PLACES){if(p.type==='stop')continue;c.strokeStyle='#03051a';c.lineWidth=3;c.strokeText(p.name,X(p.x),Z(p.z)-p.r*s-4);c.fillText(p.name,X(p.x),Z(p.z)-p.r*s-4)}}
+  c.font='14px "VT323",monospace';c.textAlign='center';c.fillStyle='#e8ecff';for(const p of PLACES){if(p.type==='stop')continue;c.strokeStyle='#03051a';c.lineWidth=3;const nm=p.short||p.name,ly=p.below?Z(p.z)+p.r*s+14:Z(p.z)-p.r*s-4;c.strokeText(nm,X(p.x),ly);c.fillText(nm,X(p.x),ly)}}
  const dot=(x,z,col,r=5,ch)=>{const u=X(x),w=Z(z);if(u<-10||w<-10||u>W+10||w>W+10)return;c.fillStyle=col;c.strokeStyle='#03051a';c.lineWidth=2;if(ch){c.font='bold 16px monospace';c.textAlign='center';c.textBaseline='middle';c.strokeText(ch,u,w);c.fillText(ch,u,w)}else{c.beginPath();c.arc(u,w,r,0,TAU);c.fill();c.stroke()}};
  if(mapZoom===1){for(const[x,z,ch,col]of[[...LOC.taller,'$','#8aff8a'],[...LOC.hospital,'+','#ff6ad8'],[...LOC.armeria,'A','#40e0ff'],[...LOC.pinta,'P','#8aff8a'],[...LOC.policia,'★','#6a8aff']])dot(x,z,col,5,ch)}
  drawRouteMap(c,X,Z);jobDots(dot);sideDots(dot);
