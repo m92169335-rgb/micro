@@ -93,12 +93,15 @@ void main(){vec4 t=texture2D(map,vUvP);if(t.a<uAlphaTest)discard;
  gl_FragColor=vec4(mix(c,uFogC,vFog*(1.-.6*e)),t.a*uOpacity);}`;
 
 const ANISO=Math.min(8,renderer.capabilities.getMaxAnisotropy()||1);
-function tex(w,h,draw,rep=true){const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d');draw(g,w,h);const t=new THREE.CanvasTexture(c);t.magFilter=THREE.NearestFilter;t.minFilter=THREE.LinearMipmapLinearFilter;t.anisotropy=ANISO;t.generateMipmaps=true;t.colorSpace=THREE.NoColorSpace;if(rep)t.wrapS=t.wrapT=THREE.RepeatWrapping;t.g=g;t.w=w;t.h=h;return t}
+/* texturas al doble de resolución: mismo dibujo, letras, círculos y degradados más nítidos y grano más fino */
+const TEXK=2;
+function tex(w,h,draw,rep=true,k=TEXK){const c=document.createElement('canvas');c.width=w*k;c.height=h*k;c.__lw=w;c.__lh=h;const g=c.getContext('2d');g.scale(k,k);g.imageSmoothingEnabled=false;
+ const di=g.drawImage.bind(g);g.drawImage=(im,...a)=>a.length===2&&im.__lw?di(im,a[0],a[1],im.__lw,im.__lh):di(im,...a);draw(g,w,h);const t=new THREE.CanvasTexture(c);t.magFilter=THREE.NearestFilter;t.minFilter=THREE.LinearMipmapLinearFilter;t.anisotropy=ANISO;t.generateMipmaps=true;t.colorSpace=THREE.NoColorSpace;if(rep)t.wrapS=t.wrapT=THREE.RepeatWrapping;t.g=g;t.w=w;t.h=h;return t}
 const WHITE=tex(2,2,g=>{g.fillStyle='#fff';g.fillRect(0,0,2,2)});
 function mat(o={},U=G){const m=new THREE.ShaderMaterial({uniforms:{...U,map:{value:o.map||WHITE},uColor:{value:new THREE.Color(o.color??0xffffff)},uEmit:{value:o.emit||0},uAlphaTest:{value:o.alpha||0},uOpacity:{value:o.opacity??1},uAdd:{value:o.add?1:0},uUvOff:{value:new THREE.Vector2()},uL:{value:new THREE.Vector4(0,0,0,0)},uPaint:{value:new THREE.Color(1,1,1)}},vertexShader:VS(o.def||''),fragmentShader:FS,transparent:!!(o.transparent||o.add),side:o.side??THREE.FrontSide,depthWrite:!(o.transparent||o.add)});if(o.add)m.blending=THREE.AdditiveBlending;return m}
 
 /* ================= TEXTURES ================= */
-function speck(g,w,h,n,cols,a){for(let i=0;i<n;i++){g.globalAlpha=a*(.3+sr()*.7);g.fillStyle=cols[sr()*cols.length|0];g.fillRect(sr()*w|0,sr()*h|0,1+(sr()<.2),1)}g.globalAlpha=1}
+function speck(g,w,h,n,cols,a){const k=g.getTransform?Math.round(g.getTransform().a)||1:1;n*=k*k*.7;for(let i=0;i<n;i++){g.globalAlpha=a*(.3+sr()*.7);g.fillStyle=cols[sr()*cols.length|0];g.fillRect((sr()*w*k|0)/k,(sr()*h*k|0)/k,(1+(sr()<.2))/k,1/k)}g.globalAlpha=1}
 function txt(g,s,x,y,maxW,font,col,al='center'){g.font=font;g.fillStyle=col;g.textAlign=al;g.textBaseline='middle';const m=g.measureText(s).width;g.save();g.translate(x,y);if(m>maxW)g.scale(maxW/m,1);g.fillText(s,0,0);g.restore()}
 const SANS='"Arial Black","Arial Narrow",Arial,Helvetica,sans-serif';
 const T={};
@@ -177,7 +180,7 @@ T.prod=tex(128,64,(g,w,h)=>{g.fillStyle='#e8e8e4';g.fillRect(0,0,w,h);for(let r=
 T.fridge=tex(64,64,(g,w,h)=>{g.fillStyle='#d8ecff';g.fillRect(0,0,w,h);for(let r=0;r<4;r++)for(let x=2;x<w;x+=4){g.fillStyle=`hsl(${[0,200,120,30,280][sr()*5|0]},70%,${40+sr()*20|0}%)`;g.fillRect(x,4+r*15,3,10)}g.fillStyle='#888c94';for(let x=0;x<w;x+=21)g.fillRect(x,0,2,h);g.fillRect(0,0,w,2)});
 T.desk=tex(128,96,(g,w,h)=>drawDesktop(g,w,h,false),false);
 T.lava=tex(16,40,(g,w,h)=>{},false);
-T.tv=tex(32,24,()=>{},false);
+T.tv=tex(32,24,()=>{},false,1);
 T.blinds=tex(64,96,(g,w,h)=>{const gr=g.createLinearGradient(0,0,0,h);gr.addColorStop(0,'#0a1240');gr.addColorStop(1,'#2a3a9a');g.fillStyle=gr;g.fillRect(0,0,w,h);for(let i=0;i<9;i++){const x=sr()*w|0,bw=6+sr()*12|0,top=30+sr()*40|0;g.fillStyle='#0a0e2a';g.fillRect(x,top,bw,h);for(let y=top+3;y<h;y+=4)for(let xx=x+1;xx<x+bw-1;xx+=3)if(sr()<.45){g.fillStyle=sr()<.7?'#ffe0a0':'#c8e0ff';g.fillRect(xx,y,1,1)}}for(let i=0;i<30;i++){g.fillStyle='#fff';g.fillRect(sr()*w|0,sr()*30|0,1,1)}for(let y=0;y<h;y+=6){g.fillStyle='#6e78c0';g.fillRect(0,y,w,3);g.fillStyle='#98a4e8';g.fillRect(0,y,w,1)}},false);
 T.poster=tex(64,48,(g,w,h)=>{g.fillStyle='#111';g.fillRect(0,0,w,h);const gr=g.createLinearGradient(0,4,0,32);gr.addColorStop(0,'#2a5ab8');gr.addColorStop(.6,'#f2a040');gr.addColorStop(1,'#c0401a');g.fillStyle=gr;g.fillRect(4,4,56,30);g.fillStyle='#1a2a1a';for(let x=4;x<60;x+=2)g.fillRect(x,24+Math.sin(x*.3)*3|0,2,12);g.fillStyle='#3a6ad8';g.fillRect(4,30,56,4);txt(g,'PERSEVERANCIA',32,41,52,'bold 9px Georgia,serif','#c8a860')},false);
 T.band=tex(32,48,(g,w,h)=>{g.fillStyle='#1a1a1a';g.fillRect(0,0,w,h);g.fillStyle='#c01818';g.fillRect(3,3,26,26);g.fillStyle='#111';g.beginPath();g.arc(16,16,8,0,TAU);g.fill();txt(g,'NOCTURNA',16,36,28,`bold 7px ${SANS}`,'#eee');txt(g,'GIRA 2003',16,43,28,`6px ${SANS}`,'#aaa')},false);

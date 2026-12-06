@@ -151,9 +151,16 @@ function streetLamps(i,j){const x0=i*CH,z0=j*CH,out=[];const p=placeAt(x0+50,z0+
 function lampLights(i,j){const L=[];for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++)for(const l of streetLamps(i+a,j+b)){const dx=Math.sin(l[3])*1.4,dz=Math.cos(l[3])*1.4;L.push([l[0]+dx,l[1]+5.4,l[2]+dz,LAMP_C,15])}return L}
 
 /* ---------- horneado de luz por vértice (misma fórmula que el shader) ---------- */
-function bakeBin(b,lights){const n=b.p.length/3,aL=new Float32Array(n*3);if(!lights.length)return aL;
+/* luces del trozo en una cuadrícula de 10 m: cada vértice solo revisa las luces que le pueden llegar (mismo resultado, mucho más rápido) */
+const LG={c:10,o:-60,n:22,cells:null,src:null};
+function lightGrid(lights){if(LG.src===lights&&LG.len===lights.length&&LG.bx===BX&&LG.bz===BZ0)return LG.cells;const N=LG.n,cells=Array.from({length:N*N},()=>[]);
+ for(const l of lights){const r=l[4],i0=Math.max(0,Math.floor((l[0]-BX-r-LG.o)/LG.c)),i1=Math.min(N-1,Math.floor((l[0]-BX+r-LG.o)/LG.c)),j0=Math.max(0,Math.floor((l[2]-BZ0-r-LG.o)/LG.c)),j1=Math.min(N-1,Math.floor((l[2]-BZ0+r-LG.o)/LG.c));
+  for(let i=i0;i<=i1;i++)for(let j=j0;j<=j1;j++)cells[i*N+j].push(l)}
+ LG.src=lights;LG.len=lights.length;LG.bx=BX;LG.bz=BZ0;LG.cells=cells;return cells}
+function bakeBin(b,lights){const n=b.p.length/3,aL=new Float32Array(n*3);if(!lights.length)return aL;const cells=lightGrid(lights),N=LG.n;
  for(let k=0;k<n;k++){const px=b.p[k*3]+BX,py=b.p[k*3+1],pz=b.p[k*3+2]+BZ0,nx=b.n[k*3],ny=b.n[k*3+1],nz=b.n[k*3+2];let r=0,g=0,bl=0;
-  for(const l of lights){const dx=l[0]-px,dy=l[1]-py,dz=l[2]-pz;const d2=dx*dx+dy*dy+dz*dz;if(d2>=l[4]*l[4])continue;const dl=Math.sqrt(d2)+1e-4;let a=1-dl/l[4];a*=a;const f=a*(Math.max((nx*dx+ny*dy+nz*dz)/dl,0)*.75+.25);r+=l[3][0]*f;g+=l[3][1]*f;bl+=l[3][2]*f}
+  const ci=Math.floor((b.p[k*3]-LG.o)/LG.c),cj=Math.floor((b.p[k*3+2]-LG.o)/LG.c);const L=ci>=0&&cj>=0&&ci<N&&cj<N?cells[ci*N+cj]:lights;
+  for(const l of L){const dx=l[0]-px,dy=l[1]-py,dz=l[2]-pz;const d2=dx*dx+dy*dy+dz*dz;if(d2>=l[4]*l[4])continue;const dl=Math.sqrt(d2)+1e-4;let a=1-dl/l[4];a*=a;const f=a*(Math.max((nx*dx+ny*dy+nz*dz)/dl,0)*.75+.25);r+=l[3][0]*f;g+=l[3][1]*f;bl+=l[3][2]*f}
   aL[k*3]=r;aL[k*3+1]=g;aL[k*3+2]=bl}return aL}
 function finishBins(group,lights){for(const[m,b]of BINS){if(!m)continue;if(!b.p.length)continue;const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(b.p,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(b.n,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(b.u,2));
  const skip=m.uniforms.uAdd.value>.5||m.uniforms.uEmit.value>=1;if(!skip)g.setAttribute('aL',new THREE.BufferAttribute(bakeBin(b,lights),3));g.computeBoundingSphere();const me=new THREE.Mesh(g,m);me.matrixAutoUpdate=false;group.add(me)}}

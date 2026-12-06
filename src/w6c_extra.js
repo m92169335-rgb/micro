@@ -332,7 +332,7 @@ const LUG=[
  ['Compras',[['Autos del Sol (comprar coches)',()=>LOC.agencia],['La Pasarela (ropa)',()=>LOC.ropa],['Armería El Calibre',()=>LOC.armeria],['Mejoras del coche (Marta)',()=>LOC.mejoras],['Pinta y Listo (pintar y arreglar)',()=>LOC.pinta],['Tu depa',()=>LOC.casa]]],
  ['Comida y tienditas',null],
  ['Servicios',[['Taller de Marta (guardar partida)',()=>LOC.taller],['Hospital',()=>LOC.hospital],['Comisaría',()=>LOC.policia],['Estación de camiones',()=>LOC.estacion],['Motel Luna',()=>LOC.motel],['Mercado',()=>LOC.mercado]]],
- ['Trabajos',[['Carreras callejeras',()=>JOBS[0].at],['Viajes Tecolote (taxi)',()=>JOBS[1].at],['Encargos de Marta',()=>JOBS[2].at]]],
+ ['Trabajos',[['Carreras callejeras',()=>JOBS[0].at],['Viajes Tecolote (taxi)',()=>JOBS[1].at],['Encargos de Marta',()=>JOBS[2].at],['Carreras aéreas (aeropuerto)',()=>JOBS[3].at]]],
  ['Aeropuerto',[['Aeropuerto Internacional Tecolote (terminal)',()=>[3050,-105]],['Jet y helicóptero junto a la entrada',()=>[2600,-100]],['Aviones de Aero Tecolote',()=>[2880,-260]],['Jets de millonario (Hangares de lujo)',()=>[3200,-700]],['Helicópteros',()=>[2620,-630]],['Avionetas',()=>[2700,-740]]]],
  ['Paseos',[['Estadio',()=>LOC.estadio],['Pirámides Los Soles',()=>LOC.ruinas],['Puerto Ceniza',()=>[24600,0]],['Costa Neón (playa)',()=>[24800,18000]],['Pueblo Pino',()=>[-12000,-12000]],['Villa Sal (desierto)',()=>[-18000,18000]],['Aeródromo Sal',()=>[-24000,24000]],['Antena de Sierra Morada',()=>[-6000,-27000]]]]];
 const fmtD=d=>d<1000?Math.round(d/10)*10+' m':(d/1000).toFixed(1)+' km';

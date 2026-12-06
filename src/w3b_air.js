@@ -55,6 +55,8 @@ T.aeroL=tex(128,32,(g,w,h)=>{g.fillStyle='#ffffff';g.fillRect(0,0,w,h);g.fillSty
 T.fbo=tex(128,32,(g,w,h)=>{g.fillStyle='#111';g.fillRect(0,0,w,h);g.strokeStyle='#d8b040';g.strokeRect(2,2,w-4,h-4);txt(g,'HANGARES DE LUJO',w/2,13,w-14,`bold 13px ${SANS}`,'#d8b040');txt(g,'JETS PRIVADOS · HALCÓN',w/2,25,w-20,`9px ${SANS}`,'#fff')},false);M.fbo=mat({map:T.fbo,emit:.85});
 T.heliH=tex(32,32,g=>{g.clearRect(0,0,32,32);g.strokeStyle='#f2c22c';g.lineWidth=2;g.beginPath();g.arc(16,16,14,0,TAU);g.stroke();txt(g,'H',16,17,20,`bold 20px ${SANS}`,'#f2f2f2')},false);M.heliH=mat({map:T.heliH,alpha:.5,emit:.3});
 T.glassA=tex(32,32,g=>{g.fillStyle='#6204a';g.fillRect(0,0,32,32);for(let x=0;x<32;x+=8){g.fillStyle='#3a5a9a';g.fillRect(x,0,1,32)}g.fillStyle='#2a3a6a';g.fillRect(0,15,32,2);for(let k=0;k<10;k++){g.fillStyle=sr()<.6?'#ffe0a0':'#a8c8ff';g.fillRect(sr()*30|0,sr()*30|0,3,3)}});M.glassA=mat({map:T.glassA,emit:.55});
+/* halos de luz de pista (se ven de noche desde lejos) */
+M.rwyGlow=mat({map:T.glow,color:0xfff0c0,add:1,opacity:.55});M.rwyGlowG=mat({map:T.glow,color:0x40ff70,add:1,opacity:.6});M.rwyGlowR=mat({map:T.glow,color:0xff3030,add:1,opacity:.6});M.twGlow=mat({map:T.glow,color:0x4070ff,add:1,opacity:.55});
 const AIR={x:3000,z:-500,r:500};
 /* zonas (coordenadas del mundo) · 1 km x 1 km, pegado al lado este de la ciudad */
 const AZ={landS:-10,termF:-110,termB:-180,apron:[-330,-180],twA:[-360,-340],rw1:[-430,-390],twB:[-485,-465],rw2:[-560,-520],fbo:[-930,-600],x0:2530,x1:3470,tx0:2760,tx1:3340,gates:[2820,2940,3060,3180,3300]};
@@ -82,14 +84,14 @@ function airportChunk(p,i,j,E){const x0=i*CH,z0=j*CH,x1=x0+CH,z1=z0+CH,y=p.e;
  {const tx=3430,tz=-140;if(inC(tx,tz)){const yy=y+.1;cylY(M.concrete,tx,yy,tz,6,4.5,40,8);cylY(M.glassA,tx,yy+40,tz,9,10,6,8);cylY(M.roof,tx,yy+46,tz,10,6,2,8);boxR(M.redBlink,tx,yy+50,tz,.8,.8,.8);boxR(M.pole,tx,yy+49,tz,.2,4,.2);solidW(tx-6,tx+6,tz-6,tz+6,yy+48);CUR.lights.push([tx,yy+42,tz,[.6,1,.8],22])}}
  /* plataforma (apron), calles de rodaje y pistas */
  R(M.concrete,2512,3488,AZ.apron[0],AZ.apron[1],.05,.25,25);
- for(const[za,zb]of[AZ.twA,AZ.twB]){R(M.asph,AZ.x0,AZ.x1,za,zb,.05,.25,25);if(!LO)R(M.yLine,AZ.x0,AZ.x1,(za+zb)/2-.25,(za+zb)/2+.25,.1,1,100)}
+ for(const[za,zb]of[AZ.twA,AZ.twB]){R(M.asph,AZ.x0,AZ.x1,za,zb,.05,.25,25);if(!LO){R(M.yLine,AZ.x0,AZ.x1,(za+zb)/2-.25,(za+zb)/2+.25,.1,1,100);for(let x=Math.ceil(x0/40)*40;x<x1;x+=40)if(x>AZ.x0&&x<AZ.x1)for(const zz of[za-.6,zb+.6])if(inZ(zz)){boxR(M.rwyB,x,y+.25,zz,.3,.3,.3);glowQ(M.twGlow,x,y+.15,zz,1.8)}}}
  for(const cx of[2600,3000,3400]){R(M.asph,cx-15,cx+15,AZ.twA[1],AZ.apron[0],.05,.25,25);R(M.asph,cx-15,cx+15,AZ.twB[1],AZ.rw1[0],.05,.25,25);R(M.asph,cx-15,cx+15,AZ.rw1[1],AZ.twA[0],.05,.25,25);R(M.asph,cx-15,cx+15,AZ.fbo[1],AZ.rw2[0],.05,.25,25);R(M.asph,cx-15,cx+15,AZ.rw2[1],AZ.twB[0],.05,.25,25)}
  for(const[za,zb,len0,len1]of[[...AZ.rw1,AZ.x0,AZ.x1],[...AZ.rw2,AZ.x0+70,AZ.x1]]){R(M.asph,len0,len1,za,zb,.05,.25,25);
   if(LO)continue;const zc=(za+zb)/2;for(let x=Math.ceil(x0/60)*60;x<x1;x+=60)if(x>len0+60&&x<len1-60&&inX(x))R(M.wLine,x,x+30,zc-.5,zc+.5,.1,1,100);
   R(M.wLine,len0,len1,za+2,za+2.6,.1,1,100);R(M.wLine,len0,len1,zb-2.6,zb-2,.1,1,100);
   for(const e of[len0,len1]){const s=e===len0?1:-1;for(let k=0;k<5;k++){const zz=za+6+k*6.4;R(M.wLine,Math.min(e+s*8,e+s*40),Math.max(e+s*8,e+s*40),zz,zz+3,.1,1,100)}
-   if(inX(e))for(let zz=za;zz<=zb;zz+=5)boxR(e===len0?M.rwyG:M.rwyR,e,y+.3,zz,.5,.4,.5)}
-  if(inZ(za))for(let x=Math.ceil(x0/50)*50;x<x1;x+=50)if(x>=len0&&x<=len1){boxR(M.rwyW,x,y+.3,za-1,.4,.4,.4);boxR(M.rwyW,x,y+.3,zb+1,.4,.4,.4)}}
+   if(inX(e))for(let zz=za;zz<=zb;zz+=5){boxR(e===len0?M.rwyG:M.rwyR,e,y+.3,zz,.5,.4,.5);glowQ(e===len0?M.rwyGlowG:M.rwyGlowR,e,y+.16,zz,2.6)}}
+  if(inZ(za))for(let x=Math.ceil(x0/50)*50;x<x1;x+=50)if(x>=len0&&x<=len1){boxR(M.rwyW,x,y+.3,za-1,.4,.4,.4);boxR(M.rwyW,x,y+.3,zb+1,.4,.4,.4);glowQ(M.rwyGlow,x,y+.16,za-1,3.2);glowQ(M.rwyGlow,x,y+.16,zb+1,3.2)}}
  /* zona privada: avionetas, helipuertos, jets de millonario y hangares */
  R(M.concrete,2512,3488,AZ.fbo[0],AZ.fbo[1],.05,.25,25);
  for(let k=0;k<2;k++){const hx=3060+k*270,hz=-880;const c=clip(hx-110,hx+110,hz-40,hz+40);if(!c)continue;const h0=y+.1;

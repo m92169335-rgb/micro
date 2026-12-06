@@ -8,8 +8,8 @@ void main(){vec2 uv=vUv;vec2 cc=uv-.5;float r2=dot(cc,cc);
  vec2 px=floor(uv*uRes);vec3 c;
  if(uCRT>.5){float o=.45/uRes.x;c=vec3(texture2D(tD,uv+vec2(o,0.)).r,texture2D(tD,uv).g,texture2D(tD,uv-vec2(o,0.)).b);}else c=texture2D(tD,uv).rgb;
  if(uBloom>.5){vec3 b=vec3(0.);for(int i=0;i<8;i++){float a=float(i)*.785;vec2 d=vec2(cos(a),sin(a))*2.2/uRes;b+=max(texture2D(tD,uv+d).rgb-.62,0.);}c+=b*.11;}
- c=floor(c*31.+bay(px))/31.;
- if(uCRT>.5){float sl=fract(uv.y*uRes.y);c*=.8+.2*sin(sl*3.14159);c*=1.-.55*r2;c+=(hash(px+fract(uT)*91.)-.5)*.035;c*=1.04;}
+ c=floor(c*63.+bay(px))/63.;
+ if(uCRT>.5){float sl=fract(uv.y*uRes.y);c*=.8+.2*sin(sl*3.14159);c*=1.-.55*r2;c*=1.04;}
  gl_FragColor=vec4(c,1.);}`});
 const postScene=new THREE.Scene(),postCam=new THREE.OrthographicCamera(-1,1,1,-1,0,1);postScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2,2),post));
 let RES=1,baseFov=70;const FT={avg:16,t:0};

@@ -7,7 +7,8 @@ function nearStreet(x,z){let best=null,bd=1e18;for(let i=-4;i<=4;i++)for(let j=-
 const JOBS=[
  {id:'race',ch:'C',n:'CARRERAS CALLEJERAS',at:nearStreet(-650,-500),car:true},
  {id:'taxi',ch:'V',n:'VIAJES TECOLOTE',at:nearStreet(150,620),car:true},
- {id:'boost',ch:'E',n:'ENCARGOS DE MARTA',at:nearStreet(850,500),car:false}];
+ {id:'boost',ch:'E',n:'ENCARGOS DE MARTA',at:nearStreet(850,500),car:false},
+ {id:'air',ch:'A',n:'CARRERAS AÉREAS',at:[2600,-150],car:true,air:true,r:16}];
 const jobsOpen=()=>S.m>=1||S.dawn;
 let JOB=null,jobHintT=0,jobObjOn=false;const jSet=h=>{jobObjOn=true;setObj(h)};
 /* encargos: Marta pide coches que sí se ven en la calle; paga según la familia */
@@ -20,6 +21,11 @@ function jobLeg(a,b){return Math.hypot(a[0]-b[0],a[1]-b[1])/(15+Math.min(6,S.job
 function raceNext(p,prev){const c=[];const i0=Math.round(p[0]/100),j0=Math.round(p[1]/100);for(let i=i0-4;i<=i0+4;i++)for(let j=j0-4;j<=j0+4;j++){const x=i*100+50,Z=j*100;const d=Math.hypot(x-p[0],Z-3-p[1]);if(d<170||d>400)continue;const pl=placeAt(x,Z);if(!pl||pl.id!=='lumen'||!lineZ(Z,x))continue;if(prev&&Math.hypot(x-prev[0],Z-3-prev[1])<200)continue;c.push([x,Z-3])}return c.length?c[Math.random()*c.length|0]:streetPoint(p[0],p[1],170,400).car}
 function startRace(){const lv=S.jobs.race,cps=[];let p=JOBS[0].at,pr=null;for(let k=0;k<6+Math.min(4,lv);k++){const q=raceNext(p,pr);cps.push(q);pr=p;p=q}
  JOB={id:'race',cps,i:0,tm:jobLeg(JOBS[0].at,cps[0])+3,el:0,cnt:3.4,out:0,lastC:4};big(`CARRERA<small>Nivel ${lv+1} · pasa por los haces naranjas</small>`,false,2.4);sfx('chime')}
+/* carrera aérea: haces en el cielo alrededor del aeropuerto y la ciudad */
+function startAir(){const lv=S.jobs.air||0,n=5+Math.min(4,lv),cps=[];let p=[3000,-450];
+ for(let k=0;k<n;k++){let q;for(let t=0;t<40;t++){const a=Math.random()*TAU,d=380+Math.random()*420;q=[clamp(p[0]+Math.cos(a)*d,-2300,4200),clamp(p[1]+Math.sin(a)*d,-2300,2300)];if(Math.hypot(q[0]-p[0],q[1]-p[1])>300)break}cps.push(q);p=q}
+ const sp=CARS[P.car.type].air==='heli'?32:42;JOB={id:'air',cps,i:0,sp,tm:Math.hypot(cps[0][0]-P.car.x,cps[0][1]-P.car.z)/sp+30,el:0,cnt:3.4,out:0,lastC:4};
+ big(`CARRERA AÉREA<small>Nivel ${lv+1} · vuela por los haces naranjas</small>`,false,2.4);sfx('chime')}
 function startTaxi(){JOB={id:'taxi',n:0,earn:0,out:0};big('VIAJES TECOLOTE<small>Recoge pasajeros y llévalos a tiempo</small>',false,2.4);sfx('chime');taxiNext()}
 function taxiNext(){const t=P.car||P;JOB.ph='pick';JOB.pt=streetPoint(t.x,t.z,150,480);JOB.pp=null}
 function jobEnd(msg,good){if(!JOB)return;if(JOB.pp){JOB.pp.mission=null;const k=PEDS.indexOf(JOB.pp);if(k>=0)PEDS.splice(k,1)}const d=JOBS.find(j=>j.id===JOB.id);if(d)d.cool=true;JOB=null;if(!MS)setObj(null);if(msg)big(msg,!good,3.2);sfx(good?'win':'fail');saveGame()}
@@ -29,11 +35,11 @@ function jobTick(dt){if(S.mode!=='play')return;garageTick();const t=P.car||P;job
  if(JOB&&P.dead){jobEnd(JOB.id==='taxi'&&JOB.n?`TURNO TERMINADO<small>${JOB.n} viajes · $${JOB.earn}</small>`:'TRABAJO PERDIDO',!!(JOB.n));return}
  for(const j of JOBS)if(j.cool&&dist2(t.x,t.z,j.at[0],j.at[1])>18*18)j.cool=false;
  /* entrar a un punto de trabajo */
- if(!JOB&&!MS&&jobsOpen()&&!P.dead)for(const j of JOBS){if(j.cool||!near(j.at[0],j.at[1],7))continue;if(P.car&&vSpeed(P.car)>6)continue;
+ if(!JOB&&!MS&&jobsOpen()&&!P.dead)for(const j of JOBS){if(j.cool||!near(j.at[0],j.at[1],j.r||7))continue;if(P.car&&vSpeed(P.car)>6)continue;if(P.car&&j.car&&!!j.air!==isAir(P.car)){if(jobHintT<0){jobHintT=4;toast(j.air?`<b>${j.n}</b>: ven en un avión o helicóptero`:`<b>${j.n}</b>: aquí no se aceptan aviones`,'Trabajo')}break}
   if(j.id==='boost'){boostAt(j);break}
   if(P.wanted>0){if(jobHintT<0){jobHintT=4;toast('Primero pierde a la policía','Trabajo')}break}
   if(j.car&&!P.car){if(jobHintT<0){jobHintT=4;toast(`<b>${j.n}</b>: ven en un coche`,'Trabajo')}break}
-  j.cool=true;if(j.id==='race')startRace();else startTaxi();break}
+  j.cool=true;if(j.id==='race')startRace();else if(j.id==='air')startAir();else startTaxi();break}
  /* encargo pendiente (no bloquea la historia) */
  if(!JOB&&S.order&&!MS)jSet(P.car&&P.car.type===S.order.type?'Lleva el coche a <b>Marta</b> (haz naranja E)':`Encargo: consigue un <b>${CARS[S.order.type].n}</b> para Marta`);
  else if(!JOB&&jobObjOn){jobObjOn=false;if(!MS)setObj(null)}
@@ -45,6 +51,12 @@ function jobTick(dt){if(S.mode!=='play')return;garageTick();const t=P.car||P;job
   if(near(cp[0],cp[1],10)){R.i++;sfx('blip');if(R.i>=R.cps.length){const lv=S.jobs.race;const pay=200+lv*100+Math.min(300,Math.round(R.tm*8));P.money+=pay;S.jobs.race++;const best=S.jobs.best||0;const rec=!best||R.el<best;if(rec)S.jobs.best=R.el;news('Vecinos reportan carreras clandestinas cerca del Motel Luna. Dicen que el ganador ni se despeinó.');jobEnd(`¡GANASTE!<small>${R.el.toFixed(1)} s${rec?' · RÉCORD':''} · +$${pay}</small>`,true);sfx('cash');return}R.tm+=jobLeg(cp,R.cps[R.i])}
   if(R.tm<=0){jobEnd('SE ACABÓ EL TIEMPO');return}
   jSet(`CARRERA · punto <b>${R.i+1}/${R.cps.length}</b> · <b>${Math.ceil(R.tm)} s</b>`);return}
+ if(JOB.id==='air'){const R=JOB,V=P.car;if(R.cnt>0){R.cnt-=dt;if(V){V.vx=V.vz=0;V.spd=0}const c=Math.ceil(R.cnt);if(c!==R.lastC&&c<=3){R.lastC=c;big(c>0?String(c):'¡YA!',false,.8);sfx(c>0?'blip':'chime')}jSet('Prepárate…');return}
+  if(R.out>5||(V&&V.burnt)){jobEnd('CARRERA AÉREA PERDIDA');return}
+  R.tm-=dt;R.el+=dt;const cp=R.cps[R.i],alt=V?V.y-groundY(V.x,V.z):0;
+  if(V&&V.fly&&alt>15&&near(cp[0],cp[1],45)){R.i++;sfx('blip');if(R.i>=R.cps.length){const lv=S.jobs.air||0,pay=500+lv*200+Math.min(500,Math.round(R.tm*10));P.money+=pay;S.jobs.air=lv+1;const rec=!S.jobs.abest||R.el<S.jobs.abest;if(rec)S.jobs.abest=R.el;news('Un avión hizo piruetas sobre Ciudad Tecolote a las 3 de la mañana. La torre de control dice que "no vio nada".');jobEnd(`¡CARRERA AÉREA GANADA!<small>+$${pay} · ${R.el.toFixed(1)} s${rec?' · ¡récord!':''}</small>`,true);return}R.tm+=Math.hypot(R.cps[R.i][0]-cp[0],R.cps[R.i][1]-cp[1])/R.sp+8}
+  if(R.tm<=0){jobEnd('SE ACABÓ EL TIEMPO');return}
+  jSet(`CARRERA AÉREA · haz <b>${R.i+1}/${R.cps.length}</b> · <b>${Math.ceil(R.tm)} s</b>${V&&V.fly&&alt<=15?' · ¡sube más!':''}`);return}
  if(JOB.id==='taxi'){const T2=JOB;
   if(T2.out>5){jobEnd(T2.n?`TURNO TERMINADO<small>${T2.n} viajes · $${T2.earn}</small>`:'TURNO TERMINADO',T2.n>0);return}
   if(P.wanted>=2){jobEnd('NADIE SE SUBE CON LA POLICÍA DETRÁS');return}
@@ -67,8 +79,8 @@ function boostAt(j){const V=P.car;
  exitCar(true);V.mission=null;if(V===GAR.V){GAR.V=null;S.garage=null}fadeTo(()=>{removeVeh(V)});big(`ENCARGO ENTREGADO<small>+$${pay}</small>`,false,3);saveGame()}
 
 /* ---------------- marcadores, minimapa y mapa ---------------- */
-function jobMarker(){if(!JOB)return null;if(JOB.id==='race')return JOB.cps[JOB.i];if(JOB.id==='taxi')return JOB.ph==='pick'?JOB.pt.car:JOB.dst.car;return null}
-function jobBeams(put){if(JOB){const m=jobMarker();if(m)put(m[0],m[1],8,JM);if(JOB.id==='race'&&JOB.cps[JOB.i+1]){const n=JOB.cps[JOB.i+1];put(n[0],n[1],4,JM2)}return}
+function jobMarker(){if(!JOB)return null;if(JOB.id==='race'||JOB.id==='air')return JOB.cps[JOB.i];if(JOB.id==='taxi')return JOB.ph==='pick'?JOB.pt.car:JOB.dst.car;return null}
+function jobBeams(put){if(JOB){const m=jobMarker();if(m)put(m[0],m[1],8,JM);if((JOB.id==='race'||JOB.id==='air')&&JOB.cps[JOB.i+1]){const n=JOB.cps[JOB.i+1];put(n[0],n[1],4,JM2)}return}
  if(P.car&&!MS)put(GARAGE[0],GARAGE[1],3,BM.g);if(MS||!jobsOpen())return;for(const j of JOBS)put(j.at[0],j.at[1],5,JM)}
 function jobArrows(arr){if(JOB&&JOB.id==='taxi'&&JOB.pp&&!JOB.pp.dead)arr(JOB.pp.x,JOB.pp.y,JOB.pp.z);
  if(!JOB&&S.order&&!(P.car&&P.car.type===S.order.type)){let b=null,bd=140*140;for(const V of VEH)if(V.type===S.order.type&&!V.burnt){const d=dist2(V.x,V.z,P.x,P.z);if(d<bd){bd=d;b=V}}if(b)arr(b.x,b.y+CARS[b.type].h-1,b.z)}}
@@ -93,6 +105,7 @@ function gpsTarget(){if(JOB){const m=jobMarker();if(m)return[m[0],m[1],'#ff8a30'
  if(S.order&&P.car&&P.car.type===S.order.type)return[JOBS[2].at[0],JOBS[2].at[1],'#ff8a30'];if(!MS&&S.m<MIS.length){const g=MIS[S.m].giver;return[g[0],g[1],'#ffd54a']}return null}
 function gpsTick(dt){GPS.t-=dt;const tg=gpsTarget();if(!tg){GPS.pts=null;return}const t=P.car||P;
  if(dist2(t.x,t.z,tg[0],tg[1])<35*35){GPS.pts=null;return}
+ if((JOB&&JOB.id==='air')||isAir(P.car)){GPS.pts=[[tg[0],tg[1]]];GPS.col=tg[2];GPS.tx=GPS.tz=1e9;return}
  const moved=dist2(tg[0],tg[1],GPS.tx,GPS.tz)>40*40;if(!moved&&GPS.t>0)return;GPS.t=OPT.perf?2.5:1.5;GPS.tx=tg[0];GPS.tz=tg[1];GPS.col=tg[2];
  GPS.pts=gRoute(t.x,t.z,tg[0],tg[1])||[[tg[0],tg[1]]]}
 /* en el minimapa (coordenadas relativas al jugador, ya rotadas) */
