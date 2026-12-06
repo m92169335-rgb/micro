@@ -24,7 +24,7 @@ function taxiNext(){const t=P.car||P;JOB.ph='pick';JOB.pt=streetPoint(t.x,t.z,15
 function jobEnd(msg,good){if(!JOB)return;if(JOB.pp){JOB.pp.mission=null;const k=PEDS.indexOf(JOB.pp);if(k>=0)PEDS.splice(k,1)}const d=JOBS.find(j=>j.id===JOB.id);if(d)d.cool=true;JOB=null;if(!MS)setObj(null);if(msg)big(msg,!good,3.2);sfx(good?'win':'fail');saveGame()}
 
 /* ---------------- cada frame ---------------- */
-function jobTick(dt){if(S.mode!=='play')return;const t=P.car||P;jobHintT-=dt;
+function jobTick(dt){if(S.mode!=='play')return;garageTick();const t=P.car||P;jobHintT-=dt;
  if(JOB&&P.dead){jobEnd(JOB.id==='taxi'&&JOB.n?`TURNO TERMINADO<small>${JOB.n} viajes · $${JOB.earn}</small>`:'TRABAJO PERDIDO',!!(JOB.n));return}
  for(const j of JOBS)if(j.cool&&dist2(t.x,t.z,j.at[0],j.at[1])>18*18)j.cool=false;
  /* entrar a un punto de trabajo */
@@ -63,16 +63,16 @@ function boostAt(j){const V=P.car;
  if(V.type!==S.order.type){if(jobHintT<0){jobHintT=5;toast(`Este no. Marta quiere un <b>${CARS[S.order.type].n}</b>`,'Encargo')}return}
  if(P.wanted>0){if(jobHintT<0){jobHintT=5;toast('Marta: Con la policía detrás, no. Piérdelos.','Encargo')}return}
  const pay=Math.round(S.order.pay*clamp(V.hp/1000,.4,1));j.cool=true;S.order=null;S.jobs.boost++;P.money+=pay;sfx('cash');
- exitCar(true);V.mission=null;fadeTo(()=>{removeVeh(V)});big(`ENCARGO ENTREGADO<small>+$${pay}</small>`,false,3);saveGame()}
+ exitCar(true);V.mission=null;if(V===GAR.V){GAR.V=null;S.garage=null}fadeTo(()=>{removeVeh(V)});big(`ENCARGO ENTREGADO<small>+$${pay}</small>`,false,3);saveGame()}
 
 /* ---------------- marcadores, minimapa y mapa ---------------- */
 function jobMarker(){if(!JOB)return null;if(JOB.id==='race')return JOB.cps[JOB.i];if(JOB.id==='taxi')return JOB.ph==='pick'?JOB.pt.car:JOB.dst.car;return null}
 function jobBeams(put){if(JOB){const m=jobMarker();if(m)put(m[0],m[1],8,JM);if(JOB.id==='race'&&JOB.cps[JOB.i+1]){const n=JOB.cps[JOB.i+1];put(n[0],n[1],4,JM2)}return}
- if(MS||!jobsOpen())return;for(const j of JOBS)put(j.at[0],j.at[1],5,JM)}
+ if(P.car&&!MS)put(GARAGE[0],GARAGE[1],3,BM.g);if(MS||!jobsOpen())return;for(const j of JOBS)put(j.at[0],j.at[1],5,JM)}
 function jobArrows(arr){if(JOB&&JOB.id==='taxi'&&JOB.pp&&!JOB.pp.dead)arr(JOB.pp.x,JOB.pp.y,JOB.pp.z);
  if(!JOB&&S.order&&!(P.car&&P.car.type===S.order.type)){let b=null,bd=140*140;for(const V of VEH)if(V.type===S.order.type&&!V.burnt){const d=dist2(V.x,V.z,P.x,P.z);if(d<bd){bd=d;b=V}}if(b)arr(b.x,b.y+CARS[b.type].h-1,b.z)}}
-function jobBlips(blip){if(JOB){const m=jobMarker();if(m)blip(m[0],m[1],'#ff8a30',6,true);return}if(!jobsOpen())return;for(const j of JOBS)blip(j.at[0],j.at[1],'#ff8a30',j.ch,j.id==='boost'&&!!S.order&&!!P.car&&P.car.type===S.order.type)}
-function jobDots(dot){if(!jobsOpen())return;for(const j of JOBS)dot(j.at[0],j.at[1],'#ff8a30',6,j.ch);const m=jobMarker();if(m)dot(m[0],m[1],'#ff8a30',7)}
+function jobBlips(blip){blip(GARAGE[0],GARAGE[1],'#8aff8a','G');if(JOB){const m=jobMarker();if(m)blip(m[0],m[1],'#ff8a30',6,true);return}if(!jobsOpen())return;for(const j of JOBS)blip(j.at[0],j.at[1],'#ff8a30',j.ch,j.id==='boost'&&!!S.order&&!!P.car&&P.car.type===S.order.type)}
+function jobDots(dot){dot(GARAGE[0],GARAGE[1],'#8aff8a',6,'G');if(!jobsOpen())return;for(const j of JOBS)dot(j.at[0],j.at[1],'#ff8a30',6,j.ch);const m=jobMarker();if(m)dot(m[0],m[1],'#ff8a30',7)}
 
 /* ---------------- RUTA GPS: A* por la cuadrícula de calles y autopistas ---------------- */
 const GPS={pts:null,col:'#ffd54a',t:0,tx:1e9,tz:1e9},EC=new Map();
@@ -97,3 +97,14 @@ function gpsTick(dt){GPS.t-=dt;const tg=gpsTarget();if(!tg){GPS.pts=null;return}
 /* en el minimapa (coordenadas relativas al jugador, ya rotadas) */
 function drawRouteMini(c,px,pz,s){if(!GPS.pts)return;c.strokeStyle=GPS.col;c.globalAlpha=.85;c.lineWidth=4/s;c.lineJoin='round';c.beginPath();c.moveTo(0,0);for(const p of GPS.pts)c.lineTo(p[0]-px,p[1]-pz);c.stroke();c.globalAlpha=1}
 function drawRouteMap(c,X,Z){if(!GPS.pts)return;const t=P.car||P;c.strokeStyle=GPS.col;c.lineWidth=3;c.lineJoin='round';c.globalAlpha=.9;c.beginPath();c.moveTo(X(t.x),Z(t.z));for(const p of GPS.pts)c.lineTo(X(p[0]),Z(p[1]));c.stroke();c.globalAlpha=1}
+
+/* ---------------- GARAJE: guarda un coche en el taller de Marta ---------------- */
+const GARAGE=nearStreet(740,400),GAR={V:null,cool:false};
+function garageTick(){if(S.mode!=='play')return;const t=P.car||P;
+ if(GAR.V&&VEH.indexOf(GAR.V)<0)GAR.V=null;
+ if(GAR.V&&GAR.V.burnt){GAR.V=null;S.garage=null;toast('Tu coche guardado quedó destruido','Garaje');saveGame()}
+ if(S.garage&&!GAR.V&&dist2(t.x,t.z,GARAGE[0],GARAGE[1])<220*220&&CHUNKS.get(ck(Math.floor(GARAGE[0]/CH),Math.floor(GARAGE[1]/CH)))){GAR.V=newVeh(S.garage.type,GARAGE[0],GARAGE[1],-PI/2,{parked:true,col:S.garage.col})}
+ if(GAR.cool&&!near(GARAGE[0],GARAGE[1],12))GAR.cool=false;
+ const V=P.car;if(!V||P.dead||GAR.cool||!near(GARAGE[0],GARAGE[1],5)||vSpeed(V)>2||V.burnt)return;
+ GAR.cool=true;if(V===GAR.V)return;if(V.type==='patrulla'||V.type==='polilla'){toast('Marta: Ese coche no me lo guardas aquí.','Garaje');return}if(P.wanted>0){toast('Pierde a la policía antes de guardar el coche','Garaje');return}
+ if(GAR.V&&GAR.V!==V)removeVeh(GAR.V);S.garage={type:V.type,col:V.col};GAR.V=V;exitCar(true);V.parked=true;V.driver=null;V.vx=V.vz=0;sfx('door');toast(`<b>${CARS[V.type].n}</b> guardado en el taller. Aquí te espera.`,'Garaje');saveGame()}

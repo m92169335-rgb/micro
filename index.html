@@ -113,14 +113,14 @@ h1{font-family:"Press Start 2P",monospace;font-size:clamp(24px,6.4vw,58px);line-
  <div><button class="btn" id="cont" hidden>CONTINUAR</button><button class="btn" id="play">NUEVA PARTIDA</button><button class="btn alt" id="optBtn">OPCIONES</button></div>
  <p class="help" id="helpTxt">WASD moverse/conducir · Ratón apuntar · Clic disparar · F robar/entrar coche · Espacio saltar/freno de mano · Shift correr · Q/Rueda arma · R radio · H claxon · M mapa · C cámara · Esc pausa · Mando compatible</p>
 </div>
-<div id="pause" class="ov" hidden><h1 style="font-size:clamp(18px,4vw,32px)">PAUSA</h1><p class="sub" id="pStats"></p><div><button class="btn" id="resume">CONTINUAR</button><button class="btn alt" id="pMap">MAPA</button><button class="btn alt" id="pOpt">OPCIONES</button><button class="btn alt" id="pMenu">MENÚ</button></div></div>
+<div id="pause" class="ov" hidden><h1 style="font-size:clamp(18px,4vw,32px)">PAUSA</h1><p class="sub" id="pStats"></p><div><button class="btn" id="resume">CONTINUAR</button><button class="btn alt" id="pMap">MAPA</button><button class="btn alt" id="pOpt">OPCIONES</button><button class="btn alt" id="pQuit" hidden>DEJAR TRABAJO</button><button class="btn alt" id="pMenu">MENÚ</button></div></div>
 <div id="opts" class="ov" hidden><div class="box panel"><p class="ptitle">OPCIONES</p>
 <label class="orow">Sensibilidad <input type="range" id="oSens" min="0.3" max="2.5" step="0.1"></label>
 <label class="orow">Volumen <input type="range" id="oVol" min="0" max="1" step="0.05"></label>
 <label class="orow">Música <input type="range" id="oMus" min="0" max="1" step="0.05"></label>
 <button class="btn alt" id="oInv">INVERTIR Y: NO</button><button class="btn alt" id="oQ">CALIDAD: ALTA</button><button class="btn alt" id="oCrt">EFECTO CRT: SÍ</button><button class="btn alt" id="oFps">VER FPS: NO</button><button class="btn alt" id="oMy">MI MÚSICA: AÑADIR CANCIONES</button><button class="btn alt" id="oMyClr" hidden>BORRAR MI MÚSICA</button><input type="file" id="oMyF" accept="audio/*,.mp3,.m4a,.aac,.ogg,.wav" multiple hidden><button class="btn" id="oBack">VOLVER</button></div></div>
 <div id="list" class="ov" hidden><div class="box panel"><p class="ptitle" id="listT"></p><p class="orow" id="listS" style="font-size:19px;color:#9fb0ff"></p><div id="listI" style="display:flex;flex-direction:column;gap:6px"></div><button class="btn alt" id="listX">CERRAR</button></div></div>
-<div id="map" class="ov" hidden><canvas id="mapC" width="600" height="600"></canvas><div id="mapLeg"><span><b>▲</b> tú</span><span style="color:#ffd54a">● misión</span><span style="color:#8aff8a">$ taller</span><span style="color:#ff6ad8">✚ hospital</span><span style="color:#40e0ff">▣ cinta</span><span style="color:#ff8a30">C V E trabajos</span><span>Toca para poner destino</span></div><button class="btn alt" id="mapX" style="margin-top:8px">CERRAR</button></div>
+<div id="map" class="ov" hidden><canvas id="mapC" width="600" height="600"></canvas><div id="mapLeg"><span><b>▲</b> tú</span><span style="color:#ffd54a">● misión</span><span style="color:#8aff8a">$ taller</span><span style="color:#ff6ad8">✚ hospital</span><span style="color:#40e0ff">▣ cinta</span><span style="color:#ff8a30">C V E trabajos</span><span style="color:#8aff8a">G garaje</span><span>Toca para poner destino</span></div><button class="btn alt" id="mapX" style="margin-top:8px">CERRAR</button></div>
 <div id="end" class="ov" hidden><h1 id="endT">AMANECER</h1><p class="sub" id="endS"></p><p class="help" id="endC" style="margin:0 0 18px;color:#9fe8ff"></p><div><button class="btn" id="endGo">SEGUIR JUGANDO</button></div></div>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js';
@@ -778,6 +778,7 @@ function envTarget(x,z){const p=placeAt(x,z,250);let e=p&&p.type!=='peak'?ENVS.c
 function applyEnv(dt,x,z,dawnK,weather){let e=envTarget(x,z);if(dawnK>0){const d=dawnK<1?ENVS.dawn:ENVS.day;const k=dawnK<1?dawnK:Math.min(1,dawnK-1);const b=dawnK<1?e:ENVS.dawn;const o={};for(const q of['sky','gnd','moon','fog','top','hor'])o[q]=b[q].map((v,i)=>lerp(v,d[q][i],k));o.fn=lerp(b.fn,d.fn,k);o.ff=lerp(b.ff,d.ff,k);o.stars=lerp(b.stars,0,Math.min(1,k*2));e=o}
  const a=1-Math.exp(-dt*1.2);for(const q of['sky','gnd','moon','fog','top','hor'])for(let i=0;i<3;i++)ENVC[q][i]=lerp(ENVC[q][i],e[q][i],a);ENVC.fn=lerp(ENVC.fn,e.fn,a);ENVC.ff=lerp(ENVC.ff,e.ff,a);ENVC.stars=lerp(ENVC.stars,e.stars,a);
  let fn=ENVC.fn,ff=ENVC.ff,fog=ENVC.fog,hor=ENVC.hor,top=ENVC.top,st=ENVC.stars;if(weather>0){fn=lerp(fn,12,weather);ff=lerp(ff,90,weather);fog=fog.map(v=>v*(1-.35*weather));st*=1-weather}
+ if(OPT.perf){fn*=.9;ff*=.88}
  G.uSkyC.value.setRGB(...ENVC.sky);G.uGndC.value.setRGB(...ENVC.gnd);G.uMoonC.value.setRGB(...ENVC.moon);G.uFogC.value.setRGB(...fog);G.uFogN.value=fn;G.uFogF.value=ff;
  skyM.uniforms.uTop.value.setRGB(...top);skyM.uniforms.uHor.value.setRGB(...hor);skyM.uniforms.uCl.value=weather>.5?0:1;starM.uniforms.uVis.value=st;
  camera.far=Math.min(1600,ff*1.15+60);camera.updateProjectionMatrix()}
@@ -1088,7 +1089,7 @@ function drivePhys(V,th,st,hb,dt){const C=CARS[V.type];const f=fwdOf(V.yaw),r=[f
  if(V.burnt||V.hp<=0)th=0;
  if(!air){if(th>0){vf+=(vf<-.5?C.acc*2.2:C.acc)*th*dt*(1-Math.max(0,vf)/C.vmax)}else if(th<0){vf+=(vf>.5?-C.acc*2.4:-C.acc*.7)*-th*dt;if(vf<-C.vmax*.35)vf=-C.vmax*.35}
   else vf*=Math.exp(-dt*.35);
-  if(hb){vf*=Math.exp(-dt*1.4)}vr*=Math.exp(-dt*(hb?C.grip*.18:C.grip));vf*=Math.exp(-dt*.04)}
+  if(hb){vf*=Math.exp(-dt*1.4)}vr*=Math.exp(-dt*(hb?C.grip*.18:C.grip)*(1-.22*WX.k));vf*=Math.exp(-dt*.04)}
  const sm=Math.max(.32,1-Math.abs(vf)/C.vmax*.62);V.steer=lerp(V.steer,st*sm,1-Math.exp(-dt*8));
  if(!air)V.yaw-=V.steer*.62*vf/2.7*dt*(hb?1.35:1);
  const f2=fwdOf(V.yaw),rr2=[Math.cos(V.yaw),-Math.sin(V.yaw)];V.vx=f2[0]*vf+rr2[0]*vr;V.vz=f2[1]*vf+rr2[1]*vr;
@@ -1184,7 +1185,7 @@ function pedNextCorner(p){const W=p.rect;const cs=[[W[0],W[2]],[W[1],W[2]],[W[1]
  return cs[k]}
 function updatePed(p,dt){p.flash=Math.max(0,p.flash-dt*4);if(p.dead){p.deadT+=dt;return}
  p.t-=dt;let tx=null,tz=null,spd=0;const dP=Math.sqrt(dist2(p.x,p.z,P.x,P.z));
- if(p.state==='walk'){if(!p.goal||dist2(p.x,p.z,p.goal[0],p.goal[1])<.25){if(p.crossing&&p.goal){p.crossing=false}p.goal=p.rect?pedNextCorner(p):null}if(p.goal){tx=p.goal[0];tz=p.goal[1];spd=p.spd}
+ if(p.state==='walk'){if(!p.goal||dist2(p.x,p.z,p.goal[0],p.goal[1])<.25){if(p.crossing&&p.goal){p.crossing=false}p.goal=p.rect?pedNextCorner(p):null}if(p.goal){tx=p.goal[0];tz=p.goal[1];spd=p.spd*(1+.5*WX.k)/* con lluvia caminan más rápido */}
   if(p.talk&&dP<4){tx=null;spd=0;p.h=lerp(p.h,Math.atan2(P.x-p.x,P.z-p.z),.1)}}
  else if(p.state==='idle'){spd=0}
  else if(p.state==='flee'){const a=Math.atan2(p.x-p.fx,p.z-p.fz)+Math.sin(clk+p.id*9)*.4;tx=p.x+Math.sin(a)*5;tz=p.z+Math.cos(a)*5;spd=5.4;if(p.t<0){p.state='walk';p.goal=null}}
@@ -1296,7 +1297,7 @@ function updateHeli(dt){const want=P.wanted>=5&&S.mode==='play';const px=P.car?P
 /* =====================================================================
    JUEGO: estado, opciones, audio, interfaz, controles, jugador, cámara
    ===================================================================== */
-const S={mode:'menu',jobs:{race:0,taxi:0,boost:0,best:0},order:null,paused:false,ui:null,m:0,mi:null,step:-1,dawnK:0,dawn:false,station:0,tapes:new Set(),stats:{kills:0,stolen:0,km:0,t:0,shots:0},wp:null,zone:'',shake:0,camMode:0,carCam:0,lookT:0,carLook:0,ccYaw:0,ended:false,taxiOK:true,deadT:0};
+const S={mode:'menu',jobs:{race:0,taxi:0,boost:0,best:0},order:null,garage:null,paused:false,ui:null,m:0,mi:null,step:-1,dawnK:0,dawn:false,station:0,tapes:new Set(),stats:{kills:0,stolen:0,km:0,t:0,shots:0},wp:null,zone:'',shake:0,camMode:0,carCam:0,lookT:0,carLook:0,ccYaw:0,ended:false,taxiOK:true,deadT:0};
 const OPT={sens:1,invY:false,vol:.9,mus:.6,perf:isTouch,crt:true,fps:false};
 try{Object.assign(OPT,JSON.parse(localStorage.getItem('lumenOA_opt')||'{}'))}catch(_){}
 function saveOpts(){try{localStorage.setItem('lumenOA_opt',JSON.stringify(OPT))}catch(_){}}
@@ -1307,7 +1308,7 @@ const A={};
 function initAudio(){if(A.ctx)return;try{const C=new(window.AudioContext||window.webkitAudioContext)();A.ctx=C;const comp=C.createDynamicsCompressor();comp.connect(C.destination);A.out=C.createGain();A.out.gain.value=OPT.vol;A.out.connect(comp);
  const nb=C.createBuffer(1,C.sampleRate*2,C.sampleRate),d=nb.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;A.nb=nb;
  const loop=(type,fr,q)=>{const s=C.createBufferSource();s.buffer=nb;s.loop=true;const fl=C.createBiquadFilter();fl.type=type;fl.frequency.value=fr;fl.Q.value=q;const g=C.createGain();g.gain.value=0;s.connect(fl);fl.connect(g);g.connect(A.out);s.start();return{g,fl}};
- A.wind=loop('bandpass',380,.6);A.city=loop('lowpass',260,.4);A.stat=loop('bandpass',2600,.7);A.road=loop('lowpass',500,.5);
+ A.wind=loop('bandpass',380,.6);A.rain=loop('lowpass',2200,.5);A.city=loop('lowpass',260,.4);A.stat=loop('bandpass',2600,.7);A.road=loop('lowpass',500,.5);
  const mkEng=(t='sawtooth',f=260)=>{const o=C.createOscillator();o.type=t;o.frequency.value=40;const l=C.createBiquadFilter();l.type='lowpass';l.frequency.value=f;const g=C.createGain();g.gain.value=0;o.connect(l);l.connect(g);g.connect(A.out);o.start();return[o,g,l]};
  [A.eng,A.engG,A.engF]=mkEng();[A.tro,A.trG]=mkEng();[A.sir,A.sirG]=mkEng('square',1800);[A.heli,A.heliG]=mkEng('sawtooth',160);
  A.mus=C.createGain();A.mus.gain.value=0;const ml=C.createBiquadFilter();ml.type='lowpass';ml.frequency.value=2400;A.musIn=ml;const dl=C.createDelay();dl.delayTime.value=.33;const fb=C.createGain();fb.gain.value=.22;ml.connect(A.mus);ml.connect(dl);dl.connect(fb);fb.connect(dl);dl.connect(A.mus);A.mus.connect(A.out);
@@ -1606,8 +1607,8 @@ function updateCamera(dt){let cx,cy,cz,yaw,pitch;const sk=S.shake;S.shake=Math.m
 
 /* ---------------- MENÚS ---------------- */
 function setPause(on){if(S.mode!=='play')return;S.paused=on;$('#pause').hidden=!on;if(on){if(document.pointerLockElement)document.exitPointerLock();mouseFire=mouseAim=false;
-  const m=Math.floor(S.stats.t/60);$('#pStats').innerHTML=`Misión: <b style="color:#ffd54a">${S.m<MIS.length?MIS[S.m].t:'Libre'}</b> · Dinero $${P.money}<br>Cintas ${S.tapes.size}/${TAPES.length} · Coches robados ${S.stats.stolen} · ${S.stats.km.toFixed(1)} km · ${m} min`}else lockPointer()}
-$('#resume').onclick=()=>setPause(false);$('#pMap').onclick=()=>{openMap()};$('#pOpt').onclick=()=>openOpts();$('#pMenu').onclick=()=>{saveGame();location.reload()};
+  const m=Math.floor(S.stats.t/60);$('#pStats').innerHTML=`Misión: <b style="color:#ffd54a">${S.m<MIS.length?MIS[S.m].t:'Libre'}</b> · Dinero $${P.money}<br>Cintas ${S.tapes.size}/${TAPES.length} · Coches robados ${S.stats.stolen} · ${S.stats.km.toFixed(1)} km · ${m} min${S.jobs.race+S.jobs.taxi+S.jobs.boost?`<br>Carreras ganadas ${S.jobs.race} · Viajes ${S.jobs.taxi} · Encargos ${S.jobs.boost}`:''}`;$('#pQuit').hidden=!JOB}else lockPointer()}
+$('#resume').onclick=()=>setPause(false);$('#pMap').onclick=()=>{openMap()};$('#pOpt').onclick=()=>openOpts();$('#pMenu').onclick=()=>{saveGame();location.reload()};$('#pQuit').onclick=()=>{setPause(false);jobEnd('TRABAJO ABANDONADO')};
 function syncOpts(){$('#oMy').textContent=MY.list.length?`MI MÚSICA: ${MY.list.length} · AÑADIR MÁS`:'MI MÚSICA: AÑADIR CANCIONES';$('#oMyClr').hidden=!MY.list.length;$('#oSens').value=OPT.sens;$('#oVol').value=OPT.vol;$('#oMus').value=OPT.mus;$('#oInv').textContent='INVERTIR Y: '+(OPT.invY?'SÍ':'NO');$('#oQ').textContent='CALIDAD: '+(OPT.perf?'MÓVIL (RÁPIDA)':'ALTA');$('#oCrt').textContent='EFECTO CRT: '+(OPT.crt?'SÍ':'NO');$('#oFps').textContent='VER FPS: '+(OPT.fps?'SÍ':'NO')}
 $('#oMy').onclick=()=>$('#oMyF').click();$('#oMyF').onchange=e=>{myAdd(e.target.files);e.target.value=''};$('#oMyClr').onclick=myClear;myLoad();
 let optFrom=null;function openOpts(){optFrom=S.ui;S.ui='opts';syncOpts();$('#opts').hidden=false}
@@ -1625,7 +1626,7 @@ function closeList(){$('#list').hidden=true;S.ui=null;lockPointer()}
 $('#listX').onclick=closeList;
 
 /* ---------------- GUARDAR ---------------- */
-function saveGame(){if(S.mode!=='play'&&S.mode!=='end')return;try{localStorage.setItem('lumenOA_save',JSON.stringify({m:S.m,money:P.money,ammo:P.ammo,wep:P.wep,ar:P.ar,tapes:[...S.tapes],stats:S.stats,dawn:S.dawn,station:S.station,jobs:S.jobs,order:S.order}))}catch(_){}}
+function saveGame(){if(S.mode!=='play'&&S.mode!=='end')return;try{localStorage.setItem('lumenOA_save',JSON.stringify({m:S.m,money:P.money,ammo:P.ammo,wep:P.wep,ar:P.ar,tapes:[...S.tapes],stats:S.stats,dawn:S.dawn,station:S.station,jobs:S.jobs,order:S.order,garage:S.garage}))}catch(_){}}
 function loadGame(){try{return JSON.parse(localStorage.getItem('lumenOA_save')||'null')}catch(_){return null}}
 
 
@@ -1748,7 +1749,8 @@ function cleanupMission(passed){if(!MS)return;if(MS.d.end)MS.d.end(MS.v);for(con
  for(let i=PICKS.length-1;i>=0;i--)if(PICKS[i].kind==='key'||(PICKS[i].kind==='tape'&&!PICKS[i].tapeId)){scene.remove(PICKS[i].g);PICKS.splice(i,1)}MS=null;S.mwp=null;setObj(null)}
 function missionFail(why){if(!MS)return;const t=MS.d.t;cleanupMission(false);SAY.q=[];UI.sub.hidden=true;big('MISIÓN FALLIDA',true,3);if(why)setTimeout(()=>toast(why),600);sfx('fail')}
 function missionPass(){const d=MS.d;cleanupMission(true);P.money+=d.pay;S.m++;big(`MISIÓN SUPERADA<small>+$${d.pay}</small>`,false,3.4);sfx('win');saveGame();
- if(S.m>=MIS.length){setTimeout(endScreen,3500)}else setTimeout(()=>{if(!MS)toast(`Siguiente: <b>${MIS[S.m].t}</b> · busca el haz amarillo en el mapa`)},3600)}
+ if(S.m>=MIS.length){setTimeout(endScreen,3500)}else setTimeout(()=>{if(!MS)toast(`Siguiente: <b>${MIS[S.m].t}</b> · busca el haz amarillo en el mapa`)},3600);
+ if(S.m===1)setTimeout(()=>{if(!MS)toast('Nuevo: <b>trabajos</b> para ganar dinero. Busca <b>C</b> carreras, <b>V</b> viajes y <b>E</b> encargos (haces naranjas)','Trabajos')},8000)}
 function missionEvent(kind,V){}
 function startDawn(){S.dawn=true;S.dawnT=0;sfx('chime')}
 function endScreen(){S.mode='end';if(document.pointerLockElement)document.exitPointerLock();$('#end').hidden=false;const m=Math.floor(S.stats.t/60);
@@ -1888,7 +1890,7 @@ function taxiNext(){const t=P.car||P;JOB.ph='pick';JOB.pt=streetPoint(t.x,t.z,15
 function jobEnd(msg,good){if(!JOB)return;if(JOB.pp){JOB.pp.mission=null;const k=PEDS.indexOf(JOB.pp);if(k>=0)PEDS.splice(k,1)}const d=JOBS.find(j=>j.id===JOB.id);if(d)d.cool=true;JOB=null;if(!MS)setObj(null);if(msg)big(msg,!good,3.2);sfx(good?'win':'fail');saveGame()}
 
 /* ---------------- cada frame ---------------- */
-function jobTick(dt){if(S.mode!=='play')return;const t=P.car||P;jobHintT-=dt;
+function jobTick(dt){if(S.mode!=='play')return;garageTick();const t=P.car||P;jobHintT-=dt;
  if(JOB&&P.dead){jobEnd(JOB.id==='taxi'&&JOB.n?`TURNO TERMINADO<small>${JOB.n} viajes · $${JOB.earn}</small>`:'TRABAJO PERDIDO',!!(JOB.n));return}
  for(const j of JOBS)if(j.cool&&dist2(t.x,t.z,j.at[0],j.at[1])>18*18)j.cool=false;
  /* entrar a un punto de trabajo */
@@ -1927,16 +1929,16 @@ function boostAt(j){const V=P.car;
  if(V.type!==S.order.type){if(jobHintT<0){jobHintT=5;toast(`Este no. Marta quiere un <b>${CARS[S.order.type].n}</b>`,'Encargo')}return}
  if(P.wanted>0){if(jobHintT<0){jobHintT=5;toast('Marta: Con la policía detrás, no. Piérdelos.','Encargo')}return}
  const pay=Math.round(S.order.pay*clamp(V.hp/1000,.4,1));j.cool=true;S.order=null;S.jobs.boost++;P.money+=pay;sfx('cash');
- exitCar(true);V.mission=null;fadeTo(()=>{removeVeh(V)});big(`ENCARGO ENTREGADO<small>+$${pay}</small>`,false,3);saveGame()}
+ exitCar(true);V.mission=null;if(V===GAR.V){GAR.V=null;S.garage=null}fadeTo(()=>{removeVeh(V)});big(`ENCARGO ENTREGADO<small>+$${pay}</small>`,false,3);saveGame()}
 
 /* ---------------- marcadores, minimapa y mapa ---------------- */
 function jobMarker(){if(!JOB)return null;if(JOB.id==='race')return JOB.cps[JOB.i];if(JOB.id==='taxi')return JOB.ph==='pick'?JOB.pt.car:JOB.dst.car;return null}
 function jobBeams(put){if(JOB){const m=jobMarker();if(m)put(m[0],m[1],8,JM);if(JOB.id==='race'&&JOB.cps[JOB.i+1]){const n=JOB.cps[JOB.i+1];put(n[0],n[1],4,JM2)}return}
- if(MS||!jobsOpen())return;for(const j of JOBS)put(j.at[0],j.at[1],5,JM)}
+ if(P.car&&!MS)put(GARAGE[0],GARAGE[1],3,BM.g);if(MS||!jobsOpen())return;for(const j of JOBS)put(j.at[0],j.at[1],5,JM)}
 function jobArrows(arr){if(JOB&&JOB.id==='taxi'&&JOB.pp&&!JOB.pp.dead)arr(JOB.pp.x,JOB.pp.y,JOB.pp.z);
  if(!JOB&&S.order&&!(P.car&&P.car.type===S.order.type)){let b=null,bd=140*140;for(const V of VEH)if(V.type===S.order.type&&!V.burnt){const d=dist2(V.x,V.z,P.x,P.z);if(d<bd){bd=d;b=V}}if(b)arr(b.x,b.y+CARS[b.type].h-1,b.z)}}
-function jobBlips(blip){if(JOB){const m=jobMarker();if(m)blip(m[0],m[1],'#ff8a30',6,true);return}if(!jobsOpen())return;for(const j of JOBS)blip(j.at[0],j.at[1],'#ff8a30',j.ch,j.id==='boost'&&!!S.order&&!!P.car&&P.car.type===S.order.type)}
-function jobDots(dot){if(!jobsOpen())return;for(const j of JOBS)dot(j.at[0],j.at[1],'#ff8a30',6,j.ch);const m=jobMarker();if(m)dot(m[0],m[1],'#ff8a30',7)}
+function jobBlips(blip){blip(GARAGE[0],GARAGE[1],'#8aff8a','G');if(JOB){const m=jobMarker();if(m)blip(m[0],m[1],'#ff8a30',6,true);return}if(!jobsOpen())return;for(const j of JOBS)blip(j.at[0],j.at[1],'#ff8a30',j.ch,j.id==='boost'&&!!S.order&&!!P.car&&P.car.type===S.order.type)}
+function jobDots(dot){dot(GARAGE[0],GARAGE[1],'#8aff8a',6,'G');if(!jobsOpen())return;for(const j of JOBS)dot(j.at[0],j.at[1],'#ff8a30',6,j.ch);const m=jobMarker();if(m)dot(m[0],m[1],'#ff8a30',7)}
 
 /* ---------------- RUTA GPS: A* por la cuadrícula de calles y autopistas ---------------- */
 const GPS={pts:null,col:'#ffd54a',t:0,tx:1e9,tz:1e9},EC=new Map();
@@ -1961,6 +1963,17 @@ function gpsTick(dt){GPS.t-=dt;const tg=gpsTarget();if(!tg){GPS.pts=null;return}
 /* en el minimapa (coordenadas relativas al jugador, ya rotadas) */
 function drawRouteMini(c,px,pz,s){if(!GPS.pts)return;c.strokeStyle=GPS.col;c.globalAlpha=.85;c.lineWidth=4/s;c.lineJoin='round';c.beginPath();c.moveTo(0,0);for(const p of GPS.pts)c.lineTo(p[0]-px,p[1]-pz);c.stroke();c.globalAlpha=1}
 function drawRouteMap(c,X,Z){if(!GPS.pts)return;const t=P.car||P;c.strokeStyle=GPS.col;c.lineWidth=3;c.lineJoin='round';c.globalAlpha=.9;c.beginPath();c.moveTo(X(t.x),Z(t.z));for(const p of GPS.pts)c.lineTo(X(p[0]),Z(p[1]));c.stroke();c.globalAlpha=1}
+
+/* ---------------- GARAJE: guarda un coche en el taller de Marta ---------------- */
+const GARAGE=nearStreet(740,400),GAR={V:null,cool:false};
+function garageTick(){if(S.mode!=='play')return;const t=P.car||P;
+ if(GAR.V&&VEH.indexOf(GAR.V)<0)GAR.V=null;
+ if(GAR.V&&GAR.V.burnt){GAR.V=null;S.garage=null;toast('Tu coche guardado quedó destruido','Garaje');saveGame()}
+ if(S.garage&&!GAR.V&&dist2(t.x,t.z,GARAGE[0],GARAGE[1])<220*220&&CHUNKS.get(ck(Math.floor(GARAGE[0]/CH),Math.floor(GARAGE[1]/CH)))){GAR.V=newVeh(S.garage.type,GARAGE[0],GARAGE[1],-PI/2,{parked:true,col:S.garage.col})}
+ if(GAR.cool&&!near(GARAGE[0],GARAGE[1],12))GAR.cool=false;
+ const V=P.car;if(!V||P.dead||GAR.cool||!near(GARAGE[0],GARAGE[1],5)||vSpeed(V)>2||V.burnt)return;
+ GAR.cool=true;if(V===GAR.V)return;if(V.type==='patrulla'||V.type==='polilla'){toast('Marta: Ese coche no me lo guardas aquí.','Garaje');return}if(P.wanted>0){toast('Pierde a la policía antes de guardar el coche','Garaje');return}
+ if(GAR.V&&GAR.V!==V)removeVeh(GAR.V);S.garage={type:V.type,col:V.col};GAR.V=V;exitCar(true);V.parked=true;V.driver=null;V.vx=V.vz=0;sfx('door');toast(`<b>${CARS[V.type].n}</b> guardado en el taller. Aquí te espera.`,'Garaje');saveGame()}
 
 
 /* =====================================================================
@@ -2053,6 +2066,36 @@ function render(){renderer.setRenderTarget(rt);renderer.setClearColor(0x03051a,1
 
 
 /* =====================================================================
+   CLIMA: de vez en cuando llueve sobre Ciudad Tecolote (con truenos)
+   Gotas: un solo dibujo de líneas que caen alrededor de la cámara.
+   ===================================================================== */
+const WX={k:0,goal:0,t:200+Math.random()*160,flash:0,thunder:-1};
+const RAIN=(()=>{const N=OPT.perf?360:720,pos=new Float32Array(N*6),seed=new Float32Array(N*8),end=new Float32Array(N*2);
+ for(let i=0;i<N;i++){const s=[Math.random(),Math.random(),Math.random(),Math.random()];for(let v=0;v<2;v++){seed.set(s,(i*2+v)*4);end[i*2+v]=v}}
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('aS',new THREE.BufferAttribute(seed,4));g.setAttribute('aE',new THREE.BufferAttribute(end,1));
+ const m=new THREE.ShaderMaterial({uniforms:{uC:{value:new THREE.Vector3()},uT:{value:0},uK:{value:0},uCol:{value:new THREE.Color(0x8aa0e0)}},transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,
+  vertexShader:`uniform vec3 uC;uniform float uT,uK;attribute vec4 aS;attribute float aE;varying float vA;
+  void main(){const float B=34.,BH=22.;if(aS.w>uK){gl_Position=vec4(2.,2.,2.,1.);vA=0.;return;}
+   vec3 p;p.x=uC.x+(fract((aS.x*B-uC.x)/B+.5)-.5)*B;p.z=uC.z+(fract((aS.z*B-uC.z)/B+.5)-.5)*B;p.y=uC.y+(fract(aS.y-uT*.9)-.5)*BH;
+   p+=vec3(.25,1.,.12)*aE*-1.1;vA=.55*(1.-aE*.6);gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
+  fragmentShader:`uniform vec3 uCol;varying float vA;void main(){gl_FragColor=vec4(uCol*vA,1.);}`});
+ const L=new THREE.LineSegments(g,m);L.frustumCulled=false;L.visible=false;scene.add(L);return{L,m}})();
+function weatherTick(dt){const play=S.mode==='play'&&!S.paused&&!S.ui;
+ if(play&&!S.dawn){WX.t-=dt;if(WX.t<=0){if(WX.goal>0){WX.goal=0;WX.t=240+Math.random()*240}else{WX.goal=.55+Math.random()*.45;WX.t=90+Math.random()*90;toast('Empieza a llover','Clima')}}}
+ if(S.dawn)WX.goal=0;
+ WX.k+=(WX.goal-WX.k)*Math.min(1,dt*.12);if(WX.k<.003&&WX.goal===0)WX.k=0;
+ /* truenos: destello y, un poco después, el retumbo */
+ WX.flash=Math.max(0,WX.flash-dt*3.5);if(play&&WX.k>.6&&Math.random()<dt*.025){WX.flash=1;WX.thunder=.6+Math.random()*1.8}
+ if(WX.thunder>0){WX.thunder-=dt;if(WX.thunder<=0&&A.ctx){const t=A.ctx.currentTime;nzAt(A.out,t,3.2,140,.35);nzAt(A.out,t+.1,1.4,420,.12);tone(48,t,2.6,.12,'sine',A.out,.2,false)}}
+ RAIN.L.visible=WX.k>.01;if(RAIN.L.visible){RAIN.m.uniforms.uC.value.copy(camera.position);RAIN.m.uniforms.uT.value=clk;RAIN.m.uniforms.uK.value=WX.k}
+ if(A.ctx&&A.rain){const t=A.ctx.currentTime;A.rain.g.gain.setTargetAtTime(play?WX.k*(P.car?.05:.1):0,t,.4);A.rain.fl.frequency.setTargetAtTime(P.car?900:2200,t,.3);
+  if(play&&P.car&&WX.k>.2&&Math.random()<dt*WX.k*14)tone(1800+Math.random()*1600,t,.03,.012,'sine',A.out,.002,false)}}
+/* después de applyEnv: niebla de lluvia y destello del rayo */
+function weatherEnv(){if(WX.k>0){const k=WX.k*.45;G.uFogN.value=lerp(G.uFogN.value,14,k);G.uFogF.value=lerp(G.uFogF.value,95,k);G.uFogC.value.multiplyScalar(1-.3*k);starM.uniforms.uVis.value*=1-WX.k}
+ if(WX.flash>0){const f=WX.flash*WX.flash*.5;G.uSkyC.value.r+=f;G.uSkyC.value.g+=f;G.uSkyC.value.b+=f*1.1;G.uFogC.value.r+=f*.3;G.uFogC.value.g+=f*.3;G.uFogC.value.b+=f*.4}}
+
+
+/* =====================================================================
    BUCLE PRINCIPAL: mundo vivo, luces, dibujo y arranque
    ===================================================================== */
 /* coches estacionados y patrullas cuando un trozo se vuelve detallado */
@@ -2118,18 +2161,18 @@ function frame(now){requestAnimationFrame(frame);let dt=Math.min(.05,(now-last)/
  else if(S.mode==='end'||S.paused||S.ui){if(S.mode==='end')updateHUD(dt)}
  if(S.mode!=='menu'||true){updateFX(dt);for(const f of FERIA)if(f.g.parent)f.g.rotation.z+=dt*.12;for(let i=FERIA.length-1;i>=0;i--)if(!FERIA[i].g.parent||!FERIA[i].g.parent.parent)FERIA.splice(i,1)}
  const _t1=performance.now();drawActors();updateMarkers();updateLights(dt);
- const cx=camera.position.x+ORG.x,cz=camera.position.z+ORG.z;applyEnv(dt,cx,cz,S.dawnK,0);
+ const cx=camera.position.x+ORG.x,cz=camera.position.z+ORG.z;applyEnv(dt,cx,cz,S.dawnK,0);weatherTick(dt);weatherEnv();
  sky.position.copy(camera.position);stars.position.copy(camera.position);water.position.set(camera.position.x,-.35,camera.position.z);
  moonMesh.position.set(camera.position.x-45,camera.position.y+110,camera.position.z-90);moonMesh.lookAt(camera.position);moonMesh.visible=S.dawnK<1.2;
  post.uniforms.uT.value=clk;if(S.mode==='play')dynRes(dt);audioTick(dt);const _t2=performance.now();render();const _t3=performance.now();FT.sim=lerp(FT.sim||0,_t1-_t0,.1);FT.prep=lerp(FT.prep||0,_t2-_t1,.1);FT.gpu=lerp(FT.gpu||0,_t3-_t2,.1);
  if(OPT.fps){fpsAcc+=dt;fpsN++;if(fpsAcc>.5){fpsEl.textContent=`${Math.round(fpsN/fpsAcc)} FPS · ${Math.round(RES*100)}% · ${VEH.length} coches · ${PEDS.length} gente · ${renderer.info.render.calls} dibujos · sim ${FT.sim.toFixed(1)} prep ${FT.prep.toFixed(1)} render ${FT.gpu.toFixed(1)} ms`;fpsAcc=0;fpsN=0}}}
 
 /* ---------- arranque ---------- */
-function resetPlayer(){Object.assign(P,{x:0,y:0,z:0,vy:0,yaw:PI,camYaw:0,camPitch:-.12,hp:100,ar:0,money:0,wanted:0,heat:0,hideT:0,car:null,ph:0,amp:0,aim:0,wep:0,ammo:{fist:1},dead:false,ground:true,flash:0,shootT:0});VEH.length=0;PEDS.length=0;clearTargets();for(const k of PICKS)scene.remove(k.g);PICKS.length=0;JOB=null;GPS.pts=null;GPS.tx=1e9}
+function resetPlayer(){Object.assign(P,{x:0,y:0,z:0,vy:0,yaw:PI,camYaw:0,camPitch:-.12,hp:100,ar:0,money:0,wanted:0,heat:0,hideT:0,car:null,ph:0,amp:0,aim:0,wep:0,ammo:{fist:1},dead:false,ground:true,flash:0,shootT:0});VEH.length=0;PEDS.length=0;clearTargets();for(const k of PICKS)scene.remove(k.g);PICKS.length=0;JOB=null;GPS.pts=null;GPS.tx=1e9;GAR.V=null}
 function beginPlay(){initAudio();if(A.ctx&&A.ctx.state==='suspended')A.ctx.resume();applyAudio();['#menu','#end','#opts','#pause'].forEach(q=>$(q).hidden=true);S.mode='play';S.paused=false;S.ui=null;$('#hud').hidden=false;$('#touch').hidden=!isTouch;touchBtns();lockPointer();camera.fov=baseFov}
-function newGame(){resetPlayer();S.m=0;S.tapes=new Set();S.stats={kills:0,stolen:0,km:0,t:0,shots:0};S.jobs={race:0,taxi:0,boost:0,best:0};S.order=null;S.dawn=false;S.dawnT=0;S.dawnK=0;S.wp=null;
+function newGame(){resetPlayer();S.m=0;S.tapes=new Set();S.stats={kills:0,stolen:0,km:0,t:0,shots:0};S.jobs={race:0,taxi:0,boost:0,best:0};S.order=null;S.garage=null;S.dawn=false;S.dawnT=0;S.dawnK=0;S.wp=null;
  const[x,z]=LOC.estacion;teleport(x,z,0);P.yaw=0;P.camYaw=PI;spawnTapes();beginPlay();setTimeout(()=>{big('CIUDAD TECOLOTE<small>3:12 AM</small>',false,3.2);setTimeout(()=>{if(!MS&&S.m===0&&S.mode==='play')startMission(0)},2600)},400)}
-function continueGame(sv){resetPlayer();S.m=sv.m||0;P.money=sv.money||0;P.ammo=sv.ammo||{fist:1};P.wep=sv.wep||0;P.ar=sv.ar||0;S.tapes=new Set(sv.tapes||[]);S.stats=Object.assign({kills:0,stolen:0,km:0,t:0,shots:0},sv.stats||{});S.station=(sv.station|0)%STATIONS.length;S.jobs=Object.assign({race:0,taxi:0,boost:0,best:0},sv.jobs||{});S.order=sv.order&&CARS[sv.order.type]?sv.order:null;S.dawn=!!sv.dawn;S.dawnT=S.dawn?99:0;
+function continueGame(sv){resetPlayer();S.m=sv.m||0;P.money=sv.money||0;P.ammo=sv.ammo||{fist:1};P.wep=sv.wep||0;P.ar=sv.ar||0;S.tapes=new Set(sv.tapes||[]);S.stats=Object.assign({kills:0,stolen:0,km:0,t:0,shots:0},sv.stats||{});S.station=(sv.station|0)%STATIONS.length;S.jobs=Object.assign({race:0,taxi:0,boost:0,best:0},sv.jobs||{});S.order=sv.order&&CARS[sv.order.type]?sv.order:null;S.garage=sv.garage&&CARS[sv.garage.type]?sv.garage:null;S.dawn=!!sv.dawn;S.dawnT=S.dawn?99:0;
  const[x,z]=S.m===0?LOC.estacion:LOC.taller;teleport(x,z,PI);spawnTapes();beginPlay();toast(S.m<MIS.length?`Siguiente misión: <b>${MIS[S.m].t}</b>`:'La ciudad es tuya. Juego libre.');if(S.m===0)setTimeout(()=>startMission(0),800)}
 let playArm=0;$('#play').onclick=()=>{const sv=loadGame();if(sv&&sv.m>0&&Date.now()-playArm>4000){playArm=Date.now();$('#play').textContent='¿BORRAR PARTIDA? TOCA OTRA VEZ';setTimeout(()=>$('#play').textContent='NUEVA PARTIDA',4000);return}try{localStorage.removeItem('lumenOA_save')}catch(_){}newGame()};
 $('#cont').onclick=()=>{const sv=loadGame();if(sv)continueGame(sv)};
@@ -2143,7 +2186,7 @@ resize();addEventListener('resize',resize);post.uniforms.uCRT.value=OPT.crt?1:0;
   if(left>0&&steps<40){setTimeout(tick,0);return}bar.style.width='100%';
   setTimeout(()=>{$('#load').hidden=true;requestAnimationFrame(t=>{last=t;frame(t)});playIntro(()=>{$('#menu').hidden=false;if(loadGame())$('#cont').hidden=false})},120)};tick()})();
 window.__view=(x,z,yaw,h=1.7,pitch=0)=>{S.mode='debug';rebaseIfNeeded(x,z);streamWorld(x,z,0,true);const y=groundY(x,z)+h;camera.position.set(x-ORG.x,y,z-ORG.z);camera.rotation.set(pitch,yaw,0);return true};
-window.__G={A,radio,JOBS,get JOB(){return JOB},GPS,gRoute,missionFail,dropPickup,P,S,VEH,PEDS,MIS,CHUNKS,ORG,teleport,startMission,setWanted,spawnTraffic,newVeh,OPT,camera,renderer,get MS(){return MS},missionPass,nextStep,TARGETS,PICKS,enterExit,exitCar,K,FT};
+window.__G={A,radio,WX,GARAGE,GAR,JOBS,get JOB(){return JOB},GPS,gRoute,missionFail,dropPickup,P,S,VEH,PEDS,MIS,CHUNKS,ORG,teleport,startMission,setWanted,spawnTraffic,newVeh,OPT,camera,renderer,get MS(){return MS},missionPass,nextStep,TARGETS,PICKS,enterExit,exitCar,K,FT};
 
 
 }

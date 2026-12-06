@@ -20,7 +20,7 @@ function drivePhys(V,th,st,hb,dt){const C=CARS[V.type];const f=fwdOf(V.yaw),r=[f
  if(V.burnt||V.hp<=0)th=0;
  if(!air){if(th>0){vf+=(vf<-.5?C.acc*2.2:C.acc)*th*dt*(1-Math.max(0,vf)/C.vmax)}else if(th<0){vf+=(vf>.5?-C.acc*2.4:-C.acc*.7)*-th*dt;if(vf<-C.vmax*.35)vf=-C.vmax*.35}
   else vf*=Math.exp(-dt*.35);
-  if(hb){vf*=Math.exp(-dt*1.4)}vr*=Math.exp(-dt*(hb?C.grip*.18:C.grip));vf*=Math.exp(-dt*.04)}
+  if(hb){vf*=Math.exp(-dt*1.4)}vr*=Math.exp(-dt*(hb?C.grip*.18:C.grip)*(1-.22*WX.k));vf*=Math.exp(-dt*.04)}
  const sm=Math.max(.32,1-Math.abs(vf)/C.vmax*.62);V.steer=lerp(V.steer,st*sm,1-Math.exp(-dt*8));
  if(!air)V.yaw-=V.steer*.62*vf/2.7*dt*(hb?1.35:1);
  const f2=fwdOf(V.yaw),rr2=[Math.cos(V.yaw),-Math.sin(V.yaw)];V.vx=f2[0]*vf+rr2[0]*vr;V.vz=f2[1]*vf+rr2[1]*vr;
@@ -116,7 +116,7 @@ function pedNextCorner(p){const W=p.rect;const cs=[[W[0],W[2]],[W[1],W[2]],[W[1]
  return cs[k]}
 function updatePed(p,dt){p.flash=Math.max(0,p.flash-dt*4);if(p.dead){p.deadT+=dt;return}
  p.t-=dt;let tx=null,tz=null,spd=0;const dP=Math.sqrt(dist2(p.x,p.z,P.x,P.z));
- if(p.state==='walk'){if(!p.goal||dist2(p.x,p.z,p.goal[0],p.goal[1])<.25){if(p.crossing&&p.goal){p.crossing=false}p.goal=p.rect?pedNextCorner(p):null}if(p.goal){tx=p.goal[0];tz=p.goal[1];spd=p.spd}
+ if(p.state==='walk'){if(!p.goal||dist2(p.x,p.z,p.goal[0],p.goal[1])<.25){if(p.crossing&&p.goal){p.crossing=false}p.goal=p.rect?pedNextCorner(p):null}if(p.goal){tx=p.goal[0];tz=p.goal[1];spd=p.spd*(1+.5*WX.k)/* con lluvia caminan más rápido */}
   if(p.talk&&dP<4){tx=null;spd=0;p.h=lerp(p.h,Math.atan2(P.x-p.x,P.z-p.z),.1)}}
  else if(p.state==='idle'){spd=0}
  else if(p.state==='flee'){const a=Math.atan2(p.x-p.fx,p.z-p.fz)+Math.sin(clk+p.id*9)*.4;tx=p.x+Math.sin(a)*5;tz=p.z+Math.cos(a)*5;spd=5.4;if(p.t<0){p.state='walk';p.goal=null}}

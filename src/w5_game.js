@@ -1,7 +1,7 @@
 /* =====================================================================
    JUEGO: estado, opciones, audio, interfaz, controles, jugador, cámara
    ===================================================================== */
-const S={mode:'menu',jobs:{race:0,taxi:0,boost:0,best:0},order:null,paused:false,ui:null,m:0,mi:null,step:-1,dawnK:0,dawn:false,station:0,tapes:new Set(),stats:{kills:0,stolen:0,km:0,t:0,shots:0},wp:null,zone:'',shake:0,camMode:0,carCam:0,lookT:0,carLook:0,ccYaw:0,ended:false,taxiOK:true,deadT:0};
+const S={mode:'menu',jobs:{race:0,taxi:0,boost:0,best:0},order:null,garage:null,paused:false,ui:null,m:0,mi:null,step:-1,dawnK:0,dawn:false,station:0,tapes:new Set(),stats:{kills:0,stolen:0,km:0,t:0,shots:0},wp:null,zone:'',shake:0,camMode:0,carCam:0,lookT:0,carLook:0,ccYaw:0,ended:false,taxiOK:true,deadT:0};
 const OPT={sens:1,invY:false,vol:.9,mus:.6,perf:isTouch,crt:true,fps:false};
 try{Object.assign(OPT,JSON.parse(localStorage.getItem('lumenOA_opt')||'{}'))}catch(_){}
 function saveOpts(){try{localStorage.setItem('lumenOA_opt',JSON.stringify(OPT))}catch(_){}}
@@ -12,7 +12,7 @@ const A={};
 function initAudio(){if(A.ctx)return;try{const C=new(window.AudioContext||window.webkitAudioContext)();A.ctx=C;const comp=C.createDynamicsCompressor();comp.connect(C.destination);A.out=C.createGain();A.out.gain.value=OPT.vol;A.out.connect(comp);
  const nb=C.createBuffer(1,C.sampleRate*2,C.sampleRate),d=nb.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;A.nb=nb;
  const loop=(type,fr,q)=>{const s=C.createBufferSource();s.buffer=nb;s.loop=true;const fl=C.createBiquadFilter();fl.type=type;fl.frequency.value=fr;fl.Q.value=q;const g=C.createGain();g.gain.value=0;s.connect(fl);fl.connect(g);g.connect(A.out);s.start();return{g,fl}};
- A.wind=loop('bandpass',380,.6);A.city=loop('lowpass',260,.4);A.stat=loop('bandpass',2600,.7);A.road=loop('lowpass',500,.5);
+ A.wind=loop('bandpass',380,.6);A.rain=loop('lowpass',2200,.5);A.city=loop('lowpass',260,.4);A.stat=loop('bandpass',2600,.7);A.road=loop('lowpass',500,.5);
  const mkEng=(t='sawtooth',f=260)=>{const o=C.createOscillator();o.type=t;o.frequency.value=40;const l=C.createBiquadFilter();l.type='lowpass';l.frequency.value=f;const g=C.createGain();g.gain.value=0;o.connect(l);l.connect(g);g.connect(A.out);o.start();return[o,g,l]};
  [A.eng,A.engG,A.engF]=mkEng();[A.tro,A.trG]=mkEng();[A.sir,A.sirG]=mkEng('square',1800);[A.heli,A.heliG]=mkEng('sawtooth',160);
  A.mus=C.createGain();A.mus.gain.value=0;const ml=C.createBiquadFilter();ml.type='lowpass';ml.frequency.value=2400;A.musIn=ml;const dl=C.createDelay();dl.delayTime.value=.33;const fb=C.createGain();fb.gain.value=.22;ml.connect(A.mus);ml.connect(dl);dl.connect(fb);fb.connect(dl);dl.connect(A.mus);A.mus.connect(A.out);
@@ -311,8 +311,8 @@ function updateCamera(dt){let cx,cy,cz,yaw,pitch;const sk=S.shake;S.shake=Math.m
 
 /* ---------------- MENÚS ---------------- */
 function setPause(on){if(S.mode!=='play')return;S.paused=on;$('#pause').hidden=!on;if(on){if(document.pointerLockElement)document.exitPointerLock();mouseFire=mouseAim=false;
-  const m=Math.floor(S.stats.t/60);$('#pStats').innerHTML=`Misión: <b style="color:#ffd54a">${S.m<MIS.length?MIS[S.m].t:'Libre'}</b> · Dinero $${P.money}<br>Cintas ${S.tapes.size}/${TAPES.length} · Coches robados ${S.stats.stolen} · ${S.stats.km.toFixed(1)} km · ${m} min`}else lockPointer()}
-$('#resume').onclick=()=>setPause(false);$('#pMap').onclick=()=>{openMap()};$('#pOpt').onclick=()=>openOpts();$('#pMenu').onclick=()=>{saveGame();location.reload()};
+  const m=Math.floor(S.stats.t/60);$('#pStats').innerHTML=`Misión: <b style="color:#ffd54a">${S.m<MIS.length?MIS[S.m].t:'Libre'}</b> · Dinero $${P.money}<br>Cintas ${S.tapes.size}/${TAPES.length} · Coches robados ${S.stats.stolen} · ${S.stats.km.toFixed(1)} km · ${m} min${S.jobs.race+S.jobs.taxi+S.jobs.boost?`<br>Carreras ganadas ${S.jobs.race} · Viajes ${S.jobs.taxi} · Encargos ${S.jobs.boost}`:''}`;$('#pQuit').hidden=!JOB}else lockPointer()}
+$('#resume').onclick=()=>setPause(false);$('#pMap').onclick=()=>{openMap()};$('#pOpt').onclick=()=>openOpts();$('#pMenu').onclick=()=>{saveGame();location.reload()};$('#pQuit').onclick=()=>{setPause(false);jobEnd('TRABAJO ABANDONADO')};
 function syncOpts(){$('#oMy').textContent=MY.list.length?`MI MÚSICA: ${MY.list.length} · AÑADIR MÁS`:'MI MÚSICA: AÑADIR CANCIONES';$('#oMyClr').hidden=!MY.list.length;$('#oSens').value=OPT.sens;$('#oVol').value=OPT.vol;$('#oMus').value=OPT.mus;$('#oInv').textContent='INVERTIR Y: '+(OPT.invY?'SÍ':'NO');$('#oQ').textContent='CALIDAD: '+(OPT.perf?'MÓVIL (RÁPIDA)':'ALTA');$('#oCrt').textContent='EFECTO CRT: '+(OPT.crt?'SÍ':'NO');$('#oFps').textContent='VER FPS: '+(OPT.fps?'SÍ':'NO')}
 $('#oMy').onclick=()=>$('#oMyF').click();$('#oMyF').onchange=e=>{myAdd(e.target.files);e.target.value=''};$('#oMyClr').onclick=myClear;myLoad();
 let optFrom=null;function openOpts(){optFrom=S.ui;S.ui='opts';syncOpts();$('#opts').hidden=false}
@@ -330,5 +330,5 @@ function closeList(){$('#list').hidden=true;S.ui=null;lockPointer()}
 $('#listX').onclick=closeList;
 
 /* ---------------- GUARDAR ---------------- */
-function saveGame(){if(S.mode!=='play'&&S.mode!=='end')return;try{localStorage.setItem('lumenOA_save',JSON.stringify({m:S.m,money:P.money,ammo:P.ammo,wep:P.wep,ar:P.ar,tapes:[...S.tapes],stats:S.stats,dawn:S.dawn,station:S.station,jobs:S.jobs,order:S.order}))}catch(_){}}
+function saveGame(){if(S.mode!=='play'&&S.mode!=='end')return;try{localStorage.setItem('lumenOA_save',JSON.stringify({m:S.m,money:P.money,ammo:P.ammo,wep:P.wep,ar:P.ar,tapes:[...S.tapes],stats:S.stats,dawn:S.dawn,station:S.station,jobs:S.jobs,order:S.order,garage:S.garage}))}catch(_){}}
 function loadGame(){try{return JSON.parse(localStorage.getItem('lumenOA_save')||'null')}catch(_){return null}}

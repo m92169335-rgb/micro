@@ -117,7 +117,8 @@ function cleanupMission(passed){if(!MS)return;if(MS.d.end)MS.d.end(MS.v);for(con
  for(let i=PICKS.length-1;i>=0;i--)if(PICKS[i].kind==='key'||(PICKS[i].kind==='tape'&&!PICKS[i].tapeId)){scene.remove(PICKS[i].g);PICKS.splice(i,1)}MS=null;S.mwp=null;setObj(null)}
 function missionFail(why){if(!MS)return;const t=MS.d.t;cleanupMission(false);SAY.q=[];UI.sub.hidden=true;big('MISIÓN FALLIDA',true,3);if(why)setTimeout(()=>toast(why),600);sfx('fail')}
 function missionPass(){const d=MS.d;cleanupMission(true);P.money+=d.pay;S.m++;big(`MISIÓN SUPERADA<small>+$${d.pay}</small>`,false,3.4);sfx('win');saveGame();
- if(S.m>=MIS.length){setTimeout(endScreen,3500)}else setTimeout(()=>{if(!MS)toast(`Siguiente: <b>${MIS[S.m].t}</b> · busca el haz amarillo en el mapa`)},3600)}
+ if(S.m>=MIS.length){setTimeout(endScreen,3500)}else setTimeout(()=>{if(!MS)toast(`Siguiente: <b>${MIS[S.m].t}</b> · busca el haz amarillo en el mapa`)},3600);
+ if(S.m===1)setTimeout(()=>{if(!MS)toast('Nuevo: <b>trabajos</b> para ganar dinero. Busca <b>C</b> carreras, <b>V</b> viajes y <b>E</b> encargos (haces naranjas)','Trabajos')},8000)}
 function missionEvent(kind,V){}
 function startDawn(){S.dawn=true;S.dawnT=0;sfx('chime')}
 function endScreen(){S.mode='end';if(document.pointerLockElement)document.exitPointerLock();$('#end').hidden=false;const m=Math.floor(S.stats.t/60);

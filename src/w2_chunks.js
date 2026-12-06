@@ -251,6 +251,7 @@ function envTarget(x,z){const p=placeAt(x,z,250);let e=p&&p.type!=='peak'?ENVS.c
 function applyEnv(dt,x,z,dawnK,weather){let e=envTarget(x,z);if(dawnK>0){const d=dawnK<1?ENVS.dawn:ENVS.day;const k=dawnK<1?dawnK:Math.min(1,dawnK-1);const b=dawnK<1?e:ENVS.dawn;const o={};for(const q of['sky','gnd','moon','fog','top','hor'])o[q]=b[q].map((v,i)=>lerp(v,d[q][i],k));o.fn=lerp(b.fn,d.fn,k);o.ff=lerp(b.ff,d.ff,k);o.stars=lerp(b.stars,0,Math.min(1,k*2));e=o}
  const a=1-Math.exp(-dt*1.2);for(const q of['sky','gnd','moon','fog','top','hor'])for(let i=0;i<3;i++)ENVC[q][i]=lerp(ENVC[q][i],e[q][i],a);ENVC.fn=lerp(ENVC.fn,e.fn,a);ENVC.ff=lerp(ENVC.ff,e.ff,a);ENVC.stars=lerp(ENVC.stars,e.stars,a);
  let fn=ENVC.fn,ff=ENVC.ff,fog=ENVC.fog,hor=ENVC.hor,top=ENVC.top,st=ENVC.stars;if(weather>0){fn=lerp(fn,12,weather);ff=lerp(ff,90,weather);fog=fog.map(v=>v*(1-.35*weather));st*=1-weather}
+ if(OPT.perf){fn*=.9;ff*=.88}
  G.uSkyC.value.setRGB(...ENVC.sky);G.uGndC.value.setRGB(...ENVC.gnd);G.uMoonC.value.setRGB(...ENVC.moon);G.uFogC.value.setRGB(...fog);G.uFogN.value=fn;G.uFogF.value=ff;
  skyM.uniforms.uTop.value.setRGB(...top);skyM.uniforms.uHor.value.setRGB(...hor);skyM.uniforms.uCl.value=weather>.5?0:1;starM.uniforms.uVis.value=st;
  camera.far=Math.min(1600,ff*1.15+60);camera.updateProjectionMatrix()}
