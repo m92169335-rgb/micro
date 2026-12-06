@@ -68,7 +68,7 @@ a{color:var(--red);font-weight:600}
   <div><h1>Casco VR casero para Tecolote 24</h1>
   <p class="lead">Con tu casco de bici, una caja de cartón y tu celular. Se juega sin control: con la cabeza.</p></div>
   <div class="sw" role="group" aria-label="Qué casco vas a hacer">
-   <button id="bB" aria-pressed="true">Con 2 lupas</button><button id="bA" aria-pressed="false">Sin lupas (caja larga)</button>
+   <button id="bA" aria-pressed="true">Sin lupas (caja larga)</button><button id="bB" aria-pressed="false">Con 2 lupas</button>
   </div>
  </div>
  <div class="fig" aria-label="Dibujo de lado del casco armado"><svg id="pic" role="img"></svg></div>
@@ -153,8 +153,8 @@ const MATS=[
  ['a','','Contrapeso','Bolsita con monedas, para la caja larga.']];
 const MOVES=[['Mirar','Voltea la cabeza.'],['Caminar','Mira un poco hacia abajo. Al frente te detienes.'],['Usar algo','Mira el punto sobre algo 2 segundos: se llena el círculo amarillo. Así subes al coche, compras y hablas.'],['Acelerar','En el coche, mira al frente.'],['Frenar','Mira hacia abajo.'],['Dar vuelta','Ladea la cabeza, como volante.'],['Bajarte','Coche parado: mira abajo 2 segundos.'],['Disparar','Mira fijo al enemigo que te ataca.'],['Centrar la vista','Mira al cielo 2 segundos.'],['Pausa','Toca la pantalla.']];
 const NOTE={b:'Opción con 2 lupas: caja corta y ligera, se ve en 3D. En el juego elige Pantalla partida.',a:'Opción sin lupas: el celular va a 25 o 30 cm de tus ojos. No se ve en 3D y pesa más al frente. En el juego elige Pantalla completa.'};
-let mode='b',have={};
-try{have=JSON.parse(localStorage.getItem('cascoMats')||'{}');mode=localStorage.getItem('cascoMode')||'b'}catch(e){}
+let mode='a',have={};
+try{have=JSON.parse(localStorage.getItem('cascoMats')||'{}');mode=localStorage.getItem('cascoMode')||'a'}catch(e){}
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const mats=document.getElementById('mats');
 mats.innerHTML=MATS.map((m,i)=>`<li data-o="${m[0]}" class="${m[1]}"><label><input type="checkbox" id="m${i}" ${have[i]?'checked':''}><div><b>${esc(m[2])}</b><span>${esc(m[3])}</span></div></label></li>`).join('');
@@ -202,7 +202,7 @@ function setMode(m){mode=m;try{localStorage.setItem('cascoMode',m)}catch(_){}
  for(const li of mats.children){const o=li.dataset.o;li.hidden=o!=='all'&&o!==m}
  draw()}
 document.getElementById('bB').onclick=()=>setMode('b');document.getElementById('bA').onclick=()=>setMode('a');
-setMode(mode==='a'?'a':'b');
+setMode(mode==='b'?'b':'a');
 }
 </script>
 </body>
