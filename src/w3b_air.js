@@ -54,10 +54,10 @@ T.aeroS=tex(256,32,(g,w,h)=>{g.fillStyle='#4a1a8a';g.fillRect(0,0,w,h);g.fillSty
 T.aeroL=tex(128,32,(g,w,h)=>{g.fillStyle='#ffffff';g.fillRect(0,0,w,h);g.fillStyle='#6a2ab8';g.beginPath();g.arc(16,16,11,0,TAU);g.fill();g.fillStyle='#e8803a';g.beginPath();g.arc(13,14,3,0,TAU);g.arc(20,14,3,0,TAU);g.fill();txt(g,'AERO TECOLOTE',76,17,94,`bold 14px ${SANS}`,'#6a2ab8')},false);M.aeroL=mat({map:T.aeroL,emit:.8});
 T.fbo=tex(128,32,(g,w,h)=>{g.fillStyle='#111';g.fillRect(0,0,w,h);g.strokeStyle='#d8b040';g.strokeRect(2,2,w-4,h-4);txt(g,'HANGARES DE LUJO',w/2,13,w-14,`bold 13px ${SANS}`,'#d8b040');txt(g,'JETS PRIVADOS · HALCÓN',w/2,25,w-20,`9px ${SANS}`,'#fff')},false);M.fbo=mat({map:T.fbo,emit:.85});
 T.heliH=tex(32,32,g=>{g.clearRect(0,0,32,32);g.strokeStyle='#f2c22c';g.lineWidth=2;g.beginPath();g.arc(16,16,14,0,TAU);g.stroke();txt(g,'H',16,17,20,`bold 20px ${SANS}`,'#f2f2f2')},false);M.heliH=mat({map:T.heliH,alpha:.5,emit:.3});
-T.glassA=tex(32,32,g=>{g.fillStyle='#10204a';g.fillRect(0,0,32,32);for(let x=0;x<32;x+=8){g.fillStyle='#3a5a9a';g.fillRect(x,0,1,32)}g.fillStyle='#2a3a6a';g.fillRect(0,15,32,2);for(let k=0;k<10;k++){g.fillStyle=sr()<.6?'#ffe0a0':'#a8c8ff';g.fillRect(sr()*30|0,sr()*30|0,3,3)}});M.glassA=mat({map:T.glassA,emit:.55});
-const AIR={x:9000,z:-2500,r:2500};
+T.glassA=tex(32,32,g=>{g.fillStyle='#6204a';g.fillRect(0,0,32,32);for(let x=0;x<32;x+=8){g.fillStyle='#3a5a9a';g.fillRect(x,0,1,32)}g.fillStyle='#2a3a6a';g.fillRect(0,15,32,2);for(let k=0;k<10;k++){g.fillStyle=sr()<.6?'#ffe0a0':'#a8c8ff';g.fillRect(sr()*30|0,sr()*30|0,3,3)}});M.glassA=mat({map:T.glassA,emit:.55});
+const AIR={x:5000,z:-2500,r:2500};
 /* zonas (coordenadas del mundo) */
-const AZ={landS:-400,termF:-410,termB:-560,apron:[-900,-560],twA:[-1000,-960],rw1:[-1430,-1370],twB:[-1840,-1800],rw2:[-2230,-2170],fbo:[-2600,-2300],rw3:[-3830,-3770],x0:6700,x1:11300,tx0:7600,tx1:10400};
+const AZ={landS:-400,termF:-410,termB:-560,apron:[-900,-560],twA:[-1000,-960],rw1:[-1430,-1370],twB:[-1840,-1800],rw2:[-2230,-2170],fbo:[-2600,-2300],rw3:[-3830,-3770],x0:2700,x1:7300,tx0:3600,tx1:6400};
 function airportChunk(p,i,j,E){const x0=i*CH,z0=j*CH,x1=x0+CH,z1=z0+CH,y=p.e;
  const clip=(a0,a1,b0,b1)=>{const A0=Math.max(a0,x0),A1=Math.min(a1,x1),B0=Math.max(b0,z0),B1=Math.min(b1,z1);return A1-A0>.01&&B1-B0>.01?[A0,A1,B0,B1]:null};
  const R=(m,a0,a1,b0,b1,yo,ts=.25,seg=25)=>{const c=clip(a0,a1,b0,b1);if(c)hplane(m,c[0],c[2],c[1],c[3],y+yo,ts,LO?100:seg);return c};
@@ -76,17 +76,17 @@ function airportChunk(p,i,j,E){const x0=i*CH,z0=j*CH,x1=x0+CH,z1=z0+CH,y=p.e;
    if(!LO){/* techo ondulado (como la terminal 1) y marquesina */for(let x=Math.ceil(c[0]/40)*40;x<c[1];x+=40){boxR(M.white,x,yy+h+1.2,(AZ.termB+AZ.termF)/2,18,2.4,AZ.termF-AZ.termB-6);}
     boxR(M.concrete,(c[0]+c[1])/2,yy+5.5,AZ.termF+5,c[1]-c[0],.4,10);for(let x=Math.ceil(c[0]/25)*25;x<c[1];x+=25){boxR(M.pole,x,yy+2.75,AZ.termF+9,.4,5.5,.4);CUR.lights.push([x,yy+5,AZ.termF+6,[1.1,1,.85],16])}
     for(let x=Math.ceil((c[0]-150)/300)*300+150;x<c[1];x+=300)if(x>c[0]+15&&x<c[1]-15)deco('pz',AZ.termF,x,yy+h*.85,60,7.5,M.aeroS,.08);
-    if(inX(9000))deco('pz',AZ.termF,9000,yy+h+4.5,80,10,M.aeroS,.1);
+    if(inX(5000))deco('pz',AZ.termF,5000,yy+h+4.5,80,10,M.aeroS,.1);
     /* puertas (gates) con pasillo telescópico hacia los aviones */
     for(let g=0;g<24;g++){const gx=AZ.tx0+60+g*115;if(!inX(gx))continue;boxR(M.concrete,gx,yy+4.5,AZ.termB-22,3.2,3.2,44);boxR(M.dark,gx,yy+1.5,AZ.termB-40,.6,3,.6);boxR(M.lampE,gx,yy+6.4,AZ.termB-44,.4,.3,.4);deco('nz',AZ.termB,gx,yy+h*.75,8,2.2,M.aeroL,.08)}}}}
  /* torre de control */
- {const tx=7200,tz=-700;if(inC(tx,tz)){const yy=y+.1;cylY(M.concrete,tx,yy,tz,6,4.5,48,8);cylY(M.glassA,tx,yy+48,tz,9,10,6,8);cylY(M.roof,tx,yy+54,tz,10,6,2,8);boxR(M.redBlink,tx,yy+58,tz,.8,.8,.8);boxR(M.pole,tx,yy+57,tz,.2,4,.2);solidW(tx-6,tx+6,tz-6,tz+6,yy+56);CUR.lights.push([tx,yy+50,tz,[.6,1,.8],22])}}
+ {const tx=3200,tz=-700;if(inC(tx,tz)){const yy=y+.1;cylY(M.concrete,tx,yy,tz,6,4.5,48,8);cylY(M.glassA,tx,yy+48,tz,9,10,6,8);cylY(M.roof,tx,yy+54,tz,10,6,2,8);boxR(M.redBlink,tx,yy+58,tz,.8,.8,.8);boxR(M.pole,tx,yy+57,tz,.2,4,.2);solidW(tx-6,tx+6,tz-6,tz+6,yy+56);CUR.lights.push([tx,yy+50,tz,[.6,1,.8],22])}}
  /* plataforma (apron), calles de rodaje y pistas */
- R(M.concrete,7000,11000,AZ.apron[0],AZ.apron[1],.02,.25,25);
+ R(M.concrete,3000,7000,AZ.apron[0],AZ.apron[1],.02,.25,25);
  for(const[za,zb]of[AZ.twA,AZ.twB]){R(M.asph,AZ.x0+100,AZ.x1-100,za,zb,.03,.25,25);if(!LO)R(M.yLine,AZ.x0+100,AZ.x1-100,(za+zb)/2-.25,(za+zb)/2+.25,.05,1,100);
   if(!LO&&inZ(za))for(let x=Math.ceil(x0/30)*30;x<x1;x+=30)if(x>AZ.x0+100&&x<AZ.x1-100){boxR(M.rwyB,x,y+.25,za+.5,.3,.3,.3);boxR(M.rwyB,x,y+.25,zb-.5,.3,.3,.3)}}
- for(const cx of[7000,8000,9000,10000,11000]){R(M.asph,cx-20,cx+20,AZ.twB[0],AZ.apron[0],.031,.25,25);R(M.asph,cx-20,cx+20,AZ.rw2[0]-10,AZ.twB[0],.031,.25,25);if(!LO)R(M.yLine,cx-.25,cx+.25,AZ.rw2[1],AZ.apron[0],.052,1,100)}
- for(const cx of[7000,9000,11000])R(M.asph,cx-20,cx+20,AZ.rw3[1],AZ.fbo[0],.031,.25,25);
+ for(const cx of[3000,4000,5000,6000,7000]){R(M.asph,cx-20,cx+20,AZ.twB[0],AZ.apron[0],.031,.25,25);R(M.asph,cx-20,cx+20,AZ.rw2[0]-10,AZ.twB[0],.031,.25,25);if(!LO)R(M.yLine,cx-.25,cx+.25,AZ.rw2[1],AZ.apron[0],.052,1,100)}
+ for(const cx of[3000,5000,7000])R(M.asph,cx-20,cx+20,AZ.rw3[1],AZ.fbo[0],.031,.25,25);
  for(const[za,zb,len0,len1]of[[...AZ.rw1,AZ.x0,AZ.x1],[...AZ.rw2,AZ.x0+100,AZ.x1-100],[...AZ.rw3,AZ.x0+300,AZ.x1-300]]){R(M.asph,len0,len1,za,zb,.04,.25,25);
   if(LO)continue;const zc=(za+zb)/2;for(let x=Math.ceil(x0/60)*60;x<x1;x+=60)if(x>len0+80&&x<len1-80&&inX(x))R(M.wLine,x,x+30,zc-.5,zc+.5,.06,1,100);
   R(M.wLine,len0,len1,za+2,za+2.6,.06,1,100);R(M.wLine,len0,len1,zb-2.6,zb-2,.06,1,100);
@@ -96,25 +96,25 @@ function airportChunk(p,i,j,E){const x0=i*CH,z0=j*CH,x1=x0+CH,z1=z0+CH,y=p.e;
  /* luces de aproximación al oeste de la pista 1 */
  if(!LO&&inZ(-1400))for(let x=AZ.x0-300;x<AZ.x0;x+=30)if(inX(x)){boxR(M.pole,x,y+1,-1400,.2,2,.2);boxR(M.rwyW,x,y+2.2,-1400,2,.3,.3)}
  /* hangares de lujo (jets privados) y helipuertos */
- R(M.concrete,9800,11300,AZ.fbo[0],AZ.fbo[1],.02,.25,25);R(M.concrete,6900,7700,AZ.fbo[0],AZ.fbo[1],.02,.25,25);R(M.concrete,7900,9600,AZ.fbo[0],AZ.fbo[1],.02,.25,25);
- for(let k=0;k<3;k++){const hx=10050+k*420,hz=-2560;const c=clip(hx-160,hx+160,hz-40,hz+40);if(!c)continue;const h0=y+.1;
+ R(M.concrete,5800,7300,AZ.fbo[0],AZ.fbo[1],.02,.25,25);R(M.concrete,2900,3700,AZ.fbo[0],AZ.fbo[1],.02,.25,25);R(M.concrete,3900,5600,AZ.fbo[0],AZ.fbo[1],.02,.25,25);
+ for(let k=0;k<3;k++){const hx=6050+k*420,hz=-2560;const c=clip(hx-160,hx+160,hz-40,hz+40);if(!c)continue;const h0=y+.1;
   bbox(M.metal,c[0],c[1],c[2],c[3],h0,h0+22,.25,true,M.roof);solidW(c[0],c[1],c[2],c[3],h0+22);if(!LO&&inX(hx)&&inZ(hz+40))deco('pz',hz+40,hx,h0+17,40,10,M.fbo,.08);if(!LO&&inX(hx))CUR.lights.push([hx,h0+12,hz+50,[1.2,1,.7],30])}
- for(let k=0;k<3;k++){const hx=8100+k*500,hz=-2560;const c=clip(hx-180,hx+180,hz-40,hz+40);if(!c)continue;const h0=y+.1;bbox(M.roll,c[0],c[1],c[2],c[3],h0,h0+16,.25,true,M.roof);solidW(c[0],c[1],c[2],c[3],h0+16)}
- if(!LO)for(let k=0;k<6;k++){const hx=7000+k*120,hz=-2420;if(inC(hx,hz)){glowQ(M.heliH,hx,y+.06,hz,9);CUR.lights.push([hx,y+4,hz,[1,1,.7],14])}}
+ for(let k=0;k<3;k++){const hx=4100+k*500,hz=-2560;const c=clip(hx-180,hx+180,hz-40,hz+40);if(!c)continue;const h0=y+.1;bbox(M.roll,c[0],c[1],c[2],c[3],h0,h0+16,.25,true,M.roof);solidW(c[0],c[1],c[2],c[3],h0+16)}
+ if(!LO)for(let k=0;k<6;k++){const hx=3000+k*120,hz=-2420;if(inC(hx,hz)){glowQ(M.heliH,hx,y+.06,hz,9);CUR.lights.push([hx,y+4,hz,[1,1,.7],14])}}
  /* tanques de combustible */
- for(let k=0;k<4;k++){const fx=10200+k*60,fz=-3300;if(inC(fx,fz)){cylY(M.white,fx,y,fz,20,20,14,10);solidW(fx-18,fx+18,fz-18,fz+18,y+14)}}
+ for(let k=0;k<4;k++){const fx=6200+k*60,fz=-3300;if(inC(fx,fz)){cylY(M.white,fx,y,fz,20,20,14,10);solidW(fx-18,fx+18,fz-18,fz+18,y+14)}}
  /* barda perimetral */
  if(!LO){if(inX(AIR.x-AIR.r+20))fenceLine(AIR.x-AIR.r+20,Math.max(z0,-5000),AIR.x-AIR.r+20,Math.min(z1,AZ.landS-20),y);if(inX(AIR.x+AIR.r-20))fenceLine(AIR.x+AIR.r-20,Math.max(z0,-5000),AIR.x+AIR.r-20,Math.min(z1,AZ.landS-20),y);if(inZ(AIR.z-AIR.r+20))fenceLine(x0,AIR.z-AIR.r+20,x1,AIR.z-AIR.r+20,y)}
  /* vehículos estacionados (aviones, helis, carritos) */
  for(let g=0;g<24;g++){const gx=AZ.tx0+60+g*115,gz=AZ.termB-72-(g%5===2?12:0);if(inC(gx,gz)){CUR.park.push([gx,gz-(g%5===2?12:0),PI,g%5===2?'tec777':'tec320']);if(inC(gx+18,gz+18))CUR.park.push([gx+18,gz+22,PI/2,['tug','escalera','turbosina','sigueme'][g%4]])}}
- for(let k=0;k<12;k++){const jx=9900+k*110,jz=-2440;if(inC(jx,jz))CUR.park.push([jx,jz,PI,k%4===1?'dorado':'halcon'])}
- for(let k=0;k<6;k++){const hx=7000+k*120,hz=-2420;if(inC(hx,hz))CUR.park.push([hx,hz,PI,k%3===2?'condorh':'colibri'])}
- for(let k=0;k<10;k++){const ax=8000+k*45,az=-2440;if(inC(ax,az))CUR.park.push([ax,az,PI,'gavilan'])}
- for(let k=0;k<8;k++){const tx=7300+k*400,tz=-760;if(inC(tx,tz))CUR.park.push([tx,tz,k%2?0:PI,k%3?'tug':'sigueme'])}
+ for(let k=0;k<12;k++){const jx=5900+k*110,jz=-2440;if(inC(jx,jz))CUR.park.push([jx,jz,PI,k%4===1?'dorado':'halcon'])}
+ for(let k=0;k<6;k++){const hx=3000+k*120,hz=-2420;if(inC(hx,hz))CUR.park.push([hx,hz,PI,k%3===2?'condorh':'colibri'])}
+ for(let k=0;k<10;k++){const ax=4000+k*45,az=-2440;if(inC(ax,az))CUR.park.push([ax,az,PI,'gavilan'])}
+ for(let k=0;k<8;k++){const tx=3300+k*400,tz=-760;if(inC(tx,tz))CUR.park.push([tx,tz,k%2?0:PI,k%3?'tug':'sigueme'])}
  /* letrero de entrada */
- if(!LO&&inC(9000,-120)){boxR(M.pole,8985,y+5,-115,.6,10,.6);boxR(M.pole,9015,y+5,-115,.6,10,.6);boxR(M.aeroS,9000,y+9,-115,34,4.2,.4);CUR.lights.push([9000,y+8,-110,[1,.8,1],18])}
+ if(!LO&&inC(5000,-120)){boxR(M.pole,4985,y+5,-115,.6,10,.6);boxR(M.pole,5015,y+5,-115,.6,10,.6);boxR(M.aeroS,5000,y+9,-115,34,4.2,.4);CUR.lights.push([5000,y+8,-110,[1,.8,1],18])}
  /* postes de luz en la plataforma */
- if(!LO)for(const lz of[-700,-880,-2470])for(let lx=Math.ceil(x0/150)*150;lx<x1;lx+=150)if(inZ(lz)&&lx>7000&&lx<11000){boxR(M.pole,lx,y+9,lz,.5,18,.5);boxR(M.lampE,lx,y+18,lz,2.4,.5,1.2);CUR.lights.push([lx,y+15,lz,[1.15,1,.8],40]);solidW(lx-.3,lx+.3,lz-.3,lz+.3,y+18)}}
+ if(!LO)for(const lz of[-700,-880,-2470])for(let lx=Math.ceil(x0/150)*150;lx<x1;lx+=150)if(inZ(lz)&&lx>3000&&lx<7000){boxR(M.pole,lx,y+9,lz,.5,18,.5);boxR(M.lampE,lx,y+18,lz,2.4,.5,1.2);CUR.lights.push([lx,y+15,lz,[1.15,1,.8],40]);solidW(lx-.3,lx+.3,lz-.3,lz+.3,y+18)}}
 
 /* =====================================================================
    VOLAR: avión (arcade) y helicóptero

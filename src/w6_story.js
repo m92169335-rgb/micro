@@ -108,7 +108,7 @@ let MS=null;
 function startMission(k){const side=typeof k==='object',d=side?k:MIS[k];MS={d,k:side?-1:k,i:-1,v:{},peds:[],vehs:[],tg:[],st:null};S.mwp=null;big(side?`<small>ENCARGO DE ${d.who.toUpperCase()}</small>${d.t}`:`<small>MISIÓN ${k+1} DE ${MIS.length}</small>${d.t}`,false,3);sfx('chime');nextStep()}
 function nextStep(){if(!MS)return;const prev=MS.st;if(prev&&prev.done)prev.done(MS.v);if(!MS)return;MS.i++;const st=MS.d.steps[MS.i];if(!st){missionPass();return}MS.st=st;S.mwp=null;
  if(st.on)st.on(MS.v);if(!MS||MS.st!==st)return;if(st.talk){setObj(null);const me=st;say(st.talk,()=>{if(MS&&MS.st===me)nextStep()})}else setObj(typeof st.obj==='function'?st.obj(MS.v):st.obj)}
-function missionTick(dt){if(!MS){const g=S.m<MIS.length&&!P.dead?MIS[S.m].giver:null;if(g&&S.mode==='play'&&near(g[0],g[1]+(P.car?4:0),P.car?7:2.6)&&(!P.car||vSpeed(P.car)<5)&&P.wanted===0&&!JOB)startMission(S.m);else sideGive();return}
+function missionTick(dt){if(!MS){if(MOFF())return;const g=S.m<MIS.length&&!P.dead?MIS[S.m].giver:null;if(g&&S.mode==='play'&&near(g[0],g[1]+(P.car?4:0),P.car?7:2.6)&&(!P.car||vSpeed(P.car)<5)&&P.wanted===0&&!JOB)startMission(S.m);else sideGive();return}
  const st=MS.st;if(!st)return;const f=MS.d.fail&&MS.d.fail(MS.v);if(f){missionFail(f);return}
  if(st.obj&&typeof st.obj==='function')setObj(st.obj(MS.v));
  if(st.tick&&!st.talk){if(st.tick(MS.v,dt)&&MS&&MS.st===st)nextStep()}}
@@ -117,7 +117,7 @@ function cleanupMission(passed){if(!MS)return;if(MS.d.end)MS.d.end(MS.v);for(con
  for(let i=PICKS.length-1;i>=0;i--)if(PICKS[i].kind==='key'||(PICKS[i].kind==='tape'&&!PICKS[i].tapeId)){scene.remove(PICKS[i].g);PICKS.splice(i,1)}MS=null;S.mwp=null;setObj(null)}
 function missionFail(why){if(!MS)return;const t=MS.d.t;cleanupMission(false);SAY.q=[];UI.sub.hidden=true;big('MISIÓN FALLIDA',true,3);if(why)setTimeout(()=>toast(why),600);sfx('fail')}
 function missionPass(){if(MS.d.side){sidePass();return}const d=MS.d;{const N=['Un camión de pasajeros llegó vacío a la estación. El chofer jura que alguien se bajó.','Roban un Zorro GT rojo del estacionamiento del Motel Luna. La alarma sonó; el coche ya no estaba.','Balacera en el Tianguis. Testigos hablan de una pandilla que se hace llamar La Polilla.','Un taxista misterioso hace viajes a toda velocidad. Nadie se queja: llega a tiempo.','Fallas en las antenas de la ciudad. Por eso se oye raro la radio. Disculpe usted.','Asaltan un furgón de la Polilla. Nadie sabe quién fue. Nosotros tampoco.','El comisario Ibarra no se presentó a trabajar hoy. Ni ayer.',''][MS.k];if(N)news(N)}cleanupMission(true);P.money+=d.pay;S.m++;big(`MISIÓN SUPERADA<small>+$${d.pay}</small>`,false,3.4);sfx('win');saveGame();
- if(S.m>=MIS.length){setTimeout(endScreen,3500)}else setTimeout(()=>{if(!MS)toast(`Siguiente: <b>${MIS[S.m].t}</b> · busca el haz amarillo en el mapa`)},3600);
+ if(S.m>=MIS.length){setTimeout(endScreen,3500)}else setTimeout(()=>{if(!MS&&!MOFF())toast(`Siguiente: <b>${MIS[S.m].t}</b> · busca el haz amarillo en el mapa`)},3600);
  if(S.m===1)setTimeout(()=>{if(!MS)toast('Nuevo: <b>trabajos</b> para ganar dinero. Busca <b>C</b> carreras, <b>V</b> viajes y <b>E</b> encargos (haces naranjas)','Trabajos')},8000)}
 function missionEvent(kind,V){}
 function startDawn(){S.dawn=true;S.dawnT=0;sfx('chime')}
@@ -150,7 +150,7 @@ function updateInteract(dt){curInt=null;let lab='';
 function curMarker(){if(MS&&MS.st){const a=MS.st.at;if(a)return typeof a==='function'?a(MS.v):a;if(S.mwp)return[S.mwp[0],S.mwp[1],4];if(MS.st.wp)return[...MS.st.wp,6]}return null}
 function updateMarkers(){let b=0,a=0;const put=(x,z,r,m)=>{if(b>=BEAMS.length)return;if(dist2(x,z,P.x,P.z)>260*260)return;const me=BEAMS[b++];me.material=m;me.position.set(x-ORG.x,groundY(x,z),z-ORG.z);const s=Math.max(1,Math.min(r,8)*.5);me.scale.set(s,1+Math.sin(clk*3)*.05,s);me.visible=true};
  const mk=curMarker();if(mk)put(mk[0],mk[1],mk[2]||4,BM.y);
- if(!MS&&S.m<MIS.length){const g=MIS[S.m].giver;put(g[0],g[1],3,BM.y)}
+ if(!MS&&S.m<MIS.length&&!MOFF()){const g=MIS[S.m].giver;put(g[0],g[1],3,BM.y)}
  if(S.wp)put(S.wp[0],S.wp[1],4,BM.p);
  if(!P.car)for(const s of BUY)put(s.at[0],s.at[1],2,BM.b);put(LOC.pinta[0],LOC.pinta[1],6,BM.g);
  jobBeams(put);sideBeams(put);
@@ -194,7 +194,7 @@ function drawMinimap(dt){mmT-=dt;if(mmT>0)return;mmT=OPT.perf?.15:.09;const W=15
  if(S.wp)blip(S.wp[0],S.wp[1],'#ff6ad8','sq',true);
  jobBlips(blip);sideBlips(blip);
  const mk=curMarker();if(mk)blip(mk[0],mk[1],'#ffd54a',6,true);else if(MS&&MS.st&&MS.st.arrow){const a=MS.st.arrow(MS.v);if(a)blip(a.x,a.z,'#ffd54a',5,true)}
- if(!MS&&S.m<MIS.length){const g=MIS[S.m].giver;blip(g[0],g[1],'#ffd54a','M',true)}
+ if(!MS&&S.m<MIS.length&&!MOFF()){const g=MIS[S.m].giver;blip(g[0],g[1],'#ffd54a','M',true)}
  mmN.style.left=(50+sy*41)+'%';mmN.style.top=(50-cy*41)+'%';
  /* jugador */c.save();c.translate(75,75);const ry=(P.car?P.car.yaw:P.yaw+PI)-yaw;c.rotate(-ry);c.fillStyle='#fff';c.strokeStyle='#03051a';c.lineWidth=2;c.beginPath();c.moveTo(0,-7);c.lineTo(5,6);c.lineTo(0,3);c.lineTo(-5,6);c.closePath();c.stroke();c.fill();c.restore()}
 
@@ -216,7 +216,7 @@ function drawMap(){if(!mapBase)buildMapBase();const c=mpc,W=600,v=mapView(),s=W/
  if(mapZoom===1){for(const[x,z,ch,col]of[[...LOC.taller,'$','#8aff8a'],[...LOC.hospital,'+','#ff6ad8'],[...LOC.armeria,'A','#40e0ff'],[...LOC.pinta,'P','#8aff8a'],[...LOC.policia,'★','#6a8aff']])dot(x,z,col,5,ch)}
  drawRouteMap(c,X,Z);jobDots(dot);sideDots(dot);
  TAPES.forEach(([x,z],k)=>{if(!S.tapes.has(k))dot(x,z,'#40e0ff',3)});
- const mk=curMarker();if(mk)dot(mk[0],mk[1],'#ffd54a',7);if(!MS&&S.m<MIS.length){const g=MIS[S.m].giver;dot(g[0],g[1],'#ffd54a',7);dot(g[0],g[1],'#03051a',4,'M')}
+ const mk=curMarker();if(mk)dot(mk[0],mk[1],'#ffd54a',7);if(!MS&&S.m<MIS.length&&!MOFF()){const g=MIS[S.m].giver;dot(g[0],g[1],'#ffd54a',7);dot(g[0],g[1],'#03051a',4,'M')}
  if(MS&&MS.st&&MS.st.arrow){const a=MS.st.arrow(MS.v);if(a)dot(a.x,a.z,'#ffd54a',6)}
  if(MS&&MS.v.r)for(const t of MS.v.r)if(!t.dead)dot(t.x,t.z,'#ff4040',6);
  if(S.wp){dot(S.wp[0],S.wp[1],'#ff6ad8',7)}
