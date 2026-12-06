@@ -12,7 +12,7 @@ const A={};
 function initAudio(){if(A.ctx)return;try{const C=new(window.AudioContext||window.webkitAudioContext)();A.ctx=C;const comp=C.createDynamicsCompressor();comp.connect(C.destination);A.out=C.createGain();A.out.gain.value=OPT.vol;A.out.connect(comp);
  const nb=C.createBuffer(1,C.sampleRate*2,C.sampleRate),d=nb.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;A.nb=nb;
  const loop=(type,fr,q)=>{const s=C.createBufferSource();s.buffer=nb;s.loop=true;const fl=C.createBiquadFilter();fl.type=type;fl.frequency.value=fr;fl.Q.value=q;const g=C.createGain();g.gain.value=0;s.connect(fl);fl.connect(g);g.connect(A.out);s.start();return{g,fl}};
- A.wind=loop('bandpass',380,.6);A.rain=loop('lowpass',2200,.5);A.city=loop('lowpass',260,.4);A.stat=loop('bandpass',2600,.7);A.road=loop('lowpass',500,.5);
+ A.wind=loop('bandpass',380,.6);A.rain=loop('lowpass',2200,.5);A.skid=loop('bandpass',1100,3);A.city=loop('lowpass',260,.4);A.stat=loop('bandpass',2600,.7);A.road=loop('lowpass',500,.5);
  const mkEng=(t='sawtooth',f=260)=>{const o=C.createOscillator();o.type=t;o.frequency.value=40;const l=C.createBiquadFilter();l.type='lowpass';l.frequency.value=f;const g=C.createGain();g.gain.value=0;o.connect(l);l.connect(g);g.connect(A.out);o.start();return[o,g,l]};
  [A.eng,A.engG,A.engF]=mkEng();[A.tro,A.trG]=mkEng();[A.sir,A.sirG]=mkEng('square',1800);[A.heli,A.heliG]=mkEng('sawtooth',160);
  A.mus=C.createGain();A.mus.gain.value=0;const ml=C.createBiquadFilter();ml.type='lowpass';ml.frequency.value=2400;A.musIn=ml;const dl=C.createDelay();dl.delayTime.value=.33;const fb=C.createGain();fb.gain.value=.22;ml.connect(A.mus);ml.connect(dl);dl.connect(fb);fb.connect(dl);dl.connect(A.mus);A.mus.connect(A.out);

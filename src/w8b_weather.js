@@ -26,3 +26,17 @@ function weatherTick(dt){const play=S.mode==='play'&&!S.paused&&!S.ui;
 /* después de applyEnv: niebla de lluvia y destello del rayo */
 function weatherEnv(){G.uWet.value=WX.wet;if(WX.k>0){const k=WX.k*.45;G.uFogN.value=lerp(G.uFogN.value,14,k);G.uFogF.value=lerp(G.uFogF.value,95,k);G.uFogC.value.multiplyScalar(1-.3*k);starM.uniforms.uVis.value*=1-WX.k}
  if(WX.flash>0){const f=WX.flash*WX.flash*.5;G.uSkyC.value.r+=f;G.uSkyC.value.g+=f;G.uSkyC.value.b+=f*1.1;G.uFogC.value.r+=f*.3;G.uFogC.value.g+=f*.3;G.uFogC.value.b+=f*.4}}
+
+/* ---------------- DERRAPES: sonido de llantas y marcas en el piso ---------------- */
+const SKID=(()=>{const N=OPT.perf?90:180;const g=new THREE.PlaneGeometry(.32,1.1);g.rotateX(-PI/2);
+ const m=new THREE.MeshBasicMaterial({color:0x000000,transparent:true,opacity:.62,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
+ const I=new THREE.InstancedMesh(g,m,N);I.count=0;I.frustumCulled=false;scene.add(I);return{I,N,i:0,n:0,t:0,pts:[]}})();
+const _sm=new THREE.Matrix4(),_sq=new THREE.Quaternion(),_sv=new THREE.Vector3(),_ss=new THREE.Vector3(1,1,1),_sy=new THREE.Vector3(0,1,0);
+function skidTick(dt){const V=P.car;let lat=0,sp=0;
+ if(V&&V.ground&&S.mode==='play'&&!S.paused){sp=Math.hypot(V.vx,V.vz);lat=Math.abs(V.vx*Math.cos(V.yaw)-V.vz*Math.sin(V.yaw));const hb=!!K.Space||touchHB||GP.hb;const sk=(lat>3.2&&sp>6)||(hb&&sp>7)||(P.thr<0&&vFwdSpeed(V)>12);
+  SKID.t-=dt;if(sk&&SKID.t<=0){SKID.t=.05;const C=CARS[V.type];const fx=-Math.sin(V.yaw),fz=-Math.cos(V.yaw),rx=Math.cos(V.yaw),rz=-Math.sin(V.yaw);
+   for(const s of[-1,1]){const x=V.x-fx*C.l*.32+rx*s*C.w*.4,z=V.z-fz*C.l*.32+rz*s*C.w*.4;SKID.pts[SKID.i]=[x,groundY(x,z)+.03,z,V.yaw];SKID.i=(SKID.i+1)%SKID.N;SKID.n=Math.min(SKID.N,SKID.n+1)}}
+  if(A.ctx&&A.skid){const k=sk?clamp((Math.max(lat,hb?6:0)-2)/9,.25,1):0;A.skid.g.gain.setTargetAtTime(k*.06*(1-WX.k*.6),A.ctx.currentTime,.06);A.skid.fl.frequency.setTargetAtTime(900+sp*14,A.ctx.currentTime,.1)}}
+ else if(A.ctx&&A.skid)A.skid.g.gain.setTargetAtTime(0,A.ctx.currentTime,.06);
+ /* las marcas siguen el origen flotante del mundo */
+ SKID.I.count=SKID.n;for(let k=0;k<SKID.n;k++){const q=SKID.pts[k];_sq.setFromAxisAngle(_sy,q[3]);_sv.set(q[0]-ORG.x,q[1],q[2]-ORG.z);_sm.compose(_sv,_sq,_ss);SKID.I.setMatrixAt(k,_sm)}if(SKID.n)SKID.I.instanceMatrix.needsUpdate=true}

@@ -1310,7 +1310,7 @@ const A={};
 function initAudio(){if(A.ctx)return;try{const C=new(window.AudioContext||window.webkitAudioContext)();A.ctx=C;const comp=C.createDynamicsCompressor();comp.connect(C.destination);A.out=C.createGain();A.out.gain.value=OPT.vol;A.out.connect(comp);
  const nb=C.createBuffer(1,C.sampleRate*2,C.sampleRate),d=nb.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;A.nb=nb;
  const loop=(type,fr,q)=>{const s=C.createBufferSource();s.buffer=nb;s.loop=true;const fl=C.createBiquadFilter();fl.type=type;fl.frequency.value=fr;fl.Q.value=q;const g=C.createGain();g.gain.value=0;s.connect(fl);fl.connect(g);g.connect(A.out);s.start();return{g,fl}};
- A.wind=loop('bandpass',380,.6);A.rain=loop('lowpass',2200,.5);A.city=loop('lowpass',260,.4);A.stat=loop('bandpass',2600,.7);A.road=loop('lowpass',500,.5);
+ A.wind=loop('bandpass',380,.6);A.rain=loop('lowpass',2200,.5);A.skid=loop('bandpass',1100,3);A.city=loop('lowpass',260,.4);A.stat=loop('bandpass',2600,.7);A.road=loop('lowpass',500,.5);
  const mkEng=(t='sawtooth',f=260)=>{const o=C.createOscillator();o.type=t;o.frequency.value=40;const l=C.createBiquadFilter();l.type='lowpass';l.frequency.value=f;const g=C.createGain();g.gain.value=0;o.connect(l);l.connect(g);g.connect(A.out);o.start();return[o,g,l]};
  [A.eng,A.engG,A.engF]=mkEng();[A.tro,A.trG]=mkEng();[A.sir,A.sirG]=mkEng('square',1800);[A.heli,A.heliG]=mkEng('sawtooth',160);
  A.mus=C.createGain();A.mus.gain.value=0;const ml=C.createBiquadFilter();ml.type='lowpass';ml.frequency.value=2400;A.musIn=ml;const dl=C.createDelay();dl.delayTime.value=.33;const fb=C.createGain();fb.gain.value=.22;ml.connect(A.mus);ml.connect(dl);dl.connect(fb);fb.connect(dl);dl.connect(A.mus);A.mus.connect(A.out);
@@ -2114,6 +2114,20 @@ function weatherTick(dt){const play=S.mode==='play'&&!S.paused&&!S.ui;
 function weatherEnv(){G.uWet.value=WX.wet;if(WX.k>0){const k=WX.k*.45;G.uFogN.value=lerp(G.uFogN.value,14,k);G.uFogF.value=lerp(G.uFogF.value,95,k);G.uFogC.value.multiplyScalar(1-.3*k);starM.uniforms.uVis.value*=1-WX.k}
  if(WX.flash>0){const f=WX.flash*WX.flash*.5;G.uSkyC.value.r+=f;G.uSkyC.value.g+=f;G.uSkyC.value.b+=f*1.1;G.uFogC.value.r+=f*.3;G.uFogC.value.g+=f*.3;G.uFogC.value.b+=f*.4}}
 
+/* ---------------- DERRAPES: sonido de llantas y marcas en el piso ---------------- */
+const SKID=(()=>{const N=OPT.perf?90:180;const g=new THREE.PlaneGeometry(.32,1.1);g.rotateX(-PI/2);
+ const m=new THREE.MeshBasicMaterial({color:0x000000,transparent:true,opacity:.62,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
+ const I=new THREE.InstancedMesh(g,m,N);I.count=0;I.frustumCulled=false;scene.add(I);return{I,N,i:0,n:0,t:0,pts:[]}})();
+const _sm=new THREE.Matrix4(),_sq=new THREE.Quaternion(),_sv=new THREE.Vector3(),_ss=new THREE.Vector3(1,1,1),_sy=new THREE.Vector3(0,1,0);
+function skidTick(dt){const V=P.car;let lat=0,sp=0;
+ if(V&&V.ground&&S.mode==='play'&&!S.paused){sp=Math.hypot(V.vx,V.vz);lat=Math.abs(V.vx*Math.cos(V.yaw)-V.vz*Math.sin(V.yaw));const hb=!!K.Space||touchHB||GP.hb;const sk=(lat>3.2&&sp>6)||(hb&&sp>7)||(P.thr<0&&vFwdSpeed(V)>12);
+  SKID.t-=dt;if(sk&&SKID.t<=0){SKID.t=.05;const C=CARS[V.type];const fx=-Math.sin(V.yaw),fz=-Math.cos(V.yaw),rx=Math.cos(V.yaw),rz=-Math.sin(V.yaw);
+   for(const s of[-1,1]){const x=V.x-fx*C.l*.32+rx*s*C.w*.4,z=V.z-fz*C.l*.32+rz*s*C.w*.4;SKID.pts[SKID.i]=[x,groundY(x,z)+.03,z,V.yaw];SKID.i=(SKID.i+1)%SKID.N;SKID.n=Math.min(SKID.N,SKID.n+1)}}
+  if(A.ctx&&A.skid){const k=sk?clamp((Math.max(lat,hb?6:0)-2)/9,.25,1):0;A.skid.g.gain.setTargetAtTime(k*.06*(1-WX.k*.6),A.ctx.currentTime,.06);A.skid.fl.frequency.setTargetAtTime(900+sp*14,A.ctx.currentTime,.1)}}
+ else if(A.ctx&&A.skid)A.skid.g.gain.setTargetAtTime(0,A.ctx.currentTime,.06);
+ /* las marcas siguen el origen flotante del mundo */
+ SKID.I.count=SKID.n;for(let k=0;k<SKID.n;k++){const q=SKID.pts[k];_sq.setFromAxisAngle(_sy,q[3]);_sv.set(q[0]-ORG.x,q[1],q[2]-ORG.z);_sm.compose(_sv,_sq,_ss);SKID.I.setMatrixAt(k,_sm)}if(SKID.n)SKID.I.instanceMatrix.needsUpdate=true}
+
 
 /* =====================================================================
    BUCLE PRINCIPAL: mundo vivo, luces, dibujo y arranque
@@ -2181,14 +2195,14 @@ function frame(now){requestAnimationFrame(frame);let dt=Math.min(.05,(now-last)/
  else if(S.mode==='end'||S.paused||S.ui){if(S.mode==='end')updateHUD(dt)}
  if(S.mode!=='menu'||true){updateFX(dt);for(const f of FERIA)if(f.g.parent)f.g.rotation.z+=dt*.12;for(let i=FERIA.length-1;i>=0;i--)if(!FERIA[i].g.parent||!FERIA[i].g.parent.parent)FERIA.splice(i,1)}
  const _t1=performance.now();drawActors();updateMarkers();updateLights(dt);
- const cx=camera.position.x+ORG.x,cz=camera.position.z+ORG.z;applyEnv(dt,cx,cz,S.dawnK,0);weatherTick(dt);weatherEnv();
+ const cx=camera.position.x+ORG.x,cz=camera.position.z+ORG.z;applyEnv(dt,cx,cz,S.dawnK,0);weatherTick(dt);weatherEnv();skidTick(dt);
  sky.position.copy(camera.position);stars.position.copy(camera.position);water.position.set(camera.position.x,-.35,camera.position.z);
  moonMesh.position.set(camera.position.x-45,camera.position.y+110,camera.position.z-90);moonMesh.lookAt(camera.position);moonMesh.visible=S.dawnK<1.2;
  post.uniforms.uT.value=clk;if(S.mode==='play')dynRes(dt);audioTick(dt);const _t2=performance.now();render();const _t3=performance.now();FT.sim=lerp(FT.sim||0,_t1-_t0,.1);FT.prep=lerp(FT.prep||0,_t2-_t1,.1);FT.gpu=lerp(FT.gpu||0,_t3-_t2,.1);
  if(OPT.fps){fpsAcc+=dt;fpsN++;if(fpsAcc>.5){fpsEl.textContent=`${Math.round(fpsN/fpsAcc)} FPS · ${Math.round(RES*100)}% · ${VEH.length} coches · ${PEDS.length} gente · ${renderer.info.render.calls} dibujos · sim ${FT.sim.toFixed(1)} prep ${FT.prep.toFixed(1)} render ${FT.gpu.toFixed(1)} ms`;fpsAcc=0;fpsN=0}}}
 
 /* ---------- arranque ---------- */
-function resetPlayer(){Object.assign(P,{x:0,y:0,z:0,vy:0,yaw:PI,camYaw:0,camPitch:-.12,hp:100,ar:0,money:0,wanted:0,heat:0,hideT:0,car:null,ph:0,amp:0,aim:0,wep:0,ammo:{fist:1},dead:false,ground:true,flash:0,shootT:0});VEH.length=0;PEDS.length=0;clearTargets();for(const k of PICKS)scene.remove(k.g);PICKS.length=0;JOB=null;GPS.pts=null;GPS.tx=1e9;GAR.V=null}
+function resetPlayer(){Object.assign(P,{x:0,y:0,z:0,vy:0,yaw:PI,camYaw:0,camPitch:-.12,hp:100,ar:0,money:0,wanted:0,heat:0,hideT:0,car:null,ph:0,amp:0,aim:0,wep:0,ammo:{fist:1},dead:false,ground:true,flash:0,shootT:0});VEH.length=0;PEDS.length=0;clearTargets();for(const k of PICKS)scene.remove(k.g);PICKS.length=0;JOB=null;GPS.pts=null;GPS.tx=1e9;GAR.V=null;SKID.n=0;SKID.i=0}
 function beginPlay(){initAudio();/* iPhone: la voz solo se activa dentro de un toque */try{if(OPT.dj&&window.speechSynthesis&&!A.djUn){A.djUn=1;const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u);djPick()}}catch(_){}if(A.ctx&&A.ctx.state==='suspended')A.ctx.resume();applyAudio();['#menu','#end','#opts','#pause'].forEach(q=>$(q).hidden=true);S.mode='play';S.paused=false;S.ui=null;$('#hud').hidden=false;$('#touch').hidden=!isTouch;touchBtns();lockPointer();camera.fov=baseFov}
 function newGame(){resetPlayer();S.m=0;S.tapes=new Set();S.stats={kills:0,stolen:0,km:0,t:0,shots:0};S.jobs={race:0,taxi:0,boost:0,best:0};S.order=null;S.garage=null;S.dawn=false;S.dawnT=0;S.dawnK=0;S.wp=null;
  const[x,z]=LOC.estacion;teleport(x,z,0);P.yaw=0;P.camYaw=PI;spawnTapes();beginPlay();setTimeout(()=>{big('CIUDAD TECOLOTE<small>3:12 AM</small>',false,3.2);setTimeout(()=>{if(!MS&&S.m===0&&S.mode==='play')startMission(0)},2600)},400)}
@@ -2206,7 +2220,7 @@ resize();addEventListener('resize',resize);post.uniforms.uCRT.value=OPT.crt?1:0;
   if(left>0&&steps<40){setTimeout(tick,0);return}bar.style.width='100%';
   setTimeout(()=>{$('#load').hidden=true;requestAnimationFrame(t=>{last=t;frame(t)});playIntro(()=>{$('#menu').hidden=false;if(loadGame())$('#cont').hidden=false})},120)};tick()})();
 window.__view=(x,z,yaw,h=1.7,pitch=0)=>{S.mode='debug';rebaseIfNeeded(x,z);streamWorld(x,z,0,true);const y=groundY(x,z)+h;camera.position.set(x-ORG.x,y,z-ORG.z);camera.rotation.set(pitch,yaw,0);return true};
-window.__G={A,radio,WX,GARAGE,GAR,JOBS,get JOB(){return JOB},GPS,gRoute,missionFail,dropPickup,P,S,VEH,PEDS,MIS,CHUNKS,ORG,teleport,startMission,setWanted,spawnTraffic,newVeh,OPT,camera,renderer,get MS(){return MS},missionPass,nextStep,TARGETS,PICKS,enterExit,exitCar,K,FT};
+window.__G={A,radio,WX,SKID,GARAGE,GAR,JOBS,get JOB(){return JOB},GPS,gRoute,missionFail,dropPickup,P,S,VEH,PEDS,MIS,CHUNKS,ORG,teleport,startMission,setWanted,spawnTraffic,newVeh,OPT,camera,renderer,get MS(){return MS},missionPass,nextStep,TARGETS,PICKS,enterExit,exitCar,K,FT};
 
 
 }
