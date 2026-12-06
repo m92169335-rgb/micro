@@ -1,0 +1,189 @@
+Crea un videojuego completo para celular llamado "TECOLOTE 24". Sigue TODAS estas instrucciones con mucho cuidado. Si algo no cabe, prioriza en este orden: 1) que se pueda jugar fluido en el celular, 2) que se vea bonito, 3) el resto de las funciones.
+
+=== 1. IDEA DEL JUEGO (EN UNA FRASE) ===
+Es un juego de mundo abierto visto desde arriba, en una ciudad mexicana inventada llamada Ciudad Tecolote, donde manejas coches, haces trabajos, ganas dinero y descubres el misterio de por qué cada noche, a las 3:12 de la madrugada, todos los relojes de la ciudad se congelan.
+
+=== 2. ESTILO VISUAL ===
+- Vista desde arriba, un poco inclinada (como cámara de dron), que sigue al jugador suavemente.
+- Estilo retro de videojuego de los 90: pixel art limpio, bordes nítidos, colores fuertes. Nada borroso.
+- Paleta de noche: azul marino muy oscuro (#03051a) para el fondo, luces de neón moradas y rosas en los letreros, faroles amarillos cálidos (#ffd54a), ventanas iluminadas en amarillo.
+- Paleta de día: cielo azul claro, calles grises, banquetas rosadas, árboles de jacaranda color lila, fachadas de colores mexicanos (terracota, amarillo mostaza, rosa mexicano, verde menta, azul añil).
+- Las calles tienen líneas blancas, pasos peatonales y semáforos que cambian de color.
+- Los edificios se ven desde arriba con su techo, y algunos con letreros: "TACOS EL DESVELADO", "FARMACIA", "ABARROTES LA ESPERANZA", "PINTA Y LISTO", "TALLER".
+- Las personas son muñequitos pequeños de colores que caminan por las banquetas.
+- Los coches tienen faros que iluminan hacia adelante en la noche (un cono de luz amarillo suave).
+- Interfaz con letra estilo arcade pixelada (tipo "Press Start 2P") para títulos y una letra pixel más legible para textos.
+
+=== 3. LA CIUDAD (EL MAPA) ===
+Haz un mapa grande en forma de cuadrícula de calles, de unas 12 por 12 manzanas, que se pueda recorrer en unos 2 minutos manejando de un lado a otro. Zonas:
+- EL ZÓCALO (centro): una plaza grande con piso rosado, una asta con la bandera, jacarandas y bancas. De día aparece un TIANGUIS con puestos de toldos de colores (elotes, esquites, aguas frescas, tacos de canasta, fruta con chile) y vendedores. De noche los puestos desaparecen.
+- CENTRO HISTÓRICO: edificios coloniales de 2 a 3 pisos con ventanas en arco.
+- BARRIO LAS POLILLAS (este): calles más oscuras, grafitis morados, la guarida de la pandilla Los Polillas.
+- PUERTO CENIZA (sur): muelle, contenedores de colores, grúas, agua oscura. Si te metes al agua pierdes vida.
+- AEROPUERTO TECOLOTE (oeste): una pista larga con luces azules en la orilla, una torre de control y aviones estacionados (solo decoración).
+- COLONIA DEL PINO (norte): casas pequeñas de colores con tinacos en el techo, árboles y perros.
+- ANTENA DE SIERRA MORADA (esquina noreste, sobre un cerro): una antena de radio gigante con una luz roja que parpadea. Es el lugar final de la historia.
+- Lugares especiales con un ícono en el mapa:
+  * "PINTA Y LISTO" (taller de pintura): si entras con el coche, te quita la policía y repara el coche por $100.
+  * "TALLER EL GÜERO": tienda para comprar coches y mejoras.
+  * "TACOS EL DESVELADO": abre de día y de noche; comer aquí cura vida por $40.
+  * "FARMACIA": compras botiquín por $60 (cura toda la vida).
+  * "EL DEPA" (tu casa): aquí guardas la partida y duermes (te despierta a las 8:00 AM).
+
+=== 4. EL JUGADOR Y LOS CONTROLES ===
+- El jugador puede ir A PIE o EN COCHE.
+- Controles en pantalla táctil (lo más importante, deben sentirse muy bien):
+  * Un joystick virtual en la parte izquierda inferior para moverte (aparece donde pongas el dedo).
+  * Botón grande a la derecha: "COCHE" para subirte al coche más cercano o bajarte.
+  * Botón "FRENO" (en coche) o "CORRER" (a pie).
+  * Botón "CLAXON" en coche.
+- En coche: el joystick hacia arriba acelera, hacia abajo frena y luego va en reversa, a los lados gira. El coche derrapa un poco en las curvas rápidas y deja marcas de llanta.
+- A pie: el muñequito camina hacia donde apunta el joystick y corre si lo empujas hasta el fondo.
+- Puedes subirte a cualquier coche estacionado. Si te subes a un coche que alguien está manejando, el conductor se baja corriendo y asustado, y eso cuenta como robo (te da 1 estrella de policía).
+- Si tienes teclado: flechas o WASD para moverte, E para subir/bajar, Espacio para frenar.
+
+=== 5. LA INTERFAZ (HUD) ===
+Arriba a la izquierda:
+- Un minimapa redondo que gira con el jugador, con puntitos: amarillo = misión, naranja = trabajo, verde = taller, azul = cintas coleccionables, rojo = policía.
+- Barra de vida roja debajo del minimapa.
+Arriba a la derecha:
+- Dinero en verde (ejemplo: $1,250).
+- Reloj con hora real del juego (ejemplo: 3:12 AM). Cuando está congelado, los dos puntos parpadean.
+- 5 estrellas de policía (vacías o llenas).
+- Botón de pausa y botón de mapa.
+Abajo al centro:
+- Texto del objetivo actual (ejemplo: "Lleva a Marta al Zócalo").
+Mensajes:
+- Avisos pequeños arriba al centro que desaparecen solos en 3 segundos (ejemplo: "¡Coche robado!").
+- Mensajes grandes en el centro para momentos importantes, en letra arcade amarilla con sombra azul (ejemplo: "MISIÓN CUMPLIDA +$500").
+- Diálogos abajo: nombre del personaje en amarillo y su frase en blanco, que avanzan solos.
+- Una flecha amarilla flotante en el mundo que apunta hacia tu siguiente objetivo.
+
+=== 6. EL RELOJ: DÍA Y NOCHE ===
+- El juego tiene un reloj de 24 horas. 1 segundo real = 1 minuto del juego (un día completo dura 24 minutos reales).
+- La partida empieza a las 3:12 AM.
+- De 5:00 a 7:00 amanece poco a poco (el cielo pasa de azul oscuro a naranja y luego a azul claro).
+- De 7:00 AM a 6:30 PM es de día: más gente en la calle, más coches, tianguis en el Zócalo, pájaros cantando, faroles apagados.
+- De 6:30 PM a 8:30 PM atardece con tonos naranjas y morados.
+- De noche: faroles y ventanas encendidas, menos gente, grillos, neones.
+- Cuando cambia, muestra un aviso: "Ya es de día: hay tianguis en el Zócalo" o "Ya es de noche: se prenden las luces de la ciudad".
+- EL MISTERIO: durante las misiones de la historia, el reloj se congela en 3:12 AM y la ciudad se queda de noche, con un leve efecto de estática en la pantalla. Fuera de las misiones, el tiempo corre normal.
+
+=== 7. LA POLICÍA (ESTRELLAS) ===
+- Ganas estrellas si: robas un coche con conductor (1), chocas una patrulla (1), atropellas gente (1 cada vez), te pasas un semáforo en rojo frente a una patrulla (1).
+- Con 1 estrella: una patrulla te persigue.
+- Con 2: dos patrullas.
+- Con 3: tres patrullas y un helicóptero con reflector.
+- Con 4 o 5: patrullas que intentan bloquear las calles.
+- Para perderlos: aléjate de las patrullas y escóndete. Cuando no te ven, las estrellas parpadean y después de 15 segundos sin que te vean se quitan.
+- "PINTA Y LISTO" te quita todas las estrellas por $100.
+- Si te alcanzan y te quedas quieto 3 segundos cerca de una patrulla: "DETENIDO", pierdes $250 y apareces en la comandancia.
+- Si te quedas sin vida: "FUERA DE COMBATE", pierdes $100 y apareces en el hospital.
+- La policía no debe ser exagerada: el juego debe ser divertido, no frustrante.
+
+=== 8. LA HISTORIA (8 MISIONES) ===
+Personajes:
+- MARTA: taxista de 40 años, ruda pero buena onda, siempre dice "güey". Es la primera en ayudarte.
+- VERO: locutora de radio que lleva tres años grabando las noches congeladas para probar que algo raro pasa.
+- LOS POLILLAS: pandilla con chamarras moradas que controla una señal de radio extraña.
+- COMISARIO IBARRA: policía corrupto que protege a Los Polillas.
+Tú eres alguien que acaba de llegar a la ciudad y es el único que se da cuenta de que las noches se repiten.
+
+Cada misión aparece como un círculo amarillo brillante en el mapa. Al entrar empieza con un diálogo corto:
+1. "AFUERA": Despiertas en la calle a las 3:12. Marta te encuentra: "Otra vez las 3:12, güey. Ahorita te explico. Súbete". Objetivo: súbete al taxi de Marta y llévala al Zócalo. Pago: $200.
+2. "PEDIDO ESPECIAL": Marta te pide recoger un paquete en Tacos El Desvelado y entregarlo en el puerto antes de 90 segundos. Pago: $300.
+3. "TIANGUIS": Debes encontrar a Vero entre los puestos del Zócalo. Ella te cuenta: "Cada noche a las 3:12 se paran todos los relojes. De día nadie se acuerda". Luego la llevas a su cabina de radio sin que te sigan Los Polillas (un coche morado te persigue). Pago: $400.
+4. "RUTA 3:12": Recorre 5 puntos de la ciudad donde Vero escondió grabadoras. Cada punto tiene una cinta azul. Pago: $500.
+5. "INTERFERENCIA": Los Polillas roban las cintas. Persigue su camioneta morada y choca con ella hasta detenerla (la camioneta tiene una barra de vida). Recupera las cintas. Pago: $600.
+6. "EL FURGÓN": Roba el furgón blindado de Los Polillas en su guarida y llévalo a Pinta y Listo sin que te alcancen (empiezas con 2 estrellas). Pago: $800.
+7. "COMISARIO": El Comisario Ibarra te tiende una trampa. Escapa de 3 estrellas y llega a la cabina de Vero. Pago: $1,000.
+8. "AMANECER": Sube manejando hasta la Antena de Sierra Morada, en el cerro, antes de que se acaben 3 minutos. Vero por el radio: "Cuando caiga el transmisor se acaban las 3:12 congeladas. Para siempre". Al llegar, la antena explota en luces moradas, el reloj avanza por fin y amanece en cámara rápida. Pantalla final: "6:47 AM. Por fin amaneció en Ciudad Tecolote", con tus estadísticas (dinero, coches robados, kilómetros, tiempo jugado). Pago: $3,000.
+Después del final puedes seguir jugando libre.
+
+=== 9. ENCARGOS DE PERSONAJES (MISIONES SECUNDARIAS) ===
+Aparecen como círculos morados con la inicial del personaje. Cada uno es corto (1 a 3 minutos):
+- TOÑO EL PANADERO: "¡Se me hizo tarde con el pan!". Lleva el pan a 3 tiendas antes de que se enfríe (60 segundos). $350.
+- DOÑA LUPE (tamales): unos vivales le cobran piso en su puesto; espántalos tocando el claxon cerca de ellos o persíguelos. $550.
+- DOÑA CHELA (solo de día, en el tianguis): "¡Ay, joven! ¡Un ratero se llevó la caja de todo el tianguis!". Persigue al ratero a pie, alcánzalo, recoge la caja y regrésasela. $600.
+- PATY NOTICIAS (reportera del Canal 3): llévala rápido a 3 lugares para grabar noticias sin chocar (cada choque le arruina la toma). $450.
+- DON CHUY (mariachi): llévalo a dar serenata a 2 casas a tiempo. $400.
+- DRA. REYES: lleva medicinas al hospital sin chocar ni una vez. $500.
+- CAPITANA RUIZ (piloto): llévale un pasajero VIP al aeropuerto en menos de 2 minutos. $700.
+Al terminar cada uno aparece una "noticia" corta en pantalla, por ejemplo: "Atrapan a un ratero en el tianguis del Zócalo. Los marchantes le aplaudieron al que lo agarró".
+
+=== 10. TRABAJOS (PARA GANAR DINERO CUANDO QUIERAS) ===
+Aparecen como haces de luz naranja en el mapa con una letra:
+- T = TAXI: recoge pasajeros (gente con un signo de exclamación) y llévalos a su destino. Pagan más si llegas rápido. Cada pasajero dice una frase graciosa al subir ("¡Al Zócalo, y écheme la bocina, joven!").
+- C = CARRERAS: carrera por 6 puntos de control contra 3 coches rivales. Ganar paga $500.
+- R = REPARTO DE AGUA (solo de día, de 7 AM a 6 PM): entrega 5 garrafones en la camioneta antes de que se acabe el tiempo de cada uno. Cada garrafón paga $60 más un extra por rapidez; si terminas los 5, bono de $150. De noche aparece el aviso: "Solo de día (7 AM a 6 PM)".
+- E = ENCARGOS: lleva un coche específico (ejemplo: "un vocho rojo") a un garaje sin que tenga daño.
+Arriba de la pantalla se ve el progreso: "TAXI · pasajero 2/5 · 34 s".
+
+=== 11. COCHES ===
+Al menos 7 vehículos distintos, cada uno con su forma, color, velocidad y sonido de motor:
+- VOCHO (escarabajo clásico): lento pero ágil. Colores varios.
+- TAXI (blanco con guinda, estilo taxi de ciudad mexicana): normal.
+- PESERO (microbús verde y blanco): lento, grande, pesado.
+- PICKUP (camioneta): fuerte, aguanta choques.
+- DEPORTIVO "ZORRO" (rojo): muy rápido, derrapa mucho.
+- PATRULLA (blanca y azul con torreta): rápida; si la manejas, el claxon prende la sirena.
+- MOTO: muy rápida pero frágil.
+Los coches se dañan: con choques sale humo gris, luego humo negro y luego fuego. Si se incendia, aparece "¡El coche está ardiendo! Bájate" y a los 4 segundos explota.
+
+=== 12. TIENDA Y DINERO ===
+- TALLER EL GÜERO vende coches (vocho $2,000, pickup $5,000, zorro $15,000) y mejoras (motor +20% velocidad $1,500, blindaje $2,000, nitro $3,000 que se activa con un botón NITRO y deja llamas detrás del coche).
+- Los coches que compres se guardan en tu garaje del Depa.
+- En el tianguis (de día) puedes comprar comida que te cura: elote con todo $25, esquite $30, agua de horchata $15, tacos de canasta $40, fruta con chile $30. Cada uno cura un poco de vida.
+
+=== 13. RADIO Y SONIDO ===
+- Al subirte a un coche suena la radio. Botón RADIO para cambiar de estación:
+  * RADIO TECOLOTE 91.2: canciones retro inventadas con nombres como "Neblina en Insurgentes", "Luz de Farol", "Azotea", "Nadie Duerme Aquí" (haz música sencilla tipo synthwave con osciladores).
+  * EL SOL: pop latino alegre de los 80.
+  * APAGADO.
+  * Entre canciones, un locutor dice frases cortas (ejemplo: "Son las 3:12 en Ciudad Tecolote y aquí seguimos despiertos").
+- Efectos de sonido: motor que sube de tono al acelerar, derrape, choque, claxon, sirena, puerta de coche, monedas al ganar dinero, campanita al cumplir objetivos.
+- Ambiente: de noche grillos y perros ladrando a lo lejos; de día pájaros y, cerca del Zócalo, gritos del tianguis ("¡Pásele, pásele, güerito!", "¡Elotes, esquites, calientitos!").
+
+=== 14. GENTE Y VIDA EN LA CIUDAD ===
+- Los peatones caminan por las banquetas, se detienen en los pasos peatonales y cruzan con el semáforo.
+- Si tocas el claxon cerca, se asustan y corren.
+- Los coches de tráfico siguen los carriles, se detienen en rojo y esquivan obstáculos.
+- A veces pasa algo al azar: dos personas discutiendo, un perro cruzando la calle, un pesero que se detiene a subir gente.
+
+=== 15. COLECCIONABLES ===
+- 12 CINTAS azules brillantes escondidas por la ciudad (en azoteas, callejones, el muelle, junto a la antena). Cada cinta que recoges reproduce una frase misteriosa de Vero sobre las 3:12 (ejemplo: "Cinta 4: Hoy otra vez el panadero llegó tarde. Siempre llega tarde a las 3:12").
+- Al juntar las 12 ganas $5,000 y un coche especial: "EL TECOLOTE", un auto negro con faros morados.
+
+=== 16. MENÚS ===
+- MENÚ PRINCIPAL: fondo con la ciudad de noche girando lentamente, el título "TECOLOTE 24" grande en letras arcade amarillas, y abajo: "Ciudad Tecolote, de día y de noche. Pero cada noche, a las 3:12, la ciudad se congela." Botones: JUGAR, CONTINUAR (si hay partida guardada), OPCIONES.
+- PAUSA: muestra la misión actual, dinero y estadísticas, más botones: SEGUIR, MAPA, OPCIONES, MENÚ.
+- MAPA COMPLETO: toda la ciudad con íconos; si tocas un punto se pone un destino y aparece una ruta marcada en el minimapa.
+- OPCIONES: volumen de música, volumen de efectos, vibración sí/no, calidad (alta / rápida para celulares lentos).
+- CELULAR: un botón que abre un teléfono dentro del juego con: Mensajes (pistas de Marta y Vero), Mapa, y "Esperar a que amanezca / anochezca" para saltar el tiempo.
+
+=== 17. GUARDADO ===
+- Guarda automáticamente al terminar cada misión, encargo o trabajo, y al dormir en el Depa.
+- Guarda: dinero, misiones terminadas, cintas, coches comprados, hora del juego y estadísticas.
+
+=== 18. TUTORIAL (PRIMEROS 2 MINUTOS) ===
+Enseña jugando, con mensajes cortos que aparecen solo una vez:
+1. "Mueve el joystick para caminar".
+2. "Toca COCHE cerca de un coche para subirte".
+3. "Joystick arriba acelera, abajo frena".
+4. "Sigue la flecha amarilla para ir a tu misión".
+5. "Los haces naranjas son trabajos para ganar dinero".
+
+=== 19. RENDIMIENTO (MUY IMPORTANTE) ===
+- Debe correr a 60 cuadros por segundo en un celular normal.
+- Dibuja solo lo que se ve en pantalla.
+- Limita los peatones visibles a unos 30 y los coches de tráfico a unos 20.
+- Nada de cargas largas: el juego debe empezar en menos de 3 segundos.
+- La pantalla se adapta tanto vertical como horizontal, y los botones nunca tapan el minimapa ni el dinero.
+
+=== 20. TONO Y TEXTOS ===
+- Todo en español de México, con humor ligero y frases naturales ("güey", "ándele", "¡aguas!", "órale").
+- Nada de groserías fuertes ni violencia sangrienta: es un juego de aventura para todo público. Cuando alguien queda fuera de combate, solo se cae y desaparece con un parpadeo.
+- Los textos de la pantalla son cortos y claros.
+
+=== 21. LO QUE HACE ESPECIAL A ESTE JUEGO ===
+La sensación más importante: manejar de noche por una ciudad mexicana viva, con las luces de los faroles, la radio sonando y el reloj congelado en 3:12, sabiendo que algo raro pasa. Y luego, de día, ver la misma ciudad llena de vida, con tianguis y pájaros. Que el contraste entre la noche misteriosa y el día alegre se sienta mucho.
