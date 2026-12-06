@@ -81,7 +81,7 @@ function updateTraffic(V,dt){const A=V.ai;const C=CARS[V.type];
   const hwc=(crossR||crossL)?HWOF(N):0;
   if(!A.plan||A.plan.N!==N){const opts=[];if(ahead)opts.push('s','s','s');if(crossR)opts.push('r');if(crossL)opts.push('l');if(!opts.length)opts.push('u');A.plan={N,o:opts[Math.random()*opts.length|0]}}
   /* semáforo */
-  if((crossR||crossL)&&nodeLit(A.axis,A.C,N)&&!A.plan.go){const st=tlState(A.axis==='z'?'A':'B');const stopAt=toN-(hwc+3.5);if(st!==2&&stopAt>0&&stopAt<25){tv=Math.min(tv,Math.max(0,stopAt-1)*.9);if(stopAt<1.5)tv=0}else if(stopAt<0)A.plan.go=true}
+  if((crossR||crossL)&&nodeLit(A.axis,A.C,N)&&!A.plan.go&&!V.flee){const st=tlState(A.axis==='z'?'A':'B');const stopAt=toN-(hwc+3.5);if(st!==2&&stopAt>0&&stopAt<25){tv=Math.min(tv,Math.max(0,stopAt-1)*.9);if(stopAt<1.5)tv=0}else if(stopAt<0)A.plan.go=true}
   /* distancia al de enfrente */
   for(const W of VEH){if(W===V||W.burnt&&false)continue;const dx=W.x-V.x,dz=W.z-V.z;const f=fwdOf(V.yaw);const along=dx*f[0]+dz*f[1];if(along<=0||along>22)continue;const lat=Math.abs(dx*f[1]-dz*f[0]);if(lat>1.8)continue;tv=Math.min(tv,Math.max(0,(along-7)*.9))}
   /* jugador o peatón delante */
@@ -203,15 +203,16 @@ function updatePolice(dt){if(P.wanted<=0){for(const V of VEH)if(V.copChase){V.co
    if(!lineExists(axis,C,s))continue;const cx=axis==='z'?C:s,cz=axis==='z'?s:C;if(!CHUNKS.get(ck(Math.floor(cx/CH),Math.floor(cz/CH))))continue;
    const V=newVeh('patrulla',cx,cz,Math.atan2(-(px-cx),-(pz-cz)),{driver:'cop',lights:true});V.copChase=true;V.siren=true;V.crew=2;break}}}
 /* conducción de persecución: hacia el jugador, siguiendo calles en ciudad */
-function updateChaser(V,dt){const tgt=P.car||P;const tx=tgt.x,tz=tgt.z;let wx=tx,wz=tz;const d=Math.sqrt(dist2(V.x,V.z,tx,tz));const pl=placeAt(V.x,V.z);
+function updateChaser(V,dt){const tgt=V.chaseV||P.car||P;const tx=tgt.x,tz=tgt.z;let wx=tx,wz=tz;const d=Math.sqrt(dist2(V.x,V.z,tx,tz));const pl=placeAt(V.x,V.z);
  if(pl&&pl.type!=='peak'&&d>40){/* Manhattan: sigue la calle más cercana */const gx=Math.round(V.x/100)*100,gz=Math.round(V.z/100)*100;const onX=Math.abs(V.z-gz)<9,onZ=Math.abs(V.x-gx)<9;
   if(onX&&onZ){if(Math.abs(tx-V.x)>Math.abs(tz-V.z))wz=gz;else wx=gx}else if(onX){wz=gz;if(Math.abs(tx-V.x)<50)wx=Math.round(tx/100)*100}else if(onZ){wx=gx;if(Math.abs(tz-V.z)<50)wz=Math.round(tz/100)*100}}
- const want=Math.atan2(-(wx-V.x),-(wz-V.z));const da=angDiff(want,V.yaw);const vf=vFwdSpeed(V);let th=d<(P.car?6:14)?(vf>1?-1:0):1,st=clamp(-da*2.2,-1,1);
+ const want=Math.atan2(-(wx-V.x),-(wz-V.z));const da=angDiff(want,V.yaw);const vf=vFwdSpeed(V);let th=d<(V.chaseV||P.car?6:14)?(vf>1?-1:0):1,st=clamp(-da*2.2,-1,1);
+ /* no atropellar a quien va a pie y no volar por la ciudad */const cap=(V.chaseV||P.car)?26+P.wanted*2:Math.max(3,(d-10)*.75);if(vf>cap)th=vf>cap+4?-1:0;
  if(V.stuck>1.2){th=-1;st=-st;V.stuck-=dt*.5;if(V.stuck>2.6)V.stuck=0}else if(th>0&&Math.abs(vf)<1.5)V.stuck+=dt;else V.stuck=Math.max(0,V.stuck-dt);
  if(Math.abs(da)>2.2&&d>14){th=-.8;st=-st}
  drivePhys(V,th,st,false,dt);vehCollide(V,dt);
  /* bajan a pie si el jugador está cerca y a pie */
- if(!P.car&&d<16&&Math.abs(vf)<2&&V.crew>0&&!V.burnt){while(V.crew>0){V.crew--;const s=V.crew?1:-1;const cop=newPed(Math.random()<.5?COPT:COPT2,V.x+Math.cos(V.yaw)*s*1.6,V.z-Math.sin(V.yaw)*s*1.6,{kind:'cop',state:'fight',wep:P.wanted>=3?'smg':'pistol',hp:100})}V.copChase=false;V.driver=null;V.parked=true}}
+ if(!V.chaseV&&!P.car&&d<16&&Math.abs(vf)<2&&V.crew>0&&!V.burnt){while(V.crew>0){V.crew--;const s=V.crew?1:-1;const cop=newPed(Math.random()<.5?COPT:COPT2,V.x+Math.cos(V.yaw)*s*1.6,V.z-Math.sin(V.yaw)*s*1.6,{kind:'cop',state:'fight',wep:P.wanted>=3?'smg':'pistol',hp:100})}V.copChase=false;V.driver=null;V.parked=true}}
 
 /* ---------------- HELICÓPTERO (5 estrellas) ---------------- */
 const HELI={g:new THREE.Group(),on:false,x:0,z:0,y:60,rot:null};{const B=MB(),N0=[0,0],DK=hex(0x1a1c24),WH=hex(0xe8e8ec),BL=hex(0x1a3ab8);mbox(B,0,0,0,1.8,1.7,4.2,WH,N0,{td:.8,tw:.9});mbox(B,0,-.2,-1.9,1.5,1.1,.6,hex(0x0c1024),N0);mbox(B,0,.25,3.6,.4,.4,3.6,WH,N0);mbox(B,0,.8,5.3,.1,1.2,.6,BL,N0);mbox(B,0,-.2,0,1.82,.3,4,BL,N0);for(const s of[-1,1])mbox(B,s*.9,-1.25,0,.1,.1,3.6,DK,N0);
@@ -223,3 +224,15 @@ function updateHeli(dt){const want=P.wanted>=5&&S.mode==='play';const px=P.car?P
  HELI.g.position.set(HELI.x-ORG.x,HELI.y,HELI.z-ORG.z);HELI.g.rotation.y=Math.atan2(px-HELI.x,pz-HELI.z)+PI;HELI.rot.rotation.y+=dt*30;const tilt=Math.atan2(HELI.y-groundY(px,pz),Math.max(1,Math.sqrt(dist2(HELI.x,HELI.z,px,pz))));HELI.cone.rotation.x=0;
  if(want&&P.wanted>=5&&Math.random()<dt*.4)npcShoot({x:HELI.x,y:HELI.y-2,z:HELI.z,h:0,wep:'rifle'},P.car||P);
  flashLight(px,groundY(px,pz)+6,pz,[.9,.95,1.1],16,.05)}
+
+/* ---------------- LA CIUDAD VIVE SOLA: a veces la policía persigue a otro coche ---------------- */
+let chaseT=120+Math.random()*90,AMB=null;
+function ambientChase(dt){if(AMB){AMB.t-=dt;const{F,C}=AMB;const gone=VEH.indexOf(F)<0||VEH.indexOf(C)<0;
+  /* si el coche quedó atorado, la patrulla lo detuvo */AMB.st=(F.ai&&F.ai.v<1.5)?(AMB.st||0)+dt:0;
+  if(gone||AMB.t<=0||AMB.st>4||F.burnt||C.burnt||P.wanted>0){if(VEH.indexOf(C)>=0){C.chaseV=null;C.siren=false}if(VEH.indexOf(F)>=0){F.flee=false;if(F.ai)F.ai.tv=F.ai.tv0||12}AMB=null}return}
+ chaseT-=dt;if(chaseT>0)return;chaseT=150+Math.random()*120;
+ if(P.wanted>0||MS||JOB)return;const t=P.car||P;const pl=placeAt(t.x,t.z);if(!pl||pl.type!=='city')return;
+ let F=null;for(const V of VEH){if(!V.ai||V.ai.turn||V.driver!=='ai'||V.type==='bus'||V.type==='patrulla')continue;const d=dist2(V.x,V.z,t.x,t.z);if(d>60*60&&d<160*160){F=V;break}}if(!F)return;
+ const f=fwdOf(F.yaw);const cx=F.x-f[0]*24,cz=F.z-f[1]*24;
+ const C=newVeh('patrulla',cx,cz,F.yaw,{driver:'cop',lights:true});C.siren=true;C.chaseV=F;C.crew=2;
+ F.flee=true;F.ai.tv0=F.ai.tv;F.ai.tv=22;AMB={F,C,t:55}}

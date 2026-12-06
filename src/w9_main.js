@@ -25,7 +25,7 @@ function populate(dt){const t=P.car||P,px=t.x,pz=t.z;const pl=placeAt(px,pz,200)
  for(let i=VEH.length-1;i>=0;i--){const V=VEH[i];if(V===P.car||V.mission)continue;const d=dist2(V.x,V.z,px,pz);if(d>(V.parked?330:290)**2||(V.burnt&&V.burnT>40&&d>60*60))VEH.splice(i,1)}
  for(let i=PEDS.length-1;i>=0;i--){const p=PEDS[i];if(p.mission)continue;const d=dist2(p.x,p.z,px,pz);if(d>150*150||(p.dead&&p.deadT>25))PEDS.splice(i,1)}}
 function updateVehicles(dt){for(const V of VEH){if(V===P.car)continue;
-  if(V.copChase&&!V.burnt&&V.driver)updateChaser(V,dt);
+  if((V.copChase||V.chaseV)&&!V.burnt&&V.driver)updateChaser(V,dt);
   else if(V.ai&&V.driver&&!V.burnt)updateTraffic(V,dt);
   else if(!V.parked||vSpeed(V)>.2||!V.ground){drivePhys(V,0,0,true,dt);vehCollide(V,dt);if(vSpeed(V)<.15&&V.ground!==false&&!V.driver){V.vx=V.vz=0;V.parked=true}}
   if(V.fire>0){V.fire-=dt;if(Math.random()<dt*14)fx('fire',V.x+(Math.random()-.5),V.y+1.2,V.z+(Math.random()-.5),1.6,.5,0,2,0);if(Math.random()<dt*5)fx('smoke',V.x,V.y+1.8,V.z,2,2.5);if(V.fire<=0)explodeVeh(V)}
@@ -57,7 +57,7 @@ function frame(now){requestAnimationFrame(frame);let dt=Math.min(.05,(now-last)/
   if(P.car)updateDrive(dt);else updateFoot(dt);
   if(P.dead){S.deadT+=dt;if(S.deadT>3.2&&!fadeBusy&&S.deadT<50){S.deadT=99;respawn()}}
   const t=P.car||P;if(rebaseIfNeeded(t.x,t.z)){}streamWorld(t.x,t.z,OPT.perf?3:5);
-  populate(dt);updateVehicles(dt);for(const p of PEDS)updatePed(p,dt);updatePolice(dt);updateHeli(dt);checkBust(dt);
+  populate(dt);updateVehicles(dt);ambientChase(dt);for(const p of PEDS)updatePed(p,dt);updatePolice(dt);updateHeli(dt);checkBust(dt);
   updateInteract(dt);missionTick(dt);jobTick(dt);gpsTick(dt);sayTick(dt);updatePicks(dt);updateTargets();updateTLights(dt);
   updateCamera(dt);updateHUD(dt);drawMinimap(dt)}
  else if(S.mode==='menu'){menuT+=dt*.05;const x=Math.cos(menuT)*70,z=Math.sin(menuT)*70-40;streamWorld(0,-40,4);camera.position.set(x-ORG.x,26,z-ORG.z);camera.lookAt(-ORG.x,6,-40-ORG.z)}
@@ -71,7 +71,7 @@ function frame(now){requestAnimationFrame(frame);let dt=Math.min(.05,(now-last)/
  if(OPT.fps){fpsAcc+=dt;fpsN++;if(fpsAcc>.5){fpsEl.textContent=`${Math.round(fpsN/fpsAcc)} FPS · ${Math.round(RES*100)}% · ${VEH.length} coches · ${PEDS.length} gente · ${renderer.info.render.calls} dibujos · sim ${FT.sim.toFixed(1)} prep ${FT.prep.toFixed(1)} render ${FT.gpu.toFixed(1)} ms`;fpsAcc=0;fpsN=0}}}
 
 /* ---------- arranque ---------- */
-function resetPlayer(){Object.assign(P,{x:0,y:0,z:0,vy:0,yaw:PI,camYaw:0,camPitch:-.12,hp:100,ar:0,money:0,wanted:0,heat:0,hideT:0,car:null,ph:0,amp:0,aim:0,wep:0,ammo:{fist:1},dead:false,ground:true,flash:0,shootT:0});VEH.length=0;PEDS.length=0;clearTargets();for(const k of PICKS)scene.remove(k.g);PICKS.length=0;JOB=null;GPS.pts=null;GPS.tx=1e9;GAR.V=null;SKID.n=0;SKID.i=0}
+function resetPlayer(){Object.assign(P,{x:0,y:0,z:0,vy:0,yaw:PI,camYaw:0,camPitch:-.12,hp:100,ar:0,money:0,wanted:0,heat:0,hideT:0,car:null,ph:0,amp:0,aim:0,wep:0,ammo:{fist:1},dead:false,ground:true,flash:0,shootT:0});VEH.length=0;PEDS.length=0;clearTargets();for(const k of PICKS)scene.remove(k.g);PICKS.length=0;JOB=null;GPS.pts=null;GPS.tx=1e9;GAR.V=null;SKID.n=0;SKID.i=0;AMB=null}
 function beginPlay(){initAudio();/* iPhone: la voz solo se activa dentro de un toque */try{if(OPT.dj&&window.speechSynthesis&&!A.djUn){A.djUn=1;const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u);djPick()}}catch(_){}if(A.ctx&&A.ctx.state==='suspended')A.ctx.resume();applyAudio();['#menu','#end','#opts','#pause'].forEach(q=>$(q).hidden=true);S.mode='play';S.paused=false;S.ui=null;$('#hud').hidden=false;$('#touch').hidden=!isTouch;touchBtns();lockPointer();camera.fov=baseFov}
 function newGame(){resetPlayer();S.m=0;S.tapes=new Set();S.stats={kills:0,stolen:0,km:0,t:0,shots:0};S.jobs={race:0,taxi:0,boost:0,best:0};S.order=null;S.garage=null;S.dawn=false;S.dawnT=0;S.dawnK=0;S.wp=null;
  const[x,z]=LOC.estacion;teleport(x,z,0);P.yaw=0;P.camYaw=PI;spawnTapes();beginPlay();setTimeout(()=>{big('CIUDAD TECOLOTE<small>3:12 AM</small>',false,3.2);setTimeout(()=>{if(!MS&&S.m===0&&S.mode==='play')startMission(0)},2600)},400)}
@@ -89,4 +89,4 @@ resize();addEventListener('resize',resize);post.uniforms.uCRT.value=OPT.crt?1:0;
   if(left>0&&steps<40){setTimeout(tick,0);return}bar.style.width='100%';
   setTimeout(()=>{$('#load').hidden=true;requestAnimationFrame(t=>{last=t;frame(t)});playIntro(()=>{$('#menu').hidden=false;if(loadGame())$('#cont').hidden=false})},120)};tick()})();
 window.__view=(x,z,yaw,h=1.7,pitch=0)=>{S.mode='debug';rebaseIfNeeded(x,z);streamWorld(x,z,0,true);const y=groundY(x,z)+h;camera.position.set(x-ORG.x,y,z-ORG.z);camera.rotation.set(pitch,yaw,0);return true};
-window.__G={A,radio,WX,SKID,endScreen,GARAGE,GAR,JOBS,get JOB(){return JOB},GPS,gRoute,missionFail,dropPickup,P,S,VEH,PEDS,MIS,CHUNKS,ORG,teleport,startMission,setWanted,spawnTraffic,newVeh,OPT,camera,renderer,get MS(){return MS},missionPass,nextStep,TARGETS,PICKS,enterExit,exitCar,K,FT};
+window.__G={get AMB(){return AMB},setChaseT:v=>{chaseT=v},A,radio,WX,SKID,endScreen,GARAGE,GAR,JOBS,get JOB(){return JOB},GPS,gRoute,missionFail,dropPickup,P,S,VEH,PEDS,MIS,CHUNKS,ORG,teleport,startMission,setWanted,spawnTraffic,newVeh,OPT,camera,renderer,get MS(){return MS},missionPass,nextStep,TARGETS,PICKS,enterExit,exitCar,K,FT};
