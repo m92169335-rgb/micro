@@ -19,6 +19,7 @@ const PLACES=[
  {id:'costa',name:'COSTA NEÓN',x:24800,z:18000,r:800,type:'town',beach:1},
  {id:'aero',name:'AERÓDROMO SAL',x:-24000,z:24000,r:800,type:'air'},
  {id:'sierra',name:'ANTENA DE SIERRA MORADA',x:-6000,z:-27000,r:300,type:'peak'},
+ {id:'soles',name:'ZONA ARQUEOLÓGICA LOS SOLES',x:6400,z:6400,r:260,type:'peak'},
  {id:'c1',name:'CRUCE DEL PINO',x:12000,z:-12000,r:100,type:'stop'},
  {id:'c2',name:'PARADOR LUNA',x:-6000,z:12000,r:100,type:'stop'},
  {id:'c3',name:'CRUCE NORTE',x:6000,z:-18000,r:100,type:'stop'},
@@ -74,7 +75,12 @@ add('sand',{map:T.sand});add('rock',{map:T.rock});add('concrete',{map:T.concrete
 M.water=mat({map:T.water,emit:.35});M.lattice=mat({map:T.lattice,alpha:.5,side:THREE.DoubleSide});
 for(const c of[0xb8401a,0x1a5ab8,0x2a8a3a,0xc8a020,0x8a2a6a,0xd8d8d0])M['cont'+c]=mat({map:T.cont,color:c});
 const CONTS=[0xb8401a,0x1a5ab8,0x2a8a3a,0xc8a020,0x8a2a6a,0xd8d8d0].map(c=>M['cont'+c]);
-['sTaller','sPinta','sArm','sHosp','sPol','sMotel','sBus','sRadio','hwSign'].forEach(k=>M[k]=mat({map:T[k],emit:.85}));
+T.sAgencia=signTex(192,40,'#0a0a10','#ff3030','AUTOS DEL SOL','NUEVOS · SEMINUEVOS','#f2c22c');
+T.sRopa=signTex(160,40,'#f4e8f0','#c8186a','LA PASARELA','ROPA · ESTILO','#c8186a');
+T.sCasa=signTex(160,40,'#1a2a3a','#e8e8e8','DEPA DE DANI','DESCANSA Y GUARDA','#40e0ff');
+T.sEstadio=signTex(256,40,'#0a2a14','#f2f2f2','ESTADIO TECOLOTE','CASA DE LOS DESVELADOS','#f2c22c');
+T.sRuinas=signTex(192,40,'#3a2a1a','#f2d8a0','ZONA ARQUEOLÓGICA','LOS SOLES','#f2d8a0');
+['sTaller','sPinta','sArm','sHosp','sPol','sMotel','sBus','sRadio','hwSign','sAgencia','sRopa','sCasa','sEstadio','sRuinas'].forEach(k=>M[k]=mat({map:T[k],emit:.85}));
 M.runway=mat({map:T.runway});M.redBlink=mat({color:0xff2020,emit:1});M.cactus=mat({color:0x3a6a3a});M.fence=mat({map:T.wood,color:0x6a5a4a});
 M.yLine=mat({color:0xd8b020,emit:.25});M.wLine=mat({color:0xd8d8d0,emit:.15});
 /* semáforos globales: grupo A (calles norte-sur) y grupo B (este-oeste) */

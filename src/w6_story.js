@@ -105,10 +105,10 @@ const MIS=[
 
 /* ---------- motor de misiones ---------- */
 let MS=null;
-function startMission(k){const d=MIS[k];MS={d,k,i:-1,v:{},peds:[],vehs:[],tg:[],st:null};S.mwp=null;big(`<small>MISIÓN ${k+1} DE ${MIS.length}</small>${d.t}`,false,3);sfx('chime');nextStep()}
+function startMission(k){const side=typeof k==='object',d=side?k:MIS[k];MS={d,k:side?-1:k,i:-1,v:{},peds:[],vehs:[],tg:[],st:null};S.mwp=null;big(side?`<small>ENCARGO DE ${d.who.toUpperCase()}</small>${d.t}`:`<small>MISIÓN ${k+1} DE ${MIS.length}</small>${d.t}`,false,3);sfx('chime');nextStep()}
 function nextStep(){if(!MS)return;const prev=MS.st;if(prev&&prev.done)prev.done(MS.v);if(!MS)return;MS.i++;const st=MS.d.steps[MS.i];if(!st){missionPass();return}MS.st=st;S.mwp=null;
  if(st.on)st.on(MS.v);if(!MS||MS.st!==st)return;if(st.talk){setObj(null);const me=st;say(st.talk,()=>{if(MS&&MS.st===me)nextStep()})}else setObj(typeof st.obj==='function'?st.obj(MS.v):st.obj)}
-function missionTick(dt){if(!MS){const g=S.m<MIS.length&&!P.dead?MIS[S.m].giver:null;if(g&&S.mode==='play'&&near(g[0],g[1]+(P.car?4:0),P.car?7:2.6)&&(!P.car||vSpeed(P.car)<5)&&P.wanted===0&&!JOB)startMission(S.m);return}
+function missionTick(dt){if(!MS){const g=S.m<MIS.length&&!P.dead?MIS[S.m].giver:null;if(g&&S.mode==='play'&&near(g[0],g[1]+(P.car?4:0),P.car?7:2.6)&&(!P.car||vSpeed(P.car)<5)&&P.wanted===0&&!JOB)startMission(S.m);else sideGive();return}
  const st=MS.st;if(!st)return;const f=MS.d.fail&&MS.d.fail(MS.v);if(f){missionFail(f);return}
  if(st.obj&&typeof st.obj==='function')setObj(st.obj(MS.v));
  if(st.tick&&!st.talk){if(st.tick(MS.v,dt)&&MS&&MS.st===st)nextStep()}}
@@ -116,7 +116,7 @@ function cleanupMission(passed){if(!MS)return;if(MS.d.end)MS.d.end(MS.v);for(con
  for(const V of MS.vehs){if(V===P.car){V.mission=null;continue}if(V.mission){V.mission=null;if(!passed&&dP(V.x,V.z)>30)removeVeh(V)}}for(const t of MS.tg){scene.remove(t.mesh);const k=TARGETS.indexOf(t);if(k>=0)TARGETS.splice(k,1)}
  for(let i=PICKS.length-1;i>=0;i--)if(PICKS[i].kind==='key'||(PICKS[i].kind==='tape'&&!PICKS[i].tapeId)){scene.remove(PICKS[i].g);PICKS.splice(i,1)}MS=null;S.mwp=null;setObj(null)}
 function missionFail(why){if(!MS)return;const t=MS.d.t;cleanupMission(false);SAY.q=[];UI.sub.hidden=true;big('MISIÓN FALLIDA',true,3);if(why)setTimeout(()=>toast(why),600);sfx('fail')}
-function missionPass(){const d=MS.d;{const N=['Un camión de pasajeros llegó vacío a la estación. El chofer jura que alguien se bajó.','Roban un Zorro GT rojo del estacionamiento del Motel Luna. La alarma sonó; el coche ya no estaba.','Balacera en el Tianguis. Testigos hablan de una pandilla que se hace llamar La Polilla.','Un taxista misterioso hace viajes a toda velocidad. Nadie se queja: llega a tiempo.','Fallas en las antenas de la ciudad. Por eso se oye raro la radio. Disculpe usted.','Asaltan un furgón de la Polilla. Nadie sabe quién fue. Nosotros tampoco.','El comisario Ibarra no se presentó a trabajar hoy. Ni ayer.',''][MS.k];if(N)news(N)}cleanupMission(true);P.money+=d.pay;S.m++;big(`MISIÓN SUPERADA<small>+$${d.pay}</small>`,false,3.4);sfx('win');saveGame();
+function missionPass(){if(MS.d.side){sidePass();return}const d=MS.d;{const N=['Un camión de pasajeros llegó vacío a la estación. El chofer jura que alguien se bajó.','Roban un Zorro GT rojo del estacionamiento del Motel Luna. La alarma sonó; el coche ya no estaba.','Balacera en el Tianguis. Testigos hablan de una pandilla que se hace llamar La Polilla.','Un taxista misterioso hace viajes a toda velocidad. Nadie se queja: llega a tiempo.','Fallas en las antenas de la ciudad. Por eso se oye raro la radio. Disculpe usted.','Asaltan un furgón de la Polilla. Nadie sabe quién fue. Nosotros tampoco.','El comisario Ibarra no se presentó a trabajar hoy. Ni ayer.',''][MS.k];if(N)news(N)}cleanupMission(true);P.money+=d.pay;S.m++;big(`MISIÓN SUPERADA<small>+$${d.pay}</small>`,false,3.4);sfx('win');saveGame();
  if(S.m>=MIS.length){setTimeout(endScreen,3500)}else setTimeout(()=>{if(!MS)toast(`Siguiente: <b>${MIS[S.m].t}</b> · busca el haz amarillo en el mapa`)},3600);
  if(S.m===1)setTimeout(()=>{if(!MS)toast('Nuevo: <b>trabajos</b> para ganar dinero. Busca <b>C</b> carreras, <b>V</b> viajes y <b>E</b> encargos (haces naranjas)','Trabajos')},8000)}
 function missionEvent(kind,V){}
@@ -153,7 +153,7 @@ function updateMarkers(){let b=0,a=0;const put=(x,z,r,m)=>{if(b>=BEAMS.length)re
  if(!MS&&S.m<MIS.length){const g=MIS[S.m].giver;put(g[0],g[1],3,BM.y)}
  if(S.wp)put(S.wp[0],S.wp[1],4,BM.p);
  if(!P.car)for(const s of BUY)put(s.at[0],s.at[1],2,BM.b);put(LOC.pinta[0],LOC.pinta[1],6,BM.g);
- jobBeams(put);
+ jobBeams(put);sideBeams(put);
  for(;b<BEAMS.length;b++)BEAMS[b].visible=false;
  const arr=(x,y,z)=>{if(a>=ARROWS.length)return;const m=ARROWS[a++];m.position.set(x-ORG.x,y+2.3+Math.sin(clk*4)*.15,z-ORG.z);m.rotation.y=clk*2;m.visible=true};
  if(MS&&MS.st){const st=MS.st;if(st.arrow){const t=st.arrow(MS.v);if(t)arr(t.x,(t.y||0)+(t.type?CARS[t.type].h-1:0),t.z)}if(st.arrowPeds)for(const p of st.arrowPeds(MS.v))if(!p.dead)arr(p.x,p.y,p.z)}
@@ -166,7 +166,7 @@ function updateHUD(dt){hudMoney=Math.abs(hudMoney-P.money)<2?P.money:lerp(hudMon
  const chasing=P.wanted>0&&P.hideT<1;const sk=P.wanted*10+(chasing?1:0);if(sk!==lastStars){lastStars=sk;let h='';for(let k=0;k<5;k++)h+=k<P.wanted?'<b>★</b>':'★';UI.stars.innerHTML=h;UI.stars.classList.toggle('blink',P.wanted>0&&!chasing)}
  const W=WEAPONS[P.wep];const ws=W.n+'|'+(W.melee?'':P.ammo[W.id]||0);if(ws!==lastW){lastW=ws;UI.wepN.textContent=W.n;UI.wepA.textContent=W.melee?'':(P.ammo[W.id]||0)}
  const hp=Math.round(P.hp);if(hp!==lastHP){lastHP=hp;UI.hp.style.width=hp+'%'}const ar=Math.round(P.ar);if(ar!==lastAR){lastAR=ar;UI.ar.style.width=ar+'%';UI.arB.classList.toggle('none',ar<=0)}
- UI.spd.hidden=!P.car;if(P.car){const v=Math.round(vSpeed(P.car)*3.6);UI.spdV.textContent=v;UI.vehN.textContent=CARS[P.car.type].n}
+ UI.spd.hidden=!P.car;if(P.car){const v=Math.round(vSpeed(P.car)*3.6);UI.spdV.textContent=v;UI.vehN.textContent=CARS[P.car.type].n+(S.x.up.nitro?(NITRO.t>0?' · NITRO!':NITRO.cd<=0?' · NITRO LISTO':''):'')}
  UI.cross.hidden=!!P.car||W.melee||P.dead||(S.camMode===0&&P.aim<.5&&!isTouch);UI.cross.classList.toggle('lock',(P.lockT||0)>0);P.lockT=Math.max(0,(P.lockT||0)-dt);
  UI.flash.style.opacity=P.flash*.45;P.flash=Math.max(0,P.flash-dt*1.5);
  const z=zoneName(P.car?P.car.x:P.x,P.car?P.car.z:P.z);if(z!==S.zone){S.zone=z;showZone(z)}
@@ -192,7 +192,7 @@ function drawMinimap(dt){mmT-=dt;if(mmT>0)return;mmT=OPT.perf?.15:.09;const W=15
  for(const V of VEH)if(V.copChase||(V.type==='patrulla'&&V.driver))blip(V.x,V.z,Math.floor(clk*4)%2?'#ff3030':'#3a6aff',3);
  if(MS)for(const p of MS.peds)if(!p.dead&&p.kind!=='civ')blip(p.x,p.z,'#ff4040',3);
  if(S.wp)blip(S.wp[0],S.wp[1],'#ff6ad8','sq',true);
- jobBlips(blip);
+ jobBlips(blip);sideBlips(blip);
  const mk=curMarker();if(mk)blip(mk[0],mk[1],'#ffd54a',6,true);else if(MS&&MS.st&&MS.st.arrow){const a=MS.st.arrow(MS.v);if(a)blip(a.x,a.z,'#ffd54a',5,true)}
  if(!MS&&S.m<MIS.length){const g=MIS[S.m].giver;blip(g[0],g[1],'#ffd54a','M',true)}
  mmN.style.left=(50+sy*41)+'%';mmN.style.top=(50-cy*41)+'%';
@@ -214,7 +214,7 @@ function drawMap(){if(!mapBase)buildMapBase();const c=mpc,W=600,v=mapView(),s=W/
   c.font='14px "VT323",monospace';c.textAlign='center';c.fillStyle='#e8ecff';for(const p of PLACES){if(p.type==='stop')continue;c.strokeStyle='#03051a';c.lineWidth=3;c.strokeText(p.name,X(p.x),Z(p.z)-p.r*s-4);c.fillText(p.name,X(p.x),Z(p.z)-p.r*s-4)}}
  const dot=(x,z,col,r=5,ch)=>{const u=X(x),w=Z(z);if(u<-10||w<-10||u>W+10||w>W+10)return;c.fillStyle=col;c.strokeStyle='#03051a';c.lineWidth=2;if(ch){c.font='bold 16px monospace';c.textAlign='center';c.textBaseline='middle';c.strokeText(ch,u,w);c.fillText(ch,u,w)}else{c.beginPath();c.arc(u,w,r,0,TAU);c.fill();c.stroke()}};
  if(mapZoom===1){for(const[x,z,ch,col]of[[...LOC.taller,'$','#8aff8a'],[...LOC.hospital,'+','#ff6ad8'],[...LOC.armeria,'A','#40e0ff'],[...LOC.pinta,'P','#8aff8a'],[...LOC.policia,'★','#6a8aff']])dot(x,z,col,5,ch)}
- drawRouteMap(c,X,Z);jobDots(dot);
+ drawRouteMap(c,X,Z);jobDots(dot);sideDots(dot);
  TAPES.forEach(([x,z],k)=>{if(!S.tapes.has(k))dot(x,z,'#40e0ff',3)});
  const mk=curMarker();if(mk)dot(mk[0],mk[1],'#ffd54a',7);if(!MS&&S.m<MIS.length){const g=MIS[S.m].giver;dot(g[0],g[1],'#ffd54a',7);dot(g[0],g[1],'#03051a',4,'M')}
  if(MS&&MS.st&&MS.st.arrow){const a=MS.st.arrow(MS.v);if(a)dot(a.x,a.z,'#ffd54a',6)}

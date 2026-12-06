@@ -52,6 +52,9 @@ h1{font-family:"Press Start 2P",monospace;font-size:clamp(24px,6.4vw,58px);line-
 .btn.alt{background:#c8d2ff}.btn:focus-visible{outline:3px solid #fff;outline-offset:3px}.btn:active{transform:translate(2px,2px);box-shadow:2px 2px 0 #1d3fb5}
 .help{margin-top:18px;font-size:clamp(16px,2.3vw,20px);color:#8f9cd6;line-height:1.15;max-width:900px}
 #pause,#opts,#list{z-index:31;justify-content:center;background:rgba(3,5,26,.72)}
+#list.shopL{justify-content:flex-end;background:linear-gradient(180deg,rgba(3,5,26,0) 40%,rgba(3,5,26,.82) 75%)}
+#list.shopL .box{padding-top:8px;padding-bottom:8px}#list.shopL #listX{display:none}#list.shopL .li{min-height:36px;font-size:20px;padding:3px 10px}#list.shopL .ptitle{margin:2px 0}#list.shopL #listS{margin:2px 0 6px}
+@media (min-aspect-ratio:23/20){#list.shopL{align-items:flex-end;justify-content:center;padding-bottom:16px;background:linear-gradient(90deg,rgba(3,5,26,0) 45%,rgba(3,5,26,.8) 70%)}#list.shopL .box{width:min(430px,52vw)}}
 .panel{padding:18px 22px;width:min(480px,94vw);display:flex;flex-direction:column;gap:10px;align-items:stretch;text-align:left;max-height:90vh;overflow:auto}.panel>*{flex-shrink:0}
 .ptitle{font-family:"Press Start 2P",monospace;font-size:16px;color:#ffd54a;text-align:center;margin-bottom:4px}
 .orow{display:flex;justify-content:space-between;align-items:center;font-size:22px;gap:12px;color:#e8ecff}.orow input{width:55%;accent-color:#ffd54a;height:28px}
@@ -94,7 +97,7 @@ h1{font-family:"Press Start 2P",monospace;font-size:clamp(24px,6.4vw,58px);line-
 <canvas id="c"></canvas>
 <div id="hud" hidden>
  <div id="tl"><div id="mmWrap" title="Mapa"><canvas id="mm" width="150" height="150"></canvas><span id="mmN">N</span></div><div class="bars"><div class="bar" id="hp"><i></i></div><div class="bar none" id="ar"><i></i></div></div></div>
- <div id="tr"><div id="money">$0</div><div id="stars"></div><div id="wep" class="box"><span id="wepN">PUÑOS</span><b id="wepA"></b></div><div id="trBtns"><button class="sb" id="mapBtn" aria-label="Mapa">MAPA</button><button class="sb" id="pauseBtn" aria-label="Pausa">II</button></div></div>
+ <div id="tr"><div id="money">$0</div><div id="stars"></div><div id="wep" class="box"><span id="wepN">PUÑOS</span><b id="wepA"></b></div><div id="trBtns"><button class="sb" id="celBtn" aria-label="Celular">CEL</button><button class="sb" id="mapBtn" aria-label="Mapa">MAPA</button><button class="sb" id="pauseBtn" aria-label="Pausa">II</button></div></div>
  <div id="obj" class="box" hidden></div>
  <div id="zone"></div><div id="toast" class="box"></div>
  <div id="spd" class="box" hidden><b id="spdV">0</b> km/h<br><span id="vehN"></span></div>
@@ -105,7 +108,7 @@ h1{font-family:"Press Start 2P",monospace;font-size:clamp(24px,6.4vw,58px);line-
 </div>
 <div id="touch" hidden><div id="joy"><div id="knob"></div></div>
  <button class="tb" id="tFire">DISPARA</button><button class="tb" id="tJump">SALTA</button><button class="tb" id="tCar">COCHE</button><button class="tb" id="tRun">CORRE</button>
- <button class="tb" id="tWep">ARMA</button><button class="tb" id="tHorn" hidden>CLAXON</button><button class="tb" id="tRadio" hidden>RADIO</button><button class="tb" id="tLook">VISTA</button></div>
+ <button class="tb" id="tWep">ARMA</button><button class="tb" id="tHorn" hidden>CLAXON</button><button class="tb" id="tRadio" hidden>RADIO</button><button class="tb" id="tNitro" hidden>NITRO</button><button class="tb" id="tLook">VISTA</button></div>
 <div id="flash"></div><div id="fade"></div>
 <div id="menu" class="ov" hidden>
  <h1>DESVELADOS</h1>

@@ -40,12 +40,12 @@ function checkBust(dt){if(P.wanted<=0||P.dead){bustT=0;return}let close=false;co
 const _pc=new Map();
 function drawActors(){carsBegin();const cx=camera.position.x+ORG.x,cz=camera.position.z+ORG.z;
  for(const V of VEH){if(V===P.car)continue;if(dist2(V.x,V.z,cx,cz)>260*260)continue;carDrawI(V)}carsFlush();
- if(P.car){const V=P.car;PCAR.g.visible=true;PCAR.g.rotation.order='YXZ';PCAR.g.position.set(V.x-ORG.x,V.y,V.z-ORG.z);PCAR.g.rotation.set(V.pitch,V.yaw,V.roll);PCAR.m.uniforms.uL.value.set(V.lights?1:0,V.brake?1:0,V.siren?(Math.floor(clk*6)%2?1:2):0,V.burnt?1:0);PCAR.m.uniforms.uPaint.value.setHex(V.col);
+ if(P.car){const V=P.car;PCAR.g.visible=true;PCAR.g.rotation.order='YXZ';PCAR.g.position.set(V.x-ORG.x,V.y,V.z-ORG.z);PCAR.g.rotation.set(V.pitch,V.yaw,V.roll);PCAR.m.uniforms.uL.value.set(V.lights?1:0,V.brake?1:0,V.siren?(Math.floor(clk*6)%2?1:2):0,V.burnt?1:dmgOf(V));PCAR.m.uniforms.uPaint.value.setHex(V.col);
   for(const w of PCAR.wh){w.children[0].rotation.x=-V.wrot;if(w.position.z<0)w.rotation.y=-V.steer*.5}}else PCAR.g.visible=false;
  _pc.clear();const put=(T2,x,y,z,yaw,ph,amp,aim,lit,dead,flash,nod)=>{const k=_pc.get(T2)||0;if(k>=T2.cap)return;pedDraw(T2,k,x,y,z,yaw,ph,amp,aim,lit,dead,flash,nod);_pc.set(T2,k+1)};
- for(const p of PEDS){if(dist2(p.x,p.z,cx,cz)>120*120)continue;if(clk>(p.litT||0)){p.litT=clk+.4+Math.random()*.3;p.lit=litAt(p.x,p.z)}put(p.T,p.x,p.y,p.z,p.h,p.ph,p.amp||0,p.wep&&p.state==='fight'?1:0,p.lit,p.dead,p.flash,p.talk?Math.sin(clk*5)*.15:0)}
- if(!P.car&&S.camMode===0||P.dead&&!P.car){if(clk>(P.litT||0)){P.litT=clk+.3;P.lit=litAt(P.x,P.z)}put(PLAYT,P.x,P.y,P.z,P.yaw,P.ph,P.amp,P.punchT>0?1:P.aim,P.lit,P.dead,P.flash*.5,0)}
- for(const T2 of PEDT)T2.me.count=_pc.get(T2)||0;pedFlush();
+ for(const p of PEDS){if(dist2(p.x,p.z,cx,cz)>120*120)continue;if(clk>(p.litT||0)){p.litT=clk+.4+Math.random()*.3;p.lit=litAt(p.x,p.z)}put(p.T,p.x,p.y,p.z,p.h,p.ph,p.amp||0,p.wep&&p.state==='fight'||p.punch>0?1:0,p.lit,p.dead,p.flash,p.talk?Math.sin(clk*5)*.15:0)}
+ if(!P.car&&S.camMode===0||P.dead&&!P.car){if(clk>(P.litT||0)){P.litT=clk+.3;P.lit=litAt(P.x,P.z)}put(playerT(),P.x,P.y,P.z,P.yaw,P.ph,P.amp,P.punchT>0?1:P.aim,P.lit,P.dead,P.flash*.5,0)}
+ for(const T2 of PEDT){T2.me.count=_pc.get(T2)||0;T2.me.visible=T2.me.count>0}pedFlush();
  const W=WEAPONS[P.wep];heldGun.visible=!P.car&&!P.dead&&!W.melee&&S.camMode===0;if(heldGun.visible){heldGun.geometry=GUN[W.id];const f=[Math.sin(P.yaw),Math.cos(P.yaw)],r=[-Math.cos(P.yaw),Math.sin(P.yaw)];const a=P.aim;
   heldGun.position.set(P.x+f[0]*(.12+.45*a)+r[0]*(.32-.1*a)-ORG.x,P.y+.95+.4*a,P.z+f[1]*(.12+.45*a)+r[1]*(.32-.1*a)-ORG.z);heldGun.rotation.set(-(1-a)*1.2,P.yaw+PI,0,'YXZ')}}
 
@@ -58,7 +58,7 @@ function frame(now){requestAnimationFrame(frame);let dt=Math.min(.05,(now-last)/
   if(P.dead){S.deadT+=dt;if(S.deadT>3.2&&!fadeBusy&&S.deadT<50){S.deadT=99;respawn()}}
   const t=P.car||P;if(rebaseIfNeeded(t.x,t.z)){}streamWorld(t.x,t.z,OPT.perf?3:5);
   populate(dt);updateVehicles(dt);ambientChase(dt);for(const p of PEDS)updatePed(p,dt);updatePolice(dt);updateHeli(dt);checkBust(dt);
-  updateInteract(dt);missionTick(dt);jobTick(dt);gpsTick(dt);sayTick(dt);updatePicks(dt);updateTargets();updateTLights(dt);
+  updateInteract(dt);missionTick(dt);jobTick(dt);extraTick(dt);gpsTick(dt);sayTick(dt);updatePicks(dt);updateTargets();updateTLights(dt);
   updateCamera(dt);updateHUD(dt);drawMinimap(dt)}
  else if(S.mode==='menu'){menuT+=dt*.05;const x=Math.cos(menuT)*70,z=Math.sin(menuT)*70-40;streamWorld(0,-40,4);camera.position.set(x-ORG.x,26,z-ORG.z);camera.lookAt(-ORG.x,6,-40-ORG.z)}
  else if(S.mode==='end'||S.paused||S.ui){if(S.mode==='end')updateHUD(dt)}
@@ -71,11 +71,11 @@ function frame(now){requestAnimationFrame(frame);let dt=Math.min(.05,(now-last)/
  if(OPT.fps){fpsAcc+=dt;fpsN++;if(fpsAcc>.5){fpsEl.textContent=`${Math.round(fpsN/fpsAcc)} FPS · ${Math.round(RES*100)}% · ${VEH.length} coches · ${PEDS.length} gente · ${renderer.info.render.calls} dibujos · sim ${FT.sim.toFixed(1)} prep ${FT.prep.toFixed(1)} render ${FT.gpu.toFixed(1)} ms`;fpsAcc=0;fpsN=0}}}
 
 /* ---------- arranque ---------- */
-function resetPlayer(){Object.assign(P,{x:0,y:0,z:0,vy:0,yaw:PI,camYaw:0,camPitch:-.12,hp:100,ar:0,money:0,wanted:0,heat:0,hideT:0,car:null,ph:0,amp:0,aim:0,wep:0,ammo:{fist:1},dead:false,ground:true,flash:0,shootT:0});VEH.length=0;PEDS.length=0;clearTargets();for(const k of PICKS)scene.remove(k.g);PICKS.length=0;JOB=null;GPS.pts=null;GPS.tx=1e9;GAR.V=null;SKID.n=0;SKID.i=0;AMB=null}
+function resetPlayer(){Object.assign(P,{x:0,y:0,z:0,vy:0,yaw:PI,camYaw:0,camPitch:-.12,hp:100,ar:0,money:0,wanted:0,heat:0,hideT:0,car:null,ph:0,amp:0,aim:0,wep:0,ammo:{fist:1},dead:false,ground:true,flash:0,shootT:0});VEH.length=0;PEDS.length=0;clearTargets();for(const k of PICKS)scene.remove(k.g);PICKS.length=0;JOB=null;GPS.pts=null;GPS.tx=1e9;GAR.V=null;SKID.n=0;SKID.i=0;AMB=null;ofrendaP=null;NITRO.t=0;NITRO.cd=0;BUB.p=null;bub.style.display='none';for(const k in SGIV)SGIV[k]=null}
 function beginPlay(){initAudio();/* iPhone: la voz solo se activa dentro de un toque */try{if(OPT.dj&&window.speechSynthesis&&!A.djUn){A.djUn=1;const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u);djPick()}}catch(_){}if(A.ctx&&A.ctx.state==='suspended')A.ctx.resume();applyAudio();['#menu','#end','#opts','#pause'].forEach(q=>$(q).hidden=true);S.mode='play';S.paused=false;S.ui=null;$('#hud').hidden=false;$('#touch').hidden=!isTouch;touchBtns();lockPointer();camera.fov=baseFov}
-function newGame(){resetPlayer();S.m=0;S.tapes=new Set();S.stats={kills:0,stolen:0,km:0,t:0,shots:0};S.jobs={race:0,taxi:0,boost:0,best:0};S.order=null;S.garage=null;S.dawn=false;S.dawnT=0;S.dawnK=0;S.wp=null;
+function newGame(){resetPlayer();S.m=0;S.tapes=new Set();S.stats={kills:0,stolen:0,km:0,t:0,shots:0};S.jobs={race:0,taxi:0,boost:0,best:0};S.order=null;S.garage=null;S.x=XDEF();S.dawn=false;S.dawnT=0;S.dawnK=0;S.wp=null;
  const[x,z]=LOC.estacion;teleport(x,z,0);P.yaw=0;P.camYaw=PI;spawnTapes();beginPlay();setTimeout(()=>{big('CIUDAD TECOLOTE<small>3:12 AM</small>',false,3.2);setTimeout(()=>{if(!MS&&S.m===0&&S.mode==='play')startMission(0)},2600)},400)}
-function continueGame(sv){resetPlayer();S.m=sv.m||0;P.money=sv.money||0;P.ammo=sv.ammo||{fist:1};P.wep=sv.wep||0;P.ar=sv.ar||0;S.tapes=new Set(sv.tapes||[]);S.stats=Object.assign({kills:0,stolen:0,km:0,t:0,shots:0},sv.stats||{});S.station=((sv.station|0)+(!sv.rv&&(sv.station|0)>=7?1:0))%STATIONS.length;S.jobs=Object.assign({race:0,taxi:0,boost:0,best:0},sv.jobs||{});S.order=sv.order&&CARS[sv.order.type]?sv.order:null;S.garage=sv.garage&&CARS[sv.garage.type]?sv.garage:null;S.dawn=!!sv.dawn;S.dawnT=S.dawn?99:0;
+function continueGame(sv){resetPlayer();S.m=sv.m||0;P.money=sv.money||0;P.ammo=sv.ammo||{fist:1};P.wep=sv.wep||0;P.ar=sv.ar||0;S.tapes=new Set(sv.tapes||[]);S.stats=Object.assign({kills:0,stolen:0,km:0,t:0,shots:0},sv.stats||{});S.station=((sv.station|0)+(!sv.rv&&(sv.station|0)>=7?1:0))%STATIONS.length;S.jobs=Object.assign({race:0,taxi:0,boost:0,best:0},sv.jobs||{});S.order=sv.order&&CARS[sv.order.type]?sv.order:null;S.garage=sv.garage&&CARS[sv.garage.type]?sv.garage:null;S.x=Object.assign(XDEF(),sv.x||{});S.dawn=!!sv.dawn;S.dawnT=S.dawn?99:0;
  const[x,z]=S.m===0?LOC.estacion:LOC.taller;teleport(x,z,PI);spawnTapes();beginPlay();toast(S.m<MIS.length?`Siguiente misión: <b>${MIS[S.m].t}</b>`:'La ciudad es tuya. Juego libre.');if(S.m===0)setTimeout(()=>startMission(0),800)}
 let playArm=0;$('#play').onclick=()=>{const sv=loadGame();if(sv&&sv.m>0&&Date.now()-playArm>4000){playArm=Date.now();$('#play').textContent='¿BORRAR PARTIDA? TOCA OTRA VEZ';setTimeout(()=>$('#play').textContent='NUEVA PARTIDA',4000);return}try{localStorage.removeItem('lumenOA_save')}catch(_){}newGame()};
 $('#cont').onclick=()=>{const sv=loadGame();if(sv)continueGame(sv)};

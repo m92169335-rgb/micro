@@ -210,7 +210,9 @@ function pickParked(p){const r=Math.random();if(r<.035){const S=TRAF.filter(k=>C
  let t=pickTraffic(p);if(CARS[t].l>6.5)t='condor';return t}
 const _c=new THREE.Color();
 function carDrawI(V){const I=CARI[V.type];if(I.n>=I.cap)return false;const k=I.n++;_e.set(V.pitch||0,V.yaw,V.roll||0,'YXZ');_q.setFromEuler(_e);_v.set(V.x-ORG.x,V.y,V.z-ORG.z);_m4.compose(_v,_q,_sc);I.me.setMatrixAt(k,_m4);_c.setHex(V.col);I.me.setColorAt(k,_c);
- const a=I.me.geometry.attributes.iL.array;a[k*4]=V.lights?1:0;a[k*4+1]=V.brake?1:0;a[k*4+2]=V.siren?(Math.floor(clk*6)%2?1:2):0;a[k*4+3]=V.burnt?1:0;return true}
+ const a=I.me.geometry.attributes.iL.array;a[k*4]=V.lights?1:0;a[k*4+1]=V.brake?1:0;a[k*4+2]=V.siren?(Math.floor(clk*6)%2?1:2):0;a[k*4+3]=V.burnt?1:dmgOf(V);return true}
+/* daño visible 0..0.85 (1 = quemado) */
+const dmgOf=V=>clamp((Math.min(V.hp0||1000,1000)-Math.max(V.hp,0))/1000,0,1)*.85;
 function carsBegin(){for(const k in CARI)CARI[k].n=0}
 function carsFlush(){for(const k in CARI){const I=CARI[k];I.me.count=I.n;I.me.visible=I.n>0;if(!I.n)continue;I.me.instanceMatrix.needsUpdate=true;if(I.me.instanceColor)I.me.instanceColor.needsUpdate=true;I.me.geometry.attributes.iL.needsUpdate=true}}
 /* coche del jugador: malla propia con ruedas que giran */

@@ -1,7 +1,7 @@
 /* =====================================================================
    CONSTRUCCIÓN DE TROZOS (100 x 100 m)
    ===================================================================== */
-const SPECIAL={'8,3':'taller','-3,1':'estacion','4,-5':'pinta','-5,-3':'armeria','2,-8':'rewind','-9,6':'hospital','10,8':'policia','1,2':'burger','-2,-2':'nite','5,6':'laund','0,0':'zocalo','-1,-1':'jardin','0,-1':'catedral','0,-12':'glorieta','-2,1':'mercado','3,5':'mercado','-14,9':'mercado','6,-2':'gas','-7,-6':'motel','-12,4':'gas',
+const SPECIAL={'8,3':'taller','-3,1':'estacion','4,-5':'pinta','-5,-3':'armeria','2,-8':'rewind','-9,6':'hospital','10,8':'policia','1,2':'burger','-2,-2':'nite','5,6':'laund','0,0':'zocalo','-1,-1':'jardin','0,-1':'catedral','0,-12':'glorieta','-2,1':'mercado','3,5':'mercado','-14,9':'mercado','6,-2':'gas','-7,-6':'motel','-12,4':'gas','6,1':'agencia','-4,4':'ropa','-6,2':'casa','-15,-12':'estadio',
  /* puerto */'246,3':'polillas','242,-4':'gas',
  /* pueblos (relativos se resuelven abajo) */};
 function townSpecial(p,i,j){const ci=Math.floor(p.x/CH),cj=Math.floor(p.z/CH),a=i-ci,b=j-cj;const k=a+','+b;
@@ -127,6 +127,18 @@ function special(sp,p,L,y){const[lx0,lx1,lz0,lz1]=L,cx=(lx0+lx1)/2,cz=(lz0+lz1)/
  if(sp==='polillas'){hplane(M.lot,lx0,lz0,lx1,lz1,y+.005,.25,8);building(lx0+6,lx1-6,lz0+6,lz0+30,y,8,M.sidingG,{lit:.1});if(!LO){deco('pz',lz0+30,cx,y+2.6,12,4.5,M.graff,.06);deco('pz',lz0+30,cx-14,y+3,5,5.2,M.roll,.06);
    for(const[bx,bz]of[[cx-8,cz+10],[cx+10,cz+16]]){cylY(M.dump,bx,y,bz,.45,.45,1,8);glowQ(M.poolR,bx,y+.05,bz,3)}}
   CUR.lights.push([cx-8,y+1.6,cz+10,[1.3,.55,.2],9]);CUR.lights.push([cx+10,y+1.6,cz+16,[1.3,.55,.2],9]);return}
+ /* agencia de coches: vitrina iluminada y coches en exhibición */
+ if(sp==='agencia'){const b=FR(M.white,'sAgencia','wStore',M.red,8,{d:22});if(!LO){deco('pz',b[3],cx-10,y+2.6,12,4.4,M.glassT,.07);deco('pz',b[3],cx+10,y+2.6,12,4.4,M.glassT,.07);for(let k=0;k<5;k++){boxR(M.pole,lx0+8+k*15,y+3,lz1-3,.15,6,.15);boxR(LONAS[k%5],lx0+8+k*15,y+6,lz1-3,.1,1.2,.8)}}
+  CUR.lights.push([cx,y+5,b[3]+5,[1.3,1.2,1.1],18]);CUR.lights.push([cx-18,y+5,lz0+14,[1.2,1,.8],14]);return}
+ if(sp==='ropa'){FR(M.plaster,'sRopa','wStore',M.lunaE,7);CUR.lights.push([cx,y+4,lz1+2,[1.3,.7,1],12]);return}
+ if(sp==='casa'){const x0=lx0+10,x1=lx1-10,z0=lz0+10,z1=lz1-8;building(x0,x1,z0,z1,y,18,M.plasterBlue||M.plaster,{lit:.5});deco('pz',z1,cx,y+3.4,10,1.8,M.sCasa,.08);if(!LO)deco('pz',z1,cx,y+1.3,2.2,2.6,M.woodD,.06);CUR.lights.push([cx,y+3,z1+3,[.6,.9,1.3],12]);return}
+ if(sp==='estadio'){hplane(M.lot,lx0,lz0,lx1,lz1,y+.004,.25,8);const rx=Math.min(38,(lx1-lx0)/2-2),rz=Math.min(34,(lz1-lz0)/2-2),N=LO?12:22;
+  hquad(M.grass,cx-rx*.62,cz-rz*.55,cx+rx*.62,cz+rz*.55,y+.06,.25);if(!LO){boxR(M.wLine,cx,y+.08,cz,.25,.02,rz*1.1);for(const s of[-1,1])boxR(M.wLine,cx+s*rx*.58,y+.08,cz,.25,.02,rz*.5);cylY(M.wLine,cx,y+.07,cz,5,5,.02,12)}
+  for(let k=0;k<N;k++){const a0=k/N*TAU,a1=(k+1)/N*TAU,am=(a0+a1)/2;for(let t=0;t<(LO?1:4);t++){const f=LO?1:.7+t*.1,h=LO?14:3+t*3.6,ax=cx+Math.cos(a0)*rx*f,az=cz+Math.sin(a0)*rz*f,bx=cx+Math.cos(a1)*rx*f,bz=cz+Math.sin(a1)*rz*f;
+    const L=Math.hypot(bx-ax,bz-az)+.6;boxR(t===3||LO?M.concrete:(k+t)%2?M.red:M.white,(ax+bx)/2,y+h/2,(az+bz)/2,LO?1.2:rx*.1,h,L,Math.atan2(bx-ax,bz-az))}
+   const ox=cx+Math.cos(am)*rx,oz=cz+Math.sin(am)*rz;solidW(ox-3,ox+3,oz-3,oz+3,y+15)}
+  deco('pz',cz+rz+.6,cx,y+12,22,3.4,M.sEstadio,.2);
+  for(const[sx,sz]of[[-1,-1],[1,-1],[-1,1],[1,1]]){const tx=cx+sx*(rx-1),tz=cz+sz*(rz-1);boxR(M.pole,tx,y+14,tz,.6,28,.6);boxR(M.lampE,tx,y+28,tz,4,2,.6);solidW(tx-.4,tx+.4,tz-.4,tz+.4,y+28);CUR.lights.push([cx+sx*rx*.4,y+16,cz+sz*rz*.4,[1.2,1.25,1.3],34])}return}
  if(sp==='tower'){/* antena */}
 }
 
@@ -162,7 +174,7 @@ function roadStripX(Z,za,zb,xa,xb,flat,hwy){const st=LO?25:10;for(let x=xa;x<xb-
 
 /* ---------------- TROZO COMPLETO ---------------- */
 function buildChunk(i,j,lod){const x0=i*CH,z0=j*CH;BX=x0;BZ0=z0;LO=lod;BINS=new Map();
- const C={i,j,lod,col:[],park:[],lights:[],walk:null,group:new THREE.Group()};CUR=C;_s=((i*73856093)^(j*19349663))>>>0;_s=_s%2147483646+1;
+ const C={i,j,lod,col:[],park:[],lights:[],shops:[],walk:null,group:new THREE.Group()};CUR=C;_s=((i*73856093)^(j*19349663))>>>0;_s=_s%2147483646+1;
  const p=placeAt(x0+50,z0+50);const town=p&&p.type!=='peak'&&!isOcean(x0+95,z0+50);
  const wx=lineX(x0,z0+50),ex=lineX(x0+CH,z0+50),nz=lineZ(z0,x0+50),sz=lineZ(z0+CH,x0+50);
  const E={w:wx?HWOF(x0):0,e:ex?HWOF(x0+CH):0,n:nz?HWOF(z0):0,s:sz?HWOF(z0+CH):0};
@@ -190,7 +202,7 @@ function buildChunk(i,j,lod){const x0=i*CH,z0=j*CH;BX=x0;BZ0=z0;LO=lod;BINS=new 
    if(ex2==='w')parked(x0+E.w-1.4,z0+t,PI);else if(ex2==='e')parked(x0+CH-E.e+1.4,z0+t,0);else if(ex2==='n')parked(x0+t,z0+E.n-1.4,PI/2);else parked(x0+t,z0+CH-E.s+1.4,-PI/2)}
   lotCity(p,i,j,[ax0+3,ax1-3,az0+3,az1-3]);
  }else{
-  if(p&&p.type==='peak'){rural(i,j,E);peakLot(p,i,j)}else rural(i,j,E);
+  if(p&&p.type==='peak'){rural(i,j,E);if(p.id==='soles')ruinsLot(p,i,j);else peakLot(p,i,j)}else rural(i,j,E);
   /* postes de luz y cables junto a la autopista */
   if(!LO&&E.w&&hwLine(x0)){for(let z=z0+25;z<z0+CH;z+=50){const x=x0+E.w+5,y=H(x,z);boxR(M.bark,x,y+4.5,z,.22,9,.22);boxR(M.bark,x,y+8.6,z,2.2,.14,.14);solidW(x-.15,x+.15,z-.15,z+.15)}
    const yA=H(x0+E.w+5,z0+25),yB=H(x0+E.w+5,z0+75);for(const dx of[-.9,.9]){Q4(M.wire,x0+E.w+5+dx,yA+8.7,z0+25,x0+E.w+5+dx+.05,yA+8.7,z0+25,x0+E.w+5+dx+.05,yB+8.7,z0+75,x0+E.w+5+dx,yB+8.7,z0+75,1,0,0,0,0,1,1)}}
@@ -208,6 +220,15 @@ function peakLot(p,i,j){const cx=p.x+40,cz=p.z-40;if(i!==Math.floor(cx/CH)||j!==
  for(let k=1;k<=4;k++)boxR(M.redBlink,cx,y+1.2+k*hh/4,cz,.6,.6,.6);boxR(M.white,cx+2,y+40,cz,1.2,2.4,.4);boxR(M.white,cx-2,y+50,cz,1.2,2.4,.4);
  bbox(M.concrete,cx-12,cx-4,cz+5,cz+12,y+1.2,y+5,.5,true,M.roof);solidW(cx-12,cx-4,cz+5,cz+12,y+5);deco('pz',cz+12,cx-8,y+4,4,1,M.sRadio,.05);
  CUR.lights.push([cx,y+6,cz+8,[1.2,.3,.3],18]);CUR.lights.push([cx,y+3,cz,[.6,.4,1],14])}
+
+/* pirámides de Los Soles: escalonadas, con escalinata y templo arriba; antorchas al pie */
+function ruinsLot(p,i,j){for(const[px,pz,B,n,th]of[[p.x,p.z,64,6,5],[p.x+150,p.z-110,36,4,4.5],[p.x-120,p.z+130,30,3,4.5]]){if(i!==Math.floor(px/CH)||j!==Math.floor(pz/CH))continue;
+  const y=H(px,pz)-2;for(let t=0;t<n;t++){const s=B*(1-t/(n+1.2)),yy=y+t*th;boxR(M.cantera,px,yy+th/2,pz,s,th,s);if(!LO)boxR(M.canteraD,px,yy+th-.2,pz,s+.4,.4,s+.4)}
+  const top=y+n*th,ts=B*(1-n/(n+1.2));boxR(M.canteraD,px,top+3,pz,ts*.55,6,ts*.55);if(!LO)boxR(M.dark,px,top+1.6,pz+ts*.28,2.4,3.2,.2);
+  if(!LO)for(let t=0;t<n;t++){const s=B*(1-t/(n+1.2));boxR(M.canteraD,px,y+t*th+th/2,pz+s/2+1.2,B*.14,th,2.4)}
+  solidW(px-B/2,px+B/2,pz-B/2,pz+B/2,top);
+  for(const[dx,dz]of[[-1,1],[1,1]]){const fx=px+dx*(B*.16),fz=pz+B/2+4;boxR(M.dark,fx,y+3.6,fz,.4,3,.4);boxR(M.lampE,fx,y+5.3,fz,.6,.5,.6);CUR.lights.push([fx,y+6,fz,[1.4,.7,.3],14])}
+  if(B>50){const sx=px,sz=pz+B/2+18;boxR(M.pole,sx-4,y+4,sz,.25,4,.25);boxR(M.pole,sx+4,y+4,sz,.25,4,.25);boxR(M.sRuinas,sx,y+5,sz,9,2,.2)}}}
 
 /* ---------------- STREAMING ---------------- */
 const CHUNKS=new Map();const ck=(i,j)=>i+','+j;

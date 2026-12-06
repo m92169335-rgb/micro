@@ -53,7 +53,10 @@ void main(){
 #endif
  vCol=mix(vCol,vCol*pc,aPaint);
  float em=0.;if(aEm>.5&&aEm<1.5)em=.15+lf.x*.85;else if(aEm>1.5&&aEm<2.5)em=.25+lf.x*.35+lf.y*.6;else if(aEm>2.5&&aEm<3.5)em=(lf.z>.5&&lf.z<1.5)?1.:.12;else if(aEm>3.5&&aEm<4.5)em=lf.z>1.5?1.:.12;else if(aEm>4.5)em=lf.x*.9;
- vEm=em*(1.-lf.w);vCol*=1.-lf.w*.8;
+ float burnt=step(.95,lf.w),dmg=burnt>.5?0.:lf.w;
+ /* abolladuras: cada vértice se hunde un poco según el daño (mismo valor en vértices compartidos: sin grietas) */
+ if(dmg>.01){float hh=fract(sin(dot(floor(position*2.7),vec3(12.9898,78.233,37.719)))*43758.5453);pos.xz*=1.-dmg*.07*hh;pos.y-=dmg*.16*hh*step(.7,position.y);vCol*=1.-dmg*.35*hh;if(aPaint<.5&&aEm<.5&&vCol.b>.5)vCol*=1.-dmg*.5;}
+ vEm=em*(1.-burnt)*(1.-dmg*.4*step(.5,aEm)*step(aEm,1.5));vCol*=1.-burnt*.8;
 #endif
 #ifdef PED
  float pid=aPart.x;vec3 pv=aPart.yzw;float ph=iA.x,amp=iA.y,aim=iA.z;float ang=0.;

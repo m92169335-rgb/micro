@@ -15,7 +15,7 @@ function vSpeed(V){return Math.hypot(V.vx,V.vz)}
 function vFwdSpeed(V){const f=fwdOf(V.yaw);return V.vx*f[0]+V.vz*f[1]}
 function removeVeh(V){const k=VEH.indexOf(V);if(k>=0)VEH.splice(k,1)}
 /* física arcade común (jugador, policía en persecución, misión) */
-function drivePhys(V,th,st,hb,dt){const C=CARS[V.type];const f=fwdOf(V.yaw),r=[f[1]*-1,f[0]];/* r = derecha */const rr=[Math.cos(V.yaw),-Math.sin(V.yaw)];
+function drivePhys(V,th,st,hb,dt){const C=V===P.car?upC(V.type):CARS[V.type];const f=fwdOf(V.yaw),r=[f[1]*-1,f[0]];/* r = derecha */const rr=[Math.cos(V.yaw),-Math.sin(V.yaw)];
  let vf=V.vx*f[0]+V.vz*f[1],vr=V.vx*rr[0]+V.vz*rr[1];const air=!V.ground;
  if(V.burnt||V.hp<=0)th=0;
  if(!air){if(th>0){vf+=(vf<-.5?C.acc*2.2:C.acc)*th*dt*(1-Math.max(0,vf)/C.vmax)}else if(th<0){vf+=(vf>.5?-C.acc*2.4:-C.acc*.7)*-th*dt;if(vf<-C.vmax*.35)vf=-C.vmax*.35}
@@ -34,7 +34,7 @@ function drivePhys(V,th,st,hb,dt){const C=CARS[V.type];const f=fwdOf(V.yaw),r=[f
   /* cresta: si el suelo cae más rápido que la gravedad, despega */
   const nextG=groundY(V.x+V.vx*.12,V.z+V.vz*.12);if(Math.abs(vf)>18&&prev-nextG>Math.abs(vf)*.12*.32){V.ground=false;V.vy=Math.max(0,climb*.6);V.y=prev}}
  if(V.y<-.6&&isOcean(V.x,V.z)){V.vx*=.9;V.vz*=.9;V.hp=Math.min(V.hp,0);V.sunk=true}}
-function damageVeh(V,d,src){if(V.burnt)return;V.hp-=d;if(V.hp<=0&&!V.fire){V.fire=4.5;V.hp=0}}
+function damageVeh(V,d,src){if(V.burnt)return;if(V===P.car&&S.x.up.blindaje)d*=.5;V.hp-=d;if(V.hp<=0&&!V.fire){V.fire=4.5;V.hp=0}}
 function explodeVeh(V){V.burnt=true;V.fire=0;V.lights=false;V.siren=false;const x=V.x,z=V.z,y=V.y+1;fx('boom',x,y,z,9,.9);fx('boom',x+1,y+1,z,6,.7);for(let k=0;k<8;k++)fx('spark',x,y,z,.25,1.2,(Math.random()-.5)*14,6+Math.random()*8,(Math.random()-.5)*14);for(let k=0;k<5;k++)fx('smoke',x+(Math.random()-.5)*2,y+1,z+(Math.random()-.5)*2,3,3+Math.random()*2);
  flashLight(x,y+2,z,[3,1.6,.6],30,.5);sfx('boom');shake(.8);
  for(const p of PEDS)if(!p.dead&&dist2(p.x,p.z,x,z)<64)killPed(p,'boom',x,z);

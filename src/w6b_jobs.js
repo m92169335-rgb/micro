@@ -104,7 +104,7 @@ const GARAGE=nearStreet(740,400),GAR={V:null,cool:false};
 function garageTick(){if(S.mode!=='play')return;const t=P.car||P;
  if(GAR.V&&VEH.indexOf(GAR.V)<0)GAR.V=null;
  if(GAR.V&&GAR.V.burnt){GAR.V=null;S.garage=null;toast('Tu coche guardado quedó destruido','Garaje');saveGame()}
- if(S.garage&&!GAR.V&&dist2(t.x,t.z,GARAGE[0],GARAGE[1])<220*220&&CHUNKS.get(ck(Math.floor(GARAGE[0]/CH),Math.floor(GARAGE[1]/CH)))){GAR.V=newVeh(S.garage.type,GARAGE[0],GARAGE[1],-PI/2,{parked:true,col:S.garage.col})}
+ if(S.garage&&!GAR.V&&dist2(t.x,t.z,GARAGE[0],GARAGE[1])<220*220&&CHUNKS.get(ck(Math.floor(GARAGE[0]/CH),Math.floor(GARAGE[1]/CH)))){GAR.V=newVeh(S.garage.type,GARAGE[0],GARAGE[1],-PI/2,{parked:true,col:S.garage.col});GAR.V.mine=true}
  if(GAR.cool&&!near(GARAGE[0],GARAGE[1],12))GAR.cool=false;
  const V=P.car;if(!V||P.dead||GAR.cool||!near(GARAGE[0],GARAGE[1],5)||vSpeed(V)>2||V.burnt)return;
  GAR.cool=true;if(V===GAR.V)return;if(V.type==='patrulla'||V.type==='polilla'){toast('Marta: Ese coche no me lo guardas aquí.','Garaje');return}if(P.wanted>0){toast('Pierde a la policía antes de guardar el coche','Garaje');return}
