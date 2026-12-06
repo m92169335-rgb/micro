@@ -41,7 +41,7 @@ function jobTick(dt){if(S.mode!=='play')return;garageTick();const t=P.car||P;job
  if(JOB.id==='race'){const R=JOB;if(R.cnt>0){R.cnt-=dt;if(P.car){P.car.vx=0;P.car.vz=0}const c=Math.ceil(R.cnt);if(c!==R.lastC&&c<=3){R.lastC=c;big(c>0?String(c):'¡YA!',false,.8);sfx(c>0?'blip':'chime')}jSet('Prepárate…');return}
   if(R.out>5){jobEnd('CARRERA PERDIDA<small>te bajaste del coche</small>');return}
   R.tm-=dt;R.el+=dt;const cp=R.cps[R.i];
-  if(near(cp[0],cp[1],10)){R.i++;sfx('blip');if(R.i>=R.cps.length){const lv=S.jobs.race;const pay=200+lv*100+Math.min(300,Math.round(R.tm*8));P.money+=pay;S.jobs.race++;const best=S.jobs.best||0;const rec=!best||R.el<best;if(rec)S.jobs.best=R.el;jobEnd(`¡GANASTE!<small>${R.el.toFixed(1)} s${rec?' · RÉCORD':''} · +$${pay}</small>`,true);sfx('cash');return}R.tm+=jobLeg(cp,R.cps[R.i])}
+  if(near(cp[0],cp[1],10)){R.i++;sfx('blip');if(R.i>=R.cps.length){const lv=S.jobs.race;const pay=200+lv*100+Math.min(300,Math.round(R.tm*8));P.money+=pay;S.jobs.race++;const best=S.jobs.best||0;const rec=!best||R.el<best;if(rec)S.jobs.best=R.el;news('Vecinos reportan carreras clandestinas cerca del Motel Luna. Dicen que el ganador ni se despeinó.');jobEnd(`¡GANASTE!<small>${R.el.toFixed(1)} s${rec?' · RÉCORD':''} · +$${pay}</small>`,true);sfx('cash');return}R.tm+=jobLeg(cp,R.cps[R.i])}
   if(R.tm<=0){jobEnd('SE ACABÓ EL TIEMPO');return}
   jSet(`CARRERA · punto <b>${R.i+1}/${R.cps.length}</b> · <b>${Math.ceil(R.tm)} s</b>`);return}
  if(JOB.id==='taxi'){const T2=JOB;
@@ -62,7 +62,7 @@ function boostAt(j){const V=P.car;
  if(!V){if(jobHintT<0){jobHintT=5;toast(`Marta espera un <b>${CARS[S.order.type].n}</b>`,'Encargo')}return}
  if(V.type!==S.order.type){if(jobHintT<0){jobHintT=5;toast(`Este no. Marta quiere un <b>${CARS[S.order.type].n}</b>`,'Encargo')}return}
  if(P.wanted>0){if(jobHintT<0){jobHintT=5;toast('Marta: Con la policía detrás, no. Piérdelos.','Encargo')}return}
- const pay=Math.round(S.order.pay*clamp(V.hp/1000,.4,1));j.cool=true;S.order=null;S.jobs.boost++;P.money+=pay;sfx('cash');
+ const pay=Math.round(S.order.pay*clamp(V.hp/1000,.4,1));j.cool=true;S.order=null;S.jobs.boost++;P.money+=pay;if(Math.random()<.5)news(`Se busca un ${CARS[V.type].n} robado esta noche. Si lo ve, avise a las autoridades. O no.`);sfx('cash');
  exitCar(true);V.mission=null;if(V===GAR.V){GAR.V=null;S.garage=null}fadeTo(()=>{removeVeh(V)});big(`ENCARGO ENTREGADO<small>+$${pay}</small>`,false,3);saveGame()}
 
 /* ---------------- marcadores, minimapa y mapa ---------------- */

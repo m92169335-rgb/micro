@@ -197,7 +197,7 @@ function updatePolice(dt){if(P.wanted<=0){for(const V of VEH)if(V.copChase){V.co
  const px=P.car?P.car.x:P.x,pz=P.car?P.car.z:P.z;let near=false,chasers=0;
  for(const V of VEH)if(V.copChase&&!V.burnt){chasers++;if(dist2(V.x,V.z,px,pz)<100*100)near=true}
  for(const p of PEDS)if(p.kind==='cop'&&!p.dead&&dist2(p.x,p.z,px,pz)<60*60)near=true;
- if(near){P.hideT=0}else{P.hideT+=dt;if(P.hideT>4+P.wanted*2.5){P.wanted=0;P.heat=0;toast('Perdiste a la <b>policía</b>');sfx('chime')}}
+ if(near){P.hideT=0}else{P.hideT+=dt;if(P.hideT>4+P.wanted*2.5){if(P.wanted>=3)news(['La policía perdió el rastro de un conductor después de una persecución por la ciudad. Siguen buscando.','Otra persecución sin detenidos esta madrugada. El comisario dice que todo está bajo control.'][Math.random()*2|0]);P.wanted=0;P.heat=0;toast('Perdiste a la <b>policía</b>');sfx('chime')}}
  copSpawnT-=dt;const want=[0,1,2,2,3,4][P.wanted];
  if(copSpawnT<=0&&chasers<want){copSpawnT=6;for(let t=0;t<8;t++){const a=Math.random()*TAU,d=110+Math.random()*60;const x=px+Math.cos(a)*d,z=pz+Math.sin(a)*d;const axis=Math.random()<.5?'z':'x';const C=axis==='z'?Math.round(x/100)*100:Math.round(z/100)*100;const s=axis==='z'?z:x;
    if(!lineExists(axis,C,s))continue;const cx=axis==='z'?C:s,cz=axis==='z'?s:C;if(!CHUNKS.get(ck(Math.floor(cx/CH),Math.floor(cz/CH))))continue;

@@ -1268,7 +1268,7 @@ function updatePolice(dt){if(P.wanted<=0){for(const V of VEH)if(V.copChase){V.co
  const px=P.car?P.car.x:P.x,pz=P.car?P.car.z:P.z;let near=false,chasers=0;
  for(const V of VEH)if(V.copChase&&!V.burnt){chasers++;if(dist2(V.x,V.z,px,pz)<100*100)near=true}
  for(const p of PEDS)if(p.kind==='cop'&&!p.dead&&dist2(p.x,p.z,px,pz)<60*60)near=true;
- if(near){P.hideT=0}else{P.hideT+=dt;if(P.hideT>4+P.wanted*2.5){P.wanted=0;P.heat=0;toast('Perdiste a la <b>policía</b>');sfx('chime')}}
+ if(near){P.hideT=0}else{P.hideT+=dt;if(P.hideT>4+P.wanted*2.5){if(P.wanted>=3)news(['La policía perdió el rastro de un conductor después de una persecución por la ciudad. Siguen buscando.','Otra persecución sin detenidos esta madrugada. El comisario dice que todo está bajo control.'][Math.random()*2|0]);P.wanted=0;P.heat=0;toast('Perdiste a la <b>policía</b>');sfx('chime')}}
  copSpawnT-=dt;const want=[0,1,2,2,3,4][P.wanted];
  if(copSpawnT<=0&&chasers<want){copSpawnT=6;for(let t=0;t<8;t++){const a=Math.random()*TAU,d=110+Math.random()*60;const x=px+Math.cos(a)*d,z=pz+Math.sin(a)*d;const axis=Math.random()<.5?'z':'x';const C=axis==='z'?Math.round(x/100)*100:Math.round(z/100)*100;const s=axis==='z'?z:x;
    if(!lineExists(axis,C,s))continue;const cx=axis==='z'?C:s,cz=axis==='z'?s:C;if(!CHUNKS.get(ck(Math.floor(cx/CH),Math.floor(cz/CH))))continue;
@@ -1437,7 +1437,9 @@ const CALLS=['Se compran colchones, tambores, refrigeradores, estufas, lavadoras
 function streetCall(){if(!OPT.dj||!(djVoice||djPick()))return;try{if(speechSynthesis.speaking)return;const u=new SpeechSynthesisUtterance(CALLS[Math.random()*CALLS.length|0]);u.voice=djVoice;u.lang=djVoice.lang;u.pitch=.85;u.rate=.92;u.volume=clamp(OPT.vol*.35,0,1);speechSynthesis.speak(u)}catch(_){}}
 function djStop(){A.duck=0;try{if(window.speechSynthesis&&speechSynthesis.speaking)speechSynthesis.cancel()}catch(_){}}
 /* entre canciones: a veces habla el locutor, a veces un comercial */
-function djBreak(st){if(S.mode!=='play'||!P.car||Math.random()>.55)return;const ad=Math.random()<.35;const L=ad?ADS:DJ[st];if(!L)return;const p=[1,1.05,.95,1.1,.9,1,1.08][st]||1;setTimeout(()=>{if(A.st===st&&P.car)djSay(L[Math.random()*L.length|0],ad?1.15:p,ad?1.12:1.02)},2600)}
+/* noticias de lo que hace el jugador (se cuentan una vez, en la siguiente pausa de la radio) */
+const NEWS=[];function news(t){NEWS.push(t);if(NEWS.length>3)NEWS.shift()}
+function djBreak(st){if(S.mode!=='play'||!P.car)return;if(NEWS.length&&Math.random()<.8){const n=NEWS.shift();setTimeout(()=>{if(A.st===st&&P.car)djSay('Noticias de Ciudad Tecolote. '+n,1,1.02)},2600);return}if(Math.random()>.55)return;const ad=Math.random()<.35;const L=ad?ADS:DJ[st];if(!L)return;const p=[1,1.05,.95,1.1,.9,1,1.08][st]||1;setTimeout(()=>{if(A.st===st&&P.car)djSay(L[Math.random()*L.length|0],ad?1.15:p,ad?1.12:1.02)},2600)}
 function announce(st){if(st===R_MY){if(MY.cur)toast(`♪ <b>${MY.cur.name}</b>`,'MI MÚSICA');else toast('Añade tus canciones en <b>Opciones › MI MÚSICA</b>','MI MÚSICA')}
  else if(st<R_MY&&A.song)toast(`♪ <b>${A.song.t}</b> — ${A.song.a}`,RADIO[st].n);else toast(STATIONS[st],'Radio')}
 function audioTick(dt){if(!A.ctx)return;const C=A.ctx,t=C.currentTime;const sm=(p,v,k=.3)=>p.setTargetAtTime(v,t,k);const play=S.mode==='play'&&!S.paused;
@@ -1792,7 +1794,7 @@ function cleanupMission(passed){if(!MS)return;if(MS.d.end)MS.d.end(MS.v);for(con
  for(const V of MS.vehs){if(V===P.car){V.mission=null;continue}if(V.mission){V.mission=null;if(!passed&&dP(V.x,V.z)>30)removeVeh(V)}}for(const t of MS.tg){scene.remove(t.mesh);const k=TARGETS.indexOf(t);if(k>=0)TARGETS.splice(k,1)}
  for(let i=PICKS.length-1;i>=0;i--)if(PICKS[i].kind==='key'||(PICKS[i].kind==='tape'&&!PICKS[i].tapeId)){scene.remove(PICKS[i].g);PICKS.splice(i,1)}MS=null;S.mwp=null;setObj(null)}
 function missionFail(why){if(!MS)return;const t=MS.d.t;cleanupMission(false);SAY.q=[];UI.sub.hidden=true;big('MISIÓN FALLIDA',true,3);if(why)setTimeout(()=>toast(why),600);sfx('fail')}
-function missionPass(){const d=MS.d;cleanupMission(true);P.money+=d.pay;S.m++;big(`MISIÓN SUPERADA<small>+$${d.pay}</small>`,false,3.4);sfx('win');saveGame();
+function missionPass(){const d=MS.d;{const N=['Un camión de pasajeros llegó vacío a la estación. El chofer jura que alguien se bajó.','Roban un Zorro GT rojo del estacionamiento del Motel Luna. La alarma sonó; el coche ya no estaba.','Balacera en el Tianguis. Testigos hablan de una pandilla que se hace llamar La Polilla.','Un taxista misterioso hace viajes a toda velocidad. Nadie se queja: llega a tiempo.','Fallas en las antenas de la ciudad. Por eso se oye raro la radio. Disculpe usted.','Asaltan un furgón de la Polilla. Nadie sabe quién fue. Nosotros tampoco.','El comisario Ibarra no se presentó a trabajar hoy. Ni ayer.',''][MS.k];if(N)news(N)}cleanupMission(true);P.money+=d.pay;S.m++;big(`MISIÓN SUPERADA<small>+$${d.pay}</small>`,false,3.4);sfx('win');saveGame();
  if(S.m>=MIS.length){setTimeout(endScreen,3500)}else setTimeout(()=>{if(!MS)toast(`Siguiente: <b>${MIS[S.m].t}</b> · busca el haz amarillo en el mapa`)},3600);
  if(S.m===1)setTimeout(()=>{if(!MS)toast('Nuevo: <b>trabajos</b> para ganar dinero. Busca <b>C</b> carreras, <b>V</b> viajes y <b>E</b> encargos (haces naranjas)','Trabajos')},8000)}
 function missionEvent(kind,V){}
@@ -1951,7 +1953,7 @@ function jobTick(dt){if(S.mode!=='play')return;garageTick();const t=P.car||P;job
  if(JOB.id==='race'){const R=JOB;if(R.cnt>0){R.cnt-=dt;if(P.car){P.car.vx=0;P.car.vz=0}const c=Math.ceil(R.cnt);if(c!==R.lastC&&c<=3){R.lastC=c;big(c>0?String(c):'¡YA!',false,.8);sfx(c>0?'blip':'chime')}jSet('Prepárate…');return}
   if(R.out>5){jobEnd('CARRERA PERDIDA<small>te bajaste del coche</small>');return}
   R.tm-=dt;R.el+=dt;const cp=R.cps[R.i];
-  if(near(cp[0],cp[1],10)){R.i++;sfx('blip');if(R.i>=R.cps.length){const lv=S.jobs.race;const pay=200+lv*100+Math.min(300,Math.round(R.tm*8));P.money+=pay;S.jobs.race++;const best=S.jobs.best||0;const rec=!best||R.el<best;if(rec)S.jobs.best=R.el;jobEnd(`¡GANASTE!<small>${R.el.toFixed(1)} s${rec?' · RÉCORD':''} · +$${pay}</small>`,true);sfx('cash');return}R.tm+=jobLeg(cp,R.cps[R.i])}
+  if(near(cp[0],cp[1],10)){R.i++;sfx('blip');if(R.i>=R.cps.length){const lv=S.jobs.race;const pay=200+lv*100+Math.min(300,Math.round(R.tm*8));P.money+=pay;S.jobs.race++;const best=S.jobs.best||0;const rec=!best||R.el<best;if(rec)S.jobs.best=R.el;news('Vecinos reportan carreras clandestinas cerca del Motel Luna. Dicen que el ganador ni se despeinó.');jobEnd(`¡GANASTE!<small>${R.el.toFixed(1)} s${rec?' · RÉCORD':''} · +$${pay}</small>`,true);sfx('cash');return}R.tm+=jobLeg(cp,R.cps[R.i])}
   if(R.tm<=0){jobEnd('SE ACABÓ EL TIEMPO');return}
   jSet(`CARRERA · punto <b>${R.i+1}/${R.cps.length}</b> · <b>${Math.ceil(R.tm)} s</b>`);return}
  if(JOB.id==='taxi'){const T2=JOB;
@@ -1972,7 +1974,7 @@ function boostAt(j){const V=P.car;
  if(!V){if(jobHintT<0){jobHintT=5;toast(`Marta espera un <b>${CARS[S.order.type].n}</b>`,'Encargo')}return}
  if(V.type!==S.order.type){if(jobHintT<0){jobHintT=5;toast(`Este no. Marta quiere un <b>${CARS[S.order.type].n}</b>`,'Encargo')}return}
  if(P.wanted>0){if(jobHintT<0){jobHintT=5;toast('Marta: Con la policía detrás, no. Piérdelos.','Encargo')}return}
- const pay=Math.round(S.order.pay*clamp(V.hp/1000,.4,1));j.cool=true;S.order=null;S.jobs.boost++;P.money+=pay;sfx('cash');
+ const pay=Math.round(S.order.pay*clamp(V.hp/1000,.4,1));j.cool=true;S.order=null;S.jobs.boost++;P.money+=pay;if(Math.random()<.5)news(`Se busca un ${CARS[V.type].n} robado esta noche. Si lo ve, avise a las autoridades. O no.`);sfx('cash');
  exitCar(true);V.mission=null;if(V===GAR.V){GAR.V=null;S.garage=null}fadeTo(()=>{removeVeh(V)});big(`ENCARGO ENTREGADO<small>+$${pay}</small>`,false,3);saveGame()}
 
 /* ---------------- marcadores, minimapa y mapa ---------------- */

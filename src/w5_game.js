@@ -126,7 +126,9 @@ const CALLS=['Se compran colchones, tambores, refrigeradores, estufas, lavadoras
 function streetCall(){if(!OPT.dj||!(djVoice||djPick()))return;try{if(speechSynthesis.speaking)return;const u=new SpeechSynthesisUtterance(CALLS[Math.random()*CALLS.length|0]);u.voice=djVoice;u.lang=djVoice.lang;u.pitch=.85;u.rate=.92;u.volume=clamp(OPT.vol*.35,0,1);speechSynthesis.speak(u)}catch(_){}}
 function djStop(){A.duck=0;try{if(window.speechSynthesis&&speechSynthesis.speaking)speechSynthesis.cancel()}catch(_){}}
 /* entre canciones: a veces habla el locutor, a veces un comercial */
-function djBreak(st){if(S.mode!=='play'||!P.car||Math.random()>.55)return;const ad=Math.random()<.35;const L=ad?ADS:DJ[st];if(!L)return;const p=[1,1.05,.95,1.1,.9,1,1.08][st]||1;setTimeout(()=>{if(A.st===st&&P.car)djSay(L[Math.random()*L.length|0],ad?1.15:p,ad?1.12:1.02)},2600)}
+/* noticias de lo que hace el jugador (se cuentan una vez, en la siguiente pausa de la radio) */
+const NEWS=[];function news(t){NEWS.push(t);if(NEWS.length>3)NEWS.shift()}
+function djBreak(st){if(S.mode!=='play'||!P.car)return;if(NEWS.length&&Math.random()<.8){const n=NEWS.shift();setTimeout(()=>{if(A.st===st&&P.car)djSay('Noticias de Ciudad Tecolote. '+n,1,1.02)},2600);return}if(Math.random()>.55)return;const ad=Math.random()<.35;const L=ad?ADS:DJ[st];if(!L)return;const p=[1,1.05,.95,1.1,.9,1,1.08][st]||1;setTimeout(()=>{if(A.st===st&&P.car)djSay(L[Math.random()*L.length|0],ad?1.15:p,ad?1.12:1.02)},2600)}
 function announce(st){if(st===R_MY){if(MY.cur)toast(`♪ <b>${MY.cur.name}</b>`,'MI MÚSICA');else toast('Añade tus canciones en <b>Opciones › MI MÚSICA</b>','MI MÚSICA')}
  else if(st<R_MY&&A.song)toast(`♪ <b>${A.song.t}</b> — ${A.song.a}`,RADIO[st].n);else toast(STATIONS[st],'Radio')}
 function audioTick(dt){if(!A.ctx)return;const C=A.ctx,t=C.currentTime;const sm=(p,v,k=.3)=>p.setTargetAtTime(v,t,k);const play=S.mode==='play'&&!S.paused;
