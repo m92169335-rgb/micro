@@ -28,7 +28,7 @@ function kick(t,v=.32){const C=A.ctx,o=C.createOscillator(),g=C.createGain();o.f
    Cada canción se genera con su propio tono, tempo, acordes y melodía (siempre suena igual
    la misma canción). Cambia de canción cada minuto aprox. con la cortinilla de la estación. */
 /* motor por familia: tono base, subida por velocidad, filtro, volumen, cambio de marcha cada N m/s */
-const ENGS={eco:[40,2.9,240,.85,11],mid:[34,2.6,220,1,14],lux:[30,2.2,200,.8,16],sport:[40,2.7,380,1.2,18],muscle:[27,2.3,300,1.45,17],super:[46,2.5,520,1.35,22],suv:[30,2.3,200,1.05,14],pick:[29,2.3,190,1.1,13],van:[32,2.4,180,1,12],truck:[22,1.9,140,1.4,8],bus:[24,2,150,1.3,8],svc:[34,2.6,220,1,14]};
+const ENGS={air:[16,1.4,300,1.7,5],eco:[40,2.9,240,.85,11],mid:[34,2.6,220,1,14],lux:[30,2.2,200,.8,16],sport:[40,2.7,380,1.2,18],muscle:[27,2.3,300,1.45,17],super:[46,2.5,520,1.35,22],suv:[30,2.3,200,1.05,14],pick:[29,2.3,190,1.1,13],van:[32,2.4,180,1,12],truck:[22,1.9,140,1.4,8],bus:[24,2,150,1.3,8],svc:[34,2.6,220,1,14]};
 const RADIO=[
  {n:'RADIO TECOLOTE 91.2',d:'la de las 3:12',g:'amb',songs:[['Las 3:12','Ojo de Tecolote'],['Neblina en Insurgentes','Ojo de Tecolote'],['Luz de Farol','Marisol Desvelo'],['Nadie Duerme Aquí','Los Insomnes'],['Azotea','Marisol Desvelo']]},
  {n:'SONIDO POLILLA 99.9',d:'cumbia rebajada',g:'cum',songs:[['Cumbia del Desvelo','Los Tecolotes del Ritmo'],['La Polilla Bailadora','Sonido Polilla'],['Rebajada del Mercado','Grupo Foco Fundido'],['Cumbia de la Luna Quieta','Los Tecolotes del Ritmo'],['El Farolito','Sonido Polilla'],['Tianguis de Noche','Grupo Foco Fundido']]},
@@ -271,8 +271,8 @@ function tbtn(id,down,up){const b=$(id);b.addEventListener('pointerdown',e=>{e.p
 tbtn('#tFire',()=>touchFire=true,()=>touchFire=false);
 tbtn('#tJump',()=>{if(P.car)touchHB=true;else P.wantJump=true},()=>touchHB=false);
 tbtn('#tCar',()=>{if(!interact())enterExit()});tbtn('#tRun',()=>{runToggle=!runToggle;$('#tRun').style.background=runToggle?'#ffd54a':''});
-tbtn('#tWep',()=>cycleWeapon(1));tbtn('#tHorn',()=>{hornHold=true;horn()},()=>hornHold=false);tbtn('#tRadio',()=>radio());tbtn('#tNitro',()=>{NITRO.btn=true},()=>{NITRO.btn=false});tbtn('#tLook',()=>camToggle());
-function touchBtns(){if(!isTouch)return;$('#tRun').hidden=$('#tWep').hidden=!!P.car;$('#tHorn').hidden=$('#tRadio').hidden=!P.car;$('#tJump').textContent=P.car?'FRENO':'SALTA';$('#tCar').textContent=P.car?'BAJAR':'COCHE';$('#tFire').hidden=!!P.car}
+tbtn('#tWep',()=>cycleWeapon(1));tbtn('#tHorn',()=>{hornHold=true;horn()},()=>hornHold=false);tbtn('#tRadio',()=>radio());tbtn('#tDown',()=>{AIRB.dn=true},()=>{AIRB.dn=false});tbtn('#tNitro',()=>{NITRO.btn=true},()=>{NITRO.btn=false});tbtn('#tLook',()=>camToggle());
+function touchBtns(){if(!isTouch)return;$('#tRun').hidden=$('#tWep').hidden=!!P.car;$('#tHorn').hidden=$('#tRadio').hidden=!P.car;$('#tJump').textContent=P.car?(isAir(P.car)?'SUBIR':'FRENO'):'SALTA';$('#tCar').textContent=P.car?'BAJAR':'COCHE';$('#tFire').hidden=!!P.car}
 /* mando */
 function pollPad(){const ps=navigator.getGamepads?navigator.getGamepads():[];let g=null;for(const p of ps)if(p&&p.connected){g=p;break}if(!g){GP.x=GP.y=GP.lx=GP.ly=GP.acc=GP.brk=0;GP.fire=GP.aim=GP.run=GP.hb=false;return}
  const dz=v=>Math.abs(v)<.18?0:(v-Math.sign(v)*.18)/.82;const b=i=>g.buttons[i]&&(g.buttons[i].pressed||g.buttons[i].value>.4);const bv=i=>g.buttons[i]?g.buttons[i].value:0;
@@ -301,9 +301,9 @@ function enterExit(){if(P.dead||S.mode!=='play')return;if(P.car){exitCar();retur
   crime(cop?2:1,V.x,V.z,true);toast('¡Coche robado!')}else if(V.type==='patrulla')crime(1,V.x,V.z,true);else if(V.parked&&!V.mine&&Math.random()<.15){crime(.6,V.x,V.z,true)}
  V.ai=null;V.driver='player';V.parked=false;V.copChase=false;V.lights=true;V.horn=0;if(V.type!=='patrulla')V.siren=false;if(!V.everMine){V.everMine=true;S.stats.stolen++}
  P.car=V;S.ccYaw=V.yaw;S.carLook=0;setPlayerCarModel(V.type,V.col);sfx('door');setTimeout(()=>sfx('start',.8),260);touchBtns();
- if(!S.tipCar){S.tipCar=1;toast(isTouch?'Joystick: arriba acelera, abajo frena · FRENO derrapa':'W/S acelerar y frenar · A/D girar · Espacio freno de mano · R radio · C cámara','Coche')}showCar(CARS[V.type]);
+ if(!S.tipCar){S.tipCar=1;toast(isTouch?'Joystick: arriba acelera, abajo frena · FRENO derrapa':'W/S acelerar y frenar · A/D girar · Espacio freno de mano · R radio · C cámara','Coche')}showCar(CARS[V.type]);if(isAir(V)){V.fly=V.y-groundY(V.x,V.z)>1;V.spd=0;toast(AIRHELP(),CARS[V.type].air==='heli'?'Helicóptero':'Avión')}
  missionEvent('enter',V)}
-function exitCar(force){const V=P.car;if(!V)return;const sp=vSpeed(V);const C=CARS[V.type];const rx=Math.cos(V.yaw),rz=-Math.sin(V.yaw);
+function exitCar(force){const V=P.car;if(!V)return;if(!force&&isAir(V)&&V.fly&&V.y-groundY(V.x,V.z)>3){toast('Aterriza primero','Avión');return}const sp=vSpeed(V);const C=CARS[V.type];const rx=Math.cos(V.yaw),rz=-Math.sin(V.yaw);
  const tries=[[-1,0],[1,0],[0,1],[0,-1]];let pos=null;for(const[s,f]of tries){const x=V.x+rx*s*(C.w/2+.7)+(-Math.sin(V.yaw))*f*(C.l/2+.8),z=V.z+rz*s*(C.w/2+.7)+(-Math.cos(V.yaw))*f*(C.l/2+.8);let ok=true;for(const q of solidsNear(x,z))if(q[4]>groundY(x,z)+.5&&x>q[0]-.3&&x<q[1]+.3&&z>q[2]-.3&&z<q[3]+.3){ok=false;break}if(ok){pos=[x,z];break}}
  if(!pos)pos=[V.x,V.z];P.x=pos[0];P.z=pos[1];P.y=groundY(P.x,P.z);P.vy=0;P.yaw=Math.atan2(-Math.sin(V.yaw),-Math.cos(V.yaw));P.camYaw=V.yaw;P.camPitch=-.12;
  V.driver=null;V.brake=false;V.lights=false;if(sp>8&&!force){hurtPlayer(Math.min(40,sp*.8));P.vy=2;toast('¡Te tiraste del coche!')}
@@ -329,7 +329,7 @@ function updateFoot(dt){let mx=(K.KeyD||K.ArrowRight?1:0)-(K.KeyA||K.ArrowLeft?1
  const fire=(mouseFire||touchFire||GP.fire)&&!P.dead;if(fire)playerShoot();P.shootT=Math.max(0,P.shootT-dt);P.punchT=Math.max(0,(P.punchT||0)-dt)}
 /* curva suave del joystick: los toques pequeños giran poco */
 const crv=x=>Math.abs(x)<.06?0:Math.sign(x)*Math.pow(Math.abs(x),1.6);
-function updateDrive(dt){const V=P.car;let th=(K.KeyW||K.ArrowUp?1:0)-(K.KeyS||K.ArrowDown?1:0)-J.y+GP.acc-GP.brk,st=(K.KeyD||K.ArrowRight?1:0)-(K.KeyA||K.ArrowLeft?1:0)+crv(J.x)+crv(GP.x);
+function updateDrive(dt){const V=P.car;if(isAir(V)){flyDrive(V,dt);return}let th=(K.KeyW||K.ArrowUp?1:0)-(K.KeyS||K.ArrowDown?1:0)-J.y+GP.acc-GP.brk,st=(K.KeyD||K.ArrowRight?1:0)-(K.KeyA||K.ArrowLeft?1:0)+crv(J.x)+crv(GP.x);
  if(isTouch&&Math.abs(J.y)<.25&&Math.abs(J.x)>.2)th=Math.max(th,.55);/* en móvil girar sin empujar acelera suave */
  th=clamp(th,-1,1);st=clamp(st,-1,1);if(P.dead){th=0;st=0}const hb=!!K.Space||touchHB||GP.hb;P.thr=th;
  drivePhys(V,th,st,hb,dt);const hit=vehCollide(V,dt);

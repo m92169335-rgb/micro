@@ -175,7 +175,7 @@ function roadStripX(Z,za,zb,xa,xb,flat,hwy){const st=LO?25:10;for(let x=xa;x<xb-
 /* ---------------- TROZO COMPLETO ---------------- */
 function buildChunk(i,j,lod){const x0=i*CH,z0=j*CH;BX=x0;BZ0=z0;LO=lod;BINS=new Map();
  const C={i,j,lod,col:[],park:[],lights:[],shops:[],walk:null,group:new THREE.Group()};CUR=C;_s=((i*73856093)^(j*19349663))>>>0;_s=_s%2147483646+1;
- const p=placeAt(x0+50,z0+50);const town=p&&p.type!=='peak'&&!isOcean(x0+95,z0+50);
+ const p=placeAt(x0+50,z0+50);const town=p&&p.type!=='peak'&&p.type!=='airport'&&!isOcean(x0+95,z0+50);
  const wx=lineX(x0,z0+50),ex=lineX(x0+CH,z0+50),nz=lineZ(z0,x0+50),sz=lineZ(z0+CH,x0+50);
  const E={w:wx?HWOF(x0):0,e:ex?HWOF(x0+CH):0,n:nz?HWOF(z0):0,s:sz?HWOF(z0+CH):0};
  const flat=town?p.e+.0:null;
@@ -202,7 +202,7 @@ function buildChunk(i,j,lod){const x0=i*CH,z0=j*CH;BX=x0;BZ0=z0;LO=lod;BINS=new 
    if(ex2==='w')parked(x0+E.w-1.4,z0+t,PI);else if(ex2==='e')parked(x0+CH-E.e+1.4,z0+t,0);else if(ex2==='n')parked(x0+t,z0+E.n-1.4,PI/2);else parked(x0+t,z0+CH-E.s+1.4,-PI/2)}
   lotCity(p,i,j,[ax0+3,ax1-3,az0+3,az1-3]);
  }else{
-  if(p&&p.type==='peak'){rural(i,j,E);if(p.id==='soles')ruinsLot(p,i,j);else peakLot(p,i,j)}else rural(i,j,E);
+  if(p&&p.type==='airport')airportChunk(p,i,j,E);else if(p&&p.type==='peak'){rural(i,j,E);if(p.id==='soles')ruinsLot(p,i,j);else peakLot(p,i,j)}else rural(i,j,E);
   /* postes de luz y cables junto a la autopista */
   if(!LO&&E.w&&hwLine(x0)){for(let z=z0+25;z<z0+CH;z+=50){const x=x0+E.w+5,y=H(x,z);boxR(M.bark,x,y+4.5,z,.22,9,.22);boxR(M.bark,x,y+8.6,z,2.2,.14,.14);solidW(x-.15,x+.15,z-.15,z+.15)}
    const yA=H(x0+E.w+5,z0+25),yB=H(x0+E.w+5,z0+75);for(const dx of[-.9,.9]){Q4(M.wire,x0+E.w+5+dx,yA+8.7,z0+25,x0+E.w+5+dx+.05,yA+8.7,z0+25,x0+E.w+5+dx+.05,yB+8.7,z0+75,x0+E.w+5+dx,yB+8.7,z0+75,1,0,0,0,0,1,1)}}
@@ -244,7 +244,7 @@ function streamWorld(px,pz,budgetMs=5,force=false){const ci=Math.floor(px/CH),cj
 function rebaseIfNeeded(px,pz){if(Math.abs(px-ORG.x)<800&&Math.abs(pz-ORG.z)<800)return false;ORG.x=Math.round(px/CH)*CH;ORG.z=Math.round(pz/CH)*CH;for(const C of CHUNKS.values())C.group.position.set(C.i*CH-ORG.x,0,C.j*CH-ORG.z);return true}
 /* colisión estática */
 function solidsNear(x,z){const ci=Math.floor(x/CH),cj=Math.floor(z/CH),out=[];for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){const C=CHUNKS.get(ck(ci+a,cj+b));if(C&&!C.lod)for(const s of C.col)out.push(s)}return out}
-function onSidewalkLevel(x,z){const p=placeAt(x,z);if(!p||p.type==='peak')return false;const i=Math.floor(x/CH),j=Math.floor(z/CH),lx=x-i*CH,lz=z-j*CH;
+function onSidewalkLevel(x,z){const p=placeAt(x,z);if(!p||p.type==='peak'||p.type==='airport')return false;const i=Math.floor(x/CH),j=Math.floor(z/CH),lx=x-i*CH,lz=z-j*CH;
  const w=lineX(i*CH,j*CH+50)?HWOF(i*CH):0,e=lineX(i*CH+CH,j*CH+50)?HWOF(i*CH+CH):0,n=lineZ(j*CH,i*CH+50)?HWOF(j*CH):0,s=lineZ(j*CH+CH,i*CH+50)?HWOF(j*CH+CH):0;return lx>w&&lx<CH-e&&lz>n&&lz<CH-s}
 function groundY(x,z){const p=placeAt(x,z);if(p&&p.type!=='peak')return p.e+(onSidewalkLevel(x,z)?.15:0);return H(x,z)}
 

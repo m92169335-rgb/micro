@@ -40,7 +40,7 @@ function explodeVeh(V){V.burnt=true;V.fire=0;V.lights=false;V.siren=false;const 
  for(const p of PEDS)if(!p.dead&&dist2(p.x,p.z,x,z)<64)killPed(p,'boom',x,z);
  for(const W of VEH)if(W!==V&&!W.burnt&&dist2(W.x,W.z,x,z)<49)damageVeh(W,700,'boom');
  if(!P.car&&dist2(P.x,P.z,x,z)<64)hurtPlayer(70*(1-Math.sqrt(dist2(P.x,P.z,x,z))/8));if(P.car===V)hurtPlayer(200);
- if(V.driver==='ai'||V.driver==='cop'||V.driver==='gang')V.driver=null;crime(V.type==='patrulla'?3:1,x,z)}
+ if(V.driver==='ai'||V.driver==='cop'||V.driver==='gang')V.driver=null;crime(V.type==='patrulla'?3:1,x,z,V.type!=='patrulla')}
 /* colisión estática: dos círculos por coche contra cajas */
 function vehCollide(V,dt){const C=CARS[V.type],f=fwdOf(V.yaw),rad=C.w*.55,off=Math.max(0,C.l/2-rad);let hit=0;
  const S=solidsNear(V.x,V.z);for(const o of[off,-off]){let cx=V.x+f[0]*o,cz=V.z+f[1]*o;
@@ -54,7 +54,7 @@ function vehVsVeh(dt){for(let a=0;a<VEH.length;a++){const A=VEH[a];for(let b=a+1
    A.x-=nx*pen*mb/t;A.z-=nz*pen*mb/t;B.x+=nx*pen*ma/t;B.z+=nz*pen*ma/t;const rv=(B.vx-A.vx)*nx+(B.vz-A.vz)*nz;if(rv<0){const j=-(1.4)*rv/(1/ma+1/mb);A.vx-=j*nx/ma;A.vz-=j*nz/ma;B.vx+=j*nx/mb;B.vz+=j*nz/mb;const imp=-rv;
     if(imp>4){damageVeh(A,(imp-4)*14);damageVeh(B,(imp-4)*14);if(A===P.car||B===P.car){sfx('crash',Math.min(1,imp/18));shake(Math.min(.5,imp/30));const O=A===P.car?B:A;if(O.type==='patrulla'&&O.driver)crime(1,O.x,O.z);if(O.ai&&O.driver==='ai'){O.angry=(O.angry||0)+1;O.horn=1}}}
     if(A.parked)A.parked=false;if(B.parked)B.parked=false}}}}}
-function circles(V){const C=CARS[V.type],f=fwdOf(V.yaw),r=C.w*.55,o=Math.max(0,C.l/2-r);return[[V.x+f[0]*o,V.z+f[1]*o,r],[V.x-f[0]*o,V.z-f[1]*o,r]]}
+function circles(V){const C=CARS[V.type],f=fwdOf(V.yaw),r=C.w*.55,o=Math.max(0,C.l/2-r);if(C.l>11){const n=Math.ceil(C.l/(r*2.2)),out=[];for(let k=0;k<n;k++){const t=-o+2*o*k/(n-1);out.push([V.x+f[0]*t,V.z+f[1]*t,r])}return out}return[[V.x+f[0]*o,V.z+f[1]*o,r],[V.x-f[0]*o,V.z-f[1]*o,r]]}
 
 /* ---------------- TRÁFICO (IA por la cuadrícula) ---------------- */
 const laneOff=(C)=>hwLine(C)?(Math.random()<.5?2.1:5.9):2.8;

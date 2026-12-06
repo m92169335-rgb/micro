@@ -166,7 +166,7 @@ function updateHUD(dt){hudMoney=Math.abs(hudMoney-P.money)<2?P.money:lerp(hudMon
  const chasing=P.wanted>0&&P.hideT<1;const sk=P.wanted*10+(chasing?1:0);if(sk!==lastStars){lastStars=sk;let h='';for(let k=0;k<5;k++)h+=k<P.wanted?'<b>★</b>':'★';UI.stars.innerHTML=h;UI.stars.classList.toggle('blink',P.wanted>0&&!chasing)}
  const W=WEAPONS[P.wep];const ws=W.n+'|'+(W.melee?'':P.ammo[W.id]||0);if(ws!==lastW){lastW=ws;UI.wepN.textContent=W.n;UI.wepA.textContent=W.melee?'':(P.ammo[W.id]||0)}
  const hp=Math.round(P.hp);if(hp!==lastHP){lastHP=hp;UI.hp.style.width=hp+'%'}const ar=Math.round(P.ar);if(ar!==lastAR){lastAR=ar;UI.ar.style.width=ar+'%';UI.arB.classList.toggle('none',ar<=0)}
- UI.spd.hidden=!P.car;if(P.car){const v=Math.round(vSpeed(P.car)*3.6);UI.spdV.textContent=v;UI.vehN.textContent=CARS[P.car.type].n+(S.x.up.nitro?(NITRO.t>0?' · NITRO!':NITRO.cd<=0?' · NITRO LISTO':''):'')}
+ UI.spd.hidden=!P.car;if(P.car){const v=Math.round(vSpeed(P.car)*3.6);UI.spdV.textContent=v;UI.vehN.textContent=CARS[P.car.type].n+(isAir(P.car)?` · ALTURA ${Math.max(0,Math.round(P.car.y-groundY(P.car.x,P.car.z)))} m`:'')+(S.x.up.nitro?(NITRO.t>0?' · NITRO!':NITRO.cd<=0?' · NITRO LISTO':''):'')}
  UI.cross.hidden=!!P.car||W.melee||P.dead||(S.camMode===0&&P.aim<.5&&!isTouch);UI.cross.classList.toggle('lock',(P.lockT||0)>0);P.lockT=Math.max(0,(P.lockT||0)-dt);
  UI.flash.style.opacity=P.flash*.45;P.flash=Math.max(0,P.flash-dt*1.5);
  const z=zoneName(P.car?P.car.x:P.x,P.car?P.car.z:P.z);if(z!==S.zone){S.zone=z;showZone(z)}

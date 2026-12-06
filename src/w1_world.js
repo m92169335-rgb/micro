@@ -18,6 +18,7 @@ const PLACES=[
  {id:'sal',name:'VILLA SAL',x:-18000,z:18000,r:600,type:'town',desert:1},
  {id:'costa',name:'COSTA NEÓN',x:24800,z:18000,r:800,type:'town',beach:1},
  {id:'aero',name:'AERÓDROMO SAL',x:-24000,z:24000,r:800,type:'air'},
+ {id:'aicm',name:'AEROPUERTO INTERNACIONAL TECOLOTE',x:9000,z:-2500,r:2500,type:'airport'},
  {id:'sierra',name:'ANTENA DE SIERRA MORADA',x:-6000,z:-27000,r:300,type:'peak'},
  {id:'soles',name:'ZONA ARQUEOLÓGICA LOS SOLES',x:6400,z:6400,r:260,type:'peak'},
  {id:'c1',name:'CRUCE DEL PINO',x:12000,z:-12000,r:100,type:'stop'},
@@ -40,8 +41,8 @@ function placeAt(x,z,m=0){for(const p of PLACES)if(Math.abs(x-p.x)<=p.r+m&&Math.
 const isOcean=(x,z)=>x>coastX(z)-60;
 function hwLine(v){return v%HW_SP===0&&Math.abs(v)<=WMAX-HW_SP}
 /* calle a lo largo de x = X cerca de z (tramo de 100 m) */
-function lineX(X,zm){if(hwLine(X)&&Math.abs(zm)<WMAX-400&&!isOcean(X,zm))return hwLine(X)&&!placeAt(X,zm)?2:1;if(X%100)return 0;const p=placeAt(X,zm);return p&&p.type!=='peak'&&!isOcean(X+40,zm)?1:0}
-function lineZ(Z,xm){if(hwLine(Z)&&Math.abs(xm)<WMAX-400&&!isOcean(xm+60,Z))return hwLine(Z)&&!placeAt(xm,Z)?2:1;if(Z%100)return 0;const p=placeAt(xm,Z);return p&&p.type!=='peak'&&!isOcean(xm+40,Z)?1:0}
+function lineX(X,zm){if(hwLine(X)&&Math.abs(zm)<WMAX-400&&!isOcean(X,zm))return hwLine(X)&&!placeAt(X,zm)?2:1;if(X%100)return 0;const p=placeAt(X,zm);if(p&&p.type==='airport')return X%500===0&&zm>p.z+p.r-420?1:0;return p&&p.type!=='peak'&&!isOcean(X+40,zm)?1:0}
+function lineZ(Z,xm){if(hwLine(Z)&&Math.abs(xm)<WMAX-400&&!isOcean(xm+60,Z))return hwLine(Z)&&!placeAt(xm,Z)?2:1;if(Z%100)return 0;const p=placeAt(xm,Z);if(p&&p.type==='airport')return Z===p.z+p.r-400?1:0;return p&&p.type!=='peak'&&!isOcean(xm+40,Z)?1:0}
 const HWOF=v=>hwLine(v)?8:6;
 function H(x,z){
  let h=hN(x,z);

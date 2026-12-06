@@ -3,7 +3,7 @@
    ===================================================================== */
 /* coches estacionados y patrullas cuando un trozo se vuelve detallado */
 window.onChunk=(C,old)=>{if(C.lod!==0||(old&&old.lod===0))return;const pl=placeAt(C.i*CH+50,C.j*CH+50);
- for(const[x,z,yaw]of C.park){if(Math.random()<.45)continue;if(VEH.some(V=>dist2(V.x,V.z,x,z)<16))continue;newVeh(pickParked(pl),x,z,yaw,{parked:true})}
+ for(const[x,z,yaw,t]of C.park){if(!t&&Math.random()<.45)continue;const rr=t&&CARS[t].air?CARS[t].l*.6:4;if(VEH.some(V=>dist2(V.x,V.z,x,z)<rr*rr))continue;newVeh(t||pickParked(pl),x,z,yaw,{parked:true})}
  if(C.copPark)for(const[x,z,yaw]of C.copPark)if(!VEH.some(V=>dist2(V.x,V.z,x,z)<16))newVeh('patrulla',x,z,yaw,{parked:true})};
 function litAt(x,z){const C=CHUNKS.get(ck(Math.floor(x/CH),Math.floor(z/CH)));if(!C||!C.allL)return .05;let L=0;for(const l of C.allL){const dx=l[0]-x,dz=l[2]-z,d=Math.sqrt(dx*dx+dz*dz),r=l[4]*1.1;if(d<r){const a=1-d/r;L+=a*a}}return Math.min(.9,L*.8)}
 

@@ -32,7 +32,7 @@ const UPG=[{k:'turbo',n:'Motor turbo: +15% velocidad y arranque',p:3000},{k:'lla
 function openMejoras(){openList('MEJORAS DE MARTA',`Dinero: $${P.money} · sirven para todos los coches que manejes`,UPG.map(u=>({l:u.n+(S.x.up[u.k]?' (instalada)':''),p:S.x.up[u.k]?null:u.p,off:!!S.x.up[u.k],fn(){S.x.up[u.k]=1;sfx('win');toast(`Instalado: <b>${u.n.split(':')[0]}</b>`,'Taller');saveGame()},close:false})))}
 const _upc={};function upC(t){const u=S.x.up,key=t+(u.turbo?'T':'')+(u.llantas?'L':'');let c=_upc[key];if(!c){const C=CARS[t];c=_upc[key]=Object.assign({},C,{vmax:C.vmax*(u.turbo?1.15:1),acc:C.acc*(u.turbo?1.15:1),grip:C.grip*(u.llantas?1.25:1)})}return c}
 const NITRO={t:0,cd:0,btn:false};
-function nitroTick(dt){NITRO.cd-=dt;const V=P.car;if(!V||!S.x.up.nitro||P.dead){NITRO.t=0;return}
+function nitroTick(dt){NITRO.cd-=dt;const V=P.car;if(!V||isAir(V)||!S.x.up.nitro||P.dead){NITRO.t=0;return}
  if((K.ShiftLeft||K.ShiftRight||NITRO.btn)&&NITRO.cd<=0&&NITRO.t<=0){NITRO.t=2.6;NITRO.cd=11;sfx('boom',.35);shake(.25)}
  if(NITRO.t>0){NITRO.t-=dt;const f=fwdOf(V.yaw);V.vx+=f[0]*17*dt;V.vz+=f[1]*17*dt;if(Math.random()<dt*30)fx('fire',V.x-f[0]*CARS[V.type].l*.55,V.y+.5,V.z-f[1]*CARS[V.type].l*.55,.5,.25,-f[0]*4,0,-f[1]*4)}}
 
@@ -104,7 +104,9 @@ function lifeTick(dt){if(S.mode!=='play')return;const t=P.car||P;const pl=placeA
   for(const V of parked){const p=PEDS.find(q=>!q.dead&&q.kind==='civ'&&!q.mission&&q.state==='walk'&&dist2(q.x,q.z,V.x,V.z)<18*18);if(p){p.state='toCar';p.tc=V;p.t=20;break}}}}
 /* testigos que llaman a la policía */
 const _crime=crime;
-crime=function(level,x,z,needWitness){const w0=P.wanted;_crime(level,x,z,needWitness);if(P.wanted>w0&&w0===0){let b=null,bd=35*35;for(const p of PEDS){if(p.dead||p.kind!=='civ'||p.mission)continue;const d=dist2(p.x,p.z,x,z);if(d<bd&&d>9){bd=d;b=p}}
+/* tipo GTA: lo que hacen los civiles solo importa si un policía lo ve; si no, se acumula muy poquito (unas 8-10 muertes para 1 estrella) */
+function copSees(x,z){for(const p of PEDS)if(p.kind==='cop'&&!p.dead&&dist2(p.x,p.z,x,z)<45*45)return true;for(const V of VEH)if(V.type==='patrulla'&&V.driver&&!V.burnt&&dist2(V.x,V.z,x,z)<70*70)return true;return false}
+crime=function(level,x,z,needWitness){const w0=P.wanted;if(needWitness){if(!copSees(x,z)){if(P.wanted>0){P.lastCrime=clk;return}level*=.11}needWitness=false}_crime(level,x,z,needWitness);if(P.wanted>w0&&w0===0){let b=null,bd=35*35;for(const p of PEDS){if(p.dead||p.kind!=='civ'||p.mission)continue;const d=dist2(p.x,p.z,x,z);if(d<bd&&d>9){bd=d;b=p}}
  if(b){b.state='phone';b.t=4;b.fx=x;b.fz=z;if(dist2(b.x,b.z,P.x,P.z)<50*50)say1(b,['¿Bueno? ¿Policía? ¡Aquí hay un loco!','¡Ya le hablé a la patrulla, eh!','¡Bueno, 911! ¡Rápido!'][Math.random()*3|0],3)}}};
 
 /* =====================================================================
@@ -121,6 +123,12 @@ const REYEST=mkPedT({skin:'#c99a74',hair:'#1a1008',shirtCss:'#f0f0f4',pants:0x5a
 const TONOT=mkPedT({skin:'#c99a74',hair:'#1a1008',shirtCss:'#f4f0e4',pants:0xe8e4dc,polo:1,cap:0xf4f0e4,cap0:2});
 const cdown=v=>Math.max(0,Math.ceil(v.tm));
 const killN=v=>v.g.filter(p=>p.dead).length;
+const PILOTT=mkPedT({skin:'#c99a74',hair:'#1a1008',shirtCss:'#f4f4f8',pants:0x1a1a2a,long:1,cap0:2});
+const DINEROT=mkPedT({skin:'#e0b898',hair:'#d8d8d8',shirtCss:'#d8b040',pants:0x1a1a1a,vest:'#1a1a1a',glasses:1,cap0:2});
+const PATYT=mkPedT({skin:'#c99a74',hair:'#5a2a1a',shirtCss:'#e0508a',pants:0x2a2a3a,long:1,long2:1,cap0:2});
+const CHAVAT=mkPedT({skin:'#a87050',hair:'#101010',shirtCss:'#e8803a',pants:0x2a3a5a,vest:'#f2c22c',beard:1,cap0:4});
+const SOLIST=mkPedT({skin:'#a87050',hair:'#101010',shirtCss:'#2a3a5a',pants:0x1a1a2a,cap0:2,glasses:1});
+function nearType(L){let b=null,bd=1e18;for(const V of VEH)if(L.includes(V.type)&&!V.burnt){const d=dist2(V.x,V.z,P.x,P.z);if(d<bd){bd=d;b=V}}return b}
 const SIDE=[
 {id:'serenata',who:'Don Chuy',T:CHUYT,at:[50,92.5],req:1,t:'SERENATA',pay:700,news:'Una serenata despertó a media colonia. Nadie se quejó: el trío cantaba bonito.',steps:[
  TK(['Don Chuy: ¡Joven! Somos el Trío Desvelo y tenemos serenata en la colonia.','Don Chuy: Se nos descompuso la camioneta. Llévenos en lo que sea, pero ya.','Don Chuy: La novia nos espera… bueno, aquí nadie duerme, pero igual.']),
@@ -186,7 +194,48 @@ const SIDE=[
 {id:'concierto',who:'Leonel del Mar',T:LEOT,at:[-1450,-1107.5],req:5,after:'limo',t:'EL CONCIERTO',pay:2500,news:'Leonel del Mar dio el concierto más desvelado de la historia. Hubo quien lloró en "Ahora Que Te Vas".',steps:[
  TK(['Leonel del Mar: ¡Dani! Hoy canto en el estadio, pero La Polilla no quiere que nadie se divierta.','Leonel: Mandó a su gente a reventar el concierto. Están rodeando el estadio.','Leonel: Sácalos y te dedico una canción. En serio.']),
  {obj:v=>`Protege el concierto (<b>${killN(v)}/8</b>)`,on(v){v.g=[];for(let k=0;k<8;k++){const a=k/8*TAU;v.g.push(mPed(k%2?GANGT2:GANGT,-1450+Math.cos(a)*48,-1150+Math.sin(a)*44,{wep:k%3?'pistol':'smg',hp:120,state:'fight'}))}say(['Polilla: ¡Que se calle el cantante!'])},tick:v=>v.g.every(p=>p.dead),arrowPeds:v=>v.g},
- TK(['Leonel: ¡Gracias, Ciudad Tecolote! Esta va dedicada a Dani, el de la grúa…','Leonel: ♪ Ahora que te vas, la noche se queda conmigo… ♪','El Sol 97.1: Y así terminó el concierto más desvelado de la historia.'])]}];
+ TK(['Leonel: ¡Gracias, Ciudad Tecolote! Esta va dedicada a Dani, el de la grúa…','Leonel: ♪ Ahora que te vas, la noche se queda conmigo… ♪','El Sol 97.1: Y así terminó el concierto más desvelado de la historia.'])]},
+/* ---------- encargos del aeropuerto ---------- */
+{id:'despegue',who:'Capitana Ruiz',T:PILOTT,at:[8960,-385],req:1,t:'PRIMER VUELO',pay:1500,news:'Una avioneta pasó rozando las torres del aeropuerto. La capitana Ruiz dice que fue "a propósito".',steps:[
+ TK(['Capitana Ruiz: ¿Tú eres el que maneja todo lo que tiene motor? Soy piloto de Aero Tecolote.','Capitana Ruiz: Te enseño a volar. Ve a los hangares, súbete a una avioneta Gavilán y pasa por los cuatro haces.',isTouch?'Capitana Ruiz: Palanca arriba para acelerar y subir; abajo para bajar. Cerca del suelo la avioneta se endereza sola.':'Capitana Ruiz: W acelera y sube, S frena y baja, A y D giran. Cerca del suelo la avioneta se endereza sola.']),
+ {obj:'Súbete a una <b>avioneta Gavilán</b>',tick:()=>P.car&&P.car.type==='gavilan',arrow:()=>nearType(['gavilan'])},
+ {obj:v=>`Despega y pasa por los haces (<b>${v.i}/4</b>)`,on(v){v.cp=[[8600,-1400],[10600,-2000],[9000,-3400],[7200,-2200]];v.i=0},at:v=>[...v.cp[v.i],18],
+  tick(v){if(!P.car||P.car.type!=='gavilan')return false;const c=v.cp[v.i];if(P.car.fly&&near(c[0],c[1],45)){v.i++;sfx('chime');if(v.i>=4)return true}return false}},
+ {obj:'Aterriza en la <b>pista 2</b> y frena',at:[8600,-2200,30],tick:()=>P.car&&!P.car.fly&&Math.abs(P.car.z+2200)<35&&P.car.x>6800&&P.car.x<11200&&vSpeed(P.car)<4},
+ TK(['Capitana Ruiz (radio): ¡Aterrizaje de libro! Bueno, de libro chueco. Bienvenido al aire.'])]},
+{id:'patron',who:'Don Dinero',T:DINEROT,at:[10400,-2405],req:2,after:'despegue',t:'EL JET DEL PATRÓN',pay:4000,news:'Un jet dorado sobrevoló el Zócalo y el estadio a las tres de la mañana. Un millonario lo llamó "paseo de rutina".',steps:[
+ TK(['Don Dinero: Joven, tengo un jet dorado y nadie que lo maneje. Mi piloto se quedó dormido. El único en toda la ciudad.','Don Dinero: Quiero ver mi ciudad desde arriba: el Zócalo y el estadio. Luego me regresas aquí, al aeropuerto.']),
+ {obj:'Súbete al <b>Dorado X</b>',tick:()=>P.car&&P.car.type==='dorado',arrow:()=>nearType(['dorado'])},
+ {obj:'Vuela sobre el <b>Zócalo</b>',at:[50,50,25],tick:()=>P.car&&P.car.type==='dorado'&&P.car.fly&&near(50,50,90)},
+ {obj:'Vuela sobre el <b>estadio</b>',at:[-1450,-1150,25],tick:()=>P.car&&P.car.type==='dorado'&&P.car.fly&&near(-1450,-1150,110)},
+ {obj:'Regresa y <b>aterriza</b> en el aeropuerto',at:[8600,-1400,30],tick:()=>P.car&&P.car.type==='dorado'&&!P.car.fly&&placeAt(P.car.x,P.car.z)?.id==='aicm'&&vSpeed(P.car)<4},
+ TK(['Don Dinero: ¡Magnífico! Desde arriba la ciudad parece un pastel con velitas.','Don Dinero: Tome, para sus chicles. Bueno, para muchos chicles.'])]},
+{id:'noticias',who:'Paty Noticias',T:PATYT,at:[7300,-2405],req:1,t:'NOTICIAS DESDE EL AIRE',pay:1800,news:'Paty Noticias transmitió en vivo desde un helicóptero. "Ciudad Tecolote nunca duerme", dijo al aire.',steps:[
+ TK(['Paty Noticias: ¡Hola, hola! Paty Noticias, Canal 3 de la madrugada. Necesito tomas aéreas y mi piloto renunció.','Paty: Toma un helicóptero, vuela sobre tres lugares y quédate quieto arriba unos segundos para la toma.']),
+ {obj:'Súbete a un <b>helicóptero</b>',tick:()=>P.car&&CARS[P.car.type].air==='heli',arrow:()=>nearType(['colibri','condorh'])},
+ {obj:v=>`Toma aérea <b>${v.i+1}/3</b>: quédate arriba del haz${v.h>0?` · <b>${Math.ceil(3-v.h)} s</b>`:''}`,on(v){v.cp=[[1050,892.5],[-1450,-1150],[2500,-500]];v.i=0;v.h=0},at:v=>[...v.cp[v.i],12],
+  tick(v,dt){const c=v.cp[v.i];if(P.car&&CARS[P.car.type].air==='heli'&&P.car.fly&&near(c[0],c[1],35)){v.h+=dt;if(v.h>=3){v.h=0;v.i++;sfx('chime');if(v.i>=3)return true}}else v.h=0;return false}},
+ {obj:'Regresa el helicóptero al <b>helipuerto</b>',at:[7300,-2420,10],tick:()=>P.car&&!P.car.fly&&near(7300,-2420,40)},
+ TK(['Paty Noticias: ¡Quedó precioso! Mañana sales en la tele. Bueno, hoy. Siempre es hoy.'])]},
+{id:'maletas',who:'Don Chava',T:CHAVAT,at:[8030,-735],req:1,t:'MALETAS PERDIDAS',pay:700,news:'Por primera vez en la historia, ninguna maleta se perdió en el aeropuerto. Don Chava no lo puede creer.',steps:[
+ TK(['Don Chava: ¡Joven! Se me revolvieron las maletas de cinco vuelos. Agarre un tractor de maletas.','Don Chava: Lleve una a cada puerta antes de que despeguen. ¡Ándele, que se van!']),
+ {obj:'Súbete a un <b>tractor de maletas</b>',tick:()=>P.car&&P.car.type==='tug',arrow:()=>nearType(['tug'])},
+ {obj:v=>`Entrega en la puerta <b>${v.i+1}/5</b> · <b>${cdown(v)} s</b>`,on(v){v.cp=[0,1,2,3,4].map(k=>[AZ.tx0+60+(3+k*4)*115,AZ.termB-30]);v.i=0;v.tm=170},at:v=>[...v.cp[v.i],5],
+  tick(v,dt){v.tm-=dt;if(v.tm<0){missionFail('Los aviones se fueron sin maletas. Otra vez.');return false}const c=v.cp[v.i];if(P.car&&near(c[0],c[1],9)){v.i++;sfx('cash');if(v.i>=5)return true}return false}},
+ TK(['Don Chava: ¡Cinco de cinco! Esto no pasa ni en el aeropuerto de la capital. Tome, joven.'])]},
+{id:'carga',who:'Comandante Solís',T:SOLIST,at:[9600,-385],req:2,t:'CARGA SOSPECHOSA',pay:2200,news:'Decomisan carga de La Polilla en los hangares del aeropuerto. Nadie sabe quién ayudó.',steps:[
+ TK(['Comandante Solís: Soy de seguridad del aeropuerto. La Polilla esconde algo en los hangares de carga.','Solís: Son varios y están armados. Sácalos y tráeme la llave del contenedor.']),
+ {obj:v=>`Elimina a los de <b>La Polilla</b> en los hangares (${killN(v)}/5)`,on(v){const bx=8600,bz=-2490;v.g=[0,1,2,3,4].map(k=>mPed(k%2?GANGT2:GANGT,bx+(k-2)*7,bz+(k%2)*5,{wep:k===2?'smg':'pistol',hp:110}))},
+  tick(v){if(dP(8600,-2490)<80||v.g.some(p=>p.dead||p.flash>0))v.g.forEach(p=>{if(p.state==='idle')p.state='fight'});return v.g.every(p=>p.dead)},arrowPeds:v=>v.g},
+ {obj:'Toma la <b>llave</b>',on(v){const q=v.g[2];v.k=dropPickup(q.x,q.z,'key');v.k.onPick=()=>{v.got=1;toast('Llave del contenedor')}},tick:v=>v.got,arrow:v=>!v.got&&{x:v.k.x,y:v.k.y-.6,z:v.k.z}},
+ GO(9600,-385,4,'Lleva la llave al <b>Comandante Solís</b> (terminal)'),
+ TK(['Solís: Ahí venía todo lo que La Polilla se roba en la ciudad. Buen trabajo. Esto no lo vio nadie, ¿eh?'])]},
+{id:'taxiaereo',who:'Profa. Anaya',T:PROFT,at:[7360,-2405],req:3,after:'tesoro',t:'TAXI AÉREO',pay:2500,news:'Un helicóptero aterrizó junto a la pirámide del Sol. La arqueóloga a bordo dijo que "era urgente".',steps:[
+ TK(['Profa. Anaya: ¡Otra vez tú! Necesito llegar a Los Soles ya: dicen que el disco está brillando.','Profa. Anaya: En coche es lejísimos. ¿Sabes manejar helicóptero? Claro que sí.']),
+ {obj:'Súbete a un <b>helicóptero</b>',tick:()=>P.car&&CARS[P.car.type].air==='heli',arrow:()=>nearType(['colibri','condorh'])},
+ {obj:'Aterriza junto a <b>Los Soles</b>',at:[6400,6470,12],tick:()=>P.car&&!P.car.fly&&near(6400,6470,70)},
+ TK(['Profa. Anaya: El disco… ya no brilla. Pero marca las 3:16. ¿Viste? ¡Se movió un minuto!','Profa. Anaya: Toma. Y no le digas a nadie, que me van a decir loca.'])]}
+];
 SIDE.forEach(d=>d.side=true);
 const sideAvail=d=>!S.x.side.includes(d.id)&&S.m>=d.req&&(!d.after||S.x.side.includes(d.after));
 const SGIV={};
@@ -282,6 +331,7 @@ const LUG=[
  ['Comida y tienditas',null],
  ['Servicios',[['Taller de Marta (guardar partida)',()=>LOC.taller],['Hospital',()=>LOC.hospital],['Comisaría',()=>LOC.policia],['Estación de camiones',()=>LOC.estacion],['Motel Luna',()=>LOC.motel],['Mercado',()=>LOC.mercado]]],
  ['Trabajos',[['Carreras callejeras',()=>JOBS[0].at],['Viajes Tecolote (taxi)',()=>JOBS[1].at],['Encargos de Marta',()=>JOBS[2].at]]],
+ ['Aeropuerto',[['Aeropuerto Internacional Tecolote (terminal)',()=>[9000,-385]],['Aviones de Aero Tecolote',()=>[8400,-600]],['Jets de millonario (Hangares de lujo)',()=>[10400,-2425]],['Helicópteros',()=>[7300,-2425]],['Avionetas',()=>[8200,-2425]]]],
  ['Paseos',[['Estadio',()=>LOC.estadio],['Pirámides Los Soles',()=>LOC.ruinas],['Puerto Ceniza',()=>[24600,0]],['Costa Neón (playa)',()=>[24800,18000]],['Pueblo Pino',()=>[-12000,-12000]],['Villa Sal (desierto)',()=>[-18000,18000]],['Aeródromo Sal',()=>[-24000,24000]],['Antena de Sierra Morada',()=>[-6000,-27000]]]]];
 const fmtD=d=>d<1000?Math.round(d/10)*10+' m':(d/1000).toFixed(1)+' km';
 function shopsNear(){const best={};for(const C of CHUNKS.values())for(const s of C.shops||[]){const d=dP(s.x,s.z);if(!best[s.si]||d<best[s.si].d)best[s.si]={s,d}}
@@ -294,7 +344,7 @@ function openCat(c,L){const it=L.map(([n,f])=>{const p=f();return{n,p,d:dP(p[0],
 {const b=document.createElement('button');b.className='btn';b.textContent='LUGARES';b.style.marginTop='8px';b.onclick=openLugares;mapRow.insertBefore(b,mapRow.firstChild)}
 
 /* ---------------- todo junto, cada cuadro ---------------- */
-function extraTick(dt){if(S.mode!=='play')return;nitroTick(dt);bubTick(dt);pullTick(dt);lifeTick(dt);ofrendaTick();shopTick();if(S.x&&!S.x.rico){S.x.rico=1;P.money+=999999;toast('Regalo: <b>$999,999</b> para comprarte todos los coches','Banco');saveGame()}
+function extraTick(dt){if(S.mode!=='play')return;nitroTick(dt);bubTick(dt);pullTick(dt);lifeTick(dt);ofrendaTick();shopTick();airTick(dt);ambAirTick(dt);if(P.wanted===0&&P.heat>0)P.heat=Math.max(0,P.heat-dt*.004);if(S.x&&!S.x.rico){S.x.rico=1;P.money+=999999;toast('Regalo: <b>$999,999</b> para comprarte todos los coches','Banco');saveGame()}
  const nb=$('#tNitro');if(nb)nb.hidden=!(isTouch&&P.car&&S.x.up.nitro);}
 $('#celBtn').onclick=e=>{e.stopPropagation();openPhone()};
 if(typeof TIPS!=='undefined'&&TIPS.push)TIPS.push('T abre el CELULAR: mensajes, pedirle a Marta tus coches y "arreglar" a la policía.','En Autos del Sol compras coches; en La Pasarela, ropa; con Marta, mejoras como el nitro.','Los haces morados son encargos de personajes de la ciudad.');

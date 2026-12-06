@@ -141,13 +141,25 @@ car('bus','TRANSTEC','BUS TECOLOTE','bus','bus',2.5,10,3.1,32,6,5.5,3.5,0,[0x1e4
 car('pesero','TRANSTEC','PESERO','pesero','bus',2.3,7,2.8,34,7,5.5,2.8,0,[0x2a9a4a],{tn:.75,cap:6});
 car('taxi','ÁGUILA','TAXI','sedan','svc',1.84,4.5,1.5,50,12,7,1.2,.9,[0xe8e8ec],{taxi:1});
 car('patrulla','ÁGUILA','PATRULLA','sedan','svc',1.86,4.6,1.55,58,15,8,1.3,0,[0xe8e8ec],{cop:1,cap:12});
+/* aeropuerto: aviones (cat air), helicópteros y vehículos de pista */
+car('tec320','AERO TECOLOTE','TECOLOTE 320','airliner','air',4,38,6,85,7,6,40,0,[0x6a2ab8,0xe8803a],{air:'plane',span:34,vr:44,cap:30});
+car('tec777','AERO TECOLOTE','GRAN TECOLOTE 777','wide','air',6,60,8,92,6,6,80,0,[0x6a2ab8],{air:'plane',span:58,vr:50,cap:8});
+car('halcon','HALCÓN','EJECUTIVO 7','bizjet','air',2.4,19,3.4,110,12,7,12,0,[0xffffff,0x1a1a1a,0x1a2a5a],{air:'plane',span:18,vr:38,cap:10});
+car('dorado','HALCÓN','DORADO X','bizjet','air',2.6,23,3.6,125,13,7,14,0,[0xd8b040,0x1a1a1a],{air:'plane',span:21,vr:40,cap:6,gold:1});
+car('gavilan','GAVILÁN','172','prop','air',1.3,8,2.8,58,9,7,3,0,[0xc01818,0x2a5ab8,0x2a8a3a],{air:'plane',span:11,vr:24,cap:10});
+car('colibri','COLIBRÍ','H5','heli','air',1.8,9,2.9,52,10,7,3,0,[0xd01818,0x1a1a1a,0xf2c22c,0xffffff],{air:'heli',cap:10});
+car('condorh','CÓNDOR','H9 EJECUTIVO','heli2','air',2.4,14,3.6,62,10,7,6,0,[0x1a2a5a,0x1a1a1a],{air:'heli',cap:6});
+car('tug','AEROPUERTO','TRACTOR DE MALETAS','tug','svc',1.5,2.8,1.8,14,8,9,1.5,0,[0xf2c22c,0xe8803a],{gnd:1,cap:16});
+car('escalera','AEROPUERTO','ESCALERA DE AVIÓN','stairs','svc',2.2,7.5,3.8,18,6,7,3,0,[0xe8e8e8],{gnd:1,cap:10});
+car('sigueme','AEROPUERTO','SÍGAME','hatch','svc',1.7,3.9,1.5,42,11,7,1.1,0,[0xf2c22c],{cap:8});
+car('turbosina','TRANSTEC','TURBOSINA','tanker','truck',2.5,9,3.2,30,6,5,4,0,[0xe8e8e8],{tn:.8,cap:6});
 /* formas: alto y altura de la carrocería, inicio y fin de la cabina (fracción del medio largo), alto de cabina, angostura arriba, radio de rueda */
 const STY={sedan:[.6,.62,-.24,.51,.55,.86,.7,.34],compact:[.6,.6,-.3,.6,.6,.84,.62,.33],bug:[.56,.6,-.32,.5,.66,.78,.5,.33],hatch:[.6,.62,-.27,.88,.58,.88,.8,.33],
  wagon:[.6,.62,-.24,.93,.56,.9,.88,.34],coupe:[.56,.6,-.14,.46,.48,.8,.58,.34],limo:[.6,.62,-.14,.62,.55,.88,.84,.36],sport:[.5,.55,-.09,.5,.42,.8,.55,.32],
  super:[.42,.5,-.08,.42,.4,.74,.48,.34],muscle:[.62,.6,.02,.56,.46,.84,.62,.36],suv:[.85,.88,-.24,.92,.68,.92,.86,.42],minivan:[.72,.72,-.55,.93,.88,.94,.9,.36],
  pickup:[.62,.7,-.37,.2,.72,.92,.75,.4]};
 const TALL=s=>s==='bus'||s==='pesero'||s==='van'||s==='truck'||s==='dump'||s==='tanker',HEAVY=s=>s==='truck'||s==='dump'||s==='tanker';
-function carGeo(type){const B=MB(),C=CARS[type],w=C.w,l=C.l,hl=l/2,S=C.s,st=STY[S]||STY.sedan;const P=[1,0],N0=[0,0],E1=[0,1],E2=[0,2],E3=[0,3],E4=[0,4],E5=[0,5];
+function carGeo(type){if(CARS[type].air||CARS[type].gnd)return airGeo(type);const B=MB(),C=CARS[type],w=C.w,l=C.l,hl=l/2,S=C.s,st=STY[S]||STY.sedan;const P=[1,0],N0=[0,0],E1=[0,1],E2=[0,2],E3=[0,3],E4=[0,4],E5=[0,5];
  const bodyH=st[0],by=st[1];const WHT=[1,1,1],GRY=hex(0x6a6a72),BLK=hex(0x0a0a0c),DRK=hex(0x17181e),SIL=hex(0xb8bcc4),RED=hex(0xd01818),HL=hex(0xfff0c0),TL=hex(0xff2020);
  const cabin=(z0,z1,y0,hh,tw=.86,td=.7,cw=.88)=>{mbox(B,0,y0+hh/2,(z0+z1)/2,w*cw,hh,z1-z0,WHT,N0,{tw,td,uvF:GL,uvS:GL,uvB:GL,uvT:[.875,.75,.875,.75,.875,.75,.875,.75]});mbox(B,0,y0+hh+.04,(z0+z1)/2,w*cw*tw,.08,(z1-z0)*td,WHT,P,{noBottom:1})};
  const top=by+bodyH/2;
