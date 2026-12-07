@@ -92,4 +92,5 @@ resize();addEventListener('resize',resize);post.uniforms.uCRT.value=OPT.crt?1:0;
   setTimeout(()=>{$('#load').hidden=true;requestAnimationFrame(t=>{last=t;frame(t)});playIntro(()=>{$('#menu').hidden=false;if(loadGame())$('#cont').hidden=false})},120)};tick()})();
 window.__bc=(i,j,l)=>buildChunk(i,j,l);window.__dc=C=>disposeChunk(C);
 window.__view=(x,z,yaw,h=1.7,pitch=0)=>{S.mode='debug';rebaseIfNeeded(x,z);streamWorld(x,z,0,true);const y=groundY(x,z)+h;camera.position.set(x-ORG.x,y,z-ORG.z);camera.rotation.set(pitch,yaw,0);return true};
+if(/netlify\.app$/.test(location.hostname))document.body.classList.add('lift');
 window.__G={CINE,cineStart,cineCity,epicTheme,VR,vrSet,sunMesh,sunGlow,TIANG,VEND,CARS,CARG,BOOST,get A(){return A},get AMB(){return AMB},setChaseT:v=>{chaseT=v},radio,WX,SKID,endScreen,GARAGE,GAR,JOBS,get JOB(){return JOB},GPS,gRoute,missionFail,dropPickup,P,S,VEH,PEDS,MIS,CHUNKS,ORG,teleport,startMission,setWanted,spawnTraffic,newVeh,OPT,camera,renderer,get MS(){return MS},missionPass,nextStep,TARGETS,PICKS,enterExit,exitCar,K,FT};
