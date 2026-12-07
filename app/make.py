@@ -46,6 +46,8 @@ sw = open(os.path.join(D, 'sw.js')).read().replace('__VER__', ver).replace('__EX
 open(os.path.join(OUT, 'sw.js'), 'w').write(sw)
 open(os.path.join(OUT, '_headers'), 'w').write('/sw.js\n  Cache-Control: no-cache\n/index.html\n  Cache-Control: no-cache\n')
 
+shutil.copy(os.path.join(D, 'privacidad.html'), OUT)
+
 z = os.path.join(D, 'tecolote24-app.zip')
 with zipfile.ZipFile(z, 'w', zipfile.ZIP_DEFLATED) as f:
     for n in sorted(os.listdir(OUT)):

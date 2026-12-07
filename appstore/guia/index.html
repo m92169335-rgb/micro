@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tecolote 24 en Google Play</title>
+<style>
+  :root{--bg:#0b0c1f;--card:#14163a;--line:#272a5c;--tx:#e9ecff;--mut:#9aa0c8;--y:#ffd54a;--p:#ff6ad8;--b:#9fb0ff;--g:#8aff8a}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.55 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+  main{max-width:760px;margin:0 auto;padding:28px 18px 80px}
+  header{display:flex;gap:16px;align-items:center;margin-bottom:8px}
+  header img{width:72px;height:72px;border-radius:18px}
+  h1{font-size:24px;margin:0;color:var(--y)}
+  .sub{color:var(--mut);margin:2px 0 0}
+  h2{font-size:19px;margin:34px 0 10px;color:var(--b)}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin:12px 0}
+  .done li::marker{content:"✅  "}
+  .todo{counter-reset:s;list-style:none;padding:0;margin:0}
+  .todo>li{counter-increment:s;position:relative;padding:14px 16px 14px 58px;background:var(--card);border:1px solid var(--line);border-radius:12px;margin:10px 0}
+  .todo>li::before{content:counter(s);position:absolute;left:14px;top:13px;width:30px;height:30px;border-radius:50%;background:var(--y);color:#111;font-weight:800;display:grid;place-items:center}
+  .todo b{color:#fff}
+  .warn{border-color:#6b4a14;background:#221a0c}
+  .warn b{color:var(--y)}
+  a{color:var(--y)}
+  .f{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:14px 0 6px}
+  .f span{color:var(--mut);font-size:14px}
+  .t{white-space:pre-wrap;background:#0f1030;border:1px solid var(--line);border-radius:8px;padding:12px;font-size:15px;max-height:260px;overflow:auto}
+  button{font:inherit;font-size:14px;font-weight:700;background:var(--y);color:#111;border:0;border-radius:8px;padding:7px 14px;cursor:pointer;flex-shrink:0}
+  button.ok{background:var(--g)}
+  table{width:100%;border-collapse:collapse;font-size:15px}
+  td{overflow-wrap:anywhere;padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+  td:first-child{color:var(--mut);width:40%}
+  table{table-layout:fixed}
+  .pics{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px}
+  .pics img{width:100%;border-radius:8px;border:1px solid var(--line);display:block}
+  .wide{width:100%;border-radius:10px;border:1px solid var(--line);display:block}
+  .tag{display:inline-block;font-size:13px;color:var(--mut);margin-top:6px}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <img src="icono_512.png" alt="Ícono de Tecolote 24">
+    <div>
+      <h1>Tecolote 24 en Google Play</h1>
+      <p class="sub">Todo lo que ya está listo y los pasos que te tocan.</p>
+    </div>
+  </header>
+
+  <h2>Lo que ya hice</h2>
+  <div class="card">
+    <ul class="done">
+      <li><b>La app de Android</b> (archivo <code>tecolote24.aab</code>), firmada y lista para subir.</li>
+      <li>Funciona <b>sin internet</b>: el juego, el motor 3D y las letras van adentro.</li>
+      <li>Pantalla completa, siempre horizontal y la pantalla no se apaga mientras juegas.</li>
+      <li>Ícono, pantalla de carga, 6 capturas y la portada de la tienda.</li>
+      <li>Todos los textos de la ficha, listos para copiar (abajo).</li>
+      <li>Aviso de privacidad (se publica en tu página de Netlify).</li>
+    </ul>
+  </div>
+
+  <div class="card warn">
+    <b>Importante: la prueba de 14 días.</b> Google pide que las cuentas nuevas de persona prueben su app con <b>al menos 12 personas durante 14 días seguidos</b> antes de publicarla para todos. Ve juntando 12 amigos con Android y su correo de Gmail.
+  </div>
+
+  <h2>Lo que te toca a ti</h2>
+  <ol class="todo">
+    <li><b>Crea tu cuenta de desarrollador.</b> Entra a <a href="https://play.google.com/console/signup">play.google.com/console/signup</a>, elige <b>"Para ti" (cuenta personal)</b> y paga <b>$25 dólares</b> (una sola vez). Google te pide tu identificación oficial; tarda de 1 a 3 días en aprobarte.</li>
+    <li><b>Sube otra vez tu página de Netlify</b> con el zip nuevo que te mandé (trae el aviso de privacidad). Comprueba que abra <a href="https://tecolotehh.netlify.app/privacidad.html">tecolotehh.netlify.app/privacidad.html</a>.</li>
+    <li><b>Crea la app</b> en Play Console: <b>Crear app</b> › nombre <b>Tecolote 24</b> › idioma <b>Español (Latinoamérica)</b> › <b>Juego</b> › <b>Gratis</b>. Acepta las casillas.</li>
+    <li><b>Llena la ficha</b> (Presencia en Google Play › Ficha principal): copia los textos de abajo y sube el ícono, la portada y las capturas.</li>
+    <li><b>Contesta los formularios</b> de "Contenido de la app" con la tabla de respuestas de abajo.</li>
+    <li><b>Prueba cerrada:</b> Pruebas › Prueba cerrada › Crear versión › sube <code>tecolote24.aab</code>. Agrega los correos de tus 12 testers y mándales el link de invitación. Acepta que <b>Google firme la app</b> (Play App Signing).</li>
+    <li><b>Espera 14 días</b> con los 12 testers inscritos. Luego toca <b>"Solicitar acceso a producción"</b>, contesta las preguntas y, cuando te aprueben, publica. 🎉</li>
+  </ol>
+
+  <h2>Textos de la ficha</h2>
+  <div class="card">
+    <div class="f"><span>Nombre (máx. 30)</span><button data-c="n">Copiar</button></div>
+    <div class="t" id="n">Tecolote 24</div>
+
+    <div class="f"><span>Descripción breve (máx. 80)</span><button data-c="b">Copiar</button></div>
+    <div class="t" id="b">Mundo abierto retro: maneja, cumple misiones y vive la ciudad de día y de noche.</div>
+
+    <div class="f"><span>Descripción completa (máx. 4000)</span><button data-c="d">Copiar</button></div>
+    <div class="t" id="d">Bienvenido a Ciudad Tecolote, una ciudad enorme con estilo retro pixelado que nunca duerme.
+
+De día y de noche, la ciudad es tuya: maneja cualquier coche, cumple misiones, gana dinero y descubre por qué, cada noche a las 3:12, la ciudad se congela.
+
+🦉 UNA CIUDAD ENTERA PARA EXPLORAR
+• Barrios, avenidas, zócalo, tianguis, estadio, pirámides y aeropuerto.
+• Ciclo de día y noche con sol, luna, estrellas y lluvia.
+• Peatones, tráfico y vida en cada calle.
+
+🚗 COCHES Y VEHÍCULOS
+• Más de 20 coches para comprar en la agencia y guardar en tu garaje.
+• Aviones, jets, helicópteros y carritos en el aeropuerto.
+• Daño visible, nitro, claxon y su propio sonido de motor.
+
+🎯 MISIONES Y TRABAJOS
+• Historia principal con personajes y giros.
+• Misiones secundarias con vecinos de la ciudad.
+• Trabajos: carreras callejeras y aéreas, viajes de taxi, encargos y reparto de agua.
+
+📻 RADIO Y MÚSICA
+• Varias estaciones de radio mientras manejas.
+• "Mi música": pon tus propias canciones en el juego.
+
+🥽 MODO CASCO
+• Juega con tu celular en un visor de cartón: mueve la cabeza para mirar, caminar y manejar.
+
+✅ HECHO PARA TU CELULAR
+• Funciona sin internet.
+• Controles táctiles sencillos: joystick, botones grandes y disparo que apunta solo.
+• Sin anuncios y sin compras dentro del juego.
+
+Prende el motor, sube el volumen y descubre los secretos de Ciudad Tecolote.</div>
+  </div>
+
+  <h2>Respuestas para los formularios</h2>
+  <div class="card">
+    <table>
+      <tr><td>Aviso de privacidad (URL)</td><td>https://tecolotehh.netlify.app/privacidad.html</td></tr>
+      <tr><td>Acceso a la app</td><td>Toda la funcionalidad está disponible sin restricciones</td></tr>
+      <tr><td>Anuncios</td><td>No, mi app no contiene anuncios</td></tr>
+      <tr><td>Seguridad de los datos</td><td>¿Recopila o comparte datos? <b>No</b></td></tr>
+      <tr><td>Público objetivo</td><td>16 a 17 años y 18 o más<br><span class="tag">Así no entra en las reglas especiales para niños.</span></td></tr>
+      <tr><td>Clasificación de contenido</td><td>Categoría <b>Juego</b>. Violencia: <b>Sí</b> (peleas y armas, estilo caricatura pixelada, sin sangre realista). Lo demás: <b>No</b> (sin sexo, drogas, apuestas, chats ni compras).</td></tr>
+      <tr><td>Categoría de la app</td><td>Juego › <b>Acción</b></td></tr>
+      <tr><td>Etiquetas</td><td>Mundo abierto, Conducción, Pixel art</td></tr>
+      <tr><td>App gubernamental / financiera / de salud</td><td>No</td></tr>
+      <tr><td>Correo de contacto</td><td>Tu correo (Google lo muestra en la ficha)</td></tr>
+    </table>
+  </div>
+
+  <h2>Imágenes para la tienda</h2>
+  <div class="card">
+    <p style="margin-top:0"><b>Gráfico de portada</b> (1024 × 500)</p>
+    <img class="wide" src="grafico_portada_1024x500.png" alt="Portada de Tecolote 24">
+    <p><b>Capturas de teléfono</b> (1920 × 1080). Sube las 6.</p>
+    <div class="pics">
+      <img src="1_menu.png" alt="Menú">
+      <img src="2_noche.png" alt="Zócalo de noche">
+      <img src="3_zocalo_dia.png" alt="Zócalo de día">
+      <img src="4_atardecer.png" alt="Calle al atardecer">
+      <img src="5_coche_noche.png" alt="Manejando de noche">
+      <img src="6_mapa.png" alt="Mapa">
+    </div>
+    <p class="tag">Todas vienen también dentro del zip que te mandé.</p>
+  </div>
+
+  <h2>Guarda esto bien</h2>
+  <div class="card warn">
+    En el zip va la carpeta <b>firma</b>: es la <b>llave de subida</b> de tu app y su contraseña. Guárdala en tu Drive o iCloud y <b>no la compartas</b>. Si la pierdes, Google te deja cambiarla, pero tarda días.
+  </div>
+</main>
+<script>
+document.querySelectorAll('button[data-c]').forEach(b=>b.onclick=async()=>{
+  const t=document.getElementById(b.dataset.c).innerText;
+  try{await navigator.clipboard.writeText(t)}catch(e){const r=document.createRange();r.selectNodeContents(document.getElementById(b.dataset.c));const s=getSelection();s.removeAllRanges();s.addRange(r);document.execCommand('copy')}
+  b.textContent='¡Copiado!';b.classList.add('ok');setTimeout(()=>{b.textContent='Copiar';b.classList.remove('ok')},1500)});
+</script>
+</body>
+</html>

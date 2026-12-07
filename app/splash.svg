@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2732 2732"><defs>
+    <radialGradient id="sky" cx="50%" cy="30%" r="80%">
+      <stop offset="0" stop-color="#2a2f6e"/>
+      <stop offset="1" stop-color="#0b0c1f"/>
+    </radialGradient>
+    <radialGradient id="eye" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#fff3a0"/>
+      <stop offset=".7" stop-color="#ffd54a"/>
+      <stop offset="1" stop-color="#ff9a1f"/>
+    </radialGradient>
+  </defs><rect width="2732" height="2732" fill="#0b0c1f"/><g transform="translate(1366 1366) scale(1.6) translate(-256 -275)"><!-- tecolote -->
+  <path d="M256 128c-78 0-128 52-128 132 0 88 54 162 128 162s128-74 128-162c0-80-50-132-128-132z" fill="#5a3a2a"/>
+  <path d="M146 150l-14-60 64 40zM366 150l14-60-64 40z" fill="#5a3a2a"/>
+  <path d="M256 300c-46 0-74 30-74 66 0 36 32 56 74 56s74-20 74-56c0-36-28-66-74-66z" fill="#c9a27a"/>
+  <g fill="#8a6248"><path d="M220 340l12 10 12-10M256 352l12 10 12-10M244 378l12 10 12-10"/></g>
+  <circle cx="204" cy="230" r="54" fill="#f1e2c6"/><circle cx="308" cy="230" r="54" fill="#f1e2c6"/>
+  <circle cx="204" cy="230" r="40" fill="url(#eye)"/><circle cx="308" cy="230" r="40" fill="url(#eye)"/>
+  <circle cx="204" cy="232" r="18" fill="#111"/><circle cx="308" cy="232" r="18" fill="#111"/>
+  <circle cx="211" cy="224" r="6" fill="#fff"/><circle cx="315" cy="224" r="6" fill="#fff"/>
+  <path d="M256 262l-18 14 18 28 18-28z" fill="#ff9a1f"/>
+  <!-- 24 -->
+  <text x="256" y="486" text-anchor="middle" font-family="'Press Start 2P',monospace" font-size="58" fill="#ffd54a" stroke="#0b0c1f" stroke-width="6" paint-order="stroke">24</text>
+</g></svg>

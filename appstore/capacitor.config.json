@@ -1,0 +1,19 @@
+{
+  "appId": "mx.tecolote24.juego",
+  "appName": "Tecolote 24",
+  "webDir": "www",
+  "backgroundColor": "#0b0c1f",
+  "android": {
+    "allowMixedContent": false,
+    "webContentsDebuggingEnabled": false
+  },
+  "plugins": {
+    "SplashScreen": {
+      "launchShowDuration": 1200,
+      "backgroundColor": "#0b0c1f",
+      "showSpinner": false,
+      "androidScaleType": "CENTER_CROP"
+    },
+    "StatusBar": { "overlaysWebView": true, "style": "DARK" }
+  }
+}
