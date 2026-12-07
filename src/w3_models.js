@@ -39,19 +39,45 @@ function toGeo(B,xname,xsize){const g=new THREE.BufferGeometry();g.setAttribute(
 const SKINS=['#c99a74','#a87050','#8a5a3c','#b07a54','#9a6644','#e8b896'],HAIRS=['#1a1008','#2a1a10','#4a2a14','#8a6a3a','#c8b080','#6a6a6a','#101010'];
 const SHIRTS=['#2a3a9a','#9a2a3a','#2a7a5a','#d8c8a0','#5a1f9a','#e8e4dc','#1a1a1a','#c86a1a','#3a6aa8','#8a8a8a','#b8a020','#6a2a5a'];
 const PANTS=[0x22242c,0x2a3a5a,0x3a3a3a,0x4a3a2a,0x1a2a4a,0x5a5a62];
+/* superficie redonda (como torno): anillos [y, radio x, radio z, desplazamiento z]; normales suaves; uvf(x,y,z,frente) -> [u,v] o null */
+function mlathe(B,cx,cz,R,col,x,seg,uvf){const P=(i,j)=>{const r=R[i],a=j/seg*TAU;return[cx+Math.cos(a)*r[1],r[0],cz+(r[3]||0)+Math.sin(a)*r[2]]};
+ const Nn=(i,j)=>{const i0=Math.max(0,i-1),i1=Math.min(R.length-1,i+1);const a=P(i0,j),b=P(i1,j),c=P(i,j-1),d=P(i,j+1);let ty=[b[0]-a[0],b[1]-a[1],b[2]-a[2]],ta=[d[0]-c[0],d[1]-c[1],d[2]-c[2]];
+  let n=[ta[1]*ty[2]-ta[2]*ty[1],ta[2]*ty[0]-ta[0]*ty[2],ta[0]*ty[1]-ta[1]*ty[0]];const q=P(i,j),cz2=cx,rad=[q[0]-cx,0,q[2]-cz-(R[i][3]||0)];
+  if(Math.hypot(n[0],n[1],n[2])<1e-6)n=[0,i===0?-1:1,0];if(n[0]*rad[0]+n[2]*rad[2]<0&&Math.hypot(rad[0],rad[2])>1e-5)n=n.map(v=>-v);const l=Math.hypot(...n)||1;return n.map(v=>v/l)};
+ for(let i=0;i<R.length-1;i++)for(let j=0;j<seg;j++){const front=Math.sin((j+.5)/seg*TAU)>0;if(uvf&&uvf(0,0,0,front)===false)continue;const V=[[i,j],[i,j+1],[i+1,j+1],[i,j],[i+1,j+1],[i+1,j]];
+  for(const [a,b] of V){const q=P(a,b),n=Nn(a,b);B.p.push(...q);B.n.push(...n);const uv=uvf?uvf(q[0]-cx,q[1],q[2]-cz-(R[a][3]||0),front):null;B.u.push(...(uv||[.875,.75]));B.c.push(...(uv?[1,1,1]:col));B.x.push(...x)}}}
+/* esfera achatada = torno de anillos con forma de elipse */
+function mell(B,cx,cy,cz,rx,ry,rz,col,x,seg=8,rings=5,uvf,y0=-1,y1=1){const R=[];for(let i=0;i<=rings;i++){const t=y0+(y1-y0)*i/rings,a=Math.asin(clamp(t,-1,1)),c=Math.cos(a);R.push([cy+Math.sin(a)*ry,rx*c,rz*c])}mlathe(B,cx,cz,R,col,x,seg,uvf)}
 function pedTemplate(o){const atl=tex(64,32,(g)=>{g.clearRect(0,0,64,32);g.drawImage(faceTex(o.skin,o.hair,o).image,0,0);g.drawImage(shirtTex(o.shirtCss,o).image,32,0);g.fillStyle='#fff';g.fillRect(48,0,16,16)},false);
- const B=MB(),S=o.scale||.96;const SK=hex(o.skin),SH=hex(o.shirtCss),PA=hex(o.pants??0x22242c),HA=hex(o.hair),BL=hex(0x0a0a0c),DK=hex(0x17181e),SI=hex(0xb8bcc4),WH=[1,1,1];
- const add=(w,h,d,col,x,y,z,part,pv,uvF)=>{const ox=[];mbox(B,x*S,y*S,z*S,w*S,h*S,d*S,col,[part,pv[0]*S,pv[1]*S,pv[2]*S],{uvF})};
- const plane=(w,h,x,y,z,col,part,pv,u0,u1)=>{const hw=w*S/2,hh=h*S/2;mq(B,[x*S-hw,y*S-hh,z*S],[x*S+hw,y*S-hh,z*S],[x*S+hw,y*S+hh,z*S],[x*S-hw,y*S+hh,z*S],[0,0,1],col,[u0,.5,u1,.5,u1,1,u0,1],[part,pv[0]*S,pv[1]*S,pv[2]*S])};
- for(const s of[-1,1]){const pid=s<0?1:2,pv=[s*.1,.88,0];add(.15,.8,.17,PA,s*.1,.48,0,pid,pv);add(.14,.09,.27,BL,s*.1,.05,.04,pid,pv)}
- add(.38,.1,.21,DK,0,.92,0,0,[0,0,0]);add(.06,.06,.02,SI,0,.92,.11,0,[0,0,0]);
- add(.44,.58,.24,SH,0,1.24,0,0,[0,0,0]);plane(.44,.58,0,1.24,.122,WH,0,[0,0,0],.5,.75);
- for(const s of[-1,1]){const pid=s<0?3:4,pv=[s*.29,1.48,0];add(.13,.32,.14,SH,s*.29,1.33,0,pid,pv);add(.11,.28,.12,o.long?SH:SK,s*.29,1.04,0,pid,pv);add(.1,.1,.09,SK,s*.29,.86,.01,pid,pv)}
- add(.11,.08,.11,SK,0,1.57,0,5,[0,1.59,0]);const hp=[0,1.59,0];
- add(.24,.28,.25,SK,0,1.74,0,5,hp);add(.04,.07,.05,SK,-.13,1.74,0,5,hp);add(.04,.07,.05,SK,.13,1.74,0,5,hp);plane(.236,.276,0,1.74,.128,WH,5,hp,0,.25);
- if(o.hood)add(.32,.36,.3,SH,0,1.76,-.035,5,hp);else if(!o.bald){add(.26,.07,.27,HA,0,1.89,0,5,hp);add(.26,.22,.05,HA,0,1.78,-.11,5,hp);if(o.long2)add(.26,.25,.06,HA,0,1.59,-.11,5,hp)}
- if(o.cap){const cc=hex(o.cap);add(.27,.08,.27,cc,0,1.91,0,5,hp);add(.24,.02,.15,cc,0,1.88,.18,5,hp)}
- if(o.vestCol){const vc=hex(o.vestCol);add(.46,.4,.26,vc,0,1.28,0,0,[0,0,0])}
+ const B=MB(),S=o.scale||.96;const SK=hex(o.skin),SH=hex(o.shirtCss),PA=hex(o.pants??0x22242c),HA=hex(o.hair),BL=hex(0x0a0a0c),DK=hex(0x17181e),SI=hex(0xb8bcc4);
+ const X=(part,pv)=>[part,pv[0]*S,pv[1]*S,pv[2]*S];const sc=R=>R.map(r=>[r[0]*S,r[1]*S,r[2]*S,(r[3]||0)*S]);
+ const lathe=(cx,cz,R,col,part,pv,seg,uvf)=>mlathe(B,cx*S,cz*S,sc(R),col,X(part,pv),seg,uvf);
+ const ell=(cx,cy,cz,rx,ry,rz,col,part,pv,seg,rings,uvf,y0,y1)=>mell(B,cx*S,cy*S,cz*S,rx*S,ry*S,rz*S,col,X(part,pv),seg,rings,uvf,y0,y1);
+ /* piernas (tubo que se afina hacia el tobillo) y zapatos redondos */
+ for(const s of[-1,1]){const pid=s<0?1:2,pv=[s*.1,.88,0];
+  lathe(s*.1,0,[[.1,.058,.064],[.16,.064,.07],[.5,.075,.083],[.7,.09,.098],[.9,.1,.104],[.93,.06,.06]],PA,pid,pv,8);
+  ell(s*.1,.06,.035,.075,.062,.14,BL,pid,pv,10,5)}
+ /* cadera y cinturón */
+ lathe(0,0,[[.86,.17,.1],[.9,.2,.115],[.97,.2,.12],[1,.19,.115]],DK,0,[0,0,0],10);ell(0,.935,.12,.03,.025,.012,SI,0,[0,0,0],6,2);
+ /* torso: cintura más estrecha, pecho y hombros anchos; la camisa (con su logo) se pinta al frente */
+ const shirtUV=(x,y,z,front)=>front?[.5+clamp(.5+x/(.46*S),0,1)*.25,.5+clamp((y-.95*S)/(.58*S),0,1)*.5]:null;
+ lathe(0,0,[[.95,.19,.125],[1.08,.195,.13],[1.22,.205,.14],[1.36,.225,.148],[1.46,.235,.142],[1.52,.215,.125],[1.56,.15,.09],[1.58,.07,.06]],SH,0,[0,0,0],14,shirtUV);
+ /* brazos: hombro redondo, manga, antebrazo y mano */
+ for(const s of[-1,1]){const pid=s<0?3:4,pv=[s*.29,1.48,0];
+  ell(s*.262,1.45,0,.092,.082,.09,SH,pid,pv,12,6);
+  lathe(s*.29,0,[[1.17,.06,.062],[1.2,.066,.068],[1.35,.07,.072],[1.47,.075,.076]],SH,pid,pv,8);
+  lathe(s*.29,.005,[[.9,.048,.05],[.95,.052,.054],[1.1,.058,.06],[1.2,.06,.062]],o.long?SH:SK,pid,pv,8);
+  ell(s*.29,.86,.01,.05,.055,.045,SK,pid,pv,7,4)}
+ /* cuello y cabeza redonda; la cara (ojos, boca, pelo) se proyecta al frente y la nuca atrás */
+ const hp=[0,1.59,0];lathe(0,0,[[1.54,.06,.06],[1.62,.055,.055],[1.66,.06,.06]],SK,5,hp,8);
+ const faceUV=(x,y,z,front)=>{const u=clamp(.5+x/(.236*S),0,1),v=.5+clamp((y-1.602*S)/(.276*S),0,1)*.5;return front?[u*.25,v]:[.25+(1-u)*.25,v]};
+ ell(0,1.745,0,.125,.15,.13,SK,5,hp,12,7,faceUV);
+ for(const s of[-1,1])ell(s*.127,1.74,-.005,.022,.04,.03,SK,5,hp,6,3);
+ if(o.hood){ell(0,1.77,-.03,.16,.19,.17,SH,5,hp,10,5,null,-.55,1);}
+ else if(!o.bald){ell(0,1.79,-.01,.134,.115,.14,HA,5,hp,12,4,null,.2,1);ell(0,1.75,-.035,.132,.14,.115,HA,5,hp,10,4,(x,y,z,f)=>f?false:null,-.35,.6);
+  if(o.long2)ell(0,1.62,-.09,.12,.17,.06,HA,5,hp,8,4)}
+ if(o.cap){const cc=hex(o.cap);ell(0,1.83,0,.14,.1,.145,cc,5,hp,12,4,null,0,1);ell(0,1.835,.14,.11,.012,.09,cc,5,hp,8,2)}
+ if(o.vestCol){const vc=hex(o.vestCol);lathe(0,0,[[1.0,.205,.13],[1.22,.215,.14],[1.4,.235,.145],[1.5,.24,.138],[1.54,.2,.11]],vc,0,[0,0,0],12)}
  const geo=toGeo(B,'aPart',4);const m=mat({map:atl,def:'#define PED\n#define VCOL'});return{geo,m,o}}
 const PEDT=[];
 function mkPedT(o){const t=pedTemplate(o);const cap=o.cap0||16;const me=new THREE.InstancedMesh(t.geo,t.m,cap);me.frustumCulled=false;me.count=0;

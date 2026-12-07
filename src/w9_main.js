@@ -40,7 +40,7 @@ function checkBust(dt){if(P.wanted<=0||P.dead){bustT=0;return}let close=false;co
 const _pc=new Map();
 function drawActors(){carsBegin();const cx=camera.position.x+ORG.x,cz=camera.position.z+ORG.z;
  for(const V of VEH){if(V===P.car)continue;if(dist2(V.x,V.z,cx,cz)>260*260)continue;carDrawI(V)}carsFlush();
- if(P.car){const V=P.car;PCAR.g.visible=true;PCAR.g.rotation.order='YXZ';PCAR.g.position.set(V.x-ORG.x,V.y,V.z-ORG.z);PCAR.g.rotation.set(V.pitch,V.yaw,V.roll);PCAR.m.uniforms.uL.value.set(V.lights?1:0,V.brake?1:0,V.siren?(Math.floor(clk*6)%2?1:2):0,V.burnt?1:dmgOf(V));PCAR.m.uniforms.uPaint.value.setHex(V.col);
+ if(P.car){const V=P.car;PCAR.g.visible=true;PCAR.g.rotation.order='YXZ';PCAR.g.position.set(V.x-ORG.x,V.y,V.z-ORG.z);PCAR.g.rotation.set(V.pitch+(V.dive||0),V.yaw,V.roll+(V.lean||0));PCAR.m.uniforms.uL.value.set(V.lights?1:0,V.brake?1:0,V.siren?(Math.floor(clk*6)%2?1:2):0,V.burnt?1:dmgOf(V));PCAR.m.uniforms.uPaint.value.setHex(V.col);
   for(const w of PCAR.wh){w.children[0].rotation.x=-V.wrot;if(w.position.z<0)w.rotation.y=-V.steer*.5}}else PCAR.g.visible=false;
  _pc.clear();const put=(T2,x,y,z,yaw,ph,amp,aim,lit,dead,flash,nod)=>{const k=_pc.get(T2)||0;if(k>=T2.cap)return;pedDraw(T2,k,x,y,z,yaw,ph,amp,aim,lit,dead,flash,nod);_pc.set(T2,k+1)};
  for(const p of PEDS){if(dist2(p.x,p.z,cx,cz)>120*120)continue;if(clk>(p.litT||0)){p.litT=clk+.4+Math.random()*.3;p.lit=litAt(p.x,p.z)}put(p.T,p.x,p.y,p.z,p.h,p.ph,p.amp||0,p.wep&&p.state==='fight'||p.punch>0?1:0,p.lit,p.dead,p.flash,p.talk?Math.sin(clk*5)*.15:0)}
@@ -61,6 +61,7 @@ function frame(now){requestAnimationFrame(frame);let dt=Math.min(.05,(now-last)/
   updateInteract(dt);missionTick(dt);jobTick(dt);extraTick(dt);gpsTick(dt);sayTick(dt);updatePicks(dt);updateTargets();updateTLights(dt);
   updateCamera(dt);vrPost();shadowTick();updateHUD(dt);drawMinimap(dt)}
  else if(S.mode==='menu'){menuT+=dt*.05;const x=Math.cos(menuT)*70,z=Math.sin(menuT)*70-40;streamWorld(0,-40,4);camera.position.set(x-ORG.x,26,z-ORG.z);camera.lookAt(-ORG.x,6,-40-ORG.z)}
+ else if(S.mode==='cine'){cineTick(dt);updateHUD(dt)}
  else if(S.mode==='end'||S.paused||S.ui){if(S.mode==='end')updateHUD(dt)}
  if(S.mode!=='menu'||true){updateFX(dt);for(const f of FERIA)if(f.g.parent)f.g.rotation.z+=dt*.12;for(let i=FERIA.length-1;i>=0;i--)if(!FERIA[i].g.parent||!FERIA[i].g.parent.parent)FERIA.splice(i,1)}
  const _t1=performance.now();drawActors();updateMarkers();updateLights(dt);
@@ -91,4 +92,4 @@ resize();addEventListener('resize',resize);post.uniforms.uCRT.value=OPT.crt?1:0;
   setTimeout(()=>{$('#load').hidden=true;requestAnimationFrame(t=>{last=t;frame(t)});playIntro(()=>{$('#menu').hidden=false;if(loadGame())$('#cont').hidden=false})},120)};tick()})();
 window.__bc=(i,j,l)=>buildChunk(i,j,l);window.__dc=C=>disposeChunk(C);
 window.__view=(x,z,yaw,h=1.7,pitch=0)=>{S.mode='debug';rebaseIfNeeded(x,z);streamWorld(x,z,0,true);const y=groundY(x,z)+h;camera.position.set(x-ORG.x,y,z-ORG.z);camera.rotation.set(pitch,yaw,0);return true};
-window.__G={VR,vrSet,sunMesh,sunGlow,TIANG,VEND,CARS,CARG,BOOST,get A(){return A},get AMB(){return AMB},setChaseT:v=>{chaseT=v},radio,WX,SKID,endScreen,GARAGE,GAR,JOBS,get JOB(){return JOB},GPS,gRoute,missionFail,dropPickup,P,S,VEH,PEDS,MIS,CHUNKS,ORG,teleport,startMission,setWanted,spawnTraffic,newVeh,OPT,camera,renderer,get MS(){return MS},missionPass,nextStep,TARGETS,PICKS,enterExit,exitCar,K,FT};
+window.__G={CINE,cineStart,cineCity,epicTheme,VR,vrSet,sunMesh,sunGlow,TIANG,VEND,CARS,CARG,BOOST,get A(){return A},get AMB(){return AMB},setChaseT:v=>{chaseT=v},radio,WX,SKID,endScreen,GARAGE,GAR,JOBS,get JOB(){return JOB},GPS,gRoute,missionFail,dropPickup,P,S,VEH,PEDS,MIS,CHUNKS,ORG,teleport,startMission,setWanted,spawnTraffic,newVeh,OPT,camera,renderer,get MS(){return MS},missionPass,nextStep,TARGETS,PICKS,enterExit,exitCar,K,FT};

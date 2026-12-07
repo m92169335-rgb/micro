@@ -143,12 +143,16 @@ function flyDrive(V,dt){const C=CARS[V.type],heli=C.air==='heli';let th=(K.KeyW|
    if(V===P.car&&spd>C.vr*.7&&spd<C.vr&&!V.vrHint){V.vrHint=1;toast('Sigue acelerando y sube para despegar','Avión')}
    const hit=vehCollide(V,dt);if(hit>4){spd*=.4}}
   else{const climb=clamp(th+up-dn,-1,1);let tp=climb*.38;if(spd<C.vr*.72)tp=Math.min(tp,-.25);if(V.y>880)tp=Math.min(tp,0);const alt=V.y-g;if(alt<35&&spd>=C.vr*.72)tp=Math.max(tp,-.07-alt*.009);
-   V.pitch=lerp(V.pitch,tp,1-Math.exp(-dt*1.6));V.roll=lerp(V.roll,-st*.75,1-Math.exp(-dt*2.2));V.yaw-=(st*.42+(-V.roll)*.12)*dt;
+   /* ayuda para aterrizar: cerca del suelo nivela las alas y redondea la bajada */
+   const low=alt<22&&V.vy<0;if(low)tp=Math.max(tp,-.04-alt*.006);const rTgt=low?-st*.75*clamp(alt/22,.25,1):-st*.75;
+   V.pitch=lerp(V.pitch,tp,1-Math.exp(-dt*2.1));V.roll=lerp(V.roll,rTgt,1-Math.exp(-dt*(Math.abs(st)<.1?3.2:2.4)));V.yaw-=(st*.42+(-V.roll)*.12)*dt;
    const tgt=th<-.2||dn?C.vr*.9:C.vmax*(th>.2?1:.8);spd+=(tgt-spd)*.3*dt-Math.sin(V.pitch)*8*dt;spd=clamp(spd,0,C.vmax*1.15);
    const f2=fwdOf(V.yaw),cp=Math.cos(V.pitch);V.vx=f2[0]*spd*cp;V.vz=f2[1]*spd*cp;V.vy=Math.sin(V.pitch)*spd-(spd<C.vr*.72?(C.vr*.72-spd)*.6:0);
    V.x+=V.vx*dt;V.z+=V.vz*dt;V.y+=V.vy*dt;
-   if(V.y<=g){if(V.pitch>-.22&&V.pitch<.3&&Math.abs(V.roll)<.4&&V.vy>-13){V.fly=false;V.y=g;V.vy=0;V.pitch=0;V.roll=0;sfx('crash',.25);shake(.2);if(V===P.car)toast('¡Aterrizaste!','Avión')}else{V.y=g;airCrash(V)}}
+   if(V.y<=g){if(V.pitch>-.3&&V.pitch<.35&&Math.abs(V.roll)<.55&&V.vy>-17){V.fly=false;V.y=g;V.vy=0;V.pitch=0;V.roll=0;sfx('crash',.25);shake(.2);if(V===P.car)toast('¡Aterrizaste!','Avión')}else{V.y=g;airCrash(V)}}
    if(airSolid(V))airCrash(V,'¡Chocaste con un edificio!');
+   /* estelas en las puntas de las alas cuando vas rápido */
+   if(spd>C.vr*1.25&&V===P.car){V.trT=(V.trT||0)-dt;if(V.trT<=0){V.trT=.045;const rr=[Math.cos(V.yaw),-Math.sin(V.yaw)],hw=(C.span||C.w*3)*.47;for(const sd of[-1,1])fx('smoke',V.x+rr[0]*hw*sd-f2[0]*2,V.y+.6+Math.sin(V.roll)*hw*sd*-1,V.z+rr[1]*hw*sd-f2[1]*2,.35,1.1)}}
    if(V.y<1&&isOcean(V.x,V.z)){V.sunk=true;airCrash(V,'Al agua…')}}
   V.spd=spd;V.wrot+=spd*dt/.35}
  V.x=clamp(V.x,-29500,29500);V.z=clamp(V.z,-29500,29500);V.ground=!V.fly;

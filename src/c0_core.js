@@ -9,7 +9,7 @@ const canvas=$('#c');
 const renderer=new THREE.WebGLRenderer({canvas,antialias:false,powerPreference:'high-performance'});
 renderer.outputColorSpace=THREE.LinearSRGBColorSpace;renderer.autoClear=false;
 /* profundidad de 24 bits: con 16 bits las ventanas y rayas pegadas a paredes y calle parpadeaban a distancia */
-const rt=new THREE.WebGLRenderTarget(320,240,{minFilter:THREE.NearestFilter,magFilter:THREE.NearestFilter,generateMipmaps:false,depthTexture:new THREE.DepthTexture(320,240,THREE.UnsignedIntType)});
+const rt=new THREE.WebGLRenderTarget(320,240,{minFilter:THREE.NearestFilter,magFilter:THREE.NearestFilter,generateMipmaps:false,depthBuffer:true});
 const scene=new THREE.Scene(),handScene=new THREE.Scene();
 const camera=new THREE.PerspectiveCamera(70,4/3,.2,1600);camera.rotation.order='YXZ';
 const handCam=new THREE.PerspectiveCamera(70,4/3,.01,5);
@@ -94,9 +94,9 @@ void main(){vec4 t=texture2D(map,vUvP);if(t.a<uAlphaTest)discard;
 
 const ANISO=Math.min(8,renderer.capabilities.getMaxAnisotropy()||1);
 /* texturas al doble de resolución: mismo dibujo, letras, círculos y degradados más nítidos y grano más fino */
-const TEXK=2;
+const TEXK=2;const TEXS=[];
 function tex(w,h,draw,rep=true,k=TEXK){const c=document.createElement('canvas');c.width=w*k;c.height=h*k;c.__lw=w;c.__lh=h;const g=c.getContext('2d');g.scale(k,k);g.imageSmoothingEnabled=false;
- const di=g.drawImage.bind(g);g.drawImage=(im,...a)=>a.length===2&&im.__lw?di(im,a[0],a[1],im.__lw,im.__lh):di(im,...a);draw(g,w,h);const t=new THREE.CanvasTexture(c);t.magFilter=THREE.NearestFilter;t.minFilter=THREE.LinearMipmapLinearFilter;t.anisotropy=ANISO;t.generateMipmaps=true;t.colorSpace=THREE.NoColorSpace;if(rep)t.wrapS=t.wrapT=THREE.RepeatWrapping;t.g=g;t.w=w;t.h=h;return t}
+ const di=g.drawImage.bind(g);g.drawImage=(im,...a)=>a.length===2&&im.__lw?di(im,a[0],a[1],im.__lw,im.__lh):di(im,...a);draw(g,w,h);const t=new THREE.CanvasTexture(c);t.magFilter=THREE.NearestFilter;t.minFilter=THREE.LinearMipmapLinearFilter;TEXS.push(t);t.anisotropy=ANISO;t.generateMipmaps=true;t.colorSpace=THREE.NoColorSpace;if(rep)t.wrapS=t.wrapT=THREE.RepeatWrapping;t.g=g;t.w=w;t.h=h;return t}
 const WHITE=tex(2,2,g=>{g.fillStyle='#fff';g.fillRect(0,0,2,2)});
 function mat(o={},U=G){const m=new THREE.ShaderMaterial({uniforms:{...U,map:{value:o.map||WHITE},uColor:{value:new THREE.Color(o.color??0xffffff)},uEmit:{value:o.emit||0},uAlphaTest:{value:o.alpha||0},uOpacity:{value:o.opacity??1},uAdd:{value:o.add?1:0},uUvOff:{value:new THREE.Vector2()},uL:{value:new THREE.Vector4(0,0,0,0)},uPaint:{value:new THREE.Color(1,1,1)}},vertexShader:VS(o.def||''),fragmentShader:FS,transparent:!!(o.transparent||o.add),side:o.side??THREE.FrontSide,depthWrite:!(o.transparent||o.add)});if(o.add)m.blending=THREE.AdditiveBlending;return m}
 

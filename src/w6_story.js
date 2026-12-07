@@ -99,7 +99,7 @@ const MIS=[
  {obj:'Sube a la <b>Antena de Sierra Morada</b>',at:[-6000,-26990,45],tick(v){if(!v.t&&dP(-5960,-27040)<260){const tx=-5960,tz=-27040;v.t=addTarget(tx,tz,{hp:600,big:1,dy:1.2});v.t.onDead=()=>{killTargetFx(v.t);fx('boom',tx,v.t.y+6,tz,14,1.2)};MS.tg.push(v.t);
    v.g=[];for(let k=0;k<8;k++){const a=k/8*TAU;v.g.push(mPed(k%2?GANGT2:GANGT,tx+Math.cos(a)*21,tz+Math.sin(a)*21,{wep:k%3?'smg':'rifle',hp:120}))}v.b=mPed(BOSST,tx,tz+19,{wep:'rifle',hp:600})}return v.t&&dP(-5960,-27040)<90}},
  {obj:'Destruye el <b>transmisor</b>',on(v){v.g.forEach(p=>p.state='fight');v.b.state='fight';say(['La Polilla: ¿Y para qué quieres que amanezca, Dani?','La Polilla: De día todos se van a acordar de lo que hicieron de noche.'])},tick:v=>v.t.dead,arrow:v=>!v.t.dead&&{x:v.t.x,y:v.t.y+4,z:v.t.z}},
- {obj:'',on(v){startDawn();v.w=0},tick:(v,dt)=>(v.w+=dt)>7},
+ {obj:'',on(v){startDawn();v.w=0;cineStart()},tick:(v,dt)=>(v.w+=dt)>7},
  TK(['Vero (radio): Son las… 3:13. 3:14. ¡Dani, son las 3:15!','Marta (radio): Mira al oriente. Ya se ve el sol.','Vero (radio): Buenos días, Ciudad Tecolote. Aquí Radio Tecolote 91.2. Ya no somos la de las 3:12.'])],
  end(){}}];
 
@@ -117,7 +117,7 @@ function cleanupMission(passed){if(!MS)return;if(MS.d.end)MS.d.end(MS.v);for(con
  for(let i=PICKS.length-1;i>=0;i--)if(PICKS[i].kind==='key'||(PICKS[i].kind==='tape'&&!PICKS[i].tapeId)){scene.remove(PICKS[i].g);PICKS.splice(i,1)}MS=null;S.mwp=null;setObj(null)}
 function missionFail(why){if(!MS)return;const t=MS.d.t;cleanupMission(false);SAY.q=[];UI.sub.hidden=true;big('MISIÓN FALLIDA',true,3);if(why)setTimeout(()=>toast(why),600);sfx('fail')}
 function missionPass(){if(MS.d.side){sidePass();return}const d=MS.d;{const N=['Un camión de pasajeros llegó vacío a la estación. El chofer jura que alguien se bajó.','Roban un Zorro GT rojo del estacionamiento del Motel Luna. La alarma sonó; el coche ya no estaba.','Balacera en el Tianguis. Testigos hablan de una pandilla que se hace llamar La Polilla.','Un taxista misterioso hace viajes a toda velocidad. Nadie se queja: llega a tiempo.','Fallas en las antenas de la ciudad. Por eso se oye raro la radio. Disculpe usted.','Asaltan un furgón de la Polilla. Nadie sabe quién fue. Nosotros tampoco.','El comisario Ibarra no se presentó a trabajar hoy. Ni ayer.',''][MS.k];if(N)news(N)}cleanupMission(true);P.money+=d.pay;S.m++;big(`MISIÓN SUPERADA<small>+$${d.pay}</small>`,false,3.4);sfx('win');saveGame();
- if(S.m>=MIS.length){setTimeout(endScreen,3500)}else setTimeout(()=>{if(!MS&&!MOFF())toast(`Siguiente: <b>${MIS[S.m].t}</b> · busca el haz amarillo en el mapa`)},3600);
+ if(S.m>=MIS.length){if(CINE.on)setTimeout(cineCity,1200);else setTimeout(endScreen,3500)}else setTimeout(()=>{if(!MS&&!MOFF())toast(`Siguiente: <b>${MIS[S.m].t}</b> · busca el haz amarillo en el mapa`)},3600);
  if(S.m===1)setTimeout(()=>{if(!MS)toast('Nuevo: <b>trabajos</b> para ganar dinero. Busca <b>C</b> carreras, <b>V</b> viajes y <b>E</b> encargos (haces naranjas)','Trabajos')},8000)}
 function missionEvent(kind,V){}
 function startDawn(){S.dawn=true;S.dawnT=0;sfx('chime')}
@@ -258,3 +258,37 @@ mapC.addEventListener('pointerdown',e=>{const r=mapC.getBoundingClientRect(),u=(
 function openMap(){if(S.mode!=='play')return;S.ui='map';if(document.pointerLockElement)document.exitPointerLock();$('#pause').hidden=true;$('#map').hidden=false;drawMap()}
 function closeMap(){$('#map').hidden=true;S.ui=null;if(S.paused){$('#pause').hidden=false}else lockPointer()}
 $('#mapX').onclick=closeMap;$('#mapBtn').onclick=e=>{e.stopPropagation();openMap()};$('#mmWrap').onclick=e=>{e.stopPropagation();openMap()};$('#pauseBtn').onclick=e=>{e.stopPropagation();setPause(true)};
+
+/* ---------- FINAL ÉPICO: amanecer en cámara de cine, vuelo sobre la ciudad y créditos ---------- */
+const CINE={on:false,t:0,ph:0,a0:0,ax:-5960,az:-27040};
+function epicTheme(){if(!A.ctx)return;const C=A.ctx,t0=C.currentTime+.15,o=A.out;
+ /* acordes grandes que suben (La menor, Fa, Do, Sol... hasta Do mayor) con timbales */
+ const prog=[[45,57,60,64],[41,53,57,60],[36,48,55,60,64],[43,55,59,62],[45,57,60,64,69],[41,53,57,65],[43,55,62,67],[48,60,64,67,72]];
+ prog.forEach((ch,i)=>{const t=t0+i*2.4;ch.forEach((m,j)=>{tone(mf(m),t,3.1,j?.028:.05,j?'sawtooth':'triangle',o,.7,false);if(j)tone(mf(m)*1.004,t,3.1,.018,'sawtooth',o,.9,false)});
+  nzAt(o,t,1.4,120,.5,'lowpass');if(i%2)nzAt(o,t+1.2,.8,160,.25,'lowpass')});
+ /* melodía heroica encima */
+ const mel=[[76,0,1],[79,1,1],[81,2,2],[79,4,1],[76,5,1],[74,6,2],[72,8.5,1],[74,9.5,1],[76,10.5,2],[79,12.5,1],[81,13.5,1],[84,14.5,4.5]];
+ for(const [m,b,d] of mel){const t=t0+4.8+b*.6;tone(mf(m),t,d*.6+.4,.06,'square',o,.03,false);tone(mf(m-12),t,d*.6+.4,.035,'triangle',o,.03,false)}
+ nzAt(o,t0+19.2,3,90,.7,'lowpass');nzAt(o,t0+19.2,2.2,3000,.08,'bandpass',.6)}
+function cineTitle(h){const T=$('#cineT');T.innerHTML=h;T.classList.toggle('on',!!h)}
+function cineStart(){if(CINE.on)return;CINE.on=true;CINE.t=0;CINE.ph=1;CINE.a0=P.camYaw+PI;S.mode='cine';document.body.classList.add('cine');$('#cine').hidden=false;
+ requestAnimationFrame(()=>$('#cine').classList.add('on'));S.shake=1.2;epicTheme();setObj(null);
+ setTimeout(()=>{if(CINE.ph===1)cineTitle('AMANECER<small>3:12 AM nunca más</small>')},3500);setTimeout(()=>{if(CINE.ph===1)cineTitle('')},9500)}
+/* vuelo final sobre la ciudad mientras suben los créditos */
+function cineCity(){fadeTo(()=>{CINE.ph=2;CINE.t=0;cineTitle('');rebaseIfNeeded(50,60);streamWorld(50,60,5,true);
+ const m=Math.floor(S.stats.t/60),R=$('#cineR');
+ R.innerHTML=`<b>TECOLOTE 24</b>Una historia de una noche muy larga<b>EN CIUDAD TECOLOTE</b>Dani · el que no se rindió<br>Marta · la del taller<br>Vero · Radio Tecolote 91.2<br>La Polilla · ya nadie la ha visto<b>TU NOCHE</b>Dinero $${P.money}<br>Cintas ${S.tapes.size} de ${TAPES.length}<br>Coches robados ${S.stats.stolen}<br>${S.stats.km.toFixed(1)} km recorridos<br>${m} minutos sin dormir<b>HECHO CON</b>Mucho café de olla<br>y ganas de ver el sol<b>GRACIAS POR JUGAR</b>Buenos días, Ciudad Tecolote.`;
+ R.style.transition='none';R.style.transform='translateY(0)';requestAnimationFrame(()=>requestAnimationFrame(()=>{R.style.transition='transform 22s linear';R.style.transform=`translateY(calc(-100vh - ${R.offsetHeight}px))`}))})}
+function cineEnd(){CINE.on=false;CINE.ph=0;$('#cine').classList.remove('on');cineTitle('');const R=$('#cineR');R.style.transition='none';R.style.transform='';
+ setTimeout(()=>{$('#cine').hidden=true},1300);document.body.classList.remove('cine');rebaseIfNeeded(P.x,P.z);streamWorld(P.x,P.z,4,true);endScreen()}
+function cineTick(dt){CINE.t+=dt;const t=CINE.t;
+ if(CINE.ph===1){/* la cámara se aleja del transmisor y sube mientras sale el sol */
+  missionTick(dt);sayTick(dt);if(S.x.tod<340)S.x.tod=Math.min(340,S.x.tod+dt*14);const k=1-Math.exp(-t*.16),a=CINE.a0+t*.11,r=26+k*240,h=9+k*120,gy=groundY(CINE.ax,CINE.az);
+  const cx=CINE.ax+Math.sin(a)*r,cz=CINE.az+Math.cos(a)*r,cy=gy+h,ty=gy+14-k*10;
+  camera.position.set(cx-ORG.x,cy,cz-ORG.z);camera.lookAt(CINE.ax-ORG.x+k*60,ty,CINE.az-ORG.z);
+  if(S.shake>0){S.shake=Math.max(0,S.shake-dt);camera.rotation.z+=(Math.random()-.5)*S.shake*.03}}
+ else if(CINE.ph===2){/* vuelo suave sobre el zócalo y las calles */
+  const u=Math.min(1,t/24);S.x.tod=340+u*70;const a=-.9+u*1.5,r=260-u*90,cx=50+Math.sin(a)*r,cz=60+Math.cos(a)*r,cy=95-u*45;
+  rebaseIfNeeded(cx,cz);streamWorld(cx,cz,4);camera.position.set(cx-ORG.x,cy,cz-ORG.z);camera.lookAt(50-ORG.x,8,60-ORG.z);
+  if(t>23.5)cineEnd()}
+ camera.fov=lerp(camera.fov,baseFov,.05);camera.updateProjectionMatrix()}

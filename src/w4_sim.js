@@ -20,10 +20,11 @@ function drivePhys(V,th,st,hb,dt){const C=V===P.car?upC(V.type):CARS[V.type];con
  if(V.burnt||V.hp<=0)th=0;
  if(!air){if(th>0){vf+=(vf<-.5?C.acc*2.2:C.acc)*th*dt*(1-Math.max(0,vf)/C.vmax)}else if(th<0){vf+=(vf>.5?-C.acc*2.4:-C.acc*.7)*-th*dt;if(vf<-C.vmax*.35)vf=-C.vmax*.35}
   else vf*=Math.exp(-dt*.35);
-  if(hb){vf*=Math.exp(-dt*1.4)}vr*=Math.exp(-dt*(hb?C.grip*.18:C.grip)*(1-.22*WX.k));vf*=Math.exp(-dt*.04)}
+  if(hb){vf*=Math.exp(-dt*1.4)}const asst=V===P.car&&!hb?(1+Math.min(.45,Math.abs(vf)/55))*(Math.abs(st)<.12?1.6:1):1;vr*=Math.exp(-dt*(hb?C.grip*.18:C.grip*asst)*(1-.22*WX.k));vf*=Math.exp(-dt*.04)}
  /* dirección: a más velocidad gira menos (no tan nerviosa); el volante del jugador se mueve suave y vuelve rápido al centro */
  const sm=1/(1+Math.pow(Math.abs(vf)/16,1.4))*(C.tn||1);const sr=V!==P.car?8:Math.abs(st)>Math.abs(V.steer)?3.4:7;V.steer=lerp(V.steer,st,1-Math.exp(-dt*sr));
- if(!air)V.yaw-=V.steer*sm*.62*vf/2.7*dt*(hb?1.35:1);
+ const yr=air?0:-V.steer*sm*.62*vf/2.7*(hb?1.35:1);V.yaw+=yr*dt;
+ if(V===P.car){const ax=(vf-(V.pvf??vf))/Math.max(dt,1e-3);V.pvf=vf;V.lean=lerp(V.lean||0,air?0:clamp(yr*vf*.0045,-.085,.085),1-Math.exp(-dt*6));V.dive=lerp(V.dive||0,air?0:clamp(ax*.0055,-.06,.035),1-Math.exp(-dt*5))}
  const f2=fwdOf(V.yaw),rr2=[Math.cos(V.yaw),-Math.sin(V.yaw)];V.vx=f2[0]*vf+rr2[0]*vr;V.vz=f2[1]*vf+rr2[1]*vr;
  V.x+=V.vx*dt;V.z+=V.vz*dt;V.wrot+=vf*dt/((CARG[V.type].wr)||.34);V.brake=th<0&&vf>1||hb;
  /* suelo + inclinación + saltos */
