@@ -1,5 +1,5 @@
 // Guarda el juego en el teléfono para que abra rápido y sin internet.
-const C = 'tecolote24-67837589';
+const C = 'tecolote24-30100913';
 const LOCAL = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png', 'three.module.min.js'];
 const EXT = ["https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap"];
 
