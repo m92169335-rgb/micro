@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#0d0b09">
-<title>Zopilote — Prueba de look</title>
-<meta name="claude:search" content="Prueba visual de un juego de vuelo en 3D: piloteas una avioneta de ala alta desde una pista de tierra en un cañón de la sierra y vuelas entre montañas con neblina. Luz de atardecer cinematográfica, sombras largas, polvo al despegar, cámara de persecución y de cabina. Simulador arcade de avioneta tipo bush plane.">
+<title>Zopilote</title>
+<meta name="claude:search" content="Juego de vuelo en 3D con historia: Nicanor &quot;Zopilote&quot; Ledesma, piloto fumigador de la Sierra de Abajo en 1983, vuela su avioneta La Golondrina por cañones, pistas de tierra, tormentas y carreras. Modo historia por capítulos con diálogos y cinemáticas, más vuelo libre.">
 <style>
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
 html,body{height:100%;background:#0d0b09;overflow:hidden;touch-action:none;font-family:"Helvetica Neue",Helvetica,Arial,sans-serif;color:#f4efe6}
@@ -41,7 +41,54 @@ body.touch .touch-only{display:block}
 .hidden{opacity:0;pointer-events:none}
 body:not(.playing) .hud,body:not(.playing) .btns,body:not(.playing) #thr,body:not(.playing) #brk{opacity:0!important;pointer-events:none}
 .hud,.btns,#thr,#brk{transition:opacity 1s}
-@media (max-height:460px){#inst{font-size:9px}#inst b{font-size:22px}#inst div{margin-top:4px}#thr{height:128px;width:48px}#brk{width:54px;height:54px;right:calc(86px + env(safe-area-inset-right))}#hdg b{font-size:16px}#msg{font-size:13px}}
+
+#obj{top:calc(16px + env(safe-area-inset-top));left:calc(22px + env(safe-area-inset-left));max-width:min(42vw,420px);font-size:13px;line-height:1.45;letter-spacing:.04em;opacity:0;transition:opacity .6s}
+#obj.on{opacity:1}
+#obj small,#radar small,#radio small{display:block;font-size:9px;letter-spacing:.38em;opacity:.65;margin-bottom:4px}
+#obj em{display:block;font-style:normal;font-size:11px;letter-spacing:.2em;margin-top:6px;color:#f2c48d}
+#mk{left:0;top:0;transform:translate(-50%,-50%);text-align:center;opacity:0;font-size:10px;letter-spacing:.2em;white-space:nowrap}
+#mk i{display:block;width:14px;height:14px;margin:0 auto 5px;border:2px solid #f2c48d;transform:rotate(45deg);box-shadow:0 0 8px rgba(242,196,141,.6)}
+#radar{top:calc(64px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);text-align:center;opacity:0;transition:opacity .5s}
+#radar b{display:block;width:170px;height:6px;border:1px solid rgba(244,239,230,.5);border-radius:3px;overflow:hidden}
+#radar b i{display:block;height:100%;width:0;background:#f2c48d}
+#radar.hot b i{background:#ff5a3c}
+#radio{top:calc(96px + env(safe-area-inset-top));left:calc(22px + env(safe-area-inset-left));max-width:min(46vw,460px);font-size:14px;line-height:1.45;font-style:italic;opacity:0;transition:opacity .5s;padding-left:12px;border-left:2px solid #9fd6cc}
+#bars:before,#bars:after{content:"";position:fixed;left:0;right:0;height:11vh;background:#000;transition:transform 1s;z-index:5}
+#bars:before{top:0;transform:translateY(-100%)}#bars:after{bottom:0;transform:translateY(100%)}
+body.cine #bars:before,body.cine #bars:after{transform:none}
+body.cine .hud,body.cine .btns,body.cine #thr,body.cine #brk{opacity:0!important;pointer-events:none}
+body.story #bHora{display:none}
+#dlg{position:fixed;left:50%;bottom:calc(13vh + env(safe-area-inset-bottom));transform:translateX(-50%);width:min(760px,88vw);text-align:center;opacity:0;transition:opacity .4s;z-index:6;pointer-events:none;text-shadow:0 2px 6px rgba(0,0,0,.85)}
+#dlg.on{opacity:1;pointer-events:auto}
+#dlg b{display:block;font-size:11px;letter-spacing:.42em;font-weight:600;margin-bottom:8px}
+#dlg p{font-size:clamp(15px,2.3vw,20px);font-weight:300;line-height:1.5;min-height:1.5em}
+#dlg i{display:block;margin-top:8px;font-style:normal;font-size:12px;opacity:0;letter-spacing:.3em;transition:opacity .3s}
+#dlg.done i{opacity:.6}
+#card{position:fixed;inset:0;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;opacity:0;pointer-events:none;transition:opacity .9s;z-index:20;text-align:center;padding:0 8vw}
+#card.on{opacity:1;pointer-events:auto}
+#card small{font-size:11px;letter-spacing:.5em;opacity:.7;margin-bottom:18px}
+#card h2{font-weight:200;font-size:clamp(24px,5.5vw,52px);letter-spacing:.3em;margin-right:-.3em}
+#card p{margin-top:22px;font-size:14px;letter-spacing:.12em;opacity:.75;font-style:italic;max-width:640px;line-height:1.6}
+#letter{position:fixed;left:50%;top:46%;transform:translate(-50%,-50%) rotate(-1.2deg);width:min(520px,84vw);background:#efe6d2;color:#2b2520;padding:26px 30px;font-family:Georgia,serif;font-size:14px;line-height:1.55;box-shadow:0 18px 50px rgba(0,0,0,.6);opacity:0;transition:opacity .6s;z-index:6;pointer-events:none}
+#letter.on{opacity:1}
+#letter h3{font-size:13px;letter-spacing:.25em;margin-bottom:12px;border-bottom:1px solid #8a7d6a;padding-bottom:8px}
+#panel{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(560px,90vw);max-height:84vh;overflow:auto;background:rgba(12,10,8,.9);border:1px solid rgba(244,239,230,.25);padding:26px 26px 22px;z-index:30;display:none;backdrop-filter:blur(6px);-webkit-overflow-scrolling:touch;touch-action:pan-y}
+#panel.on{display:block}
+#panel h3{font-weight:200;font-size:24px;letter-spacing:.3em;text-align:center;margin-bottom:6px}
+#panel .sub{text-align:center;font-size:11px;letter-spacing:.3em;opacity:.65;margin-bottom:18px}
+#panel .act{font-size:10px;letter-spacing:.38em;opacity:.6;margin:18px 0 8px}
+#panel .ch{display:flex;width:100%;align-items:center;justify-content:space-between;font:inherit;color:#f4efe6;background:transparent;border:0;border-top:1px solid rgba(244,239,230,.12);padding:12px 4px;font-size:15px;letter-spacing:.06em;text-align:left}
+#panel .ch span{font-size:10px;letter-spacing:.3em;opacity:.65}
+#panel .ch.next span{color:#f2c48d;opacity:1}
+#panel .ch:disabled{opacity:.38}
+#panel .row{display:flex;gap:10px;justify-content:center;margin-top:20px;flex-wrap:wrap}
+#panel .row button,#menu button{font:inherit;font-size:12px;letter-spacing:.42em;padding:13px 24px 13px 28px;color:#f6efe2;background:transparent;border:1px solid rgba(246,239,226,.6);border-radius:2px}
+#panel .row button.main{background:rgba(246,239,226,.12)}
+#panel .line{display:flex;justify-content:space-between;font-size:13px;letter-spacing:.08em;padding:7px 0;border-bottom:1px solid rgba(244,239,230,.1)}
+#panel .quote{text-align:center;font-style:italic;opacity:.8;font-size:14px;line-height:1.6;margin:8px 0 6px}
+#menu{margin-top:4.5vh;display:flex;gap:14px;flex-wrap:wrap;justify-content:center}
+
+@media (max-height:460px){#obj{font-size:11px}#radio{top:calc(70px + env(safe-area-inset-top));font-size:12px}#dlg{bottom:calc(12vh + env(safe-area-inset-bottom))}#panel{padding:16px}#panel .ch{padding:9px 4px;font-size:13px}#inst{font-size:9px}#inst b{font-size:22px}#inst div{margin-top:4px}#thr{height:128px;width:48px}#brk{width:54px;height:54px;right:calc(86px + env(safe-area-inset-right))}#hdg b{font-size:16px}#msg{font-size:13px}}
 </style>
 </head>
 <body>
@@ -52,15 +99,24 @@ body:not(.playing) .hud,body:not(.playing) .btns,body:not(.playing) #thr,body:no
 </div>
 <div id="warn" class="hud">PÉRDIDA</div>
 <div id="msg" class="hud"></div>
-<div class="btns"><button id="bCam">CÁMARA</button><button id="bHora">HORA</button><button id="bReset">REINICIAR</button></div>
+<div id="obj" class="hud"><small>OBJETIVO</small><span id="objT"></span><em id="objP"></em></div>
+<div id="mk" class="hud"><i></i><span id="mkT"></span></div>
+<div id="radar" class="hud"><small>RADAR</small><b><i></i></b></div>
+<div id="radio" class="hud"><small id="radW"></small><span id="radT"></span></div>
+<div class="btns"><button id="bCam">CÁMARA</button><button id="bHora">HORA</button><button id="bPause">PAUSA</button></div>
 <div id="thr"><span>MOTOR</span><i></i></div>
 <button id="brk" class="touch-only">FRENO</button>
 <div id="joy"><i></i></div>
+<div id="bars"></div>
+<div id="letter"></div>
+<div id="dlg" class="ui"><b id="dlgW"></b><p id="dlgT"></p><i>TOCA PARA SEGUIR ›</i></div>
+<div id="card"><small id="cardS"></small><h2 id="cardT"></h2><p id="cardP"></p></div>
+<div id="panel" class="ui"></div>
 <div id="title">
   <h1>ZOPILOTE</h1>
-  <p>PRUEBA DE LOOK<br>SIERRA DE ABAJO · 1983</p>
+  <p>SIERRA DE ABAJO · 1983</p>
   <div id="load">CARGANDO LA SIERRA…</div>
-  <button id="go" class="hidden">VOLAR</button>
+  <div id="menu" class="hidden"><button id="bStory">HISTORIA</button><button id="bFree">VUELO LIBRE</button></div>
   <div id="help"></div>
 </div>
 <script type="module" src="./main.js"></script>
