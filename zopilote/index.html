@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0d0b09">
+<title>Zopilote — Prueba de look</title>
+<meta name="claude:search" content="Prueba visual de un juego de vuelo en 3D: piloteas una avioneta de ala alta desde una pista de tierra en un cañón de la sierra y vuelas entre montañas con neblina. Luz de atardecer cinematográfica, sombras largas, polvo al despegar, cámara de persecución y de cabina. Simulador arcade de avioneta tipo bush plane.">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+html,body{height:100%;background:#0d0b09;overflow:hidden;touch-action:none;font-family:"Helvetica Neue",Helvetica,Arial,sans-serif;color:#f4efe6}
+canvas{display:block;position:fixed;inset:0;width:100%;height:100%}
+.hud{position:fixed;pointer-events:none;text-shadow:0 1px 3px rgba(0,0,0,.6)}
+#hdg{top:calc(14px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);font-size:13px;letter-spacing:.35em;opacity:.9;text-align:center}
+#hdg b{display:block;font-size:20px;font-weight:300;letter-spacing:.12em}
+#inst{left:calc(22px + env(safe-area-inset-left));bottom:calc(20px + env(safe-area-inset-bottom));font-size:11px;letter-spacing:.3em;opacity:.92}
+#inst div{margin-top:8px}
+#inst b{display:block;font-size:30px;font-weight:200;letter-spacing:.02em}
+#inst i{font-style:normal;font-size:11px;letter-spacing:.2em;opacity:.7}
+#warn{top:34%;left:50%;transform:translateX(-50%);font-size:14px;letter-spacing:.5em;color:#ffb36b;opacity:0}
+#msg{top:22%;left:50%;transform:translateX(-50%);font-size:15px;letter-spacing:.18em;text-align:center;opacity:0;transition:opacity .6s;max-width:90vw}
+#thr{position:fixed;right:calc(26px + env(safe-area-inset-right));bottom:calc(24px + env(safe-area-inset-bottom));width:54px;height:170px;border:1px solid rgba(244,239,230,.45);border-radius:27px;background:rgba(0,0,0,.18);backdrop-filter:blur(2px)}
+#thr i{position:absolute;left:4px;right:4px;bottom:4px;height:0;border-radius:23px;background:rgba(244,239,230,.75)}
+#thr span{position:absolute;top:-22px;width:100%;text-align:center;font-size:10px;letter-spacing:.25em;opacity:.8}
+.btns{position:fixed;top:calc(12px + env(safe-area-inset-top));right:calc(14px + env(safe-area-inset-right));display:flex;gap:8px}
+.btns button{font:inherit;font-size:10px;letter-spacing:.25em;color:#f4efe6;background:rgba(0,0,0,.25);border:1px solid rgba(244,239,230,.4);border-radius:18px;padding:9px 13px;backdrop-filter:blur(2px)}
+#brk{position:fixed;right:calc(96px + env(safe-area-inset-right));bottom:calc(24px + env(safe-area-inset-bottom));font:inherit;font-size:10px;letter-spacing:.25em;color:#f4efe6;background:rgba(0,0,0,.2);border:1px solid rgba(244,239,230,.4);border-radius:50%;width:62px;height:62px}
+#joy{position:fixed;width:120px;height:120px;margin:-60px 0 0 -60px;border:1px solid rgba(244,239,230,.35);border-radius:50%;pointer-events:none;opacity:0;transition:opacity .2s}
+#joy i{position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;background:rgba(244,239,230,.55)}
+.touch-only{display:none}
+body.touch .touch-only{display:block}
+#title{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 60%,rgba(20,14,8,.25),rgba(8,6,4,.85));transition:opacity 1.2s}
+#title:before,#title:after{content:"";position:absolute;left:0;right:0;height:7vh;background:#000}
+#title:before{top:0}#title:after{bottom:0}
+#title h1{font-weight:200;font-size:clamp(34px,min(11vw,17vh),120px);letter-spacing:.42em;margin-right:-.42em;color:#f6efe2}
+#title p{margin-top:1.6vh;font-size:12px;letter-spacing:.45em;opacity:.75;text-align:center;line-height:2}
+#go{margin-top:4.5vh;font:inherit;font-size:13px;letter-spacing:.5em;padding:15px 34px 15px 40px;color:#f6efe2;background:transparent;border:1px solid rgba(246,239,226,.6);border-radius:2px}
+#load{margin-top:4.5vh;font-size:11px;letter-spacing:.4em;opacity:.7}
+#help{margin-top:3vh;font-size:11px;letter-spacing:.12em;opacity:.55;text-align:center;line-height:1.9;max-width:90vw}
+.hidden{opacity:0;pointer-events:none}
+body:not(.playing) .hud,body:not(.playing) .btns,body:not(.playing) #thr,body:not(.playing) #brk{opacity:0!important;pointer-events:none}
+.hud,.btns,#thr,#brk{transition:opacity 1s}
+@media (max-height:460px){#inst{font-size:9px}#inst b{font-size:22px}#inst div{margin-top:4px}#thr{height:128px;width:48px}#brk{width:54px;height:54px;right:calc(86px + env(safe-area-inset-right))}#hdg b{font-size:16px}#msg{font-size:13px}}
+</style>
+</head>
+<body>
+<div id="hdg" class="hud">RUMBO<b>000°</b></div>
+<div id="inst" class="hud">
+  <div>VELOCIDAD<b id="spd">0</b><i>KM/H</i></div>
+  <div>ALTURA<b id="alt">0</b><i id="agl">SOBRE EL SUELO 0 M</i></div>
+</div>
+<div id="warn" class="hud">PÉRDIDA</div>
+<div id="msg" class="hud"></div>
+<div class="btns"><button id="bCam">CÁMARA</button><button id="bHora">HORA</button><button id="bReset">REINICIAR</button></div>
+<div id="thr"><span>MOTOR</span><i></i></div>
+<button id="brk" class="touch-only">FRENO</button>
+<div id="joy"><i></i></div>
+<div id="title">
+  <h1>ZOPILOTE</h1>
+  <p>PRUEBA DE LOOK<br>SIERRA DE ABAJO · 1983</p>
+  <div id="load">CARGANDO LA SIERRA…</div>
+  <button id="go" class="hidden">VOLAR</button>
+  <div id="help"></div>
+</div>
+<script type="module" src="./main.js"></script>
+</body>
+</html>
