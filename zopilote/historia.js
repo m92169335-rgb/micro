@@ -23,13 +23,27 @@ export function init(G) {
     N: G.makeFigure({ shirt: '#e6e0d2', pants: '#34465e', cap: '#7a2e22', skin: '#a8775a' }),
     ITZEL: G.makeFigure({ shirt: '#41617c', pants: '#41617c', hair: '#140f0c', longHair: 1, skin: '#b58566', scale: .94 }),
     CUCA: G.makeFigure({ shirt: '#5a3b4c', dress: 1, hair: '#8b8682', longHair: 1, skin: '#9b6e54', scale: .9 }),
-    POETA: G.makeFigure({ shirt: '#ece6d6', pants: '#ece6d6', hat: '#e3d9c2', shades: 1, skin: '#c49a7c' }),
+    POETA: G.makeFigure({ shirt: '#ece6d6', pants: '#ece6d6', hat: '#e3d9c2', shades: 1, skin: '#c49a7c', hair: '#6d6862', mustache: 1 }),
     GUERO: G.makeFigure({ shirt: '#c9452f', pants: '#4a5a7a', hair: '#d9b56e', skin: '#c49a7c', scale: .62 }),
-    PEON1: G.makeFigure({ shirt: '#7d6a4f', pants: '#4a4238', hat: '#c9b48a' }),
+    PEON1: G.makeFigure({ shirt: '#7d6a4f', pants: '#4a4238', hat: '#c9b48a', mustache: 1 }),
     PEON2: G.makeFigure({ shirt: '#5c6b55', pants: '#3a3a3a', hat: '#b9a57a', scale: .96 }),
   };
   for (const f of Object.values(F)) { f.visible = false; G.scene.add(f); }
-  function put(f, x, z, faceX, faceZ) { f.position.set(x, G.groundH(x, z), z); if (faceX !== undefined) f.rotation.y = Math.atan2(faceX - x, faceZ - z); f.visible = true; f.userData.wave = 0; f.userData.walk = 0; return f; }
+  function put(f, x, z, faceX, faceZ) { f.position.set(x, G.groundH(x, z), z); if (faceX !== undefined) f.rotation.y = Math.atan2(faceX - x, faceZ - z); f.visible = true; Object.assign(f.userData, { wave: 0, walk: 0, talk: 0, look: null }); return f; }
+  // Quién de los muñecos dice cada línea.
+  const FIG = { N: 'N', ITZEL: 'ITZEL', CUCA: 'CUCA', POETA: 'POETA', GUERO: 'GUERO', PEON: 'PEON1' };
+  // Retratos pintados para el diálogo y la radio (los que todavía no existen muestran la inicial).
+  const PORT = { N: 'nicanor', ITZEL: 'itzel', CUCA: 'cuca', POETA: 'poeta', GUERO: 'guero', CUERVO: 'cuervo', PEON: 'cargador' };
+  const PORT_HAY = new Set(['nicanor', 'itzel', 'cuca']);
+  for (const p of PORT_HAY) new Image().src = 'retratos/' + p + '.jpg';
+  function portrait(w, img, mono) {
+    const p = PORT[w], ok = p && PORT_HAY.has(p), [name, col] = WHO[w] || ['', '#fff'];
+    img.style.display = ok ? '' : 'none'; if (ok) img.src = 'retratos/' + p + '.jpg';
+    if (mono) { mono.style.display = ok ? 'none' : ''; mono.textContent = name.replace(/^(DOÑA|DON|EL)\s+/, '').slice(0, 1); }
+    img.parentElement.style.setProperty('--c', col);
+    return ok;
+  }
+  let speaker = null, spRadio = false; // quién habla ahora (para boca, mirada y retrato)
   const at = (S0, u, v) => G.stripAt(S0, u, v);
   const hideAll = () => { for (const f of Object.values(F)) f.visible = false; };
 
@@ -57,7 +71,18 @@ export function init(G) {
   let camFn = null, camT = 0;
   G.tick = dt => {
     T += dt;
-    for (const f of Object.values(F)) if (f.visible) G.animFigure(f, T);
+    voiceLevel(dt);
+    const sf = speaker && !spRadio ? F[FIG[speaker]] : null, live = sf && sf.visible ? sf : null;
+    for (const f of Object.values(F)) if (f.visible) {
+      const u = f.userData; u.talk = f === live ? VO.lvl : 0;
+      if (live && f !== live) u.look = live.localToWorld(new THREE.Vector3(0, 1.62, 0));
+      else if (f === live) { // el que habla mira al que tiene más cerca
+        let best = null, bd = 1e9; for (const o of Object.values(F)) if (o !== f && o.visible) { const d = o.position.distanceToSquared(f.position); if (d < bd) { bd = d; best = o; } }
+        if (best && bd < 400) u.look = best.localToWorld(new THREE.Vector3(0, 1.62 * best.scale.y / f.scale.y, 0));
+      }
+      G.animFigure(f, T, dt);
+    }
+    const sc = 1 + VO.lvl * .035; $('#dlgP').style.transform = `scale(${sc.toFixed(3)})`; $('#dlgP').style.filter = `brightness(${(1 + VO.lvl * .18).toFixed(3)})`;
     if (camFn) { camT += dt; const [p, l, fov] = camFn(camT); SHOT.pos.copy(p); SHOT.look.copy(l); SHOT.fov = fov || 42; }
     const r = run; if (!r) return;
     dt *= window.__dtS || 1; // solo para pruebas automáticas
@@ -78,7 +103,17 @@ export function init(G) {
 
   /* ============================ VOCES (ElevenLabs) ============================ */
   // voces/voces.json dice qué dice cada audio y cuáles existen. Cada línea suena sola si su audio está.
-  const VO = { lines: {}, have: new Set(), byKey: new Map(), buf: new Map(), src: null, tok: 0 };
+  const VO = { lines: {}, have: new Set(), byKey: new Map(), buf: new Map(), src: null, tok: 0, an: null, lvl: 0, data: null };
+  // Volumen de la voz que suena ahora (0..1), para mover la boca.
+  function voiceLevel(dt) {
+    let target = 0;
+    if (VO.an) {
+      if (!VO.data) VO.data = new Float32Array(VO.an.fftSize); VO.an.getFloatTimeDomainData(VO.data);
+      let e = 0; for (let i = 0; i < VO.data.length; i++) e += VO.data[i] * VO.data[i];
+      target = Math.max(0, Math.min(1, (Math.sqrt(e / VO.data.length) - .015) / .17));
+    }
+    VO.lvl += (target - VO.lvl) * Math.min(1, dt * (target > VO.lvl ? 30 : 14));
+  }
   const norm = t => t.replace(/\([^)]*\)/g, '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
   fetch('voces/voces.json').then(r => r.json()).then(j => {
     VO.lines = j.lineas; VO.have = new Set(j.hay);
@@ -93,7 +128,7 @@ export function init(G) {
     return VO.buf.get(id);
   }
   const preload = () => { for (const id of VO.have) if (id.startsWith(pref() + '_')) load(id); };
-  function stopVoice() { VO.tok++; if (VO.src) { const s0 = VO.src; VO.src = null; try { s0.stop(); } catch (e) { } } G.duck = 0; }
+  function stopVoice() { VO.tok++; VO.an = null; if (VO.src) { const s0 = VO.src; VO.src = null; try { s0.stop(); } catch (e) { } } G.duck = 0; }
   // Toca un audio; la promesa termina cuando acaba (o de inmediato si no existe).
   function voice(id, isRadio) {
     stopVoice(); const tok = VO.tok, pr = load(id); if (!pr) return Promise.resolve(false);
@@ -109,8 +144,9 @@ export function init(G) {
         src.connect(hp); hp.connect(pk); pk.connect(ws); ws.connect(lp); node = lp;
       }
       node.connect(out); out.connect(ac.destination);
+      const an = ac.createAnalyser(); an.fftSize = 512; src.connect(an); VO.an = an;
       VO.src = src; G.duck = 1;
-      src.onended = () => { if (VO.src === src) { VO.src = null; G.duck = 0; } res(true); };
+      src.onended = () => { if (VO.src === src) { VO.src = null; VO.an = null; G.duck = 0; } res(true); };
       src.start();
     }));
   }
@@ -124,6 +160,7 @@ export function init(G) {
     for (const [w, raw, flag] of lines) {
       const [name, col] = WHO[w] || ['', '#fff'], isRadio = flag === 'r' || /^\(radio\)/.test(raw), text = raw.replace(/^\(radio\)\s*/, '');
       $('#dlgW').textContent = (isRadio ? 'RADIO · ' : '') + name; $('#dlgW').style.color = col; d.classList.add('on'); d.classList.remove('done');
+      portrait(w, $('#dlgI'), $('#dlgM')); $('#dlgP').classList.toggle('radio', isRadio); speaker = w; spRadio = isRadio;
       if (isRadio) G.radioBlip();
       // con audio: la línea avanza sola cuando termina la voz; tocar la salta
       let voiced = false, ended = false; voice(voiceId(raw), isRadio).then(ok => { voiced = ok; ended = true; });
@@ -138,12 +175,12 @@ export function init(G) {
       });
       stopVoice();
     }
-    d.classList.remove('on');
+    speaker = null; d.classList.remove('on');
   }
   // Radio en pleno vuelo: no detiene el juego.
   let radioTimer = 0;
   function radio(w, text, secs) {
-    const [name, col] = WHO[w] || ['', '#fff']; G.radioBlip(); voice(voiceId(text), true);
+    const [name, col] = WHO[w] || ['', '#fff']; G.radioBlip(); voice(voiceId(text), true); $('#radP').classList.toggle('on', portrait(w, $('#radI')));
     $('#radW').textContent = 'RADIO · ' + name; $('#radW').style.color = col; $('#radio').style.borderColor = col; $('#radT').textContent = text; $('#radio').style.opacity = 1;
     clearTimeout(radioTimer); radioTimer = setTimeout(() => $('#radio').style.opacity = 0, (secs || Math.max(4, text.length * .075)) * 1000);
   }
@@ -530,5 +567,5 @@ export function init(G) {
   }
 
   // Para pruebas automáticas.
-  window.__H = { begin: id => begin(CHAPTERS.find(c => c.id === id)), save, chapters, get run() { return run; }, get rings() { return rings; }, VO };
+  window.__H = { begin: id => begin(CHAPTERS.find(c => c.id === id)), save, chapters, get run() { return run; }, get rings() { return rings; }, VO, cam, F };
 }

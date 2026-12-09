@@ -762,6 +762,7 @@ function makeFigure(o = {}) {
   const armL = new THREE.Group(), armR = new THREE.Group();
   for (const [ar, x] of [[armL, -.255], [armR, .255]]) { ar.position.set(x, 1.45, 0); cap(.056, .5, sh, 0, -.29, 0, ar); ball(.052, sk, 0, -.6, .01, ar, .85, 1.15, 1); g.add(ar); }
   cap(.048, .06, sk, 0, 1.52, 0, g);                               // cuello
+  const n0 = g.children.length;                                    // de aquí en adelante todo es cabeza
   const head = ball(.112, sk, 0, 1.665, .005, g, .95, 1.13, 1.04);
   const eye = M('#141210', { roughness: .3 });
   for (const x of [-.039, .039]) ball(.014, eye, x, 1.685, .1, g);
@@ -771,14 +772,38 @@ function makeFigure(o = {}) {
   if (o.hat) { const hm = M(o.hat, { roughness: .8 }); const b = new THREE.Mesh(new THREE.CylinderGeometry(.27, .27, .025, 22), hm); b.position.y = 1.76; g.add(b); const c = new THREE.Mesh(new THREE.CylinderGeometry(.11, .135, .15, 16), hm); c.position.y = 1.84; g.add(c); }
   if (o.cap) { const cm = M(o.cap, { roughness: .8 }); const c = new THREE.Mesh(new THREE.SphereGeometry(.122, 14, 7, 0, Math.PI * 2, 0, Math.PI / 2), cm); c.position.y = 1.71; g.add(c); box(.18, .015, .12, cm, 0, 1.715, .15, g); }
   if (o.shades) { const sm = M('#0b0b0b', { roughness: .12, metalness: .4 }); for (const x of [-.04, .04]) ball(.03, sm, x, 1.685, .102, g, 1.2, .8, .4); }
+  // Boca: se abre con el volumen de la voz.
+  const mouth = new THREE.Mesh(new THREE.CircleGeometry(.027, 18), M('#2a0e0b', { roughness: .7 })); mouth.position.set(0, 1.613, .121); mouth.rotation.x = -.18; mouth.scale.set(1.2, .14, 1); g.add(mouth);
+  if (o.mustache) ball(.034, hr, 0, 1.637, .112, g, 1.3, .26, .45);
+  // La cabeza gira sobre el cuello: se mueven juntas cara, pelo, sombrero y boca.
+  const NECK = 1.53, headG = new THREE.Group(); headG.position.y = NECK;
+  for (const m of g.children.slice(n0)) { m.position.y -= NECK; headG.add(m); }
+  g.add(headG);
   g.scale.setScalar(o.scale || 1);
-  g.userData = { armL, armR, legL, legR, head, wave: 0, walk: 0, ph: Math.random() * 9 };
+  g.userData = { armL, armR, legL, legR, head, headG, mouth, wave: 0, walk: 0, talk: 0, open: 0, yaw: 0, pitch: 0, look: null, ph: Math.random() * 9 };
   g.traverse(m => { if (m.isMesh) m.castShadow = true; });
   return g;
 }
-function animFigure(f, t) {
-  const u = f.userData; u.armR.rotation.z = u.wave ? 2.6 + Math.sin(t * 9 + u.ph) * .35 : .06 + Math.sin(t * 1.3 + u.ph) * .03;
-  u.armL.rotation.z = -.06; const s = u.walk ? Math.sin(t * 7 + u.ph) * .5 : 0; u.legL.rotation.x = s; u.legR.rotation.x = -s; u.armL.rotation.x = -s * .7; u.armR.rotation.x = u.wave ? 0 : s * .7;
+const _lk = new THREE.Vector3();
+function animFigure(f, t, dt = 1 / 60) {
+  const u = f.userData, k = Math.min(1, dt * 12);
+  // Boca: sigue el volumen de la voz (u.talk 0..1), con un poco de inercia para que no tiemble.
+  u.open += ((u.talk || 0) - u.open) * k; u.mouth.scale.y = .14 + u.open * 1.1;
+  // Gestos al hablar: manos que acompañan las frases, cabeza que asiente.
+  const tk = u.open, g1 = Math.sin(t * 2.3 + u.ph), g2 = Math.sin(t * 1.7 + u.ph * 2);
+  u.armR.rotation.z = u.wave ? 2.6 + Math.sin(t * 9 + u.ph) * .35 : .06 + Math.sin(t * 1.3 + u.ph) * .03 + tk * (.25 + .2 * g1);
+  u.armL.rotation.z = -.06 - tk * (.12 + .1 * g2);
+  const s = u.walk ? Math.sin(t * 7 + u.ph) * .5 : 0; u.legL.rotation.x = s; u.legR.rotation.x = -s;
+  u.armL.rotation.x = -s * .7 - tk * (.35 + .25 * g2); u.armR.rotation.x = u.wave ? 0 : s * .7 - tk * (.5 + .3 * g1);
+  // Mirar: voltea la cabeza hacia quien habla o a quien le habla (sin pasarse de lo natural).
+  let ty = Math.sin(t * .37 + u.ph) * .12, tp = Math.sin(t * .29 + u.ph) * .03;
+  if (u.look) {
+    f.updateWorldMatrix(true, false); _lk.copy(u.look); f.worldToLocal(_lk); _lk.y -= 1.6;
+    ty = Math.max(-.85, Math.min(.85, Math.atan2(_lk.x, _lk.z))); tp = Math.max(-.35, Math.min(.35, -Math.atan2(_lk.y, Math.hypot(_lk.x, _lk.z))));
+  }
+  const kk = Math.min(1, dt * 4); u.yaw += (ty - u.yaw) * kk; u.pitch += (tp + Math.sin(t * 6.3 + u.ph) * tk * .06 - u.pitch) * kk;
+  u.headG.rotation.set(u.pitch, u.yaw, Math.sin(t * .5 + u.ph) * .02);
+  u.headG.position.y = 1.53 + Math.sin(t * 1.6 + u.ph) * .004;     // respiración
 }
 
 /* ---------- Vehículos ---------- */
