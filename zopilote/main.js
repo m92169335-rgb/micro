@@ -687,29 +687,69 @@ function nextPreset() { const i = (PRESETS.indexOf(preset) + 1) % PRESETS.length
 $('#bCam').onclick = toggleCam; $('#bHora').onclick = nextPreset; $('#bReset').onclick = resetPlane;
 
 /* ============================ SONIDO ============================ */
+// Motor de pistón de 6 cilindros sintetizado una vez en un bucle de 1.2 s (a 2000 RPM):
+// cada explosión = "pop" de escape + golpe grave; encima, el "wup-wup" de la hélice de 2 palas.
+// Al jugar, el bucle se acelera o frena según las RPM.
 let AC = null, eng = null;
+function engineBuffer(ac) {
+  const sr = ac.sampleRate, dur = 1.2, n = Math.floor(sr * dur), buf = ac.createBuffer(1, n, sr), d = buf.getChannelData(0);
+  const rps = 2000 / 60, fire = rps * 3, cyc = fire / 6, blade = rps * 2;
+  let seed = 11; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const cyl = [1, .8, .94, .72, .9, .84];
+  const nf = Math.round(dur * fire), L = Math.floor(sr * .035);
+  for (let k = 0; k < nf; k++) {
+    const t0 = Math.floor((k / fire + (rnd() - .5) * .0007) * sr), a = cyl[k % 6] * (.85 + rnd() * .3), f0 = 58 + rnd() * 16;
+    let lp = 0;
+    for (let i = 0; i < L; i++) {
+      const t = i / sr; lp += ((rnd() * 2 - 1) - lp) * .22;
+      d[(t0 + i) % n] += a * (lp * Math.exp(-t / .005) * 1.1 + Math.sin(6.2832 * f0 * t) * Math.exp(-t / .016) * .9);
+    }
+  }
+  let p1 = 0, p2 = 0;
+  for (let i = 0; i < n; i++) {
+    const t = i / sr; p1 += ((rnd() * 2 - 1) - p1) * .1; p2 += (p1 - p2) * .1;
+    d[i] += (p1 - p2) * Math.pow(.5 + .5 * Math.cos(6.2832 * blade * t), 3) * 1.4 + Math.sin(6.2832 * cyc * t) * .1;
+  }
+  // suavizado (dos pasos de filtro paso-bajo, calentado con el final del bucle para que no truene al repetir)
+  let y1 = 0, y2 = 0;
+  for (let i = n - 4000; i < n; i++) { y1 += (d[i] - y1) * .3; y2 += (y1 - y2) * .3; }
+  const o = new Float32Array(n); let pk = 0;
+  for (let i = 0; i < n; i++) { y1 += (d[i] - y1) * .3; y2 += (y1 - y2) * .3; o[i] = y2; pk = Math.max(pk, Math.abs(y2)); }
+  for (let i = 0; i < n; i++) d[i] = o[i] / pk * .9;
+  return buf;
+}
 function startAudio() {
   try {
     AC = new (window.AudioContext || window.webkitAudioContext)();
-    const out = AC.createGain(); out.gain.value = .5; out.connect(AC.destination);
-    const lp = AC.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 520; lp.Q.value = .7; lp.connect(out);
-    const g = AC.createGain(); g.gain.value = .0; g.connect(lp);
-    const o1 = AC.createOscillator(); o1.type = 'sawtooth'; const o2 = AC.createOscillator(); o2.type = 'square';
-    const am = AC.createGain(); am.gain.value = .5; const lfo = AC.createOscillator(); lfo.type = 'sine'; const lg = AC.createGain(); lg.gain.value = .35;
-    lfo.connect(lg); lg.connect(am.gain); o1.connect(am); o2.connect(am); am.connect(g);
-    const nb = AC.createBuffer(1, AC.sampleRate * 2, AC.sampleRate), nd = nb.getChannelData(0); for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
-    const ns = AC.createBufferSource(); ns.buffer = nb; ns.loop = true; const bp = AC.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 700; bp.Q.value = .6; const wg = AC.createGain(); wg.gain.value = 0;
-    ns.connect(bp); bp.connect(wg); wg.connect(out);
-    [o1, o2, lfo, ns].forEach(o => o.start());
-    eng = { o1, o2, lfo, g, wg, bp, lp };
+    const out = AC.createGain(); out.gain.value = .9; out.connect(AC.destination);
+    const comp = AC.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 3; comp.connect(out);
+    // motor
+    const src = AC.createBufferSource(); src.buffer = engineBuffer(AC); src.loop = true; src.playbackRate.value = .35;
+    const ws = AC.createWaveShaper(); const curve = new Float32Array(1024); for (let i = 0; i < 1024; i++) { const x = i / 511.5 - 1; curve[i] = Math.tanh(x * 1.8) / Math.tanh(1.8); } ws.curve = curve;
+    const body = AC.createBiquadFilter(); body.type = 'lowshelf'; body.frequency.value = 140; body.gain.value = 4;
+    const lp = AC.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 900; lp.Q.value = .6;
+    const g = AC.createGain(); g.gain.value = 0;
+    src.connect(ws); ws.connect(body); body.connect(lp); lp.connect(g); g.connect(comp);
+    // viento
+    const nb = AC.createBuffer(1, AC.sampleRate * 2, AC.sampleRate), nd = nb.getChannelData(0); let w = 0;
+    for (let i = 0; i < nd.length; i++) { w += ((Math.random() * 2 - 1) - w) * .08; nd[i] = w * 3; }
+    const ns = AC.createBufferSource(); ns.buffer = nb; ns.loop = true;
+    const bp = AC.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 500; bp.Q.value = .5;
+    const wg = AC.createGain(); wg.gain.value = 0; ns.connect(bp); bp.connect(wg); wg.connect(comp);
+    src.start(); ns.start();
+    eng = { src, lp, g, wg, bp, body };
   } catch (e) { }
 }
 function audioTick() {
-  if (!eng) return; const t = AC.currentTime, rpm = .25 + S.thr * .75;
-  eng.o1.frequency.setTargetAtTime(38 + rpm * 52, t, .12); eng.o2.frequency.setTargetAtTime((38 + rpm * 52) * 2.01, t, .12);
-  eng.lfo.frequency.setTargetAtTime((38 + rpm * 52) / 2, t, .12);
-  eng.g.gain.setTargetAtTime(S.crashed > 0 ? 0 : .22 + rpm * .18, t, .2); eng.lp.frequency.setTargetAtTime(380 + rpm * 520, t, .2);
-  eng.wg.gain.setTargetAtTime(Math.min(.35, S.V / 180) * (S.cam ? .6 : 1), t, .3); eng.bp.frequency.setTargetAtTime(500 + S.V * 12, t, .3);
+  if (!eng) return;
+  const t = AC.currentTime, cock = S.cam === 1;
+  const rpm = 750 + S.thr * 1850 + Math.min(S.V, 60) * 3;
+  eng.src.playbackRate.setTargetAtTime(rpm / 2000, t, .35);          // el motor sube y baja con inercia
+  eng.lp.frequency.setTargetAtTime((cock ? 420 : 750) + S.thr * (cock ? 700 : 1900), t, .3);
+  eng.body.gain.setTargetAtTime(cock ? 9 : 4, t, .3);
+  eng.g.gain.setTargetAtTime(S.crashed > 0 ? 0 : (.28 + S.thr * .42) * (cock ? 1.15 : .8), t, S.crashed > 0 ? .05 : .25);
+  eng.wg.gain.setTargetAtTime(Math.min(.22, S.V / 260) * (cock ? .5 : 1), t, .4);
+  eng.bp.frequency.setTargetAtTime(350 + S.V * 9, t, .4);
 }
 
 /* ============================ ARRANQUE ============================ */
@@ -742,7 +782,7 @@ function boot() {
   $('#help').innerHTML = isTouch
     ? 'Dedo izquierdo: arrastra para subir, bajar y girar<br>Barra derecha: motor · CÁMARA cambia de vista · HORA cambia la luz'
     : 'W / S subir y bajar · A / D girar · ↑ / ↓ motor · Espacio frenar<br>C cámara · H hora del día · R reiniciar';
-  window.__Z = { keys, sim: sec => { for (let t = 0; t < sec; t += 1 / 60) { keyTick(1 / 60); flight(1 / 60); } }, snap: () => { camPos.set(S.pos.x + Math.sin(S.yaw) * 16, S.pos.y + 4.5, S.pos.z + Math.cos(S.yaw) * 16); }, cam: c => { S.cam = c; }, S, H, groundH, STRIP, applyPreset, PRESETS, resetPlane, camera, renderer };
+  window.__Z = { engineBuffer, keys, sim: sec => { for (let t = 0; t < sec; t += 1 / 60) { keyTick(1 / 60); flight(1 / 60); } }, snap: () => { camPos.set(S.pos.x + Math.sin(S.yaw) * 16, S.pos.y + 4.5, S.pos.z + Math.cos(S.yaw) * 16); }, cam: c => { S.cam = c; }, S, H, groundH, STRIP, applyPreset, PRESETS, resetPlane, camera, renderer };
 }
 $('#go').onclick = () => {
   started = true; document.body.classList.add('playing'); $('#title').classList.add('hidden'); startAudio();
