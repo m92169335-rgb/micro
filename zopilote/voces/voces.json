@@ -179,6 +179,18 @@
 "finS_09_narrador": "Zopilote. Fin."
 },
 "hay": [
+"c10_05_nicanor",
+"c10_07_nicanor",
+"c11_02_nicanor",
+"c11_04_nicanor",
+"c11_08_nicanor",
+"c11_10_nicanor",
+"c12_04_nicanor",
+"c12_08_nicanor",
+"c13_03_nicanor",
+"c13_05_nicanor",
+"c13_07_nicanor",
+"c14_03_nicanor",
 "c1_03_nicanor",
 "c1_05_nicanor",
 "c1_10_nicanor",
@@ -203,6 +215,8 @@
 "c8_03_nicanor",
 "c8_06_nicanor",
 "c8_08_nicanor",
+"c9_04_nicanor",
+"c9_06_nicanor",
 "pro_02_nicanor"
 ]
 }
