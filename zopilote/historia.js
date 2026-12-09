@@ -69,12 +69,51 @@ export function init(G) {
     if (r.dead) return;
     marker();
   };
-  function kill() { const r = run; run = null; if (r) { r.dead = true; for (const t of r.ticks) t.rej(new Abort()); r.ticks.clear(); } cleanup(); }
+  function kill() { stopVoice(); const r = run; run = null; if (r) { r.dead = true; for (const t of r.ticks) t.rej(new Abort()); r.ticks.clear(); } cleanup(); }
   // Cámara de cine: posición y punto de mira fijos, o una función del tiempo.
   function cam(pos, look, fov = 42) { camT = 0; SHOT.on = true; camFn = typeof pos === 'function' ? pos : () => [pos, look, fov]; G.tick(0); }
   function camOff() { camFn = null; SHOT.on = false; G.snapCam(); }
   const chase = (back, up, side, fov = 46) => () => { const fx = -Math.sin(S.yaw), fz = -Math.cos(S.yaw), rx = Math.cos(S.yaw), rz = -Math.sin(S.yaw); return [V3(S.pos.x - fx * back + rx * side, S.pos.y + up, S.pos.z - fz * back + rz * side), V3(S.pos.x + fx * 8, S.pos.y + 1.2, S.pos.z + fz * 8), fov]; };
   function cine(on) { body.classList.toggle('cine', on); G.lock = on; if (on) { $('#obj').classList.remove('on'); $('#mk').style.opacity = 0; } }
+
+  /* ============================ VOCES (ElevenLabs) ============================ */
+  // voces/voces.json dice qué dice cada audio y cuáles existen. Cada línea suena sola si su audio está.
+  const VO = { lines: {}, have: new Set(), byKey: new Map(), buf: new Map(), src: null, tok: 0 };
+  const norm = t => t.replace(/\([^)]*\)/g, '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
+  fetch('voces/voces.json').then(r => r.json()).then(j => {
+    VO.lines = j.lineas; VO.have = new Set(j.hay);
+    for (const [id, t] of Object.entries(j.lineas)) VO.byKey.set(id.split('_')[0] + ':' + norm(t), id);
+  }).catch(() => { });
+  const pref = () => !current ? '' : current.id === 0 ? 'pro' : 'c' + current.id;
+  const voiceId = text => VO.byKey.get(pref() + ':' + norm(text));
+  const narrId = which => { const ids = Object.keys(VO.lines).filter(i => i.startsWith(pref() + '_') && i.endsWith('_narrador')); return which === 'last' ? ids[ids.length - 1] : ids[0]; };
+  function load(id) {
+    if (!id || !VO.have.has(id) || !G.ac) return null;
+    if (!VO.buf.has(id)) VO.buf.set(id, fetch('voces/' + id + '.mp3').then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(b => G.ac.decodeAudioData(b)).catch(() => null));
+    return VO.buf.get(id);
+  }
+  const preload = () => { for (const id of VO.have) if (id.startsWith(pref() + '_')) load(id); };
+  function stopVoice() { VO.tok++; if (VO.src) { const s0 = VO.src; VO.src = null; try { s0.stop(); } catch (e) { } } G.duck = 0; }
+  // Toca un audio; la promesa termina cuando acaba (o de inmediato si no existe).
+  function voice(id, isRadio) {
+    stopVoice(); const tok = VO.tok, pr = load(id); if (!pr) return Promise.resolve(false);
+    return pr.then(buf => new Promise(res => {
+      const ac = G.ac; if (!buf || !ac || tok !== VO.tok) return res(false);
+      const src = ac.createBufferSource(); src.buffer = buf; let node = src;
+      const out = ac.createGain(); out.gain.value = isRadio ? 1.5 : 1.2;
+      if (isRadio) { // sonido de walkie-talkie: sin graves ni agudos, un poco saturado
+        const hp = ac.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 420;
+        const pk = ac.createBiquadFilter(); pk.type = 'peaking'; pk.frequency.value = 1600; pk.gain.value = 6;
+        const ws = ac.createWaveShaper(), c = new Float32Array(256); for (let i = 0; i < 256; i++) { const x = i / 128 - 1; c[i] = Math.tanh(x * 2.4) / Math.tanh(2.4); } ws.curve = c;
+        const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2900;
+        src.connect(hp); hp.connect(pk); pk.connect(ws); ws.connect(lp); node = lp;
+      }
+      node.connect(out); out.connect(ac.destination);
+      VO.src = src; G.duck = 1;
+      src.onended = () => { if (VO.src === src) { VO.src = null; G.duck = 0; } res(true); };
+      src.start();
+    }));
+  }
 
   // Diálogo: toca para seguir. La primera vez que tocas termina de escribir la línea.
   let tapped = false;
@@ -82,31 +121,40 @@ export function init(G) {
   addEventListener('keydown', e => { if (e.code === 'Space' || e.code === 'Enter') { tapped = true; if (document.activeElement && document.activeElement.tagName === 'BUTTON') { e.preventDefault(); document.activeElement.blur(); } } });
   async function talk(lines) {
     const d = $('#dlg');
-    for (const [w, text] of lines) {
-      const [name, col] = WHO[w] || ['', '#fff'];
-      $('#dlgW').textContent = name; $('#dlgW').style.color = col; d.classList.add('on'); d.classList.remove('done');
-      let shown = 0; tapped = false; const minT = .35; let el = 0;
+    for (const [w, raw, flag] of lines) {
+      const [name, col] = WHO[w] || ['', '#fff'], isRadio = flag === 'r' || /^\(radio\)/.test(raw), text = raw.replace(/^\(radio\)\s*/, '');
+      $('#dlgW').textContent = (isRadio ? 'RADIO · ' : '') + name; $('#dlgW').style.color = col; d.classList.add('on'); d.classList.remove('done');
+      if (isRadio) G.radioBlip();
+      // con audio: la línea avanza sola cuando termina la voz; tocar la salta
+      let voiced = false, ended = false; voice(voiceId(raw), isRadio).then(ok => { voiced = ok; ended = true; });
+      let shown = 0, after = 0; tapped = false; const minT = .35; let el = 0;
       await every(dt => {
         el += dt; shown = Math.min(text.length, shown + dt * 48);
         $('#dlgT').textContent = text.slice(0, Math.floor(shown));
         if (shown >= text.length) d.classList.add('done');
+        if (voiced && ended && shown >= text.length && (after += dt) > .7) return true;
         if (tapped && el > minT) { tapped = false; if (shown < text.length) { shown = text.length; return false; } return true; }
         tapped = false;
       });
+      stopVoice();
     }
     d.classList.remove('on');
   }
   // Radio en pleno vuelo: no detiene el juego.
   let radioTimer = 0;
   function radio(w, text, secs) {
-    const [name, col] = WHO[w] || ['', '#fff']; G.radioBlip();
+    const [name, col] = WHO[w] || ['', '#fff']; G.radioBlip(); voice(voiceId(text), true);
     $('#radW').textContent = 'RADIO · ' + name; $('#radW').style.color = col; $('#radio').style.borderColor = col; $('#radT').textContent = text; $('#radio').style.opacity = 1;
     clearTimeout(radioTimer); radioTimer = setTimeout(() => $('#radio').style.opacity = 0, (secs || Math.max(4, text.length * .075)) * 1000);
   }
   const radioWait = (w, text, secs) => { secs = secs || Math.max(4, text.length * .075); radio(w, text, secs); return sleep(secs); };
 
   // Tarjetas negras de título y transiciones.
-  async function cardOn(small = '', big = '', p = '') { $('#cardS').textContent = small; $('#cardT').textContent = big; $('#cardP').textContent = p; $('#card').classList.add('on'); await sleep(1); }
+  async function cardOn(small = '', big = '', p = '', nar) {
+    $('#cardS').textContent = small; $('#cardT').textContent = big; $('#cardP').textContent = p; $('#card').classList.add('on');
+    const v = nar ? voice(narrId(nar), false) : null; await sleep(1);
+    if (v) { let done = false; v.then(() => done = true); let e = 0; await every(dt => done || (e += dt) > 9); }
+  }
   async function cardOff() { $('#card').classList.remove('on'); await sleep(.6); }
   async function preset(name) { const p = G.PRESET_BY_NAME[name]; if (G.preset !== p) { await sleep(.05); G.applyPreset(p); } }
 
@@ -162,9 +210,10 @@ export function init(G) {
   function begin(ch) {
     kill(); current = ch; G.free = false; G.paused = false; if (document.activeElement) document.activeElement.blur();
     body.classList.add('playing', 'story'); $('#title').classList.add('hidden'); $('#panel').classList.remove('on');
-    G.startAudio(); G.started = true; full(); $('#msg').style.opacity = 0;
+    G.startAudio(); if (G.ac) G.ac.resume(); G.started = true; full(); $('#msg').style.opacity = 0;
     run = { dead: false, ticks: new Set() };
     G.HOOK.crash = () => fail('Te estrellaste.');
+    preload();
     const r = run;
     ch.run().then(() => { if (run === r) complete(ch); }).catch(e => { if (!(e instanceof Abort)) { console.error(e); fail('Algo salió mal en este capítulo.'); } });
   }
@@ -192,11 +241,12 @@ export function init(G) {
   function panel(html) { const p = $('#panel'); p.innerHTML = html; p.classList.add('on'); p.scrollTop = 0; }
   $('#panel').addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return; const a = b.dataset.a;
+    if (G.ac && G.ac.state === 'suspended') G.ac.resume();
     if (a === 'retry') begin(current);
     else if (a === 'next') begin(CHAPTERS.find(c => c.id === current.id + 1));
     else if (a === 'menu') chapters();
     else if (a === 'free') startFree();
-    else if (a === 'resume') { $('#panel').classList.remove('on'); G.paused = false; G.muteEngine = false; }
+    else if (a === 'resume') { $('#panel').classList.remove('on'); G.paused = false; G.muteEngine = false; if (G.ac) G.ac.resume(); }
     else if (a === 'title') toTitle();
     else if (a === 'reset') { $('#panel').classList.remove('on'); G.paused = false; G.muteEngine = false; G.resetPlane(); }
     else if (a === 'ch') begin(CHAPTERS.find(c => c.id === +b.dataset.id));
@@ -223,7 +273,7 @@ export function init(G) {
     G.startAudio(); G.started = true; full(); G.resetPlane();
   }
   $('#bPause').onclick = () => {
-    if (!G.started) return; G.paused = true; G.muteEngine = true;
+    if (!G.started) return; G.paused = true; G.muteEngine = true; if (G.ac && VO.src) G.ac.suspend();
     panel(`<h3>PAUSA</h3><div class="sub">${current ? current.t.toUpperCase() : 'VUELO LIBRE'}</div><div class="row" style="flex-direction:column;align-items:stretch">
       <button class="main" data-a="resume">CONTINUAR</button>${current ? '<button data-a="retry">REINICIAR CAPÍTULO</button><button data-a="menu">CAPÍTULOS</button>' : '<button data-a="reset">VOLVER A LA PISTA</button><button data-a="menu">HISTORIA</button>'}<button data-a="title">SALIR</button></div>`);
   };
@@ -244,16 +294,16 @@ export function init(G) {
     await cardOff();
     await sleep(2.2);
     G.radioBlip();
-    await talk([['CUCA', 'Nicanor… mijo, si me escuchas… regresa.']]);
+    await talk([['CUCA', 'Nicanor… mijo, si me escuchas… regresa.', 'r']]);
     cam(() => { const fx = -Math.sin(S.yaw), fz = -Math.cos(S.yaw), rx = Math.cos(S.yaw), rz = -Math.sin(S.yaw); return [V3(S.pos.x + fx * 7 + rx * 2.2, S.pos.y + 1.6, S.pos.z + fz * 7 + rz * 2.2), V3(S.pos.x - fx * 1, S.pos.y + 1.1, S.pos.z - fz * 1), 46]; });
     await talk([['N', 'Los zopilotes siempre regresan, amá.']]);
     await sleep(1.6);
-    await cardOn('SIERRA DE ABAJO', 'TRES AÑOS ANTES'); await sleep(1.4);
+    await cardOn('SIERRA DE ABAJO', 'TRES AÑOS ANTES', '', 'first'); await sleep(1.4);
   }
 
   /* ============================ 1 · POLVO DE PLATA ============================ */
   async function polvoDePlata() {
-    await cardOn('CAPÍTULO 1', 'POLVO DE PLATA'); await preset('MAÑANA');
+    await cardOn('CAPÍTULO 1', 'POLVO DE PLATA', '', 'first'); await preset('MAÑANA');
     const ST = G.STRIP; onStrip(ST, -335); G.resetFields();
     const [px, pz] = [S.pos.x, S.pos.z];
     put(F.ITZEL, ...at(ST, -327, -7.5), ...at(ST, -331.5, -6.5)); put(F.N, ...at(ST, -331.5, -6.5), ...at(ST, -327, -7.5)); put(F.GUERO, ...at(ST, -300, -24), px, pz); F.GUERO.userData.wave = 1;
@@ -298,7 +348,7 @@ export function init(G) {
 
   /* ============================ 2 · LA CARTA DEL BANCO ============================ */
   async function cartaDelBanco() {
-    await cardOn('CAPÍTULO 2', 'LA CARTA DEL BANCO'); await preset('NOCHE');
+    await cardOn('CAPÍTULO 2', 'LA CARTA DEL BANCO', '', 'first'); await preset('NOCHE');
     const fo = G.STRIP.fonda; onStrip(G.STRIP, -335); G.muteEngine = true;
     const back = G.STRIP.fondaN.clone().setY(0).normalize(); // de la fonda hacia afuera
     const side = V3(-back.z, 0, back.x);
@@ -310,7 +360,7 @@ export function init(G) {
     await cardOff();
     $('#letter').innerHTML = `<h3>BANCO AGRÍCOLA DE LA SIERRA</h3>Tepalcate, a 14 de marzo de 1983.<br><br>Sr. Nicanor Ledesma:<br><br>Le notificamos que cuenta con <b>treinta (30) días</b> para liquidar su adeudo de <b>$480,000.00</b> pesos.<br><br>De lo contrario, el banco procederá al embargo de la aeronave matrícula <b>XB-ZOP</b>, «La Golondrina».`;
     $('#letter').classList.add('on'); tapped = false;
-    await talk([['N', '(lee la carta en voz baja)']]);
+    await talk([['N', 'Banco Agrícola de la Sierra… cuenta con treinta días para pagar cuatrocientos ochenta mil pesos… o el banco embarga la aeronave… La Golondrina.']]);
     $('#letter').classList.remove('on');
     await talk([['N', 'Treinta días, amá. Si nos quitan la Golondrina, no tenemos nada.'], ['CUCA', '…'], ['N', '¿Qué tiene? ¿Por qué llora?'],
       ['CUCA', 'Nada, mijo. Es que tu papá… tu papá recibió una carta igualita.'], ['N', '¿Y qué hizo?']]);
@@ -321,15 +371,15 @@ export function init(G) {
 
   /* ============================ 3 · LA CARRETERA ============================ */
   async function laCarretera() {
-    await cardOn('CAPÍTULO 3', 'LA CARRETERA'); await preset('TORMENTA');
+    await cardOn('CAPÍTULO 3', 'LA CARRETERA', '', 'first'); await preset('TORMENTA');
     inAir(1700, G.canyonZ(1700), 110, yawAlongX(1700, -1), 44); S.turb = .7; autopilot(44, 0);
     spawnTrucks();
     cine(true); cam(chase(16, 4.5, 5, 48)); await cardOff();
     await sleep(1.2);
     G.radioBlip();
     await talk([['ITZEL', '(radio) Nicanor, ¿me oyes? Se fue la luz en todo Tepalcate y la pista está hecha un lodazal. ¡No bajes aquí!'],
-      ['N', 'Me queda gasolina para diez minutos, Itzel. ¿Dónde quieres que baje, en el río?'],
-      ['ITZEL', 'La carretera federal. Está derechita junto al pueblo… nomás fíjate en los tráilers.']]);
+      ['N', 'Me queda gasolina para diez minutos, Itzel. ¿Dónde quieres que baje, en el río?', 'r'],
+      ['ITZEL', 'La carretera federal. Está derechita junto al pueblo… nomás fíjate en los tráilers.', 'r']]);
     G.drive = null; cine(false); camOff(); S.thr = .55;
     obj('Aterriza en la carretera federal. Cuidado con los tráilers.');
     target(V3(-650, G.groundH(-650, G.roadZ(-650)) + 2, G.roadZ(-650)), 'CARRETERA');
@@ -377,7 +427,7 @@ export function init(G) {
 
   /* ============================ 4 · LAS CAJAS ============================ */
   async function lasCajas() {
-    await cardOn('CAPÍTULO 4', 'LAS CAJAS'); await preset('ATARDECER');
+    await cardOn('CAPÍTULO 4', 'LAS CAJAS', '', 'first'); await preset('ATARDECER');
     const ST = G.STRIP, S2 = G.STRIP2; onStrip(ST, -335); S.load = 1;
     car = car || G.makeCar(); car.visible = true; const [cx, cz] = at(ST, -318, -16); car.position.set(cx, G.groundH(cx, cz), cz); car.rotation.y = -ST.a - Math.PI / 2;
     put(F.POETA, ...at(ST, -326, -10), S.pos.x, S.pos.z); put(F.N, ...at(ST, -331, -6), ...at(ST, -326, -10));
@@ -413,12 +463,12 @@ export function init(G) {
     await talk([['N', 'Ya pagué el banco, Itzel. La Golondrina es nuestra.'], ['ITZEL', '¿De dónde sacaste tanto dinero?'], ['N', 'Un flete. Café.']]);
     cam(V3(F.N.position.x + sd.x * 1.3 - nn.x * 1.6, gy + 1.62, F.N.position.z + sd.z * 1.3 - nn.z * 1.6), V3(ix, F.ITZEL.position.y + 1.5, iz), 30);
     await talk([['ITZEL', 'Café.'], ['ITZEL', '…Ajá.']]);
-    await cardOn('', '', 'Era la primera vez que Nicanor le mentía a Itzel.'); await sleep(2.2);
+    await cardOn('', '', 'Era la primera vez que Nicanor le mentía a Itzel.', 'last'); await sleep(2.2);
   }
 
   /* ============================ 5 · LA GARGANTA DEL DIABLO ============================ */
   async function laGarganta() {
-    await cardOn('CAPÍTULO 5', 'LA GARGANTA DEL DIABLO'); await preset('ATARDECER');
+    await cardOn('CAPÍTULO 5', 'LA GARGANTA DEL DIABLO', '', 'first'); await preset('ATARDECER');
     const ST = G.STRIP, S2 = G.STRIP2; onStrip(ST, 330, -1);
     const xs = [-650, -850, -1050, -1250, -1450, -1650, -1850, -2100, -2350, -2600, -2850, -3100, -3350, -3600, -3850, -4100];
     const pts = xs.map(x => { const z = G.canyonZ(x); return V3(x, G.groundH(x, z) + 20, z); });
@@ -430,7 +480,7 @@ export function init(G) {
     await cardOff();
     G.radioBlip();
     await talk([['POETA', '(radio) Regla de oro, muchacho: en la Garganta del Diablo, pegadito al suelo. Ahí el radar no ve ni a Dios.'],
-      ['POETA', 'Si subes de sesenta metros, el radar te ve. Sigue los aros.']]);
+      ['POETA', 'Si subes de sesenta metros, el radar te ve. Sigue los aros.', 'r']]);
     cine(false); camOff();
     obj('Despega y entra a la Garganta, rumbo a los aros.'); target(pts[0], 'ARO 1');
     await until(() => !S.ground && agl() > 8);
@@ -473,12 +523,12 @@ export function init(G) {
     const d0 = G.drive; G.drive = dt => { d0(dt); follow(dt); };
     cam(t => { const fx = -Math.sin(S.yaw), fz = -Math.cos(S.yaw); const c = S.pos.clone().add(off.clone().multiplyScalar(.5)); return [V3(c.x + fx * 26 + off.z * .3, c.y + 3, c.z + fz * 26 - off.x * .3), c, 44]; });
     G.radioBlip();
-    await talk([['CUERVO', 'Nada mal, Zopilote. Nada mal.'], ['CUERVO', 'Pero el cielo es chico. Nos vamos a volver a ver.']]);
+    await talk([['CUERVO', 'Nada mal, Zopilote. Nada mal.', 'r'], ['CUERVO', 'Pero el cielo es chico. Nos vamos a volver a ver.', 'r']]);
     G.radioBlip();
     await talk([['POETA', '(radio) Bienvenido a la familia, Nicanor.']]);
-    await cardOn('', '', '«Bienvenido a la familia». Esa noche, Nicanor no pudo dormir.'); await sleep(2.4);
+    await cardOn('', '', '«Bienvenido a la familia». Esa noche, Nicanor no pudo dormir.', 'last'); await sleep(2.4);
   }
 
   // Para pruebas automáticas.
-  window.__H = { begin: id => begin(CHAPTERS.find(c => c.id === id)), save, chapters, get run() { return run; }, get rings() { return rings; } };
+  window.__H = { begin: id => begin(CHAPTERS.find(c => c.id === id)), save, chapters, get run() { return run; }, get rings() { return rings; }, VO };
 }

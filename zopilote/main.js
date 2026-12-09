@@ -1322,8 +1322,8 @@ function audioTick() {
   eng.src.playbackRate.setTargetAtTime(rpm / 2000, t, .35);          // el motor sube y baja con inercia
   eng.lp.frequency.setTargetAtTime((cock ? 420 : 750) + S.thr * (cock ? 700 : 1900), t, .3);
   eng.body.gain.setTargetAtTime(cock ? 9 : 4, t, .3);
-  eng.g.gain.setTargetAtTime(S.crashed > 0 || G.muteEngine ? 0 : (.28 + S.thr * .42) * (cock ? 1.15 : .8) * (S.eFail ? (S.sput > .5 ? 1 : .25) : 1), t, S.crashed > 0 ? .05 : S.eFail ? .04 : .25);
-  eng.wg.gain.setTargetAtTime(Math.min(.22, S.V / 260) * (cock ? .5 : 1), t, .4);
+  eng.g.gain.setTargetAtTime(S.crashed > 0 || G.muteEngine ? 0 : (1 - .55 * G.duck) * (.28 + S.thr * .42) * (cock ? 1.15 : .8) * (S.eFail ? (S.sput > .5 ? 1 : .25) : 1), t, S.crashed > 0 ? .05 : S.eFail ? .04 : .25);
+  eng.wg.gain.setTargetAtTime(Math.min(.22, S.V / 260) * (cock ? .5 : 1) * (1 - .6 * G.duck), t, .4);
   eng.bp.frequency.setTargetAtTime(350 + S.V * 9, t, .4);
 }
 
@@ -1344,7 +1344,7 @@ function radioBlip() {
 // Puente con la historia (historia.js): todo lo que necesita para contar y jugar los capítulos.
 const G = { THREE, S, IN, HOOK, SHOT, scene, camera, renderer, STRIP, STRIP2, STRIPS, FIELDS, groundH, roadZ, riverZ, canyonZ, stripAt, stripLocal, fieldDone, resetFields,
   makeFigure, animFigure, makeTruck, makeCar, carLight, plane, say, puff, radioBlip, resetPlane, syncPlane, setNight, cones, keys,
-  PRESETS, PRESET_BY_NAME, applyPreset: p => applyPreset(p), get preset() { return preset; }, drive: null, tick: null, lock: false, paused: false, muteEngine: false, rival: null,
+  PRESETS, PRESET_BY_NAME, applyPreset: p => applyPreset(p), get preset() { return preset; }, drive: null, tick: null, lock: false, paused: false, muteEngine: false, duck: 0, get ac() { return AC; }, rival: null,
   snapCam: () => { camPos.set(S.pos.x + Math.sin(S.yaw) * 16, S.pos.y + 4.5, S.pos.z + Math.cos(S.yaw) * 16); }, free: false,
   get started() { return started; }, set started(v) { started = v; }, startAudio: () => { if (!AC) startAudio(); }, smooth, lerp, clamp };
 window.G = G;

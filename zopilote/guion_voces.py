@@ -1,3 +1,5 @@
+# Guion de voces de Zopilote: genera guion_elevenlabs.md y voces/voces.json.
+# Después de copiar audios nuevos a voces/, vuelve a correr: python3 guion_voces.py
 L = []  # (capítulo, personaje, texto)
 def ch(c, *lines):
     for who, t in lines: L.append((c, who, t))
@@ -99,6 +101,13 @@ for w in ORDER:
     name,desc=VOZ[w]; mine=[x for x in ids if x[2]==w]
     out+=['---','',f'## {name} · {len(mine)} audios','','**Voz:**','```',desc,'```','']
     for i,c,_,t in mine: out+=[f'`{i}`','```',t,'```','']
-open('/home/user/micro/zopilote/guion_elevenlabs.md','w').write('\n'.join(out))
+import os, json
+HERE = os.path.dirname(os.path.abspath(__file__))
+open(os.path.join(HERE, 'guion_elevenlabs.md'), 'w').write('\n'.join(out))
+# Mapa para el juego: qué dice cada audio y cuáles ya existen en voces/
+os.makedirs(os.path.join(HERE, 'voces'), exist_ok=True)
+hay = sorted(i for i, *_ in ids if os.path.exists(os.path.join(HERE, 'voces', i + '.mp3')))
+json.dump({'lineas': {i: t for i, c, w, t in ids}, 'hay': hay}, open(os.path.join(HERE, 'voces', 'voces.json'), 'w'), ensure_ascii=False, indent=0)
+print('audios en voces/:', len(hay), hay)
 for w in ORDER: print(w,sum(1 for x in ids if x[2]==w))
 print('total',len(ids))
