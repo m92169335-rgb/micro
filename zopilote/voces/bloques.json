@@ -1,0 +1,248 @@
+[
+ {
+  "id": "nicanor_1",
+  "lineas": [
+   "c1_12_nicanor",
+   "c4_03_nicanor",
+   "c4_08_nicanor",
+   "c4_10_nicanor",
+   "c5_05_nicanor",
+   "c6_03_nicanor",
+   "c6_06_nicanor",
+   "c6_08_nicanor",
+   "c7_03_nicanor",
+   "c7_07_nicanor",
+   "c7_10_nicanor",
+   "c8_03_nicanor",
+   "c8_06_nicanor",
+   "c8_08_nicanor"
+  ]
+ },
+ {
+  "id": "nicanor_2",
+  "lineas": [
+   "c9_04_nicanor",
+   "c9_06_nicanor",
+   "c10_05_nicanor",
+   "c10_07_nicanor",
+   "c11_02_nicanor",
+   "c11_04_nicanor",
+   "c11_08_nicanor",
+   "c11_10_nicanor",
+   "c12_04_nicanor",
+   "c12_08_nicanor",
+   "c13_03_nicanor",
+   "c13_05_nicanor",
+   "c13_07_nicanor",
+   "c14_03_nicanor"
+  ]
+ },
+ {
+  "id": "nicanor_3",
+  "lineas": [
+   "c14_05_nicanor",
+   "c15_05_nicanor",
+   "c15_09_nicanor",
+   "c16_04_nicanor",
+   "c16_07_nicanor",
+   "c16_09_nicanor",
+   "finA_03_nicanor",
+   "finA_09_nicanor",
+   "finB_03_nicanor",
+   "finB_04_nicanor",
+   "finS_04_nicanor",
+   "finS_08_nicanor"
+  ]
+ },
+ {
+  "id": "itzel_1",
+  "lineas": [
+   "c1_04_itzel",
+   "c1_06_itzel",
+   "c1_07_itzel",
+   "c1_08_itzel",
+   "c1_09_itzel",
+   "c1_13_itzel",
+   "c3_02_itzel",
+   "c3_04_itzel",
+   "c4_09_itzel",
+   "c4_11_itzel"
+  ]
+ },
+ {
+  "id": "itzel_2",
+  "lineas": [
+   "c4_12_itzel",
+   "c6_05_itzel",
+   "c13_04_itzel",
+   "c13_06_itzel",
+   "c13_08_itzel",
+   "c16_02_itzel",
+   "c16_06_itzel",
+   "finA_06_itzel",
+   "finA_07_itzel",
+   "finA_08_itzel"
+  ]
+ },
+ {
+  "id": "poeta_1",
+  "lineas": [
+   "c3_05_poeta",
+   "c3_06_poeta",
+   "c3_08_poeta",
+   "c3_09_poeta",
+   "c4_02_poeta",
+   "c4_04_poeta",
+   "c4_05_poeta",
+   "c4_06_poeta",
+   "c5_02_poeta",
+   "c5_03_poeta",
+   "c5_08_poeta",
+   "c6_02_poeta"
+  ]
+ },
+ {
+  "id": "poeta_2",
+  "lineas": [
+   "c6_04_poeta",
+   "c8_05_poeta",
+   "c8_07_poeta",
+   "c10_02_poeta",
+   "c10_03_poeta",
+   "c12_06_poeta",
+   "c12_07_poeta",
+   "c12_09_poeta",
+   "c15_02_poeta",
+   "c15_04_poeta",
+   "finS_02_poeta",
+   "finS_03_poeta"
+  ]
+ },
+ {
+  "id": "cuca_1",
+  "lineas": [
+   "pro_01_cuca",
+   "c2_05_cuca",
+   "c2_07_cuca",
+   "c2_08_cuca",
+   "c11_03_cuca",
+   "c11_05_cuca",
+   "c11_06_cuca",
+   "c11_07_cuca",
+   "c11_09_cuca",
+   "c11_11_cuca",
+   "c16_03_cuca",
+   "c16_05_cuca",
+   "finS_07_cuca"
+  ]
+ },
+ {
+  "id": "cuervo_1",
+  "lineas": [
+   "c5_04_cuervo",
+   "c5_06_cuervo",
+   "c5_07_cuervo",
+   "c9_02_cuervo",
+   "c9_03_cuervo",
+   "c9_05_cuervo",
+   "c9_07_cuervo",
+   "c10_04_cuervo",
+   "c10_06_cuervo",
+   "c10_08_cuervo",
+   "c15_06_cuervo",
+   "c15_07_cuervo",
+   "finS_05_cuervo"
+  ]
+ },
+ {
+  "id": "guero_1",
+  "lineas": [
+   "c1_02_guero",
+   "c1_11_guero",
+   "c13_02_guero",
+   "c15_03_guero",
+   "c15_08_guero",
+   "c16_08_guero"
+  ]
+ },
+ {
+  "id": "garza_1",
+  "lineas": [
+   "c7_02_garza",
+   "c7_04_garza",
+   "c7_09_garza",
+   "c14_02_garza",
+   "c14_04_garza",
+   "c14_06_garza",
+   "c14_07_garza",
+   "finA_02_garza"
+  ]
+ },
+ {
+  "id": "whitlock_1",
+  "lineas": [
+   "c7_05_whitlock",
+   "c7_06_whitlock",
+   "c7_08_whitlock",
+   "c7_11_whitlock",
+   "c8_02_whitlock",
+   "c8_04_whitlock",
+   "c12_02_whitlock",
+   "c12_03_whitlock",
+   "c12_05_whitlock"
+  ]
+ },
+ {
+  "id": "cargador_1",
+  "lineas": [
+   "c4_07_cargador",
+   "c6_07_cargador"
+  ]
+ },
+ {
+  "id": "narrador_1",
+  "lineas": [
+   "pro_03_narrador",
+   "c1_01_narrador",
+   "c2_01_narrador",
+   "c3_01_narrador",
+   "c4_01_narrador",
+   "c4_13_narrador",
+   "c5_01_narrador",
+   "c5_09_narrador",
+   "c6_01_narrador",
+   "c7_01_narrador",
+   "c7_12_narrador"
+  ]
+ },
+ {
+  "id": "narrador_2",
+  "lineas": [
+   "c8_01_narrador",
+   "c9_01_narrador",
+   "c10_01_narrador",
+   "c11_01_narrador",
+   "c11_12_narrador",
+   "c12_01_narrador",
+   "c13_01_narrador",
+   "c14_01_narrador",
+   "c15_01_narrador",
+   "c16_01_narrador",
+   "c16_10_narrador"
+  ]
+ },
+ {
+  "id": "narrador_3",
+  "lineas": [
+   "finA_01_narrador",
+   "finA_04_narrador",
+   "finA_05_narrador",
+   "finB_01_narrador",
+   "finB_02_narrador",
+   "finB_05_narrador",
+   "finS_01_narrador",
+   "finS_06_narrador",
+   "finS_09_narrador"
+  ]
+ }
+]
