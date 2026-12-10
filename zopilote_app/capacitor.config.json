@@ -1,0 +1,11 @@
+{
+  "appId": "mx.zopilote.juego",
+  "appName": "Zopilote",
+  "webDir": "www",
+  "backgroundColor": "#120d09",
+  "android": { "allowMixedContent": false, "webContentsDebuggingEnabled": false },
+  "plugins": {
+    "SplashScreen": { "launchShowDuration": 1400, "backgroundColor": "#120d09", "showSpinner": false, "androidScaleType": "CENTER_CROP" },
+    "StatusBar": { "overlaysWebView": true, "style": "DARK" }
+  }
+}

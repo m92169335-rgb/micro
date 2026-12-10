@@ -545,6 +545,33 @@ function buildRiver() {
 }
 
 /* ---------- Pista, cerca, galera, manga de viento ---------- */
+// Modo foto: la cámara gira alrededor de la avioneta; se arrastra para girar y se pellizca para acercar.
+const PHOTO = { on: false, yaw: 2.4, pitch: .18, dist: 15, snap: null };
+{
+  const ptrs = new Map(); let pinch0 = 0, dist0 = 15;
+  const cv = renderer.domElement;
+  cv.addEventListener('pointerdown', e => { if (!PHOTO.on) return; ptrs.set(e.pointerId, [e.clientX, e.clientY]); if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; pinch0 = Math.hypot(a[0] - b[0], a[1] - b[1]); dist0 = PHOTO.dist; } });
+  addEventListener('pointermove', e => {
+    if (!PHOTO.on || !ptrs.has(e.pointerId)) return; const p = ptrs.get(e.pointerId);
+    if (ptrs.size === 1) { PHOTO.yaw -= (e.clientX - p[0]) * .008; PHOTO.pitch = clamp(PHOTO.pitch + (e.clientY - p[1]) * .006, -.35, 1.35); }
+    ptrs.set(e.pointerId, [e.clientX, e.clientY]);
+    if (ptrs.size === 2 && pinch0) { const [a, b] = [...ptrs.values()]; PHOTO.dist = clamp(dist0 * pinch0 / Math.max(20, Math.hypot(a[0] - b[0], a[1] - b[1])), 6, 60); }
+  });
+  const up = e => { ptrs.delete(e.pointerId); if (ptrs.size < 2) pinch0 = 0; };
+  addEventListener('pointerup', up); addEventListener('pointercancel', up);
+  cv.addEventListener('wheel', e => { if (PHOTO.on) PHOTO.dist = clamp(PHOTO.dist * (1 + Math.sign(e.deltaY) * .1), 6, 60); }, { passive: true });
+}
+// Viento: cambia despacio, sopla más fuerte en tormenta y cerca del mar, con ráfagas.
+const WIND = { x: 0, z: 0, spd: 0, gust: 0, k: 1 }, WSOCKS = [];
+function windTick(dt) {
+  const t = T, dir = 1.2 + 1.1 * Math.sin(t / 170) + 1.4 * (vn(t * .006, 3.3) - .5);
+  const coast = clamp(1 - (S.pos.x - coastX(S.pos.z)) / 900, 0, 1);
+  let spd = (1.5 + 4 * vn(t * .015, 7.7)) * (stormOn ? 2.6 : 1) + coast * 3;
+  WIND.gust = (vn(t * .9, 11.3) - .5) * 2 * spd * .35;
+  spd = Math.max(0, spd + WIND.gust) * WIND.k * (AJ.dif === 'facil' ? .5 : 1);
+  WIND.spd = spd; WIND.x = Math.cos(dir) * spd; WIND.z = Math.sin(dir) * spd;
+  for (const [ws, sock] of WSOCKS) { ws.rotation.y = Math.atan2(-WIND.z, WIND.x) + Math.sin(t * 3 + ws.position.x) * .05 * spd / 8; sock.rotation.z = Math.PI / 2 - clamp(1.25 - spd / 7, .05, 1.25) + Math.sin(t * 7.3) * .03; }
+}
 function buildStrip(S0, full) {
   const tex = canvasTex(256, 2048, (g, w, h) => {
     const im = g.createImageData(w, h);
@@ -625,7 +652,7 @@ function buildStrip(S0, full) {
   const pole = new THREE.Mesh(new THREE.CylinderGeometry(.05, .06, 6, 6), roof); pole.position.y = 3;
   const sock = new THREE.Mesh(new THREE.CylinderGeometry(.35, .14, 2.2, 14, 1, true), patch(new THREE.MeshStandardMaterial({ color: '#e0641e', roughness: .9, side: THREE.DoubleSide }), false));
   sock.rotation.z = Math.PI / 2 - .15; sock.position.set(1.15, 5.8, 0); ws.add(pole, sock); ws.traverse(o => { if (o.isMesh) o.castShadow = true; });
-  const [wx, wz] = at(-S0.L / 2 + 140, S0.W / 2 + 20); ws.position.set(wx, groundH(wx, wz), wz); ws.rotation.y = 2.2; scene.add(ws);
+  const [wx, wz] = at(-S0.L / 2 + 140, S0.W / 2 + 20); ws.position.set(wx, groundH(wx, wz), wz); ws.rotation.y = 2.2; scene.add(ws); WSOCKS.push([ws, sock]);
 }
 
 /* ============================ MUNDO DE LA HISTORIA ============================ */
@@ -833,10 +860,11 @@ function makeFigure(o = {}) {
   for (const [ar, x] of [[armL, -.214], [armR, .214]]) {
     ar.position.set(x, 1.45, 0); g.add(ar);
     cap(.05, .22, sleeve, 0, -.15, 0, ar);                         // brazo
-    if (o.short) { cyl(.062, .06, .1, sleeve, 0, -.2, 0, ar); cap(.044, .26, sk, 0, -.45, .005, ar); } // manga corta
-    else cap(.044, .24, sleeve, 0, -.44, .005, ar);                // antebrazo
-    ball(.04, sk, 0, -.62, .012, ar, .62, 1.25, 1.05);              // mano
-    ball(.017, sk, 0, -.6, .042, ar, .9, 1.6, .9);                  // pulgar
+    const fa = new THREE.Group(); fa.position.set(0, -.3, 0); ar.add(fa); ar.userData.fore = fa; // codo: el antebrazo dobla aquí
+    if (o.short) { cyl(.062, .06, .1, sleeve, 0, -.2, 0, ar); ball(.045, sk, 0, 0, 0, fa); cap(.044, .26, sk, 0, -.15, .005, fa); } // manga corta
+    else { ball(.047, sleeve, 0, 0, 0, fa); cap(.044, .24, sleeve, 0, -.14, .005, fa); } // antebrazo
+    ball(.04, sk, 0, -.32, .012, fa, .62, 1.25, 1.05);              // mano
+    ball(.017, sk, 0, -.30, .042, fa, .9, 1.6, .9);                 // pulgar
   }
   cyl(.047, .052, .1, sk, 0, 1.54, .005, g);                        // cuello
   const n0 = g.children.length;                                     // de aquí en adelante todo es cabeza
@@ -890,10 +918,17 @@ function animFigure(f, t, dt = 1 / 60) {
   const wk = u.walk || 0, s = wk ? Math.sin(t * 7 * Math.max(1, wk * .85) + u.ph) * .5 * Math.min(1.5, wk) : 0; u.legL.rotation.x = s; u.legR.rotation.x = -s;
   u.armL.rotation.x = -s * .7 - tk * (.35 + .25 * g2); u.armR.rotation.x = u.wave ? 0 : s * .7 - tk * (.5 + .3 * g1);
   // Poses de acción: cargar una caja, abrazar.
-  if (!u.box && u.carry) { u.box = new THREE.Mesh(new THREE.BoxGeometry(.42, .3, .34), M('#9a7a52', { roughness: .9 })); u.box.position.set(0, 1.18, .27); u.box.castShadow = true; f.add(u.box); }
+  if (!u.box && u.carry) { u.box = new THREE.Mesh(new THREE.BoxGeometry(.42, .3, .34), M('#9a7a52', { roughness: .9 })); u.box.position.set(0, 1.12, .36); u.box.castShadow = true; f.add(u.box); }
   if (u.box) u.box.visible = !!u.carry;
-  if (u.carry) { u.armL.rotation.set(-.95, 0, .3); u.armR.rotation.set(-.95, 0, -.3); u.box.position.y = 1.18 + Math.abs(s) * .03; }
-  if (u.hug) { const b = Math.sin(t * 1.4 + u.ph) * .04; u.armL.rotation.set(-.5 + b, 0, -.5); u.armR.rotation.set(-.5 - b, 0, .5); }
+  // Codos: un poco doblados siempre, más al caminar y al hablar con las manos.
+  const fL = u.armL.userData.fore, fR = u.armR.userData.fore;
+  if (fL && fR) {
+    fL.rotation.set(-.18 - Math.abs(s) * .35 - tk * (.55 + .3 * g2), 0, 0);
+    fR.rotation.set(u.wave ? -.2 : -.18 - Math.abs(s) * .35 - tk * (.7 + .35 * g1), 0, u.wave ? -.5 + Math.sin(t * 9 + u.ph) * .45 : 0);
+    if (u.wave) u.armR.rotation.z = 2.3 + Math.sin(t * 4.5 + u.ph) * .08;
+  }
+  if (u.carry) { u.armL.rotation.set(-.45, 0, .12); u.armR.rotation.set(-.45, 0, -.12); if (fL) { fL.rotation.set(-1.15, 0, 0); fR.rotation.set(-1.15, 0, 0); } u.box.position.set(0, 1.12 + Math.abs(s) * .03, .36); }
+  if (u.hug) { const b = Math.sin(t * 1.4 + u.ph) * .04; u.armL.rotation.set(-1.05 + b, 0, -.42); u.armR.rotation.set(-1.05 - b, 0, .42); if (fL) { fL.rotation.set(-.15, 0, 1.25); fR.rotation.set(-.15, 0, -1.25); } }
   if (wk) f.position.y += 0; // (la altura la pone quien la mueve)
   // Mirar: voltea la cabeza hacia quien habla o a quien le habla (sin pasarse de lo natural).
   let ty = Math.sin(t * .37 + u.ph) * .12, tp = Math.sin(t * .29 + u.ph) * .03;
@@ -976,7 +1011,13 @@ function drawRadioLCD(dt) {
 }
 function setRadioText(t) { RADIO_LCD.text = (t || 'XEZOP  98.5 FM').toUpperCase(); RADIO_LCD.x = 0; drawRadioLCD(0); }
 // Pintura y mejoras de la Golondrina (se compran en el hangar del mundo abierto).
-const PAINT = { stripe: '#9c2a22', trim: '#c8a15a' }, UP = { motor: 0, tren: 0 };
+const PAINT = { stripe: '#9c2a22', trim: '#c8a15a' }, UP = { motor: 0, tren: 0, plane: 'golondrina' };
+// Dos avionetas: la Golondrina (ágil) y el Cóndor (grande, rápido, carga más; se compra en el hangar).
+const PLANES = {
+  golondrina: { thr: 1, roll: 1, pitch: 1, liftV: 25, drag: 1, loadK: 1, reg: 'XB-ZOP' },
+  condor: { thr: 1.34, roll: .74, pitch: .82, liftV: 28.5, drag: .9, loadK: .4, reg: 'XB-CDR' },
+};
+const PL = () => PLANES[UP.plane] || PLANES.golondrina;
 let repaint = null;
 function buildPlane() {
   const drawSkin = (g, w, h) => {
@@ -995,7 +1036,7 @@ function buildPlane() {
     // matrícula mexicana privada en los dos lados, leyendo de cola a nariz
     const reg = (u, rot) => {
       g.save(); g.translate(u * w, (1 - .675) * h); g.rotate(rot); g.font = '700 86px Helvetica,Arial'; g.textAlign = 'center'; g.textBaseline = 'middle';
-      const tw = g.measureText('XB-ZOP').width; g.scale(300 / tw, 1); g.fillStyle = '#1d1f22'; g.fillText('XB-ZOP', 0, 0); g.restore();
+      const RG = PL().reg, tw = g.measureText(RG).width; g.scale(300 / tw, 1); g.fillStyle = '#1d1f22'; g.fillText(RG, 0, 0); g.restore();
     };
     reg(.29, Math.PI / 2); reg(.71, -Math.PI / 2);
   };
@@ -1039,7 +1080,8 @@ function buildPlane() {
   // Hélice
   const spin = new THREE.Mesh(new THREE.ConeGeometry(.2, .45, 18).rotateX(-Math.PI / 2), red); spin.position.set(0, AX, -3.75); exterior.add(spin);
   const prop = new THREE.Group(); prop.position.set(0, AX, -3.62);
-  for (const a of [0, Math.PI]) { const bl = new THREE.Mesh(new THREE.BoxGeometry(.13, .95, .035), dark); bl.position.y = .5; const pv = new THREE.Group(); pv.rotation.z = a; pv.add(bl); bl.rotation.y = .35; prop.add(pv); }
+  const blades = []; for (const a of [0, Math.PI, 0]) { const bl = new THREE.Mesh(new THREE.BoxGeometry(.13, .95, .035), dark); bl.position.y = .5; const pv = new THREE.Group(); pv.rotation.z = a; pv.add(bl); bl.rotation.y = .35; prop.add(pv); blades.push(pv); }
+  blades[2].visible = false; plane.userData.blades = blades;
   const disc = new THREE.Mesh(new THREE.CircleGeometry(1.02, 40), new THREE.MeshBasicMaterial({ color: '#cfc8bb', transparent: true, opacity: 0, depthWrite: false }));
   prop.add(disc); exterior.add(prop); plane.userData.prop = prop; plane.userData.disc = disc;
   // Luces de navegación (roja izquierda, verde derecha, blanca en la cola), antena y escape
@@ -1048,6 +1090,15 @@ function buildPlane() {
   }
   exterior.add(cyl(new THREE.Vector3(0, WY + .08, .6), new THREE.Vector3(0, WY + .7, 1.0), .012, dark));
   exterior.add(cyl(new THREE.Vector3(.3, AX - .5, -2.4), new THREE.Vector3(.33, AX - .62, -1.7), .045, metal));
+  // Piezas que solo lleva el Cóndor: góndola de carga en la panza, puntas de ala largas, aleta dorsal y escape doble
+  const cd = new THREE.Group(); cd.name = 'condorParts'; cd.visible = false; exterior.add(cd);
+  const podG = new THREE.CapsuleGeometry(.36, 2.4, 6, 14); podG.rotateX(Math.PI / 2); podG.scale(1.25, .78, 1);
+  const pod = new THREE.Mesh(podG, white); pod.position.set(0, AX - .78, -.25); cd.add(pod);
+  for (const z of [-.9, .5]) cd.add(cyl(new THREE.Vector3(0, AX - .5, z), new THREE.Vector3(0, AX - .62, z), .06, metal));
+  for (const s of [-1, 1]) { const ext = new THREE.Mesh(airfoil(1.3, 1.1, .12), white); ext.position.set(s > 0 ? 6.6 : -5.5, WY + .01, -.8); cd.add(ext); const wl = new THREE.Mesh(new THREE.BoxGeometry(.05, .45, 1.1), red); wl.position.set(s * 6.62, WY + .2, -.25); cd.add(wl); }
+  const dors = new THREE.Shape(); dors.moveTo(1.6, 0); dors.lineTo(3.7, 0); dors.lineTo(3.7, .22); dors.closePath();
+  const dg = new THREE.ExtrudeGeometry(dors, { depth: .06, bevelEnabled: false }); dg.rotateY(-Math.PI / 2); const dm = new THREE.Mesh(dg, red); dm.position.set(.03, AX + .55, 0); cd.add(dm);
+  cd.add(cyl(new THREE.Vector3(-.3, AX - .5, -2.4), new THREE.Vector3(-.33, AX - .62, -1.7), .045, metal));
   exterior.traverse(o => { if (o.isMesh && o !== disc) { o.castShadow = true; o.receiveShadow = true; } });
   plane.userData.hideInCockpit = [fus, ws];
   plane.add(landLight, landLight.target); landLight.target.position.set(0, -6, -60);
@@ -1332,14 +1383,14 @@ function flight(dt) {
   const ti = !IN.tActive && !G.lock ? tiltInput() : null;
   IN.p = lerp(IN.p, IN.tActive ? IN.tp : ti ? ti[0] : IN.kp, kb); IN.r = lerp(IN.r, IN.tActive ? IN.tr : ti ? ti[1] : IN.kr, kb);
   const V = S.V, eff = clamp((V - 6) / 22, 0, 1);
-  const lift = Math.min(1, (V / (25 + 5 * S.load)) ** 2);
+  const P = PL(), lift = Math.min(1, (V / (P.liftV + 5 * S.load * P.loadK)) ** 2);
   // motor fallando: tose y se apaga a ratos
   if (S.eFail) { S.sputT -= dt; if (S.sputT < 0) { S.sput = S.sput > .5 ? .08 : 1; S.sputT = S.sput > .5 ? 1.2 + Math.random() * 2.4 : .25 + Math.random() * .5; } } else S.sput = 1;
   if (S.turb && !S.ground) { S.roll += (vn(T * 1.7, 3.1) - .5) * S.turb * 2.6 * dt; S.pitch += (vn(T * 1.3, 8.4) - .5) * S.turb * 1.1 * dt; S.vs += (vn(T * .9, 5.5) - .5) * S.turb * 9 * dt; }
   if (!S.ground) {
-    S.roll += (IN.r * 1.15 * eff - (Math.abs(IN.r) < .05 ? S.roll * .7 : 0)) * dt;
+    S.roll += (IN.r * 1.15 * P.roll * eff - (Math.abs(IN.r) < .05 ? S.roll * .7 : 0)) * dt;
     S.roll = clamp(S.roll, -1.05, 1.05);
-    S.pitch += (IN.p * .6 * eff * Math.cos(S.roll) - (1 - lift) * .45 - (Math.abs(IN.p) < .05 ? S.pitch * .12 : 0)) * dt;
+    S.pitch += (IN.p * .6 * P.pitch * eff * Math.cos(S.roll) - (1 - lift) * .45 - (Math.abs(IN.p) < .05 ? S.pitch * .12 : 0)) * dt;
     S.pitch = clamp(S.pitch, -.7, .55);
     const agl0 = S.pos.y - groundH(S.pos.x, S.pos.z);
     if (agl0 < 14 && IN.p < .3 && S.pitch > -.32) { S.pitch = lerp(S.pitch, Math.max(S.pitch, -.04 + (14 - agl0) * .004), 1 - Math.exp(-dt * 2.5)); S.roll = lerp(S.roll, 0, 1 - Math.exp(-dt * 1.5)); }
@@ -1349,13 +1400,14 @@ function flight(dt) {
   } else {
     S.roll = lerp(S.roll, 0, 1 - Math.exp(-dt * 8));
     S.yaw -= IN.r * .55 * Math.min(1, V / 8) * dt;
-    if (IN.p > .1 && V > 21) S.pitch += IN.p * .5 * dt; else S.pitch = lerp(S.pitch, 0, 1 - Math.exp(-dt * 4));
+    if (IN.p > .1 && V > P.liftV - 4) S.pitch += IN.p * .5 * dt; else S.pitch = lerp(S.pitch, 0, 1 - Math.exp(-dt * 4));
     S.pitch = clamp(S.pitch, -.02, .2); S.vs = 0;
   }
-  const thrust = S.thr * (S.eFail ? .5 * S.sput : 1) * 4.4 * (1 + .16 * UP.motor) * (1 - .2 * S.load), drag = .00128 * V * V + (S.ground ? .25 + IN.brake * 4.5 : 0);
+  const thrust = S.thr * (S.eFail ? .5 * S.sput : 1) * 4.4 * P.thr * (1 + .16 * UP.motor) * (1 - .2 * S.load * P.loadK), drag = .00128 * P.drag * V * V + (S.ground ? .25 + IN.brake * 4.5 : 0);
   S.V = Math.max(0, V + (thrust - drag - 9.8 * Math.sin(S.pitch)) * dt);
   fwd.set(-Math.sin(S.yaw) * Math.cos(S.pitch), Math.sin(S.pitch), -Math.cos(S.yaw) * Math.cos(S.pitch));
   S.pos.addScaledVector(fwd, S.V * dt); S.pos.y += S.vs * dt;
+  if (!S.ground) { S.pos.x += WIND.x * dt; S.pos.z += WIND.z * dt; S.roll += WIND.gust * .004 * dt; } else if (S.V > 14) { S.pos.x += WIND.x * .08 * dt; S.pos.z += WIND.z * .08 * dt; }
   const gh = groundH(S.pos.x, S.pos.z);
   if (S.pos.y <= gh) {
     if (seaAt(S.pos.x, S.pos.z)) return crash('sea');
@@ -1389,6 +1441,13 @@ function syncPlane(dt) {
   if (S.cam === 1 && plane.userData.hz) { plane.userData.hz.rotation.z = -S.roll; plane.userData.hzT.offset.y = .25 + clamp(S.pitch, -.6, .6) * .35; lcdT += dt; if (lcdT > .06) { drawRadioLCD(lcdT); lcdT = 0; } }
 }
 // «Sin luces»: apaga el faro de aterrizaje y las luces de navegación.
+function setPlaneModel(id) {
+  if (!PLANES[id]) id = 'golondrina'; const ch = UP.plane !== id; UP.plane = id; const c = id === 'condor';
+  const cd = exterior.getObjectByName('condorParts'); if (cd) cd.visible = c;
+  exterior.scale.set(c ? 1.1 : 1, c ? 1.08 : 1, c ? 1.14 : 1);
+  const b = plane.userData.blades; if (b) { b[2].visible = c; b[0].rotation.z = 0; b[1].rotation.z = c ? 2.094 : Math.PI; b[2].rotation.z = 4.189; }
+  if (ch && repaint) repaint();
+}
 function planeLights(on) { landLight.visible = on; for (const l of plane.userData.navs || []) l.visible = on; }
 function crash(kind) {
   if (HOOK.crash) { S.crashed = 1e9; S.V = 0; HOOK.crash(kind); } else { S.crashed = 3.2; S.V = 0; say(kind === 'sea' ? '¡Caíste al mar! Volviendo a la pista…' : '¡Te estrellaste! Volviendo a la pista…', 3); }
@@ -1465,6 +1524,8 @@ const CARD = ['N', 'NE', 'E', 'SE', 'S', 'SO', 'O', 'NO'];
 function hud(dt) {
   let hd = (-THREE.MathUtils.radToDeg(S.yaw) % 360 + 360) % 360; // 0 = -Z (norte)
   $('#hdg').innerHTML = CARD[Math.round(hd / 45) % 8] + '<b>' + String(Math.round(hd) % 360).padStart(3, '0') + '°</b>';
+  const wk = Math.round(WIND.spd * 3.6), we = $('#wind');
+  if (we) { we.style.opacity = wk >= 4 ? 1 : 0; if (wk >= 4) { const fx = -Math.sin(S.yaw), fz = -Math.cos(S.yaw), rx = Math.cos(S.yaw), rz = -Math.sin(S.yaw); we.firstChild.style.transform = `rotate(${Math.atan2(WIND.x * rx + WIND.z * rz, WIND.x * fx + WIND.z * fz)}rad)`; we.lastChild.textContent = 'VIENTO ' + wk + ' KM/H'; we.classList.toggle('strong', wk >= 30); } }
   $('#spd').textContent = Math.round(S.V * 3.6);
   const agl = Math.max(0, Math.round(S.pos.y - groundH(S.pos.x, S.pos.z) - 1.1));
   $('#alt').textContent = agl.toLocaleString('es-MX');
@@ -1472,7 +1533,7 @@ function hud(dt) {
   $('#thr i').style.height = 'calc(' + (S.thr * 100) + '% - 8px * ' + S.thr + ')';
   $('#thrP').textContent = Math.round(S.thr * 100) + '%';
   minimap();
-  $('#warn').style.opacity = !S.ground && S.V < 23 && !S.crashed ? (Math.sin(performance.now() / 120) > 0 ? 1 : .2) : 0;
+  $('#warn').style.opacity = !S.ground && S.V < PL().liftV - 2 && !S.crashed ? (Math.sin(performance.now() / 120) > 0 ? 1 : .2) : 0;
   if (msgT > 0) { msgT -= dt; if (msgT <= 0) $('#msg').style.opacity = 0; }
 }
 
@@ -1516,6 +1577,7 @@ function minimap() {
   };
   if (G.rival && G.rival.visible) dot(G.rival.position, '#20201f', W * .05);
   if (G.mapTarget) dot(G.mapTarget, '#f2c48d', W * .07);
+  if (G.mapGold) for (const p of G.mapGold) { const dx = p.x - S.pos.x, dz = p.z - S.pos.z; if (dx * dx + dz * dz > MAPR * MAPR * .8) continue; const cs = Math.cos(S.yaw), sn = Math.sin(S.yaw); c.beginPath(); c.arc(r + (dx * cs - dz * sn) * k, r + (dx * sn + dz * cs) * k, W * .028, 0, 7); c.fillStyle = '#ffcc3a'; c.fill(); c.strokeStyle = 'rgba(60,40,0,.8)'; c.lineWidth = 1.2; c.stroke(); }
   // avioneta al centro, siempre hacia arriba
   c.save(); c.translate(r, r); c.fillStyle = '#fff'; c.strokeStyle = 'rgba(0,0,0,.7)'; c.lineWidth = 1.5; const a = W * .055;
   c.beginPath(); c.moveTo(0, -a * 1.3); c.lineTo(a, a); c.lineTo(0, a * .45); c.lineTo(-a, a); c.closePath(); c.fill(); c.stroke(); c.restore();
@@ -1918,21 +1980,27 @@ TICKERS.push((dt, t) => {
   fireGeo.attributes.position.needsUpdate = fireGeo.attributes.aAge.needsUpdate = fireGeo.attributes.aSize.needsUpdate = true;
 });
 
-const G = { THREE, S, IN, HOOK, UP, paintPlane: (stripe, trim) => { PAINT.stripe = stripe; PAINT.trim = trim; if (repaint) repaint(); }, SHOT, scene, camera, renderer, STRIP, STRIP2, STRIPS, PLAYA, STRIP3, SEA_Y, coastX, seaAt, HAC, FARO, makeHeli, makeBoat, makePolice, POLICE, setFire, stripYaw, lightCone, planeLights, FIELDS, groundH, roadZ, riverZ, canyonZ, stripAt, stripLocal, fieldDone, resetFields,
+const G = { THREE, S, IN, HOOK, UP, PLANES, setPlaneModel, paintPlane: (stripe, trim) => { PAINT.stripe = stripe; PAINT.trim = trim; if (repaint) repaint(); }, SHOT, scene, camera, renderer, STRIP, STRIP2, STRIPS, PLAYA, STRIP3, SEA_Y, coastX, seaAt, HAC, FARO, makeHeli, makeBoat, makePolice, POLICE, setFire, stripYaw, lightCone, planeLights, FIELDS, groundH, roadZ, riverZ, canyonZ, stripAt, stripLocal, fieldDone, resetFields,
   makeFigure, animFigure, makeRivalPlane, makeTruck, makeCar, carLight, plane, say, puff, radioBlip, resetPlane, syncPlane, setNight, cones, keys,
   PRESETS, PRESET_BY_NAME, applyPreset: p => applyPreset(p), get preset() { return preset; }, drive: null, tick: null, lock: false, paused: false, muteEngine: false, duck: 0, get ac() { return AC; }, rival: null,
-  AJ, saveAJ, GFX, setGfx, AMB, ambLevels: () => amb && Object.fromEntries(["rain", "waves", "fire", "crowd", "party", "ins"].map(k => [k, +amb[k].gain.value.toFixed(3)])), mapTarget: null, setRadioText,
+  PHOTO, WIND, AJ, saveAJ, GFX, setGfx, AMB, ambLevels: () => amb && Object.fromEntries(["rain", "waves", "fire", "crowd", "party", "ins"].map(k => [k, +amb[k].gain.value.toFixed(3)])), mapTarget: null, mapGold: null, setRadioText,
   snapCam: () => { camPos.set(S.pos.x + Math.sin(S.yaw) * 16, S.pos.y + 4.5, S.pos.z + Math.cos(S.yaw) * 16); }, free: false,
   get started() { return started; }, set started(v) { if (v && !started) tiltCenter(); started = v; }, startAudio: () => { if (!AC) startAudio(); if (AJ.tilt) enableTilt(); }, enableTilt, tiltCenter, get tiltOk() { return !!TILT.g; }, smooth, lerp, clamp };
 window.G = G;
 let started = false, last = performance.now(), T = 0;
+function photoCam() {
+  const c = Math.cos(PHOTO.pitch), base = S.yaw + PHOTO.yaw, tgt = S.pos.clone().add(new THREE.Vector3(0, 1.3, 0));
+  const pos = tgt.clone().add(new THREE.Vector3(Math.sin(base) * c * PHOTO.dist, Math.sin(PHOTO.pitch) * PHOTO.dist, Math.cos(base) * c * PHOTO.dist));
+  pos.y = Math.max(pos.y, groundH(pos.x, pos.z) + .6);
+  camera.near = .3; camera.fov = 45; camera.position.copy(pos); camera.lookAt(tgt); camera.updateProjectionMatrix();
+}
 const sunScr = new THREE.Vector3();
 function frame(now) {
   requestAnimationFrame(frame);
   const raw = (now - last) / 1000, dt = Math.min(.05, raw); last = now; T += dt; gfxTick(dt, Math.min(raw, .5));
   if (started && !G.paused) {
     if (G.drive) G.drive(dt);
-    else { if (G.lock) { IN.kp = IN.kr = IN.tp = IN.tr = 0; IN.tActive = false; IN.brake = 0; } else keyTick(dt); flight(dt); }
+    else { if (G.lock) { IN.kp = IN.kr = IN.tp = IN.tr = 0; IN.tActive = false; IN.brake = 0; } else keyTick(dt); windTick(dt); flight(dt); }
   }
   if (G.tick && !G.paused) G.tick(dt);
   for (const r of [G.rival, G.poetaPlane]) if (r && r.visible && !r.userData.still) r.userData.prop.rotation.z += 50 * dt;
@@ -1940,6 +2008,7 @@ function frame(now) {
   stormTick(dt);
   dustTick(dt); updateCamera(dt); hud(dt); audioTick(); birdTick(dt);
   if (window.__camO) { camera.position.fromArray(__camO[0]); camera.lookAt(...__camO[1]); }
+  if (PHOTO.on) { photoCam(); if (S.cam === 1) for (const o of plane.userData.hideInCockpit) o.visible = true; cockpit.visible = false; exterior.visible = true; }
   ambTick(dt);
   vegLOD(); updateCasters(S.pos);
   FU.uTime.value = T; waterNrm.offset.set(T * .011, T * .004);
@@ -1963,6 +2032,7 @@ function frame(now) {
   }
   }
   renderer.setRenderTarget(null); renderer.render(postScene, postCam);
+  if (PHOTO.snap) { const cb = PHOTO.snap; PHOTO.snap = null; cb(renderer.domElement.toDataURL('image/jpeg', .92)); }
 }
 
 

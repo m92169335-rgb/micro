@@ -123,7 +123,7 @@ export function init(G) {
     flareTick();
     if (camFn) { camT += dt; const [p, l, fov] = camFn(camT); SHOT.pos.copy(p); SHOT.look.copy(l); SHOT.fov = fov || 42; }
     if (G.free && !run && G.started && !G.paused) freeTick(dt);
-    if (G.free && G.started && !G.paused) vidaTick(dt * (window.__dtS || 1));
+    if (G.free && G.started && !G.paused) { vidaTick(dt * (window.__dtS || 1)); goldTick(dt); }
     const r = run; if (!r) return;
     dt *= window.__dtS || 1; // solo para pruebas automáticas
     for (const t of [...r.ticks]) {
@@ -326,7 +326,7 @@ export function init(G) {
     S.eFail = 0; S.load = 0; S.turb = 0; S.spray = 0; G.muteEngine = false;
   }
   function begin(ch) {
-    kill(); vidaOff(); current = ch; G.free = false; G.paused = false; if (document.activeElement) document.activeElement.blur();
+    kill(); vidaOff(); current = ch; G.free = false; G.setPlaneModel('golondrina'); G.WIND.k = .5; G.paused = false; if (document.activeElement) document.activeElement.blur();
     body.classList.add('playing', 'story'); $('#title').classList.add('hidden'); $('#panel').classList.remove('on');
     G.startAudio(); if (G.ac) G.ac.resume(); G.started = true; full(); $('#msg').style.opacity = 0;
     run = { dead: false, ticks: new Set() };
@@ -371,8 +371,14 @@ export function init(G) {
       <div class="row">${skip ? '<button class="main" data-a="skip">SALTAR MISIÓN</button><button data-a="retry">REINTENTAR</button>' : '<button class="main" data-a="retry">REINTENTAR</button>'}<button data-a="menu">CAPÍTULOS</button></div>
       ${G.AJ.dif !== 'facil' ? '<div class="row"><button data-a="easy">REINTENTAR EN MODO FÁCIL</button></div>' : ''}`, 'menu');
   }
-  function complete(ch) {
-    if (save.fails && save.fails[ch.id]) { delete save.fails[ch.id]; store(); }
+  // Medallas: oro sin fallar, plata con 1 fallo, bronce con más. Saltar la misión no da medalla.
+  const MED = ['', 'BRONCE', 'PLATA', 'ORO'], MEDC = ['', '#c98a55', '#d9dde2', '#f2c14a'];
+  const medalHTML = (m, big) => m ? `<i class="medal${big ? ' big' : ''}" style="--mc:${MEDC[m]}" title="${MED[m]}"></i>` : '';
+  let earned = 0;
+  function complete(ch, skipped) {
+    const nf = (save.fails && save.fails[ch.id]) || 0; earned = 0;
+    if (!skipped && !ch.fin && !ch.choice && ch.id) { earned = nf === 0 ? 3 : nf === 1 ? 2 : 1; save.medals = save.medals || {}; if (earned > (save.medals[ch.id] || 0)) save.medals[ch.id] = earned; }
+    if (nf) delete save.fails[ch.id]; store();
     const first = !ch.fin && ch.id > save.done;
     if (first) { save.done = ch.id; if (ch.pay) save.money += ch.pay; if (ch.debt) { save.money -= save.debt; save.debt = 0; } store(); }
     if (ch.fin) { save['end' + ch.fin] = true; store(); }
@@ -390,11 +396,12 @@ export function init(G) {
     }
     const lines = (ch.pay ? `<div class="line"><span>${ch.payT}</span><b>${pesos(ch.pay)}</b></div>` : '') + (ch.debt ? `<div class="line"><span>Pago al banco</span><b>−${pesos(480000)}</b></div>` : '') +
       `<div class="line"><span>Dinero</span><b>${pesos(save.money)}</b></div><div class="line"><span>Deuda con el banco</span><b>${save.debt ? pesos(save.debt) : 'PAGADA'}</b></div>`;
+    const medLine = earned ? `<div class="medrow">${medalHTML(earned, 1)}<div><b>MEDALLA DE ${MED[earned]}</b><small>${earned === 3 ? 'Sin fallar ni una vez.' : earned === 2 ? 'Fallaste una vez. Repítelo sin fallar para el oro.' : 'Repítelo fallando menos para una mejor medalla.'}</small></div></div>` : '';
     if (ch.actEnd) { const A = ch.actEnd === 1 ? ['FIN DEL ACTO 1', 'LA GOLONDRINA', 'Nicanor ya pagó el banco, ya conoce al Poeta y ya tiene un rival en el cielo.<br>Lo que sigue es subir… y subir cuesta.', 'Sigue el Acto 2 · <b>Rey del cielo</b>.']
         : ['FIN DEL ACTO 2', 'REY DEL CIELO', 'Nicanor lo tuvo todo: dinero, fiestas y la confianza del Poeta.<br>Ahora sabe la verdad sobre su papá.', 'Sigue el Acto 3 · <b>Caída libre</b>.'];
-      return panel(`<h3>${A[0]}</h3><div class="sub">${A[1]}</div>${lines}<p class="quote" style="margin-top:16px">${A[2]}</p><p class="quote">${A[3]}</p>
+      return panel(`<h3>${A[0]}</h3><div class="sub">${A[1]}</div>${medLine}${lines}<p class="quote" style="margin-top:16px">${A[2]}</p><p class="quote">${A[3]}</p>
       <div class="row"><button class="main" data-a="next">SIGUIENTE CAPÍTULO</button><button data-a="free">VOLAR LIBRE</button><button data-a="menu">CAPÍTULOS</button></div>`, 'menu'); }
-    panel(`<h3>CAPÍTULO ${ch.id}</h3><div class="sub">${ch.t.toUpperCase()} · COMPLETADO</div>${lines}
+    panel(`<h3>CAPÍTULO ${ch.id}</h3><div class="sub">${ch.t.toUpperCase()} · COMPLETADO</div>${medLine}${lines}
       <div class="row">${next ? `<button class="main" data-a="next">SIGUIENTE CAPÍTULO</button>` : ''}<button data-a="free">VOLAR LIBRE</button><button data-a="menu">CAPÍTULOS</button></div>`, 'menu');
   }
 
@@ -507,12 +514,13 @@ export function init(G) {
     else if (a === 'resume') { $('#panel').classList.remove('on'); G.paused = false; G.tiltCenter(); G.muteEngine = false; if (G.ac) G.ac.resume(); }
     else if (a === 'title') toTitle();
     else if (a === 'reset') { kill(); job = null; $('#panel').classList.remove('on'); G.paused = false; G.muteEngine = false; G.resetPlane(); }
-    else if (a === 'skip') { if (current) complete(current); }
+    else if (a === 'skip') { if (current) complete(current, true); }
     else if (a === 'jobs') jobsPanel();
     else if (a === 'job') beginJob(JOBS.find(j => j.id === b.dataset.id));
     else if (a === 'hangar') hangar();
     else if (a === 'buy') buy(b.dataset.k);
     else if (a === 'paint') paint(b.dataset.k);
+    else if (a === 'plane') pickPlane(b.dataset.k);
     else if (a === 'jobRetry') { const j = job; kill(); toStrip(j.from); beginJob(j); }
     else if (a === 'jobQuit') { const j = job; kill(); job = null; if (j && S.crashed) toStrip(j.from); $('#panel').classList.remove('on'); G.paused = false; G.muteEngine = false; if (G.ac) G.ac.resume(); }
     else if (a === 'ch') begin(CHAPTERS.find(c => c.id === +b.dataset.id));
@@ -520,6 +528,7 @@ export function init(G) {
       if (k === 'tilt' && v === 'true') G.enableTilt().then(ok => { setTimeout(() => { if (!ok || !G.tiltOk) { G.AJ.tilt = false; G.saveAJ(); G.say(ok ? 'ESTE APARATO NO TIENE SENSOR DE MOVIMIENTO' : 'EL CELULAR NO DIO PERMISO AL SENSOR', 3.5); } }, 1200); }); G.AJ[k] = v === 'true' ? true : v === 'false' ? false : v === 'auto' || isNaN(+v) ? v : +v; G.saveAJ(); ajustes(b.closest('#panel').querySelector('.row button').dataset.a); }
     else if (a === 'close') $('#panel').classList.remove('on');
     else if (a === 'ajP') ajustes('pause');
+    else if (a === 'photo') photoOn();
     else if (a === 'tiltC') { G.tiltCenter(); G.say('CELULAR CENTRADO', 1.8); }
     else if (a === 'easy') { G.AJ.dif = 'facil'; G.saveAJ(); G.say('MODO FÁCIL ACTIVADO', 2.5); b.closest('#panel').querySelector('[data-a=retry]').click(); }
     else if (a === 'pause') $('#bPause').onclick();
@@ -540,13 +549,14 @@ export function init(G) {
   });
   function chapters() {
     kill(); G.paused = true; G.muteEngine = true;
-    let h = `<h3>HISTORIA</h3><div class="sub">DINERO ${pesos(save.money)} · DEUDA ${save.debt ? pesos(save.debt) : 'PAGADA'}</div>`;
+    const M = Object.values(save.medals || {}), oro = M.filter(m => m === 3).length;
+    let h = `<h3>HISTORIA</h3><div class="sub">DINERO ${pesos(save.money)} · DEUDA ${save.debt ? pesos(save.debt) : 'PAGADA'} · MEDALLAS DE ORO ${oro} DE ${CHAPTERS.filter(c => c.id && !c.fin && !c.choice).length}</div>`;
     for (const a of ACTS) {
       h += `<div class="act">${a.name}</div>`;
       for (const c of a.ch) {
         const open = chOpen(c), seen = c.fin ? save['end' + c.fin] : c.id <= save.done, isNext = open && !seen && (c.fin || c.id === save.done + 1);
         const name = c.fin ? (c.secret && !open ? 'Final secreto · ???' : (c.secret ? 'Final secreto · ' : 'Final · ') + c.t) : (c.id ? c.id + ' · ' : '') + c.t;
-        h += `<button class="ch${isNext ? ' next' : ''}" data-a="ch" data-id="${c.id}" ${open ? '' : 'disabled'}><img src="fotos/c${c.id}.jpg" alt="" onerror="this.remove()"><em>${name}</em><span>${seen ? 'REPETIR' : open ? 'JUGAR' : 'BLOQUEADO'}</span></button>`;
+        h += `<button class="ch${isNext ? ' next' : ''}" data-a="ch" data-id="${c.id}" ${open ? '' : 'disabled'}><img src="fotos/c${c.id}.jpg" alt="" onerror="this.remove()"><em>${name}${medalHTML((save.medals || {})[c.id])}</em><span>${seen ? 'REPETIR' : open ? 'JUGAR' : 'BLOQUEADO'}</span></button>`;
       }
     }
     h += `<div class="row"><button data-a="title">VOLVER</button></div>`;
@@ -554,7 +564,7 @@ export function init(G) {
   }
   function toTitle() { if (FM.playing) { FM.el.pause(); FM.playing = false; fmShow(); } titleButtons(); kill(); $('#panel').classList.remove('on'); body.classList.remove('playing', 'story'); $('#title').classList.remove('hidden'); G.started = false; G.paused = false; titleView(); }
   function startFree() {
-    kill(); current = null; G.free = true; G.paused = false; G.muteEngine = false; $('#panel').classList.remove('on');
+    kill(); current = null; G.free = true; G.WIND.k = 1; G.paused = false; G.muteEngine = false; $('#panel').classList.remove('on');
     if (G.preset.night && G.preset.storm) G.applyPreset(G.PRESETS[0]);
     body.classList.add('playing'); body.classList.remove('story'); $('#title').classList.add('hidden');
     G.startAudio(); G.started = true; full(); G.resetPlane(); if (save.lastStrip && save.lastStrip !== 'STRIP' && G[save.lastStrip]) toStrip(save.lastStrip); applyUpgrades(); hintT = 0;
@@ -563,8 +573,31 @@ export function init(G) {
   $('#bPause').onclick = () => {
     if (!G.started) return; G.paused = true; G.muteEngine = true; if (G.ac && VO.src) G.ac.suspend();
     panel(`<h3>PAUSA</h3><div class="sub">${current ? current.t.toUpperCase() : job ? job.t.toUpperCase() : 'MUNDO ABIERTO'}</div><div class="row" style="flex-direction:column;align-items:stretch">
-      <button class="main" data-a="resume">CONTINUAR</button>${current ? '<button data-a="retry">REINICIAR CAPÍTULO</button><button data-a="menu">CAPÍTULOS</button>' : (job ? '<button data-a="jobQuit">ABANDONAR TRABAJO</button>' : '') + '<button data-a="reset">VOLVER A LA PISTA</button><button data-a="menu">HISTORIA</button>'}<button data-a="fmP">RADIO</button><button data-a="ajP">AJUSTES</button><button data-a="title">SALIR</button></div>`, 'pause');
+      <button class="main" data-a="resume">CONTINUAR</button>${current ? '<button data-a="retry">REINICIAR CAPÍTULO</button><button data-a="menu">CAPÍTULOS</button>' : (job ? '<button data-a="jobQuit">ABANDONAR TRABAJO</button>' : '') + '<button data-a="reset">VOLVER A LA PISTA</button><button data-a="menu">HISTORIA</button>'}<button data-a="photo">MODO FOTO</button><button data-a="fmP">RADIO</button><button data-a="ajP">AJUSTES</button><button data-a="title">SALIR</button></div>`, 'pause');
   };
+  // Modo foto: oculta todo, gira la cámara alrededor de la avioneta y guarda la imagen.
+  function photoOn() {
+    $('#panel').classList.remove('on'); body.classList.add('photo'); G.PHOTO.on = true; G.PHOTO.yaw = 2.4; G.PHOTO.pitch = .18; G.PHOTO.dist = 15; $('#photoOut').classList.remove('on');
+  }
+  function photoOff() { body.classList.remove('photo'); G.PHOTO.on = false; $('#photoOut').classList.remove('on'); $('#bPause').onclick(); }
+  function photoSnap() {
+    $('#photoFlash').classList.remove('on'); void $('#photoFlash').offsetWidth; $('#photoFlash').classList.add('on'); G.radioBlip();
+    G.PHOTO.snap = url => {
+      const im = new Image(); im.onload = () => {
+        const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const g = c.getContext('2d'); g.drawImage(im, 0, 0);
+        const k = c.height / 720; g.font = `600 ${Math.round(22 * k)}px Helvetica,Arial`; g.textAlign = 'right'; g.fillStyle = 'rgba(255,240,215,.75)'; g.shadowColor = 'rgba(0,0,0,.6)'; g.shadowBlur = 8 * k;
+        if ('letterSpacing' in g) g.letterSpacing = `${Math.round(8 * k)}px`; g.fillText('ZOPILOTE', c.width - 26 * k, c.height - 24 * k);
+        c.toBlob(b => { PHOTO_B = b; $('#photoImg').src = URL.createObjectURL(b); $('#photoOut').classList.add('on'); $('#photoShare').style.display = navigator.canShare && navigator.canShare({ files: [new File([b], 'zopilote.jpg', { type: 'image/jpeg' })] }) ? '' : 'none'; }, 'image/jpeg', .92);
+      }; im.src = url;
+    };
+  }
+  let PHOTO_B = null;
+  $('#photoSnap').onclick = photoSnap; $('#photoExit').onclick = photoOff;
+  $('#photoZin').onclick = () => G.PHOTO.dist = Math.max(6, G.PHOTO.dist * .8); $('#photoZout').onclick = () => G.PHOTO.dist = Math.min(60, G.PHOTO.dist * 1.25);
+  $('#photoAgain').onclick = () => $('#photoOut').classList.remove('on');
+  $('#photoShare').onclick = () => { if (PHOTO_B) navigator.share({ files: [new File([PHOTO_B], 'zopilote.jpg', { type: 'image/jpeg' })], title: 'Zopilote' }).catch(() => { }); };
+  $('#photoSave').onclick = () => { if (!PHOTO_B) return; const a = document.createElement('a'); a.href = $('#photoImg').src; a.download = 'zopilote.jpg'; document.body.appendChild(a); a.click(); a.remove(); };
+
   // Pantalla de título: la cámara baja junto a la pista.
   function titleView() { G.resetPlane(); cam(t => { const [x, z] = at(G.STRIP, -372 + Math.min(t, 60) * .35, -15); return [V3(x, G.STRIP.h + 2.4, z), V3(S.pos.x, S.pos.y + 1.2, S.pos.z), 44]; }); }
   $('#bStory').onclick = () => { G.startAudio(); if (save.done < 0) begin(CHAPTERS[0]); else chapters(); };
@@ -1328,42 +1361,48 @@ export function init(G) {
 
   /* ============================ MUNDO ABIERTO ============================ */
   // Entre capítulos vuelas libre: en cada pista hay trabajos que pagan, y en Tepalcate el hangar vende mejoras.
-  const UPS = save.up = Object.assign({ motor: 0, tren: 0, paint: 'roja', own: ['roja'] }, save.up || {});
+  const UPS = save.up = Object.assign({ motor: 0, tren: 0, paint: 'roja', own: ['roja'], plane: 'golondrina', planes: ['golondrina'] }, save.up || {});
+  const CONDOR_P = 250000;
+  const flyPlane = () => G.free ? UPS.plane || 'golondrina' : 'golondrina'; // en la historia siempre vuelas la Golondrina
   const PAINTS = [['roja', 'ROJA CLÁSICA', '#9c2a22', '#c8a15a', 0], ['azul', 'AZUL CIELO', '#2d5f8f', '#e4dccb', 15000], ['verde', 'VERDE SIERRA', '#3f5a35', '#c8a15a', 20000],
     ['negra', 'NEGRA DE NOCHE', '#17191c', '#b8963e', 35000], ['dorada', 'DORADA', '#b08a34', '#5a1f1a', 90000]];
   const MEJ = [['motor', 'MOTOR REFORZADO', 'Más empuje: despegas en menos pista y vuelas más rápido.', 60000], ['tren', 'TREN REFORZADO', 'Aguanta aterrizajes duros sin romperse.', 25000]];
-  function applyUpgrades() { G.UP.motor = UPS.motor; G.UP.tren = UPS.tren; const p = PAINTS.find(x => x[0] === UPS.paint) || PAINTS[0]; G.paintPlane(p[2], p[3]); }
+  function applyUpgrades() { G.setPlaneModel(flyPlane()); G.UP.motor = UPS.motor; G.UP.tren = UPS.tren; const p = PAINTS.find(x => x[0] === UPS.paint) || PAINTS[0]; G.paintPlane(p[2], p[3]); }
   const STRIPK = { STRIP: 'Tepalcate', STRIP2: 'Selva Muda', PLAYA: 'Playa del Faro', STRIP3: 'El Silencio' };
   const JOBS = [
     { id: 'fum', from: 'STRIP', need: -1, t: 'Fumigar las parcelas de don Chema', d: 'Una pasada bajita sobre las cuatro parcelas, y regresas.', pay: 9000, run: jobFumigar },
-    { id: 'cor', from: 'STRIP', need: 3, t: 'Correo a la Selva Muda', d: 'Entrega antes de que se acabe el tiempo.', pay: 7000, run: () => jobDeliver(G.STRIP2, 'Selva Muda') },
+    { id: 'cor', cargo: 1, from: 'STRIP', need: 3, t: 'Correo a la Selva Muda', d: 'Entrega antes de que se acabe el tiempo.', pay: 7000, run: () => jobDeliver(G.STRIP2, 'Selva Muda') },
     { id: 'tur', from: 'STRIP', need: 5, t: 'Turistas a la Garganta del Diablo', d: 'Pasa por los 8 aros del cañón: quieren fotos.', pay: 14000, run: jobTour },
-    { id: 'cor2', from: 'STRIP', need: 6, t: 'Correo a la Playa del Faro', d: 'Cartas para los pescadores. Hay prisa.', pay: 9000, run: () => jobDeliver(G.PLAYA, 'Playa del Faro') },
-    { id: 'med', from: 'STRIP2', need: 4, t: 'Medicinas a Tepalcate', d: 'Doña Cuca las espera para el pueblo.', pay: 8000, run: () => jobDeliver(G.STRIP, 'Tepalcate') },
-    { id: 'fle', from: 'STRIP2', need: 6, t: 'Flete: cajas a la Playa del Faro', d: 'Abajo de 60 m todo el camino: arriba te ve el radar.', pay: 45000, run: () => jobFlete(G.PLAYA, 'Playa del Faro') },
-    { id: 'pes', from: 'PLAYA', need: 6, t: 'Pescado fresco a Tepalcate', d: 'Llega antes de que se eche a perder.', pay: 10000, run: () => jobDeliver(G.STRIP, 'Tepalcate', .85) },
-    { id: 'fle2', from: 'PLAYA', need: 6, t: 'Flete: cajas a la Selva Muda', d: 'Pegado al cañón, abajo de 60 m.', pay: 45000, run: () => jobFlete(G.STRIP2, 'Selva Muda') },
-    { id: 'poe', from: 'STRIP3', need: 10, max: 11, t: 'Encargo del Poeta', d: 'Cajas a la Playa del Faro. Bajo el radar y sin preguntar.', pay: 60000, run: () => jobFlete(G.PLAYA, 'Playa del Faro') },
+    { id: 'cor2', cargo: 1, from: 'STRIP', need: 6, t: 'Correo a la Playa del Faro', d: 'Cartas para los pescadores. Hay prisa.', pay: 9000, run: () => jobDeliver(G.PLAYA, 'Playa del Faro') },
+    { id: 'med', cargo: 1, from: 'STRIP2', need: 4, t: 'Medicinas a Tepalcate', d: 'Doña Cuca las espera para el pueblo.', pay: 8000, run: () => jobDeliver(G.STRIP, 'Tepalcate') },
+    { id: 'fle', cargo: 1, from: 'STRIP2', need: 6, t: 'Flete: cajas a la Playa del Faro', d: 'Abajo de 60 m todo el camino: arriba te ve el radar.', pay: 45000, run: () => jobFlete(G.PLAYA, 'Playa del Faro') },
+    { id: 'pes', cargo: 1, from: 'PLAYA', need: 6, t: 'Pescado fresco a Tepalcate', d: 'Llega antes de que se eche a perder.', pay: 10000, run: () => jobDeliver(G.STRIP, 'Tepalcate', .85) },
+    { id: 'fle2', cargo: 1, from: 'PLAYA', need: 6, t: 'Flete: cajas a la Selva Muda', d: 'Pegado al cañón, abajo de 60 m.', pay: 45000, run: () => jobFlete(G.STRIP2, 'Selva Muda') },
+    { id: 'poe', cargo: 1, from: 'STRIP3', need: 10, max: 11, t: 'Encargo del Poeta', d: 'Cajas a la Playa del Faro. Bajo el radar y sin preguntar.', pay: 60000, run: () => jobFlete(G.PLAYA, 'Playa del Faro') },
   ];
   let job = null, jobAt = null, hintT = 0;
   const stripHere = () => { if (!S.ground || S.V > 2) return null; for (const k in STRIPK) if (landedOn(G[k], 2)) return k; return null; };
   function freeTick(dt) {
     const k = stripHere();
     if (k !== jobAt) { jobAt = k; if (k && save.lastStrip !== k) { save.lastStrip = k; store(); } $('#jobBtn').textContent = k ? 'TRABAJOS · ' + STRIPK[k].toUpperCase() : ''; $('#jobBtn').classList.toggle('on', !!k); }
-    hintT -= dt; if (hintT < 0 && VIDA.ev) { hintT = .5; obj(VIDA.ev.obj, 'DINERO ' + pesos(save.money)); } else if (hintT < 0) { hintT = .5; obj(k ? 'Toca TRABAJOS para ver qué hay en esta pista.' : 'Aterriza y frena en cualquier pista para ver trabajos.', 'DINERO ' + pesos(save.money)); }
+    hintT -= dt; if (hintT < 0 && VIDA.ev) { hintT = .5; obj(VIDA.ev.obj, 'DINERO ' + pesos(save.money)); } else if (hintT < 0) { hintT = .5; obj(k ? 'Toca TRABAJOS para ver qué hay en esta pista.' : 'Aterriza y frena en cualquier pista para ver trabajos.', 'DINERO ' + pesos(save.money) + '   ·   ZOPILOTES DORADOS ' + (save.gold || []).length + ' DE 20'); }
     marker();
   }
   const jobsFor = k => JOBS.filter(j => j.from === k && save.done >= j.need && (j.max == null || save.done <= j.max));
   function jobsPanel() {
     const k = jobAt; if (!k) return; G.paused = true; G.muteEngine = true; const list = jobsFor(k);
     let h = `<h3>${STRIPK[k].toUpperCase()}</h3><div class="sub">TRABAJOS · DINERO ${pesos(save.money)}</div>`;
-    h += list.length ? list.map(j => `<button class="ch job" data-a="job" data-id="${j.id}"><em>${j.t}<small>${j.d}</small></em><span>${pesos(j.pay)}</span></button>`).join('')
+    h += list.length ? list.map(j => `<button class="ch job" data-a="job" data-id="${j.id}"><em>${j.t}<small>${j.d}</small></em><span>${pesos(payOf(j))}</span></button>`).join('')
       : `<p class="quote">Aquí todavía nadie te conoce. Sigue la historia y te van a dar trabajo.</p>`;
     h += `<div class="row">${k === 'STRIP' ? '<button data-a="hangar">HANGAR</button>' : ''}<button class="main" data-a="resume">SEGUIR VOLANDO</button></div>`;
     panel(h, 'menu');
   }
   function hangar() {
-    let h = `<h3>HANGAR</h3><div class="sub">LA GOLONDRINA · DINERO ${pesos(save.money)}</div><div class="act">MEJORAS</div>`;
+    const con = UPS.planes.includes('condor');
+    let h = `<h3>HANGAR</h3><div class="sub">${UPS.plane === 'condor' ? 'EL CÓNDOR' : 'LA GOLONDRINA'} · DINERO ${pesos(save.money)}</div><div class="act">AVIONETAS</div>`;
+    h += `<button class="ch job${UPS.plane === 'golondrina' ? ' own' : ''}" data-a="plane" data-k="golondrina" ${UPS.plane === 'golondrina' ? 'disabled' : ''}><em>LA GOLONDRINA<small>La de tu papá. Ligera y fácil de girar.</small></em><span>${UPS.plane === 'golondrina' ? 'VOLANDO' : 'USAR'}</span></button>`;
+    h += `<button class="ch job${UPS.plane === 'condor' ? ' own' : ''}" data-a="plane" data-k="condor" ${UPS.plane === 'condor' || (!con && save.money < CONDOR_P) ? 'disabled' : ''}><em>EL CÓNDOR<small>Grande y rápido: carga más y paga 50% más en entregas y fletes. Pesa más y gira más lento.</small></em><span>${UPS.plane === 'condor' ? 'VOLANDO' : con ? 'USAR' : pesos(CONDOR_P)}</span></button>`;
+    h += `<div class="act">MEJORAS</div>`;
     for (const [k, t, d, p] of MEJ) { const has = UPS[k]; h += `<button class="ch job${has ? ' own' : ''}" data-a="buy" data-k="${k}" ${has || save.money < p ? 'disabled' : ''}><em>${t}<small>${d}</small></em><span>${has ? 'INSTALADO' : pesos(p)}</span></button>`; }
     h += `<div class="act">PINTURA</div>`;
     for (const [k, t, c1, c2, p] of PAINTS) {
@@ -1374,6 +1413,11 @@ export function init(G) {
     panel(h, 'menu');
   }
   function buy(k) { const m = MEJ.find(x => x[0] === k); if (!m || UPS[k] || save.money < m[3]) return; save.money -= m[3]; UPS[k] = 1; store(); applyUpgrades(); G.radioBlip(); hangar(); }
+  function pickPlane(k) {
+    if (k === 'condor' && !UPS.planes.includes('condor')) { if (save.money < CONDOR_P) return; save.money -= CONDOR_P; UPS.planes.push('condor'); G.say('¡EL CÓNDOR ES TUYO!', 3); }
+    UPS.plane = k; store(); applyUpgrades(); G.radioBlip(); hangar();
+  }
+  const payOf = j => Math.round(j.pay * (UPS.plane === 'condor' && j.cargo ? 1.5 : 1) / 100) * 100;
   function paint(k) {
     const p = PAINTS.find(x => x[0] === k); if (!p) return;
     if (!UPS.own.includes(k)) { if (save.money < p[4]) return; save.money -= p[4]; UPS.own.push(k); }
@@ -1383,10 +1427,10 @@ export function init(G) {
     kill(); evEnd(); job = j; $('#panel').classList.remove('on'); G.paused = false; G.muteEngine = false; if (G.ac) G.ac.resume();
     run = { dead: false, ticks: new Set() }; const r = run;
     G.HOOK.crash = k => jobFail(k === 'sea' ? 'Caíste al mar.' : 'Te estrellaste.');
-    G.say(j.t.toUpperCase() + '  ·  ' + pesos(j.pay), 3);
+    G.say(j.t.toUpperCase() + '  ·  ' + pesos(payOf(j)), 3);
     j.run().then(() => { if (run === r) jobDone(j); }).catch(e => { if (!(e instanceof Abort)) { console.error(e); jobFail('Algo salió mal.'); } });
   }
-  function jobDone(j) { kill(); job = null; save.money += j.pay; save.jobs = (save.jobs || 0) + 1; store(); G.radioBlip(); G.say(`¡TRABAJO TERMINADO!   +${pesos(j.pay)}`, 4); hintT = 4; passTime(); }
+  function jobDone(j) { kill(); job = null; const pay = payOf(j); save.money += pay; save.jobs = (save.jobs || 0) + 1; store(); G.radioBlip(); G.say(`¡TRABAJO TERMINADO!   +${pesos(pay)}`, 4); hintT = 4; passTime(); }
   function jobFail(why) {
     if (!run) return; const j = job; kill(); G.paused = true; G.muteEngine = true; $('#msg').style.opacity = 0;
     panel(`<h3>TRABAJO FALLIDO</h3><div class="sub">${j.t.toUpperCase()}</div><p class="quote">${why}</p>
@@ -1467,7 +1511,7 @@ export function init(G) {
     const i = DAY.indexOf(G.preset.name); VIDA.dayI = i < 0 ? 0 : i;
   }
   function vidaOff() {
-    VIDA.on = false; evEnd(); for (const p of VIDA.planes) p.g.visible = false; for (const l of VIDA.locals) l.f.visible = false;
+    VIDA.on = false; goldOff(); evEnd(); for (const p of VIDA.planes) p.g.visible = false; for (const l of VIDA.locals) l.f.visible = false;
   }
   function vidaTick(dt) {
     if (!VIDA.on) vidaOn();
@@ -1534,6 +1578,68 @@ export function init(G) {
     setTimeout(() => G.say('PASA EL TIEMPO  ·  ' + n, 3), 4200);
   }
 
+  // 20 zopilotes dorados escondidos: solo en el mundo abierto. Pasa volando a través de ellos.
+  const GOLD = { list: null, grp: null, n: 0 };
+  function goldBuild() {
+    if (GOLD.list) return;
+    let sd = 7; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+    const gh = (x, z) => G.groundH(x, z), P = [];
+    const add = (x, z, y, where) => P.push({ x, z, y: Math.max(y, gh(x, z) + 14), where });
+    for (const x of [-1500, -2100, -2650, -3200, -3750]) { const z = G.canyonZ(x); add(x, z, gh(x, z) + 22, 'cañón'); }          // Garganta del Diablo, bien abajo
+    for (const x of [600, -900, -3500]) { const z = G.riverZ(x); add(x, z, gh(x, z) + 12, 'río'); }                             // pegados al río
+    const peaks = []; for (let i = 0; i < 400; i++) { const x = (rnd() - .5) * 9000, z = (rnd() - .5) * 9000; if (G.seaAt(x, z)) continue; peaks.push([x, z, gh(x, z)]); }
+    peaks.sort((a, b) => b[2] - a[2]); let np = 0;
+    for (const [x, z, h] of peaks) { if (np >= 5) break; if (P.some(p => Math.hypot(p.x - x, p.z - z) < 1500)) continue; add(x, z, h + 35, 'cumbre'); np++; } // cumbres
+    for (const z of [-1800, 300, 2300]) { const x = G.coastX(z) - 160; add(x, z, G.SEA_Y + 18, 'mar'); }                       // sobre el mar
+    if (G.FARO.pos) add(G.FARO.pos.x, G.FARO.pos.z, G.FARO.pos.y + 30, 'faro');
+    for (const S0 of [G.STRIP3, G.STRIP2]) { const [x, z] = G.stripAt(S0, S0.L / 2 + 260, 0); add(x, z, gh(x, z) + 30, 'pista'); }
+    while (P.length < 20) { const x = (rnd() - .5) * 8000, z = (rnd() - .5) * 8000; if (!G.seaAt(x, z)) add(x, z, gh(x, z) + 60, 'sierra'); }
+    P.length = 20;
+    const gold = new THREE.MeshStandardMaterial({ color: '#e0a92c', metalness: 1, roughness: .22, emissive: '#7a5210', emissiveIntensity: .7 });
+    const glowC = document.createElement('canvas'); glowC.width = glowC.height = 64; const gx = glowC.getContext('2d'), gr = gx.createRadialGradient(32, 32, 0, 32, 32, 32);
+    gr.addColorStop(0, 'rgba(255,214,110,.9)'); gr.addColorStop(.35, 'rgba(255,190,60,.35)'); gr.addColorStop(1, 'rgba(255,170,40,0)'); gx.fillStyle = gr; gx.fillRect(0, 0, 64, 64);
+    const glowM = new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(glowC), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true });
+    const body = new THREE.CapsuleGeometry(.3, 1.2, 4, 8).rotateX(Math.PI / 2), head = new THREE.SphereGeometry(.24, 8, 6);
+    const ws = new THREE.Shape(); ws.moveTo(0, -.45); ws.lineTo(1.4, -.6); ws.lineTo(2.9, -.35); ws.lineTo(3.5, .05); ws.lineTo(3.1, .2); ws.lineTo(2.8, .1); ws.lineTo(2.6, .32); ws.lineTo(2.3, .2); ws.lineTo(2.0, .4); ws.lineTo(1.2, .5); ws.lineTo(0, .45); ws.closePath();
+    const wingG = new THREE.ExtrudeGeometry(ws, { depth: .06, bevelEnabled: false }).rotateX(Math.PI / 2);
+    const ts = new THREE.Shape(); ts.moveTo(-.15, 0); ts.lineTo(-.55, 1.05); ts.lineTo(.55, 1.05); ts.lineTo(.15, 0); ts.closePath(); const tailG = new THREE.ExtrudeGeometry(ts, { depth: .05, bevelEnabled: false }).rotateX(Math.PI / 2);
+    GOLD.grp = new THREE.Group(); GOLD.grp.visible = false; G.scene.add(GOLD.grp);
+    GOLD.list = P.map((p, i) => {
+      const g = new THREE.Group(); g.position.set(p.x, p.y, p.z);
+      const b = new THREE.Group(); b.scale.setScalar(2.6); g.add(b);
+      b.add(new THREE.Mesh(body, gold)); const hd = new THREE.Mesh(head, gold); hd.position.set(0, .12, -.95); b.add(hd);
+      const wl = new THREE.Group(), wr = new THREE.Group(); for (const [w, s] of [[wl, -1], [wr, 1]]) { const m = new THREE.Mesh(wingG, gold); m.scale.x = s; w.add(m); w.position.set(s * .2, .1, -.1); b.add(w); }
+      const tl = new THREE.Mesh(tailG, gold); tl.position.set(0, .05, .55); b.add(tl);
+      const sp = new THREE.Sprite(glowM); sp.scale.setScalar(18); g.add(sp);
+      GOLD.grp.add(g); return { i, p, g, b, wl, wr, sp, got: false };
+    });
+  }
+  function goldSync() { const got = save.gold || []; for (const o of GOLD.list) { o.got = got.includes(o.i); o.g.visible = !o.got; } GOLD.n = got.length; }
+  function goldTick(dt) {
+    goldBuild(); if (!GOLD.grp.visible) { GOLD.grp.visible = true; goldSync(); }
+    const t = performance.now() / 1000, S = G.S, near = [];
+    for (const o of GOLD.list) {
+      if (o.got) continue;
+      const d = S.pos.distanceTo(o.g.position);
+      if (d < 1500) near.push(o.g.position);
+      if (d > 4000) { o.b.visible = false; continue; } o.b.visible = true;
+      o.b.rotation.y = t * .8 + o.i; o.g.position.y = o.p.y + Math.sin(t * 1.3 + o.i) * 1.5; const fl = Math.sin(t * 5 + o.i) * .45; o.wl.rotation.z = -fl; o.wr.rotation.z = fl;
+      o.sp.scale.setScalar(16 + Math.min(d, 2500) * .02);
+      if (d < 30 && !S.crashed) goldGet(o);
+    }
+    G.mapGold = near;
+  }
+  function goldGet(o) {
+    o.got = true; o.g.visible = false; save.gold = save.gold || []; if (!save.gold.includes(o.i)) save.gold.push(o.i); GOLD.n = save.gold.length;
+    for (let k = 0; k < 40; k++) G.puff(o.g.position.x, o.g.position.y, o.g.position.z, (Math.random() - .5) * 18, (Math.random() - .5) * 18, (Math.random() - .5) * 18, 1.6, new THREE.Color('#ffd36a'));
+    G.radioBlip();
+    if (GOLD.n >= 20) {
+      save.money += 50000; if (!UPS.own.includes('dorada')) UPS.own.push('dorada'); store();
+      G.say('¡LOS 20 ZOPILOTES DORADOS!   +$50,000  ·  PINTURA DORADA GRATIS EN EL HANGAR', 6);
+    } else { save.money += 1000; store(); G.say(`ZOPILOTE DORADO ${GOLD.n} DE 20   +$1,000`, 3.5); }
+  }
+  function goldOff() { if (GOLD.grp) GOLD.grp.visible = false; G.mapGold = null; }
+
   // Estrellas al aterrizar: en mundo abierto pagan bono
   G.HOOK.land = n => {
     if (!G.free || n < 2) return;
@@ -1543,5 +1649,5 @@ export function init(G) {
   // Para pruebas automáticas.
   $('#jobBtn').onclick = () => { if (G.free && !run && jobAt) jobsPanel(); };
   applyUpgrades(); cloudInit();
-  window.__H = { VIDA, startEvent, evEnd, fail, get current() { return current; }, MUS, setClose: v => closeOn = v, begin: id => begin(CHAPTERS.find(c => c.id === id)), save, chapters, JOBS, beginJob, hangar, get job() { return job; }, get run() { return run; }, get rings() { return rings; }, VO, cam, F };
+  window.__H = { complete: (c, sk) => complete(c, sk), GOLD, goldTick, VIDA, startEvent, evEnd, fail, get current() { return current; }, MUS, setClose: v => closeOn = v, begin: id => begin(CHAPTERS.find(c => c.id === id)), save, chapters, JOBS, beginJob, hangar, get job() { return job; }, get run() { return run; }, get rings() { return rings; }, VO, cam, F };
 }

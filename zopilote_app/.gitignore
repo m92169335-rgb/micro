@@ -1,0 +1,10 @@
+node_modules
+firma/
+android/app/build/
+android/build/
+android/.gradle/
+android/local.properties
+*.aab
+*.apk
+entrega/
+www/

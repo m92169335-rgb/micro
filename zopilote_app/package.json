@@ -1,0 +1,15 @@
+{
+  "name": "zopilote",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Zopilote - juego de avionetas en la sierra",
+  "scripts": { "build": "python3 make.py", "sync": "python3 make.py && npx cap sync android" },
+  "dependencies": {
+    "@capacitor/android": "^9.1.0",
+    "@capacitor/core": "^9.1.0",
+    "@capacitor/screen-orientation": "^9.0.2",
+    "@capacitor/splash-screen": "^9.0.2",
+    "@capacitor/status-bar": "^9.0.2"
+  },
+  "devDependencies": { "@capacitor/assets": "^4.0.0", "@capacitor/cli": "^9.1.0" }
+}

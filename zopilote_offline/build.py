@@ -6,7 +6,7 @@ for f in ['index.html', 'main.js', 'historia.js', 'three.module.min.js']: shutil
 for d in ['musica', 'fotos']: shutil.copytree(f'{SRC}/{d}', f'{OUT}/{d}')
 for f in os.listdir(f'{SRC}/voces'):
     if f.endswith('.mp3') or f == 'voces.json': shutil.copy(f'{SRC}/voces/{f}', f'{OUT}/voces/')
-for f in ['icon-192.png', 'icon-512.png', 'manifest.webmanifest']: shutil.copy(f'{HERE}/{f}', OUT)
+for f in ['icon-192.png', 'icon-512.png', 'manifest.webmanifest', 'privacidad.html']: shutil.copy(f'{HERE}/{f}', OUT)
 # la página aprende a instalarse
 html = open(f'{OUT}/index.html').read()
 html = html.replace('<meta name="theme-color" content="#0d0b09">', '<meta name="theme-color" content="#0d0b09">\n<link rel="manifest" href="manifest.webmanifest">\n<link rel="apple-touch-icon" href="icon-192.png">\n<meta name="apple-mobile-web-app-title" content="Zopilote">\n<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">', 1)
