@@ -108,7 +108,8 @@ function rawH(x, z) {
   const gx = clamp((x + HALF) / CS, 0, N - 1e-3), gz = clamp((z + HALF) / CS, 0, N - 1e-3);
   const i = gx | 0, j = gz | 0, fx = gx - i, fz = gz - j, r = N + 1;
   const a = HG[j * r + i], b = HG[j * r + i + 1], c = HG[(j + 1) * r + i], d = HG[(j + 1) * r + i + 1];
-  return a + (b - a) * fx + (c - a) * fz + (a - b - c + d) * fx * fz;
+  // mismos triángulos que la malla dibujada: las ruedas y la pista quedan justo sobre el suelo que ves
+  return fx + fz <= 1 ? a + (b - a) * fx + (c - a) * fz : d + (c - d) * (1 - fx) + (b - d) * (1 - fz);
 }
 function groundN(x, z) { const e = 6; return new THREE.Vector3(groundH(x - e, z) - groundH(x + e, z), 2 * e, groundH(x, z - e) - groundH(x, z + e)).normalize(); }
 
@@ -572,24 +573,38 @@ function windTick(dt) {
   WIND.spd = spd; WIND.x = Math.cos(dir) * spd; WIND.z = Math.sin(dir) * spd;
   for (const [ws, sock] of WSOCKS) { ws.rotation.y = Math.atan2(-WIND.z, WIND.x) + Math.sin(t * 3 + ws.position.x) * .05 * spd / 8; sock.rotation.z = Math.PI / 2 - clamp(1.25 - spd / 7, .05, 1.25) + Math.sin(t * 7.3) * .03; }
 }
+function stripTires(S0) {
+  const pts = []; for (let u = -S0.L / 2; u <= S0.L / 2 + .1; u += 30) for (const sd of [-1, 1]) pts.push(stripAt(S0, u, sd * (S0.W / 2 + 1.2)));
+  const im = new THREE.InstancedMesh(new THREE.TorusGeometry(.42, .17, 6, 12), patch(new THREE.MeshStandardMaterial({ color: '#eeeae2', roughness: .85 }), false), pts.length);
+  const d = new THREE.Object3D(); pts.forEach(([x, z], i) => { d.position.set(x, groundH(x, z) + .1, z); d.rotation.set(Math.PI / 2 + (h2(i, 4) - .5) * .3, 0, 0); d.updateMatrix(); im.setMatrixAt(i, d.matrix); });
+  im.castShadow = true; scene.add(im);
+}
 function buildStrip(S0, full) {
-  const tex = canvasTex(256, 2048, (g, w, h) => {
+  // Tierra apisonada y clara (no lodo): textura que se repite en espejo, así se ve nítida de cerca.
+  const tex = canvasTex(256, 1024, (g, w, h) => {
     const im = g.createImageData(w, h);
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
       const u = x / w, e = Math.min(u, 1 - u);
-      const tr = Math.exp(-(((u - .36) / .045) ** 2)) + Math.exp(-(((u - .64) / .045) ** 2));
-      const n = fbm(x / 9, y / 9, 4), n2 = fbm(x / 40 + 3, y / 40, 3);
-      let r = 176 - tr * 28 + (n - .5) * 60 + (n2 - .5) * 30, gg = r * .82, b = r * .62;
+      const tr = Math.exp(-(((u - .37) / .05) ** 2)) + Math.exp(-(((u - .63) / .05) ** 2));
+      const n = fbm(x / 5, y / 5, 3), n2 = fbm(x / 34 + 3, y / 34, 3), n3 = fbm(x / 90 + 9, y / 90, 2);
+      let r = 205 + (n - .5) * 34 + (n2 - .5) * 26 + (n3 - .5) * 18 - tr * 16, gg = r * .87, b = r * .71;
+      const edge = smooth(.2, .02, e); if (edge > 0) { const gr = fbm(x / 3, y / 3 + 5, 2); r = lerp(r, 150 + gr * 40, edge * .55); gg = lerp(gg, 140 + gr * 36, edge * .55); b = lerp(b, 90 + gr * 20, edge * .55); }
       const k = (y * w + x) * 4; im.data[k] = r; im.data[k + 1] = gg; im.data[k + 2] = b;
-      im.data[k + 3] = 255 * smooth(0, .22, e + (n2 - .5) * .12);
+      im.data[k + 3] = 255 * smooth(0, .16, e + (n2 - .5) * .1);
     }
     g.putImageData(im, 0, 0);
-    for (let i = 0; i < 260; i++) { g.fillStyle = `rgba(70,55,40,${Math.random() * .5})`; g.beginPath(); g.arc(Math.random() * w, Math.random() * h, 1 + Math.random() * 3, 0, 7); g.fill(); }
+    for (let i = 0; i < 900; i++) { const x = (.08 + Math.random() * .84) * w, y = Math.random() * h, l = Math.random() < .5; g.fillStyle = l ? `rgba(235,222,200,${.35 + Math.random() * .4})` : `rgba(110,92,70,${.25 + Math.random() * .35})`; g.beginPath(); g.arc(x, y, .6 + Math.random() * 1.4, 0, 7); g.fill(); }
   });
-  tex.wrapS = THREE.ClampToEdgeWrapping;
-  const W = S0.W + 16, g = new THREE.PlaneGeometry(W, S0.L + 60, 4, 40); g.rotateX(-Math.PI / 2);
-  const m = new THREE.Mesh(g, patch(new THREE.MeshStandardMaterial({ map: tex, transparent: true, roughness: 1, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, envMapIntensity: .6 }), false, { matte: true }));
-  m.position.set(S0.x, S0.h + .05, S0.z); m.rotation.y = -S0.a + Math.PI / 2; m.receiveShadow = true; m.renderOrder = 1; scene.add(m);
+  tex.wrapS = THREE.ClampToEdgeWrapping; tex.wrapT = THREE.MirroredRepeatWrapping;
+  // La malla sigue al terreno punto por punto: ya no flota ni se mete bajo el suelo.
+  const W = S0.W + 16, Ln = S0.L + 60, g = new THREE.PlaneGeometry(W, Ln, Math.ceil(W / 3), Math.ceil(Ln / 4)); g.rotateX(-Math.PI / 2);
+  const uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setY(i, uv.getY(i) * Ln / 46);
+  g.rotateY(-S0.a + Math.PI / 2); g.translate(S0.x, 0, S0.z);
+  const p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setY(i, groundH(p.getX(i), p.getZ(i)) + .06);
+  g.computeVertexNormals();
+  const m = new THREE.Mesh(g, patch(new THREE.MeshStandardMaterial({ map: tex, transparent: true, roughness: 1, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, envMapIntensity: .6 }), false, { matte: true }));
+  m.receiveShadow = true; m.renderOrder = 1; scene.add(m);
+  stripTires(S0);
   if (full === 'plain') return;
   if (!full) { buildJungleCamp(S0); return; }
   // Cerca de palos chuecos con alambre.
@@ -1372,11 +1387,45 @@ function tiltInput() {
 function resetPlane() {
   const u = -STRIP.L / 2 + 25;
   S.pos.set(STRIP.x + u * STRIP.dx, STRIP.h, STRIP.z + u * STRIP.dz);
-  S.yaw = Math.atan2(-STRIP.dx, -STRIP.dz); S.pitch = 0; S.roll = 0; S.V = 0; S.vs = 0; S.thr = 0; S.ground = true; S.crashed = 0;
+  S.yaw = Math.atan2(-STRIP.dx, -STRIP.dz); S.pitch = 0; S.roll = 0; S.V = 0; S.vs = 0; S.thr = 0; S.ground = true; S.crashed = 0; S.autoLand = S.landRoll = null;
   camPos.copy(S.pos).add(new THREE.Vector3(Math.sin(S.yaw) * 16, 5, Math.cos(S.yaw) * 16));
   say('Sube el motor para despegar', 4);
 }
 const fwd = new THREE.Vector3(), upv = new THREE.Vector3(), tmpQ = new THREE.Quaternion();
+/* ---------- Aterrizaje automático y frenado al rodar ---------- */
+const LANDS = () => [STRIP, STRIP2, STRIP3, PLAYA];
+const angTo = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a));
+function axisYaw(S0) { const y1 = Math.atan2(-S0.dx, -S0.dz); return Math.abs(angTo(S.yaw, y1)) < Math.PI / 2 ? y1 : y1 + Math.PI; }
+function centerOn(S0, k) { const [, w] = stripLocal(S.pos.x, S.pos.z, S0); S.pos.x += S0.dz * w * k; S.pos.z -= S0.dx * w * k; }
+function autoLandTick(dt) {
+  if (S.ground) {
+    if (S.autoLand) { S.landRoll = S.autoLand; S.autoLand = null; }
+    if (S.landRoll) {
+      if (S.thr > .6) { S.landRoll = null; return; } // si subes el motor, vuelves a despegar
+      S.thr = 0; S.yaw += angTo(S.yaw, axisYaw(S.landRoll)) * Math.min(1, dt * 2.5); centerOn(S.landRoll, Math.min(1, dt * .8));
+      if (S.V < .3) S.landRoll = null;
+    }
+    return;
+  }
+  if (S.autoLand) {
+    const S0 = S.autoLand;
+    if (IN.p > .8) { S.autoLand = null; S.thr = 1; say('¡ARRIBA! ATERRIZAJE CANCELADO', 1.6); return; }
+    S.thr = 0; S.yaw += angTo(S.yaw, axisYaw(S0)) * Math.min(1, dt * 2); S.roll = lerp(S.roll, 0, 1 - Math.exp(-dt * 5)); centerOn(S0, Math.min(1, dt * 1.2));
+    const agl = S.pos.y - groundH(S.pos.x, S.pos.z), desc = clamp(agl * .9, 1.6, 9);
+    S.pitch = lerp(S.pitch, -Math.asin(clamp(desc / Math.max(S.V, 20), 0, .2)), 1 - Math.exp(-dt * 4)); S.vs = lerp(S.vs, 0, 1 - Math.exp(-dt * 4));
+    if (S.V < 26) S.V = 26;
+    return;
+  }
+  if ((S.airT || 0) < 6 || S.pitch > .1 || Math.sin(S.pitch) * S.V + S.vs > 1.5) return;
+  const agl = S.pos.y - groundH(S.pos.x, S.pos.z); if (agl > 40) return;
+  for (const S0 of LANDS()) {
+    const [u, w] = stripLocal(S.pos.x, S.pos.z, S0); if (Math.abs(u) > S0.L / 2 - 15 || Math.abs(w) > S0.W / 2 + 30) continue;
+    const ay = axisYaw(S0); if (Math.abs(angTo(S.yaw, ay)) > .7) continue;
+    const ahead = S0.L / 2 - u * (Math.abs(angTo(ay, Math.atan2(-S0.dx, -S0.dz))) < 1 ? 1 : -1); if (ahead < 60) continue;
+    if (G.landTarget !== S0 && (!G.free || S.thr > .55)) continue;
+    S.autoLand = S0; say('ATERRIZAJE AUTOMÁTICO', 2.2); return;
+  }
+}
 function flight(dt) {
   if (S.crashed > 0) { S.crashed -= dt; if (S.crashed <= 0) resetPlane(); return; }
   const kb = 1 - Math.exp(-dt * 6);
@@ -1403,7 +1452,9 @@ function flight(dt) {
     if (IN.p > .1 && V > P.liftV - 4) S.pitch += IN.p * .5 * dt; else S.pitch = lerp(S.pitch, 0, 1 - Math.exp(-dt * 4));
     S.pitch = clamp(S.pitch, -.02, .2); S.vs = 0;
   }
-  const thrust = S.thr * (S.eFail ? .5 * S.sput : 1) * 4.4 * P.thr * (1 + .16 * UP.motor) * (1 - .2 * S.load * P.loadK), drag = .00128 * P.drag * V * V + (S.ground ? .25 + IN.brake * 4.5 : 0);
+  autoLandTick(dt);
+  if (IN.brake && S.ground) { S.thr = Math.max(0, S.thr - dt * 3); S.landRoll = null; }
+  const thrust = S.thr * (S.eFail ? .5 * S.sput : 1) * 4.4 * P.thr * (1 + .16 * UP.motor) * (1 - .2 * S.load * P.loadK), drag = .00128 * P.drag * V * V + (S.ground ? .25 + (IN.brake || S.landRoll ? 8 : 0) : S.autoLand && V > 34 ? 4 : 0);
   S.V = Math.max(0, V + (thrust - drag - 9.8 * Math.sin(S.pitch)) * dt);
   fwd.set(-Math.sin(S.yaw) * Math.cos(S.pitch), Math.sin(S.pitch), -Math.cos(S.yaw) * Math.cos(S.pitch));
   S.pos.addScaledVector(fwd, S.V * dt); S.pos.y += S.vs * dt;
@@ -1413,8 +1464,8 @@ function flight(dt) {
     if (seaAt(S.pos.x, S.pos.z)) return crash('sea');
     const sink = -(fwd.y * S.V + S.vs), n = groundN(S.pos.x, S.pos.z);
     const ez = AJ.dif === 'facil'; // modo fácil: aguanta aterrizajes más duros
-    if (!S.ground && (sink > (8.5 + 3.5 * UP.tren) * (ez ? 1.6 : 1) || Math.abs(S.roll) > (ez ? .62 : .45) || S.pitch < (ez ? -.3 : -.22) || n.y < .92)) return crash();
-    if (S.ground && S.V > 12 && n.y < .9) return crash();
+    if (!S.ground && !S.autoLand && (sink > (8.5 + 3.5 * UP.tren) * (ez ? 1.6 : 1) || Math.abs(S.roll) > (ez ? .62 : .45) || S.pitch < (ez ? -.3 : -.22) || n.y < .92)) return crash();
+    if (S.ground && S.V > 12 && n.y < .9 && !S.landRoll) return crash();
     if (!S.ground) { for (let k = 0; k < 16; k++) puff(S.pos.x + (Math.random() - .5) * 4, gh + .3, S.pos.z + (Math.random() - .5) * 4, (Math.random() - .5) * 5, 1 + Math.random() * 2, (Math.random() - .5) * 5, 2.2); rateLanding(sink, fwd); }
     S.pos.y = gh; S.ground = true;
   } else if (S.pos.y > gh + .4) S.ground = false;
@@ -1504,6 +1555,7 @@ function rateLanding(sink, fwd) {
   const air = S.airT; S.airT = 0;
   let S0 = null, uv = null;
   for (const s0 of STRIPS) { const p = stripLocal(S.pos.x, S.pos.z, s0); if (Math.abs(p[0]) < s0.L / 2 + 10 && Math.abs(p[1]) < s0.W / 2 + 4) { S0 = s0; uv = p; } }
+  if (S.autoLand) { say('ATERRIZAJE AUTOMÁTICO · FRENANDO', 2.2); return; } // sin estrellas ni bono: el mérito fue del piloto automático
   if (!S0 || air < 5) { say(sink < 2.5 ? 'Aterrizaje de seda' : 'Aterrizaste', 2.5); return; }
   const fl = Math.hypot(fwd.x, fwd.z) || 1, ang = Math.acos(Math.min(1, Math.abs(fwd.x * S0.dx + fwd.z * S0.dz) / fl)) * 57.3;
   const suave = sink < 2.2, centrado = Math.abs(uv[1]) < S0.W * .2, derecho = ang < 7 && Math.abs(S.roll) < .1;
@@ -1626,9 +1678,9 @@ function keyTick(dt) {
   IN.kr = (keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0);
   if (keys.ArrowUp || keys.ShiftLeft || keys.KeyE) S.thr = Math.min(1, S.thr + dt * .6);
   if (keys.ArrowDown || keys.ControlLeft || keys.KeyQ) S.thr = Math.max(0, S.thr - dt * .6);
-  IN.brake = keys.Space || brakeTouch ? 1 : 0;
+  brakeT -= dt; IN.brake = keys.Space || brakeTouch || brakeT > 0 ? 1 : 0; brk.classList.toggle('on', !!IN.brake);
 }
-const joy = $('#joy'); let joyId = null, joyO = null, thrId = null, brakeTouch = false;
+const joy = $('#joy'); let joyId = null, joyO = null, thrId = null, brakeTouch = false, brakeT = 0;
 const thrEl = $('#thr');
 function setThr(e) { const r = thrEl.getBoundingClientRect(); S.thr = clamp(1 - (e.clientY - r.top) / r.height, 0, 1); }
 addEventListener('pointerdown', e => {
@@ -1642,7 +1694,7 @@ addEventListener('pointermove', e => {
 });
 const endPtr = e => { if (e.pointerId === thrId) thrId = null; if (e.pointerId === joyId) { joyId = null; IN.tActive = false; IN.tp = IN.tr = 0; joy.style.opacity = 0; joy.firstChild.style.transform = ''; } };
 addEventListener('pointerup', endPtr); addEventListener('pointercancel', endPtr);
-const brk = $('#brk'); brk.addEventListener('pointerdown', () => brakeTouch = true); brk.addEventListener('pointerup', () => brakeTouch = false); brk.addEventListener('pointerleave', () => brakeTouch = false);
+const brk = $('#brk'); brk.addEventListener('pointerdown', e => { e.preventDefault(); brakeTouch = true; brakeT = 1.2; try { brk.setPointerCapture(e.pointerId); } catch (_) {} }); for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) brk.addEventListener(ev, () => brakeTouch = false);
 function toggleCam() { S.cam = 1 - S.cam; headQ.set(0, 0, 0, 0); say(S.cam ? 'CABINA' : 'CÁMARA DE ATRÁS', .8); }
 function nextPreset() { const i = (PRESETS.indexOf(preset) + 1) % PRESETS.length; say('Preparando ' + PRESETS[i].name.toLowerCase() + '…', 1); setTimeout(() => { applyPreset(PRESETS[i]); say(PRESETS[i].name, 1.8); }, 30); }
 $('#bCam').onclick = toggleCam; $('#bHora').onclick = nextPreset;
@@ -1984,7 +2036,7 @@ const G = { THREE, S, IN, HOOK, UP, PLANES, setPlaneModel, paintPlane: (stripe, 
   makeFigure, animFigure, makeRivalPlane, makeTruck, makeCar, carLight, plane, say, puff, radioBlip, resetPlane, syncPlane, setNight, cones, keys,
   PRESETS, PRESET_BY_NAME, applyPreset: p => applyPreset(p), get preset() { return preset; }, drive: null, tick: null, lock: false, paused: false, muteEngine: false, duck: 0, get ac() { return AC; }, rival: null,
   PHOTO, WIND, AJ, saveAJ, GFX, setGfx, AMB, ambLevels: () => amb && Object.fromEntries(["rain", "waves", "fire", "crowd", "party", "ins"].map(k => [k, +amb[k].gain.value.toFixed(3)])), mapTarget: null, mapGold: null, setRadioText,
-  snapCam: () => { camPos.set(S.pos.x + Math.sin(S.yaw) * 16, S.pos.y + 4.5, S.pos.z + Math.cos(S.yaw) * 16); }, free: false,
+  snapCam: () => { camPos.set(S.pos.x + Math.sin(S.yaw) * 16, S.pos.y + 4.5, S.pos.z + Math.cos(S.yaw) * 16); }, free: false, landTarget: null,
   get started() { return started; }, set started(v) { if (v && !started) tiltCenter(); started = v; }, startAudio: () => { if (!AC) startAudio(); if (AJ.tilt) enableTilt(); }, enableTilt, tiltCenter, get tiltOk() { return !!TILT.g; }, smooth, lerp, clamp };
 window.G = G;
 let started = false, last = performance.now(), T = 0;
@@ -1995,6 +2047,24 @@ function photoCam() {
   camera.near = .3; camera.fov = 45; camera.position.copy(pos); camera.lookAt(tgt); camera.updateProjectionMatrix();
 }
 const sunScr = new THREE.Vector3();
+/* ---------- Columnas de luz: marcan el destino en el mundo y se ven más chicas a lo lejos ---------- */
+const beacon = (() => {
+  const tex = canvasTex(4, 128, (g, w, h) => { const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(.75, 'rgba(255,255,255,.55)'); gr.addColorStop(1, 'rgba(255,255,255,1)'); g.fillStyle = gr; g.fillRect(0, 0, w, h); });
+  const mat = new THREE.MeshBasicMaterial({ color: '#ffc46e', map: tex, transparent: true, opacity: .5, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, side: THREE.DoubleSide });
+  const geo = new THREE.CylinderGeometry(1, 1, 1, 14, 1, true); geo.translate(0, .5, 0);
+  const grp = new THREE.Group(), cols = [new THREE.Mesh(geo, mat), new THREE.Mesh(geo, mat)]; cols.forEach(c => { c.renderOrder = 3; grp.add(c); }); grp.visible = false; scene.add(grp);
+  return { grp, cols, mat };
+})();
+function beaconTick() {
+  const t = G.mapTarget, show = t && started && !document.body.classList.contains('cine') && !PHOTO.on; beacon.grp.visible = !!show; if (!show) return;
+  const P0 = G.landTarget, spots = P0 ? [stripAt(P0, -(P0.L / 2 - 40), 0), stripAt(P0, P0.L / 2 - 40, 0)] : [[t.x, t.z]];
+  let near = 1e9;
+  beacon.cols.forEach((c, i) => {
+    c.visible = i < spots.length; if (!c.visible) return; const [x, z] = spots[i], d = Math.hypot(camera.position.x - x, camera.position.z - z); near = Math.min(near, d);
+    c.position.set(x, groundH(x, z), z); c.scale.set(1.6 + d * .005, P0 ? 140 : 110, 1.6 + d * .005);
+  });
+  beacon.mat.opacity = (.32 + .1 * Math.sin(T * 3)) * smooth(40, 260, near);
+}
 function frame(now) {
   requestAnimationFrame(frame);
   const raw = (now - last) / 1000, dt = Math.min(.05, raw); last = now; T += dt; gfxTick(dt, Math.min(raw, .5));
@@ -2003,6 +2073,7 @@ function frame(now) {
     else { if (G.lock) { IN.kp = IN.kr = IN.tp = IN.tr = 0; IN.tActive = false; IN.brake = 0; } else keyTick(dt); windTick(dt); flight(dt); }
   }
   if (G.tick && !G.paused) G.tick(dt);
+  beaconTick();
   for (const r of [G.rival, G.poetaPlane]) if (r && r.visible && !r.userData.still) r.userData.prop.rotation.z += 50 * dt;
   for (const f of TICKERS) f(dt, T);
   stormTick(dt);
@@ -2039,7 +2110,7 @@ function frame(now) {
 function boot() {
   gfxStart();
   applyPreset(preset, false);
-  bakeVis(); buildTerrain(); buildRiver(); buildVegetation(); buildStrip(STRIP, true); buildStrip(STRIP2, false); buildStrip(STRIP3, 'plain'); buildSea(); buildPlaya(); buildHacienda(); buildRoad(); buildFields(); buildVillage(); buildPlane(); buildBirds();
+  bakeVis(); buildTerrain(); buildRiver(); buildVegetation(); buildStrip(STRIP, true); buildStrip(STRIP2, false); buildStrip(STRIP3, 'plain'); buildSea(); buildPlaya(); stripTires(PLAYA); buildHacienda(); buildRoad(); buildFields(); buildVillage(); buildPlane(); buildBirds();
   buildRival(); renderer.compile(scene, camera);
   resetPlane(); $('#msg').style.opacity = 0;
   // Vista del título: cámara baja junto a la pista

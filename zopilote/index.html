@@ -30,6 +30,7 @@ body.cine #wind{display:none}
 @keyframes medIn{0%{transform:scale(0) rotate(-90deg)}100%{transform:scale(1)}}
 .medrow{display:flex;align-items:center;gap:14px;margin:14px auto 6px;max-width:440px;text-align:left}
 .medrow b{display:block;font-size:13px;letter-spacing:.2em}.medrow small{display:block;font-size:11px;opacity:.75;margin-top:3px;letter-spacing:.04em}
+#brk.on{background:rgba(242,196,141,.6);color:#1b130c;border-color:#f2c48d}
 body.photo .hud,body.photo .btns,body.photo #tl,body.photo #thr,body.photo #brk,body.photo #joy,body.photo #land,body.photo #coach,body.photo #jobBtn,body.photo #fmNow,body.photo #saved{display:none!important}
 #photoBar{position:fixed;left:0;right:0;bottom:calc(16px + env(safe-area-inset-bottom));display:none;flex-direction:column;align-items:center;gap:10px;z-index:40;pointer-events:none}
 body.photo #photoBar{display:flex}
@@ -65,7 +66,7 @@ body.cine #land{display:none}
 #thr i{background:linear-gradient(#ffd7a1,#e9a85f)!important}
 .btns{position:fixed;top:calc(12px + env(safe-area-inset-top));right:calc(14px + env(safe-area-inset-right));display:flex;gap:8px}
 .btns button{font:inherit;font-size:10px;letter-spacing:.25em;color:#f4efe6;background:rgba(0,0,0,.25);border:1px solid rgba(244,239,230,.4);border-radius:18px;padding:9px 13px;backdrop-filter:blur(2px)}
-#brk{position:fixed;right:calc(96px + env(safe-area-inset-right));bottom:calc(24px + env(safe-area-inset-bottom));font:inherit;font-size:10px;letter-spacing:.25em;color:#f4efe6;background:rgba(0,0,0,.2);border:1px solid rgba(244,239,230,.4);border-radius:50%;width:62px;height:62px}
+#brk{touch-action:none;-webkit-user-select:none;user-select:none;position:fixed;right:calc(96px + env(safe-area-inset-right));bottom:calc(24px + env(safe-area-inset-bottom));font:inherit;font-size:10px;letter-spacing:.25em;color:#f4efe6;background:rgba(0,0,0,.2);border:1px solid rgba(244,239,230,.4);border-radius:50%;width:62px;height:62px}
 #joy{position:fixed;width:120px;height:120px;margin:-60px 0 0 -60px;border:1px solid rgba(244,239,230,.35);border-radius:50%;pointer-events:none;opacity:0;transition:opacity .2s}
 #joy i{position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;background:rgba(244,239,230,.55)}
 .touch-only{display:none}

@@ -277,31 +277,37 @@ export function init(G) {
   }
   function obj(text, prog = '') { $('#objT').textContent = text; $('#objP').textContent = prog; $('#obj').classList.toggle('on', !!text); }
   const prog = t => { $('#objP').textContent = t; };
-  function target(pos, label = '') { mk.pos = pos; mk.label = label; G.mapTarget = pos; }
+  function target(pos, label = '') { mk.pos = pos; mk.label = label; G.mapTarget = pos; G.landTarget = pos && pos.strip || null; }
   const v = new THREE.Vector3();
   function marker() {
     const el = $('#mk');
     if (!mk.pos || body.classList.contains('cine')) { el.style.opacity = 0; return; }
-    const d = Math.hypot(mk.pos.x - S.pos.x, mk.pos.z - S.pos.z);
-    v.copy(mk.pos).project(G.camera);
+    let d = Math.hypot(mk.pos.x - S.pos.x, mk.pos.z - S.pos.z), lbl = mk.label;
+    const P0 = mk.pos.strip;
+    if (P0) { // pista: el punto va en la cabecera por donde llegas y la distancia es hasta la pista, no hasta el centro
+      const [u, w] = G.stripLocal(S.pos.x, S.pos.z, P0), du = Math.max(0, Math.abs(u) - P0.L / 2), dw = Math.max(0, Math.abs(w) - P0.W / 2);
+      d = Math.hypot(du, dw); const ue = (u < 0 ? -1 : 1) * (P0.L / 2 - 40), [x, z] = G.stripAt(P0, Math.abs(u) < P0.L / 2 ? 0 : ue, 0);
+      v.set(x, P0.h + 2, z); if (d < 1) lbl = 'ESTÁS SOBRE ' + mk.label;
+    } else v.copy(mk.pos);
+    v.project(G.camera);
     let x = v.x, y = v.y; const behind = v.z > 1;
     if (behind) { x = -x; y = -y; }
     const off = behind || Math.abs(x) > .92 || Math.abs(y) > .85;
     if (off) { const k = Math.max(Math.abs(x) / .92, Math.abs(y) / .85); x /= k; y /= k; }
     el.style.left = ((x * .5 + .5) * innerWidth) + 'px'; el.style.top = ((-y * .5 + .5) * innerHeight) + 'px'; el.style.opacity = 1;
-    $('#mkT').textContent = (mk.label ? mk.label + ' · ' : '') + (d > 1000 ? (d / 1000).toFixed(1) + ' KM' : Math.round(d / 10) * 10 + ' M');
+    $('#mkT').textContent = P0 && d < 1 ? lbl : (lbl ? lbl + ' · ' : '') + (d > 1000 ? (d / 1000).toFixed(1) + ' KM' : Math.round(d / 10) * 10 + ' M');
   }
   let radarV = 0;
   function radarSet(on) { $('#radar').style.opacity = on ? 1 : 0; radarV = 0; }
   const agl = () => S.pos.y - G.groundH(S.pos.x, S.pos.z);
 
   // Colocar la avioneta.
-  function reset() { Object.assign(S, { pitch: 0, roll: 0, V: 0, vs: 0, thr: 0, crashed: 0, eFail: 0, load: 0, turb: 0, spray: 0, sput: 1 }); }
+  function reset() { Object.assign(S, { pitch: 0, roll: 0, V: 0, vs: 0, thr: 0, crashed: 0, eFail: 0, load: 0, turb: 0, spray: 0, sput: 1, autoLand: null, landRoll: null }); }
   function onStrip(S0, u, dir = 1) { reset(); const [x, z] = at(S0, u, 0); S.pos.set(x, S0.h, z); S.yaw = Math.atan2(-dir * S0.dx, -dir * S0.dz); S.ground = true; G.syncPlane(0); G.snapCam(); }
   function inAir(x, z, alt, yaw, V) { reset(); S.pos.set(x, G.groundH(x, z) + alt, z); S.yaw = yaw; S.V = V; S.thr = .62; S.ground = false; G.syncPlane(0); G.snapCam(); }
   const yawAlongX = (x, dir) => { const dz = (G.canyonZ(x + 1) - G.canyonZ(x - 1)) / 2, fx = dir, fz = dir * dz; return Math.atan2(-fx, -fz); };
-  const landedOn = (S0, maxV = 2) => { if (!S.ground || S.V > maxV) return false; const [u, w] = G.stripLocal(S.pos.x, S.pos.z, S0); return Math.abs(u) < S0.L / 2 + 25 && Math.abs(w) < S0.W / 2 + 10; };
-  const stripCenter = S0 => V3(S0.x, S0.h + 3, S0.z);
+  const landedOn = (S0, maxV = 2) => { if (!S.ground || S.V > maxV) return false; const [u, w] = G.stripLocal(S.pos.x, S.pos.z, S0); return Math.abs(u) < S0.L / 2 + 160 && Math.abs(w) < S0.W / 2 + 30; };
+  const stripCenter = S0 => { const v = V3(S0.x, S0.h + 3, S0.z); v.strip = S0; return v; };
   // Piloto automático sencillo para las cinemáticas en el aire.
   function autopilot(speed = 45, climb = 0) {
     G.drive = dt => {
@@ -687,7 +693,7 @@ export function init(G) {
     await sleep(5); radio('N', 'Ya voy, ya voy… aguanta, Golondrina.', 3.5);
     let lc = 0;
     await until(() => {
-      if (!lc && Math.hypot(S.pos.x - ST.x, S.pos.z - ST.z) < 1900) { lc = 1; coach('CÓMO ATERRIZAR', 'Motor a la <b>mitad</b>, alinéate con la pista y baja <b>suave</b>. Al tocar tierra: <b>FRENO</b>.', 9); }
+      if (!lc && Math.hypot(S.pos.x - ST.x, S.pos.z - ST.z) < 1900) { lc = 1; coach('CÓMO ATERRIZAR', 'Alinéate con la pista y pasa <b>bajito</b> encima (menos de 40 m): la Golondrina <b>aterriza y frena sola</b>.', 9); }
       return landedOn(ST, 1.5);
     });
     S.eFail = 0; S.thr = 0; coach(); cine(true); target(null);
@@ -1385,7 +1391,7 @@ export function init(G) {
   function freeTick(dt) {
     const k = stripHere();
     if (k !== jobAt) { jobAt = k; if (k && save.lastStrip !== k) { save.lastStrip = k; store(); } $('#jobBtn').textContent = k ? 'TRABAJOS · ' + STRIPK[k].toUpperCase() : ''; $('#jobBtn').classList.toggle('on', !!k); }
-    hintT -= dt; if (hintT < 0 && VIDA.ev) { hintT = .5; obj(VIDA.ev.obj, 'DINERO ' + pesos(save.money)); } else if (hintT < 0) { hintT = .5; obj(k ? 'Toca TRABAJOS para ver qué hay en esta pista.' : 'Aterriza y frena en cualquier pista para ver trabajos.', 'DINERO ' + pesos(save.money) + '   ·   ZOPILOTES DORADOS ' + (save.gold || []).length + ' DE 20'); }
+    hintT -= dt; if (hintT < 0 && VIDA.ev) { hintT = .5; obj(VIDA.ev.obj, 'DINERO ' + pesos(save.money)); } else if (hintT < 0) { hintT = .5; obj(k ? 'Toca TRABAJOS para ver qué hay en esta pista.' : 'Pasa bajito sobre cualquier pista con el motor a la mitad: aterriza sola. Ahí verás los trabajos.', 'DINERO ' + pesos(save.money) + '   ·   ZOPILOTES DORADOS ' + (save.gold || []).length + ' DE 20'); }
     marker();
   }
   const jobsFor = k => JOBS.filter(j => j.from === k && save.done >= j.need && (j.max == null || save.done <= j.max));
