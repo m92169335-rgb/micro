@@ -1,4 +1,8 @@
-<style>body.playing #offl{display:none}</style>
+<style>body.playing #offl{display:none}
+/* El letrero "Powered by Netlify" (abajo a la derecha) no se puede quitar en el plan gratis: subimos motor y freno para que no los tape. */
+#thr,#brk{bottom:calc(78px + env(safe-area-inset-bottom))!important}
+@media (max-height:460px){#thr{height:138px!important}}
+</style>
 <div id="offl" style="position:fixed;left:0;right:0;top:calc(env(safe-area-inset-top) + 10px);text-align:center;font:600 10px/1.4 system-ui,sans-serif;letter-spacing:.16em;color:#e8be78;opacity:0;transition:opacity .6s;z-index:30;pointer-events:none"></div>
 <script>
 // Modo sin internet: guarda el juego completo en el celular y avisa cuando ya se puede jugar sin señal.
