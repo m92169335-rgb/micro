@@ -1,0 +1,20 @@
+<style>body.playing #offl{display:none}</style>
+<div id="offl" style="position:fixed;left:0;right:0;top:calc(env(safe-area-inset-top) + 10px);text-align:center;font:600 10px/1.4 system-ui,sans-serif;letter-spacing:.16em;color:#e8be78;opacity:0;transition:opacity .6s;z-index:30;pointer-events:none"></div>
+<script>
+// Modo sin internet: guarda el juego completo en el celular y avisa cuando ya se puede jugar sin señal.
+(function () {
+  if (!('serviceWorker' in navigator) || window.top !== window) return;
+  const el = document.getElementById('offl'), show = t => { el.textContent = t; el.style.opacity = 1; };
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+  fetch('archivos.json').then(r => r.json()).then(list => {
+    const tick = async () => {
+      const keys = (await caches.keys()).filter(k => k.startsWith('zp-')); let n = 0;
+      for (const k of keys) n = Math.max(n, (await (await caches.open(k)).keys()).length);
+      const p = Math.min(100, Math.round(n / list.length * 100));
+      if (p >= 100) { show('✓ LISTO PARA JUGAR SIN INTERNET'); setTimeout(() => el.style.opacity = 0, 6000); return; }
+      show('DESCARGANDO PARA JUGAR SIN INTERNET… ' + p + '%'); setTimeout(tick, 1500);
+    };
+    setTimeout(tick, 1200);
+  }).catch(() => { if (!navigator.onLine) { show('SIN INTERNET · JUGANDO DESDE TU CELULAR'); setTimeout(() => el.style.opacity = 0, 6000); } });
+})();
+</script>
