@@ -10,8 +10,9 @@ export function init(G) {
 
   /* ============================ GUARDADO ============================ */
   const KEY = 'zopilote.historia.v1';
+  let cloud = null, cloudReady = false, cloudBusy = false, cloudDirty = false, savedT = 0;
   const save = Object.assign({ done: -1, money: 0, debt: 480000, endA: false, endB: false, endS: false }, (() => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } })());
-  const store = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch (e) { } };
+  const store = () => { save.t = Date.now(); try { localStorage.setItem(KEY, JSON.stringify(save)); } catch (e) { } cloudPush(); savedFlash(); };
   const pesos = n => '$' + Math.round(n).toLocaleString('es-MX');
 
   /* ============================ PERSONAJES ============================ */
@@ -338,10 +339,14 @@ export function init(G) {
   }
   function fail(why) {
     if (!run) return; const ch = current; kill(); G.paused = true; G.muteEngine = true; $('#msg').style.opacity = 0;
+    const fails = save.fails = save.fails || {}, n = fails[ch.id] = (fails[ch.id] || 0) + 1; store();
+    const skip = n >= 2 && !ch.auto;
     panel(`<h3>MISIÓN FALLIDA</h3><div class="sub">${ch.t.toUpperCase()}</div><p class="quote">${why}</p><div class="tip"><b>CONSEJO</b>${tipFor(ch, why)}</div>
-      <div class="row"><button class="main" data-a="retry">REINTENTAR</button><button data-a="menu">CAPÍTULOS</button></div>`, 'menu');
+      ${skip ? `<div class="tip skip"><b>¿SE TE COMPLICÓ?</b>Ya van ${n} intentos. Puedes saltarte esta misión y seguir con la historia.</div>` : ''}
+      <div class="row">${skip ? '<button class="main" data-a="skip">SALTAR MISIÓN</button><button data-a="retry">REINTENTAR</button>' : '<button class="main" data-a="retry">REINTENTAR</button>'}<button data-a="menu">CAPÍTULOS</button></div>`, 'menu');
   }
   function complete(ch) {
+    if (save.fails && save.fails[ch.id]) { delete save.fails[ch.id]; store(); }
     const first = !ch.fin && ch.id > save.done;
     if (first) { save.done = ch.id; if (ch.pay) save.money += ch.pay; if (ch.debt) { save.money -= save.debt; save.debt = 0; } store(); }
     if (ch.fin) { save['end' + ch.fin] = true; store(); }
@@ -476,6 +481,7 @@ export function init(G) {
     else if (a === 'resume') { $('#panel').classList.remove('on'); G.paused = false; G.muteEngine = false; if (G.ac) G.ac.resume(); }
     else if (a === 'title') toTitle();
     else if (a === 'reset') { kill(); job = null; $('#panel').classList.remove('on'); G.paused = false; G.muteEngine = false; G.resetPlane(); }
+    else if (a === 'skip') { if (current) complete(current); }
     else if (a === 'jobs') jobsPanel();
     else if (a === 'job') beginJob(JOBS.find(j => j.id === b.dataset.id));
     else if (a === 'hangar') hangar();
@@ -522,7 +528,7 @@ export function init(G) {
     kill(); current = null; G.free = true; G.paused = false; G.muteEngine = false; $('#panel').classList.remove('on');
     if (G.preset.night && G.preset.storm) G.applyPreset(G.PRESETS[0]);
     body.classList.add('playing'); body.classList.remove('story'); $('#title').classList.add('hidden');
-    G.startAudio(); G.started = true; full(); G.resetPlane(); applyUpgrades(); hintT = 0;
+    G.startAudio(); G.started = true; full(); G.resetPlane(); if (save.lastStrip && save.lastStrip !== 'STRIP' && G[save.lastStrip]) toStrip(save.lastStrip); applyUpgrades(); hintT = 0;
     G.say('MUNDO ABIERTO', 3);
   }
   $('#bPause').onclick = () => {
@@ -1239,6 +1245,32 @@ export function init(G) {
     await sleep(1); await cardOn('', 'ZOPILOTE', '', 'finS_09_narrador'); await sleep(1.6);
   }
 
+  /* ============================ AUTOGUARDADO ============================ */
+  // Todo se guarda solo en el celular y, si Claude lo permite, también en tu cuenta (así no se pierde al cerrar la app o cambiar de teléfono).
+  function savedFlash() { const e = document.getElementById('saved'); if (!e) return; e.classList.add('on'); clearTimeout(savedT); savedT = setTimeout(() => e.classList.remove('on'), 1600); }
+  function cloudPush() {
+    if (!cloud || !cloudReady) return; if (cloudBusy) { cloudDirty = true; return; }
+    cloudBusy = true; cloud.set({ save: JSON.parse(JSON.stringify(save)), t: save.t || Date.now() }).catch(() => { }).finally(() => { cloudBusy = false; if (cloudDirty) { cloudDirty = false; cloudPush(); } });
+  }
+  async function cloudInit() {
+    try {
+      for (let i = 0; i < 40 && !(window.claude && window.claude.use); i++) await new Promise(r => setTimeout(r, 250));
+      if (!(window.claude && window.claude.use)) return;
+      const [db, user] = await Promise.all([window.claude.use('db'), window.claude.use('user')]); if (!db || !user) return;
+      const id = await user.id(); if (!id) return;
+      const ref = db.collection('data/users/' + id).doc('partida');
+      const snap = await Promise.race([ref.get(), new Promise((_, no) => setTimeout(() => no(new Error('tiempo')), 10000))]);
+      if (snap.metadata && snap.metadata.fromCache) return; // sin respuesta fresca no se toca nada
+      cloud = ref; cloudReady = true;
+      const r = snap.exists ? snap.data().save : null;
+      if (r && (r.t || 0) > (save.t || 0)) { // la partida de la nube es más nueva: se usa esa
+        const up = Object.assign({}, r.up || {}); Object.assign(save, JSON.parse(JSON.stringify(r))); save.up = Object.assign(UPS, up);
+        try { localStorage.setItem(KEY, JSON.stringify(save)); } catch (e) { }
+        applyUpgrades(); if (!G.started) titleButtons();
+      } else if (save.t) cloudPush();
+    } catch (e) { }
+  }
+
   /* ============================ MUNDO ABIERTO ============================ */
   // Entre capítulos vuelas libre: en cada pista hay trabajos que pagan, y en Tepalcate el hangar vende mejoras.
   const UPS = save.up = Object.assign({ motor: 0, tren: 0, paint: 'roja', own: ['roja'] }, save.up || {});
@@ -1262,7 +1294,7 @@ export function init(G) {
   const stripHere = () => { if (!S.ground || S.V > 2) return null; for (const k in STRIPK) if (landedOn(G[k], 2)) return k; return null; };
   function freeTick(dt) {
     const k = stripHere();
-    if (k !== jobAt) { jobAt = k; $('#jobBtn').textContent = k ? 'TRABAJOS · ' + STRIPK[k].toUpperCase() : ''; $('#jobBtn').classList.toggle('on', !!k); }
+    if (k !== jobAt) { jobAt = k; if (k && save.lastStrip !== k) { save.lastStrip = k; store(); } $('#jobBtn').textContent = k ? 'TRABAJOS · ' + STRIPK[k].toUpperCase() : ''; $('#jobBtn').classList.toggle('on', !!k); }
     hintT -= dt; if (hintT < 0) { hintT = .5; obj(k ? 'Toca TRABAJOS para ver qué hay en esta pista.' : 'Aterriza y frena en cualquier pista para ver trabajos.', 'DINERO ' + pesos(save.money)); }
     marker();
   }
@@ -1354,6 +1386,6 @@ export function init(G) {
 
   // Para pruebas automáticas.
   $('#jobBtn').onclick = () => { if (G.free && !run && jobAt) jobsPanel(); };
-  applyUpgrades();
+  applyUpgrades(); cloudInit();
   window.__H = { MUS, setClose: v => closeOn = v, begin: id => begin(CHAPTERS.find(c => c.id === id)), save, chapters, JOBS, beginJob, hangar, get job() { return job; }, get run() { return run; }, get rings() { return rings; }, VO, cam, F };
 }

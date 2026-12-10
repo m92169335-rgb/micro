@@ -101,6 +101,9 @@ body.reading #dlg p{display:none}
 #jobBtn.on{display:block;animation:jobIn .35s ease-out}
 @keyframes jobIn{from{opacity:0;transform:translate(-50%,8px)}to{opacity:1;transform:translate(-50%,0)}}
 body.cine #jobBtn,body:not(.playing) #jobBtn{display:none}
+#saved{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 40px);transform:translateX(-50%);font-size:10px;font-weight:600;letter-spacing:.24em;color:#f2c48d;opacity:0;transition:opacity .5s;pointer-events:none;z-index:40;text-shadow:0 1px 6px rgba(0,0,0,.7)}
+#saved.on{opacity:.9}
+#panel .tip.skip{border-color:rgba(242,196,141,.55)}
 #panel .row{display:flex;gap:10px;justify-content:center;margin-top:20px;flex-wrap:wrap}
 #panel .row button,#menu button{font:inherit;font-size:12px;letter-spacing:.42em;padding:13px 24px 13px 28px;color:#f6efe2;background:transparent;border:1px solid rgba(246,239,226,.6);border-radius:2px}
 #panel .row button.main{background:rgba(246,239,226,.12)}
@@ -149,6 +152,7 @@ body.cine #fmNow,body.meter #fmNow{opacity:0;pointer-events:none}
 <div id="radar" class="hud"><small>RADAR</small><b><i></i></b></div>
 <div class="btns"><button id="bCam">CÁMARA</button><button id="bHora">HORA</button><button id="bFm">RADIO</button><button id="bPause">PAUSA</button></div>
 <button id="jobBtn" class="hud"></button>
+<div id="saved">✓ PARTIDA GUARDADA</div>
 <button id="fmNow" class="hud"><i>♪</i><span id="fmT"></span></button>
 <div id="thr"><span>MOTOR</span><b id="thrP">0%</b><i></i></div>
 <button id="brk" class="touch-only">FRENO</button>
