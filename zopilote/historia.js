@@ -385,7 +385,7 @@ export function init(G) {
       const unlocked = ch.fin !== 'S' && save.endA && save.endB && !save.endS;
       return panel(`<h3>FIN</h3><div class="sub">FINAL · ${ch.t.toUpperCase()}</div><p class="quote">${ch.fin === 'A' ? 'Nicanor regresó. Pagó, y volvió a volar.' : ch.fin === 'B' ? 'Nicanor huyó. Tuvo todo el cielo… y nadie con quién compartirlo.' : 'El Poeta cayó. Y los zopilotes, como siempre, regresaron a casa.'}</p>
         ${unlocked ? '<div class="tip"><b>DESBLOQUEASTE</b>El final secreto: «El duelo».</div>' : ''}${ch.fin !== 'S' && !(save.endA && save.endB) ? `<p class="quote">Juega el otro final para descubrir un secreto.</p>` : ''}
-        <p class="cred2">ZOPILOTE · Una historia de la Sierra de Abajo<br>Música: Kevin MacLeod (incompetech.com) · CC BY 4.0</p>
+        <p class="cred2">ZOPILOTE · Una historia de la Sierra de Abajo<br>Música: Kevin MacLeod (incompetech.com) · CC BY 4.0<br>Voces: ElevenLabs (elevenlabs.io)</p>
         <div class="row">${unlocked ? '<button class="main" data-a="ch" data-id="19">FINAL SECRETO</button>' : ''}<button data-a="menu">CAPÍTULOS</button><button data-a="title">TÍTULO</button></div>`, 'menu');
     }
     const lines = (ch.pay ? `<div class="line"><span>${ch.payT}</span><b>${pesos(ch.pay)}</b></div>` : '') + (ch.debt ? `<div class="line"><span>Pago al banco</span><b>−${pesos(480000)}</b></div>` : '') +
