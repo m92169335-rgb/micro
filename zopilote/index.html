@@ -102,7 +102,9 @@ body.reading #dlg p{display:none}
 #menu button.main{background:rgba(246,239,226,.16);border-color:#f2c48d;color:#ffe3bd}
 #fmNow{pointer-events:auto;position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 62px);transform:translateX(-50%);max-width:46vw;display:none;align-items:center;gap:8px;font:inherit;font-size:11px;letter-spacing:.12em;color:#f4efe6;background:rgba(0,0,0,.38);border:1px solid rgba(244,239,230,.25);border-radius:14px;padding:5px 12px;white-space:nowrap;overflow:hidden;z-index:4}
 #fmNow.on{display:flex}#fmNow i{font-style:normal;color:#5cff7a}#fmNow span{overflow:hidden;text-overflow:ellipsis}
-body.cine #fmNow{opacity:0;pointer-events:none}
+body.cine #fmNow,body.meter #fmNow{opacity:0;pointer-events:none}
+#flash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:40;transition:opacity .35s}#flash.on{opacity:.85;transition:none}
+#panel .cred2{font-size:10px;letter-spacing:.12em;opacity:.5;text-align:center;margin:14px 0 4px;line-height:1.7}
 #panel .fmnow{text-align:center;font-size:15px;letter-spacing:.06em;color:#9dffb0;margin:4px 0 2px;min-height:1.4em}
 #panel .fmctl button{letter-spacing:.1em;padding:12px 18px;font-size:14px}
 #panel .fmctl button.on{background:rgba(242,196,141,.22);border-color:#f2c48d}
@@ -145,6 +147,7 @@ body.cine #fmNow{opacity:0;pointer-events:none}
 <div id="bars"></div>
 <div id="letter"></div>
 <div id="dlg" class="ui"><b id="dlgW"></b><p id="dlgT"></p><i>TOCA PARA SEGUIR ›</i></div>
+<div id="flash"></div>
 <div id="card"><small id="cardS"></small><h2 id="cardT"></h2><p id="cardP"></p></div>
 <div id="panel" class="ui"></div>
 <div id="title">

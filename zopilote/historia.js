@@ -10,7 +10,7 @@ export function init(G) {
 
   /* ============================ GUARDADO ============================ */
   const KEY = 'zopilote.historia.v1';
-  const save = Object.assign({ done: -1, money: 0, debt: 480000 }, (() => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } })());
+  const save = Object.assign({ done: -1, money: 0, debt: 480000, endA: false, endB: false, endS: false }, (() => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } })());
   const store = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch (e) { } };
   const pesos = n => '$' + Math.round(n).toLocaleString('es-MX');
 
@@ -18,6 +18,7 @@ export function init(G) {
   const WHO = {
     N: ['NICANOR', '#f2c48d'], CUCA: ['DOÑA CUCA', '#ecaa9d'], ITZEL: ['ITZEL', '#9fd6cc'], POETA: ['DON EVARISTO, «EL POETA»', '#efe5c8'],
     GUERO: ['GÜERO CHIQUITO', '#f5e27a'], CUERVO: ['EL CUERVO', '#b9bed0'], PEON: ['CARGADOR', '#c9b48a'],
+    GARZA: ['COMANDANTE GARZA', '#d8c7a6'], WHITLOCK: ['MR. WHITLOCK', '#b9d0e6'],
   };
   const F = {
     N: G.makeFigure({ shirt: '#e2dccd', pants: '#34465e', cap: '#7a2e22', skin: '#a8775a', stubble: 1, boots: '#4a3322' }),
@@ -27,14 +28,24 @@ export function init(G) {
     GUERO: G.makeFigure({ shirt: '#c9452f', short: 1, pants: '#4a5a7a', hair: '#d9b56e', skin: '#c49a7c', belt: false, boots: '#5a4a3a', scale: .62 }),
     PEON1: G.makeFigure({ shirt: '#6f6a4c', pants: '#4a4238', hat: '#cdb889', brim: .33, mustache: 1, skin: '#8f6448' }),
     PEON2: G.makeFigure({ shirt: '#5c6b55', pants: '#3a3a3a', hat: '#bfa978', brim: .31, short: 1, skin: '#9a6c4e', scale: .96 }),
+    GARZA: G.makeFigure({ shirt: '#5f6644', pants: '#4b5236', cap: '#3c4230', hair: '#120e0b', bun: 1, skin: '#a77a5c', boots: '#1c1a17', scale: .95 }),
+    WHITLOCK: G.makeFigure({ shirt: '#bcd3e6', jacket: '#b7a27c', pants: '#b7a27c', tie: '#2b2f3a', hair: '#b7a079', skin: '#dcb39a', boots: '#4a3626' }),
+    CUERVO: G.makeFigure({ shirt: '#26272b', jacket: '#141518', leather: 1, pants: '#1c1d22', hair: '#0e0c0b', stubble: 1, skin: '#9a6b4e', boots: '#121212' }),
+    GUEST1: G.makeFigure({ shirt: '#8e2430', dress: 1, hair: '#1a1410', ponytail: 1, skin: '#b88a6a', boots: '#2a1e1a', scale: .92 }),
+    GUEST2: G.makeFigure({ shirt: '#efe9dc', pants: '#3a3a40', hat: '#d9cfb4', brim: .2, mustache: 1, skin: '#a8775a', boots: '#3a2a1e' }),
   };
   for (const f of Object.values(F)) { f.visible = false; G.scene.add(f); }
   function put(f, x, z, faceX, faceZ) { f.position.set(x, G.groundH(x, z), z); if (faceX !== undefined) f.rotation.y = Math.atan2(faceX - x, faceZ - z); f.visible = true; Object.assign(f.userData, { wave: 0, walk: 0, talk: 0, look: null }); return f; }
   // Quién de los muñecos dice cada línea.
-  const FIG = { N: 'N', ITZEL: 'ITZEL', CUCA: 'CUCA', POETA: 'POETA', GUERO: 'GUERO', PEON: 'PEON1' };
+  const FIG = { N: 'N', ITZEL: 'ITZEL', CUCA: 'CUCA', POETA: 'POETA', GUERO: 'GUERO', PEON: 'PEON1', GARZA: 'GARZA', WHITLOCK: 'WHITLOCK', CUERVO: 'CUERVO' };
   let speaker = null, spRadio = false; // quién habla ahora (para boca, mirada y retrato)
   const at = (S0, u, v) => G.stripAt(S0, u, v);
   const hideAll = () => { for (const f of Object.values(F)) f.visible = false; };
+  const flare = { light: new THREE.PointLight('#ff3a1e', 0, 220, 1.25), ball: new THREE.Mesh(new THREE.SphereGeometry(.35, 10, 8), new THREE.MeshBasicMaterial({ color: new THREE.Color('#ff4a2a').multiplyScalar(9) })), on: false };
+  flare.ball.visible = false; G.scene.add(flare.light, flare.ball);
+  function flareAt(p) { flare.on = !!p; flare.ball.visible = !!p; flare.light.intensity = p ? 60 : 0; if (p) { flare.ball.position.copy(p).add(V3(0, 1.2, 0)); flare.light.position.copy(p).add(V3(0, 6, 0)); } }
+  const RED = new THREE.Color('#d03a22');
+  function flareTick() { if (!flare.on) return; flare.light.intensity = 55 + Math.random() * 25; const p = flare.ball.position; if (Math.random() < .6) G.puff(p.x, p.y + .3, p.z, (Math.random() - .5), 3 + Math.random() * 2, (Math.random() - .5), 2.4, RED); }
 
   /* ============================ CAPÍTULOS ============================ */
   const ACTS = [
@@ -44,12 +55,32 @@ export function init(G) {
       { id: 2, t: 'La carta del banco', run: cartaDelBanco },
       { id: 3, t: 'La carretera', run: laCarretera, tense: true },
       { id: 4, t: 'Las cajas', run: lasCajas, pay: 500000, payT: 'Flete de «café» a la Selva Muda', debt: true },
-      { id: 5, t: 'La Garganta del Diablo', run: laGarganta, tense: true, pay: 150000, payT: 'Ruta segura por la Garganta', last: true },
+      { id: 5, t: 'La Garganta del Diablo', run: laGarganta, tense: true, pay: 150000, payT: 'Ruta segura por la Garganta', actEnd: 1 },
     ] },
-    { name: 'ACTO 2 · REY DEL CIELO', soon: true, ch: ['Luces apagadas', 'Atrapado', 'Fotos desde arriba', 'El Cuervo cae', 'La fiesta', 'La verdad de mamá'] },
-    { name: 'ACTO 3 · CAÍDA LIBRE', soon: true, ch: ['Whitlock te vende', 'Fuego en Tepalcate', 'La comandante', 'Güero Chiquito', 'El último vuelo'] },
+    { name: 'ACTO 2 · REY DEL CIELO', ch: [
+      { id: 6, t: 'Luces apagadas', run: lucesApagadas, tense: true, pay: 30000, payT: 'Vuelo nocturno sobre el mar' },
+      { id: 7, t: 'Atrapado', run: atrapado },
+      { id: 8, t: 'Fotos desde arriba', run: fotosDesdeArriba, pay: 50000, payT: 'Fotos para Whitlock' },
+      { id: 9, t: 'El Cuervo cae', run: elCuervoCae },
+      { id: 10, t: 'La fiesta', run: laFiesta },
+      { id: 11, t: 'La verdad de mamá', run: laVerdad, actEnd: 2 },
+    ] },
+    { name: 'ACTO 3 · CAÍDA LIBRE', ch: [
+      { id: 12, t: 'Whitlock te vende', run: whitlockTeVende, tense: true },
+      { id: 13, t: 'Fuego en Tepalcate', run: fuegoEnTepalcate, tense: true },
+      { id: 14, t: 'La comandante', run: laComandante },
+      { id: 15, t: 'Güero Chiquito', run: gueroChiquito, tense: true },
+      { id: 16, t: 'El último vuelo', run: elUltimoVuelo, choice: true },
+    ] },
+    { name: 'FINALES', fin: true, ch: [
+      { id: 17, vp: 'finA', fin: 'A', t: 'Regresar', run: finRegresar },
+      { id: 18, vp: 'finB', fin: 'B', t: 'Huir', run: finHuir },
+      { id: 19, vp: 'finS', fin: 'S', t: 'El duelo', run: finDuelo, secret: true, tense: true },
+    ] },
   ];
-  const CHAPTERS = ACTS[0].ch;
+  const CHAPTERS = ACTS.flatMap(a => a.ch);
+  const LAST = 16; // el último capítulo antes de los finales
+  const chOpen = c => c.fin ? save.done >= LAST && (!c.secret || (save.endA && save.endB)) : c.id <= save.done + 1;
 
   /* ============================ MOTOR DE ESCENAS ============================ */
   class Abort extends Error { }
@@ -71,6 +102,7 @@ export function init(G) {
       }
       G.animFigure(f, T, dt);
     }
+    flareTick();
     if (camFn) { camT += dt; const [p, l, fov] = camFn(camT); SHOT.pos.copy(p); SHOT.look.copy(l); SHOT.fov = fov || 42; }
     const r = run; if (!r) return;
     dt *= window.__dtS || 1; // solo para pruebas automáticas
@@ -107,9 +139,9 @@ export function init(G) {
     VO.lines = j.lineas; VO.have = new Set(j.hay);
     for (const [id, t] of Object.entries(j.lineas)) VO.byKey.set(id.split('_')[0] + ':' + norm(t), id);
   }).catch(() => { });
-  const pref = () => !current ? '' : current.id === 0 ? 'pro' : 'c' + current.id;
+  const pref = () => !current ? '' : current.vp || (current.id === 0 ? 'pro' : 'c' + current.id);
   const voiceId = text => VO.byKey.get(pref() + ':' + norm(text));
-  const narrId = which => { const ids = Object.keys(VO.lines).filter(i => i.startsWith(pref() + '_') && i.endsWith('_narrador')); return which === 'last' ? ids[ids.length - 1] : ids[0]; };
+  const narrId = which => { if (which.includes('_')) return which; const ids = Object.keys(VO.lines).filter(i => i.startsWith(pref() + '_') && i.endsWith('_narrador')); return which === 'last' ? ids[ids.length - 1] : ids[0]; };
   function load(id) {
     if (!id || !VO.have.has(id) || !G.ac) return null;
     if (!VO.buf.has(id)) VO.buf.set(id, fetch('voces/' + id + '.mp3').then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(b => G.ac.decodeAudioData(b)).catch(() => null));
@@ -197,9 +229,9 @@ export function init(G) {
   }
   // Radio en pleno vuelo: no detiene el juego.
   let radioTimer = 0;
-  function radio(w, text, secs) {
-    const [name, col] = WHO[w] || ['', '#fff']; G.radioBlip(); voice(voiceId(text), true);
-    $('#radW').textContent = 'RADIO · ' + name; $('#radW').style.color = col; $('#radio').style.borderColor = col; $('#radT').textContent = text; $('#radio').style.opacity = 1;
+  function radio(w, text, secs, cab) { // cab: lo dice alguien que va dentro de la avioneta
+    const [name, col] = WHO[w] || ['', '#fff']; if (!cab) G.radioBlip(); voice(voiceId(text), !cab);
+    $('#radW').textContent = (cab ? '' : 'RADIO · ') + name; $('#radW').style.color = col; $('#radio').style.borderColor = col; $('#radT').textContent = text; $('#radio').style.opacity = 1;
     clearTimeout(radioTimer); radioTimer = setTimeout(() => $('#radio').style.opacity = 0, (secs || Math.max(4, text.length * .075)) * 1000);
   }
   const radioWait = (w, text, secs) => { secs = secs || Math.max(4, text.length * .075); radio(w, text, secs); return sleep(secs); };
@@ -259,7 +291,10 @@ export function init(G) {
     G.drive = null; G.HOOK.crash = null; camOff(); cine(false); obj(''); target(null); radarSet(false);
     $('#dlg').classList.remove('on'); $('#radio').style.opacity = 0; $('#letter').classList.remove('on'); body.classList.remove('reading');
     hideAll(); for (const t of trucks) t.g.visible = false; trucks = []; if (car) car.visible = false; G.carLight.intensity = 0;
-    for (const r of rings) G.scene.remove(r); rings = []; if (G.rival) G.rival.visible = false;
+    for (const r of rings) G.scene.remove(r); rings = []; if (G.rival) { G.rival.visible = false; G.rival.userData.still = false; }
+    if (G.poetaPlane) G.poetaPlane.visible = false;
+    for (const p of POL) p.visible = false; for (const h of HP) h.visible = false; if (boat) { boat.visible = false; boat.userData.pool.visible = false; }
+    flareAt(null); G.setFire([]); G.planeLights(true); setRadar(false);
     S.eFail = 0; S.load = 0; S.turb = 0; S.spray = 0; G.muteEngine = false;
   }
   function begin(ch) {
@@ -267,7 +302,7 @@ export function init(G) {
     body.classList.add('playing', 'story'); $('#title').classList.add('hidden'); $('#panel').classList.remove('on');
     G.startAudio(); if (G.ac) G.ac.resume(); G.started = true; full(); $('#msg').style.opacity = 0;
     run = { dead: false, ticks: new Set() };
-    G.HOOK.crash = () => fail('Te estrellaste.');
+    G.HOOK.crash = k => fail(k === 'sea' ? 'Caíste al mar.' : 'Te estrellaste.');
     preload();
     const r = run;
     ch.run().then(() => { if (run === r) complete(ch); }).catch(e => { if (!(e instanceof Abort)) { console.error(e); fail('Algo salió mal en este capítulo.'); } });
@@ -279,9 +314,22 @@ export function init(G) {
     3: 'Alinéate con la carretera desde lejos, baja el motor a 30 % y deja que la avioneta baje sola. Toca el suelo suave, sin picar.',
     4: 'Con carga la Golondrina pesa más: usa toda la pista para despegar y sube despacio.',
     5: 'En la Garganta ve con el motor a 70 %: giras más fácil. El radar solo te ve si subes arriba de 60 m.',
+    6: 'Sobre el mar vuela bajito y rodea la lancha por fuera del haz de luz. Para bajar en la playa, alinéate con las antorchas.',
+    7: 'Alinéate con la pista desde lejos y baja el motor a 30 %.',
+    8: 'Pasa bajito y despacio sobre el patio de la hacienda. Para la segunda foto, aléjate y regresa.',
+    9: 'La bengala está junto a la pista de la Selva Muda: aterriza en esa pista.',
+    10: 'La pista de la hacienda está en una meseta alta: llega con altura y baja el motor ya alineado.',
+    12: 'Pégate al fondo del cañón, abajo de 40 m: entre los cerros los helicópteros no te pueden apuntar.',
+    13: 'No des vueltas: sigue el cañón derecho hasta Tepalcate con el motor a fondo.',
+    15: 'Para despegar de la hacienda usa toda la pista. De regreso, vuela bajito hasta que llegue el Cuervo.',
+    16: 'Con el motor fallando, no subas: sigue el cañón con calma, rumbo al poniente.',
+    19: 'Quédate detrás del Poeta, sin pasarlo. Si se aleja, motor a fondo; si te acercas mucho, afloja.',
   };
   function tipFor(ch, why) {
     if (/radar/i.test(why)) return 'Vuela pegado al suelo del cañón: la barra de RADAR se llena cuando subes arriba de 60 m.';
+    if (/Marina/.test(why)) return TIPS[6];
+    if (/derribaron/.test(why)) return TIPS[12];
+    if (/al mar/.test(why)) return 'El agua no perdona: sobre el mar vuela un poco más alto, arriba de 15 m.';
     if (/Cuervo llegó/.test(why)) return 'Corta las curvas por dentro y no subas: cada aro que tomas bajito te ahorra segundos.';
     if (/tráiler/.test(why)) return 'Baja cuando el tráiler ya pasó: la carretera queda libre unos segundos.';
     return TIPS[ch.id] || 'Vuela un poco más lento y con calma: la Golondrina perdona casi todo menos picar contra el suelo.';
@@ -292,15 +340,27 @@ export function init(G) {
       <div class="row"><button class="main" data-a="retry">REINTENTAR</button><button data-a="menu">CAPÍTULOS</button></div>`, 'menu');
   }
   function complete(ch) {
-    const first = ch.id > save.done;
+    const first = !ch.fin && ch.id > save.done;
     if (first) { save.done = ch.id; if (ch.pay) save.money += ch.pay; if (ch.debt) { save.money -= save.debt; save.debt = 0; } store(); }
-    const next = CHAPTERS.find(c => c.id === ch.id + 1);
+    if (ch.fin) { save['end' + ch.fin] = true; store(); }
+    const next = CHAPTERS.find(c => c.id === ch.id + 1 && !c.fin);
     if (ch.auto && next) return begin(next);
     kill(); G.paused = true; G.muteEngine = true;
+    if (ch.choice) return panel(`<h3>¿REGRESAS… O HUYES?</h3><div class="sub">EL ÚLTIMO VUELO</div><p class="quote">La Golondrina tose sobre la sierra. Itzel y el Güero van atrás.<br>Regresar es entregarse a la comandante Garza. Huir es no volver nunca.</p>
+      <div class="row"><button class="main" data-a="ch" data-id="17">REGRESAR</button><button class="main" data-a="ch" data-id="18">HUIR</button></div>`, 'menu');
+    if (ch.fin) {
+      const unlocked = ch.fin !== 'S' && save.endA && save.endB && !save.endS;
+      return panel(`<h3>FIN</h3><div class="sub">FINAL · ${ch.t.toUpperCase()}</div><p class="quote">${ch.fin === 'A' ? 'Nicanor regresó. Pagó, y volvió a volar.' : ch.fin === 'B' ? 'Nicanor huyó. Tuvo todo el cielo… y nadie con quién compartirlo.' : 'El Poeta cayó. Y los zopilotes, como siempre, regresaron a casa.'}</p>
+        ${unlocked ? '<div class="tip"><b>DESBLOQUEASTE</b>El final secreto: «El duelo».</div>' : ''}${ch.fin !== 'S' && !(save.endA && save.endB) ? `<p class="quote">Juega el otro final para descubrir un secreto.</p>` : ''}
+        <p class="cred2">ZOPILOTE · Una historia de la Sierra de Abajo<br>Música: Kevin MacLeod (incompetech.com) · CC BY 4.0</p>
+        <div class="row">${unlocked ? '<button class="main" data-a="ch" data-id="19">FINAL SECRETO</button>' : ''}<button data-a="menu">CAPÍTULOS</button><button data-a="title">TÍTULO</button></div>`, 'menu');
+    }
     const lines = (ch.pay ? `<div class="line"><span>${ch.payT}</span><b>${pesos(ch.pay)}</b></div>` : '') + (ch.debt ? `<div class="line"><span>Pago al banco</span><b>−${pesos(480000)}</b></div>` : '') +
       `<div class="line"><span>Dinero</span><b>${pesos(save.money)}</b></div><div class="line"><span>Deuda con el banco</span><b>${save.debt ? pesos(save.debt) : 'PAGADA'}</b></div>`;
-    if (ch.last) return panel(`<h3>FIN DEL ACTO 1</h3><div class="sub">LA GOLONDRINA</div>${lines}<p class="quote" style="margin-top:16px">Nicanor ya pagó el banco, ya conoce al Poeta y ya tiene un rival en el cielo.<br>Lo que sigue es subir… y subir cuesta.</p><p class="quote">El Acto 2 · <b>Rey del cielo</b> viene en camino.</p>
-      <div class="row"><button class="main" data-a="menu">CAPÍTULOS</button><button data-a="free">VUELO LIBRE</button></div>`, 'menu');
+    if (ch.actEnd) { const A = ch.actEnd === 1 ? ['FIN DEL ACTO 1', 'LA GOLONDRINA', 'Nicanor ya pagó el banco, ya conoce al Poeta y ya tiene un rival en el cielo.<br>Lo que sigue es subir… y subir cuesta.', 'Sigue el Acto 2 · <b>Rey del cielo</b>.']
+        : ['FIN DEL ACTO 2', 'REY DEL CIELO', 'Nicanor lo tuvo todo: dinero, fiestas y la confianza del Poeta.<br>Ahora sabe la verdad sobre su papá.', 'Sigue el Acto 3 · <b>Caída libre</b>.'];
+      return panel(`<h3>${A[0]}</h3><div class="sub">${A[1]}</div>${lines}<p class="quote" style="margin-top:16px">${A[2]}</p><p class="quote">${A[3]}</p>
+      <div class="row"><button class="main" data-a="next">SIGUIENTE CAPÍTULO</button><button data-a="menu">CAPÍTULOS</button></div>`, 'menu'); }
     panel(`<h3>CAPÍTULO ${ch.id}</h3><div class="sub">${ch.t.toUpperCase()} · COMPLETADO</div>${lines}
       <div class="row">${next ? `<button class="main" data-a="next">SIGUIENTE CAPÍTULO</button>` : ''}<button data-a="menu">CAPÍTULOS</button></div>`, 'menu');
   }
@@ -408,7 +468,7 @@ export function init(G) {
     const b = e.target.closest('button'); if (!b) return; const a = b.dataset.a;
     if (G.ac && G.ac.state === 'suspended') G.ac.resume();
     if (a === 'retry') begin(current);
-    else if (a === 'next') begin(CHAPTERS.find(c => c.id === current.id + 1));
+    else if (a === 'next') begin(CHAPTERS.find(c => c.id === current.id + 1 && !c.fin));
     else if (a === 'menu') chapters();
     else if (a === 'free') startFree();
     else if (a === 'resume') { $('#panel').classList.remove('on'); G.paused = false; G.muteEngine = false; if (G.ac) G.ac.resume(); }
@@ -438,11 +498,11 @@ export function init(G) {
     kill(); G.paused = true; G.muteEngine = true;
     let h = `<h3>HISTORIA</h3><div class="sub">DINERO ${pesos(save.money)} · DEUDA ${save.debt ? pesos(save.debt) : 'PAGADA'}</div>`;
     for (const a of ACTS) {
-      h += `<div class="act">${a.name}${a.soon ? ' · PRÓXIMAMENTE' : ''}</div>`;
-      if (a.soon) { a.ch.forEach((t, i) => h += `<button class="ch" disabled>${t}<span>PRONTO</span></button>`); continue; }
+      h += `<div class="act">${a.name}</div>`;
       for (const c of a.ch) {
-        const open = c.id <= save.done + 1, isNext = c.id === save.done + 1;
-        h += `<button class="ch${isNext ? ' next' : ''}" data-a="ch" data-id="${c.id}" ${open ? '' : 'disabled'}><img src="fotos/c${c.id}.jpg" alt=""><em>${c.id ? c.id + ' · ' : ''}${c.t}</em><span>${c.id <= save.done ? 'REPETIR' : isNext ? 'JUGAR' : 'BLOQUEADO'}</span></button>`;
+        const open = chOpen(c), seen = c.fin ? save['end' + c.fin] : c.id <= save.done, isNext = open && !seen && (c.fin || c.id === save.done + 1);
+        const name = c.fin ? (c.secret && !open ? 'Final secreto · ???' : (c.secret ? 'Final secreto · ' : 'Final · ') + c.t) : (c.id ? c.id + ' · ' : '') + c.t;
+        h += `<button class="ch${isNext ? ' next' : ''}" data-a="ch" data-id="${c.id}" ${open ? '' : 'disabled'}><img src="fotos/c${c.id}.jpg" alt="" onerror="this.remove()"><em>${name}</em><span>${seen ? 'REPETIR' : open ? 'JUGAR' : 'BLOQUEADO'}</span></button>`;
       }
     }
     h += `<div class="row"><button data-a="title">VOLVER</button></div>`;
@@ -463,7 +523,7 @@ export function init(G) {
   // Pantalla de título: la cámara baja junto a la pista.
   function titleView() { G.resetPlane(); cam(t => { const [x, z] = at(G.STRIP, -372 + Math.min(t, 60) * .35, -15); return [V3(x, G.STRIP.h + 2.4, z), V3(S.pos.x, S.pos.y + 1.2, S.pos.z), 44]; }); }
   $('#bStory').onclick = () => { G.startAudio(); if (save.done < 0) begin(CHAPTERS[0]); else chapters(); };
-  const nextCh = () => CHAPTERS.find(c => c.id === save.done + 1);
+  const nextCh = () => CHAPTERS.find(c => c.id === save.done + 1 && !c.fin);
   function titleButtons() {
     const n = nextCh(); $('#bCont').style.display = save.done >= 0 && n ? '' : 'none';
     if (n) $('#bCont').textContent = 'CONTINUAR · ' + (n.id ? 'CAP. ' + n.id : 'PRÓLOGO');
@@ -731,6 +791,437 @@ export function init(G) {
     G.radioBlip();
     await talk([['POETA', '(radio) Bienvenido a la familia, Nicanor.']]);
     await cardOn('', '', '«Bienvenido a la familia». Esa noche, Nicanor no pudo dormir.', 'last'); await sleep(2.4);
+  }
+
+  /* ============================ ACTOS 2 Y 3 · AYUDANTES ============================ */
+  const P2 = ([x, z], y) => V3(x, y, z);
+  const rel = (f, s) => [S.pos.x - Math.sin(S.yaw) * f + Math.cos(S.yaw) * s, S.pos.z - Math.cos(S.yaw) * f - Math.sin(S.yaw) * s];
+  // Plano de dos: la cámara de lado, a media distancia.
+  function twoShot(a, b, dist = 8, side = 1, h = 1.6, fov = 38) {
+    const m = a.position.clone().add(b.position).multiplyScalar(.5), d = b.position.clone().sub(a.position).setY(0).normalize(), n = V3(-d.z, 0, d.x).multiplyScalar(side);
+    const p = m.clone().addScaledVector(n, dist); p.y = Math.max(m.y, G.groundH(p.x, p.z)) + h; cam(p, m.clone().add(V3(0, 1.25, 0)), fov);
+  }
+  async function takeOff(text) { obj(text || 'Despega: sube el motor y, pasando 90 km/h, jala hacia ti.'); await until(() => !S.ground && agl() > 10); }
+  async function landOn(S0, label, text, maxV = 2.5) { obj(text || `Aterriza en ${label}.`); target(stripCenter(S0), label.toUpperCase()); await until(() => landedOn(S0, maxV)); S.thr = 0; target(null); }
+  async function flyTo(p, label, r = 90, text) { if (text) obj(text); target(p, label); await until(() => Math.hypot(S.pos.x - p.x, S.pos.z - p.z) < r); }
+  // Toma de la avioneta en el aire, de lado.
+  const sideCam = (d = 22, up = 3, ahead = 6, fov = 44) => () => { const fx = -Math.sin(S.yaw), fz = -Math.cos(S.yaw), rx = Math.cos(S.yaw), rz = -Math.sin(S.yaw); return [V3(S.pos.x + rx * d + fx * ahead, S.pos.y + up, S.pos.z + rz * d + fz * ahead), V3(S.pos.x, S.pos.y + 1, S.pos.z), fov]; };
+  const ST = () => G.STRIP;
+  const shed = () => P2(at(G.STRIP, -290, -38), G.groundH(...at(G.STRIP, -290, -38)));
+
+  // Patrullas, helicópteros, lancha y bengala (se crean una vez y se reusan).
+  const POL = [], HP = []; let boat = null;
+  const police = i => { while (POL.length <= i) { const p = G.makePolice(); POL.push(p); G.POLICE.push(p); } return POL[i]; };
+  const heli = i => { while (HP.length <= i) HP.push(G.makeHeli()); return HP[i]; };
+  function setRadar(on, label = 'RADAR') { $('#radar small').textContent = label; radarSet(on); body.classList.toggle('meter', on); $('#radar b i').style.width = '0%'; }
+  const meter = (v, hot) => { $('#radar b i').style.width = Math.round(v * 100) + '%'; $('#radar').classList.toggle('hot', !!hot); };
+
+  // Helicópteros que persiguen: si vuelas alto y a la vista, disparan.
+  const los = (a, b) => { for (let k = 1; k < 8; k++) { const p = a.clone().lerp(b, k / 8); if (G.groundH(p.x, p.z) > p.y - 3) return false; } return true; };
+  const TRACER = new THREE.Color('#ffd590');
+  function hunters(n, from) {
+    const hs = [];
+    for (let i = 0; i < n; i++) { const g = heli(i); g.visible = true; g.userData.spin = 1; const side = i ? 1 : -1; g.position.copy(from).add(V3(side * 45, 25 + i * 12, side * 20)); hs.push({ g, v: V3(), side }); }
+    let dmg = 0, tr = 0;
+    return {
+      hs, get dmg() { return dmg; },
+      tick(dt, o = {}) {
+        const low = agl() < 40; let shoot = false, minD = 1e9;
+        for (const h of hs) {
+          const goal = (o.goal ? o.goal.clone() : S.pos.clone()).add(V3(h.side * 40, 24, 0)), to = goal.sub(h.g.position), d = to.length();
+          const sp = o.speed !== undefined ? o.speed : low ? 33 : 57;
+          h.v.lerp(to.normalize().multiplyScalar(sp), Math.min(1, dt * 1.1)); h.g.position.addScaledVector(h.v, dt);
+          const gy = G.groundH(h.g.position.x, h.g.position.z) + 28; if (h.g.position.y < gy) h.g.position.y += (gy - h.g.position.y) * Math.min(1, dt * 3);
+          h.g.rotation.set(-Math.min(.32, h.v.length() / 170), Math.atan2(-h.v.x, -h.v.z), h.side * .05, 'YXZ');
+          const dd = h.g.position.distanceTo(S.pos); minD = Math.min(minD, dd);
+          if (!o.noShoot && dd < 280 && agl() > 38 && los(h.g.position, S.pos)) shoot = true;
+        }
+        if (shoot) { dmg = Math.min(1, dmg + dt / 7.5); tr -= dt; if (tr < 0) { tr = .07; const p = S.pos; G.puff(p.x + (Math.random() - .5) * 16, p.y + (Math.random() - .3) * 7, p.z + (Math.random() - .5) * 16, 0, 0, 0, .5, TRACER); } G.say('¡Te están disparando! Baja al fondo del cañón', .4); }
+        return minD;
+      },
+      hide() { for (const h of hs) h.g.visible = false; },
+    };
+  }
+  // Una avioneta (el Cuervo o el Poeta) que sigue una ruta de puntos.
+  function follower(R, path) {
+    const seg = []; let total = 0; for (let k = 1; k < path.length; k++) { const l = path[k].distanceTo(path[k - 1]); seg.push(l); total += l; }
+    let s = 0, prevYaw = null;
+    const atS = v => { let k = 0; while (k < seg.length - 1 && v > seg[k]) { v -= seg[k]; k++; } const a = path[k], b = path[k + 1], t = Math.min(1, v / seg[k]); return [a.clone().lerp(b, t), b.clone().sub(a).normalize()]; };
+    return {
+      get s() { return s; }, total,
+      move(dt, sp) {
+        s = Math.min(total, s + sp * dt); const [p, d] = atS(s); R.position.copy(p); const yaw = Math.atan2(-d.x, -d.z);
+        const dy = prevYaw === null ? 0 : Math.atan2(Math.sin(yaw - prevYaw), Math.cos(yaw - prevYaw)); prevYaw = yaw;
+        R.userData.roll = G.lerp(R.userData.roll || 0, G.clamp(dy / Math.max(dt, 1e-3) * 1.2, -.7, .7), .05); R.rotation.set(Math.asin(G.clamp(d.y, -1, 1)), yaw, -R.userData.roll, 'YXZ');
+        return s >= total;
+      },
+      // qué tan lejos va la avioneta del jugador sobre la ruta (positivo: va adelante)
+      lead() { const [p] = atS(s); return p.distanceTo(S.pos) * (p.clone().sub(S.pos).dot(V3(-Math.sin(S.yaw), 0, -Math.cos(S.yaw))) > 0 ? 1 : -1); },
+    };
+  }
+  const canyonPath = (x0, x1, step, up) => { const pts = []; for (let x = x0; step > 0 ? x <= x1 : x >= x1; x += step) { const z = G.canyonZ(x); pts.push(V3(x, G.groundH(x, z) + up, z)); } return pts; };
+
+  /* ============================ 6 · LUCES APAGADAS ============================ */
+  async function lucesApagadas() {
+    await cardOn('ACTO 2 · CAPÍTULO 6', 'LUCES APAGADAS', '', 'first'); await preset('NOCHE');
+    const S2 = G.STRIP2, PL = G.PLAYA; onStrip(S2, -120);
+    car = car || G.makeCar(); car.visible = true; { const [cx, cz] = rel(14, -7); car.position.set(cx, G.groundH(cx, cz), cz); car.rotation.y = S.yaw + 2.4; }
+    G.carLight.color.set('#fff3d6'); G.carLight.position.copy(car.position).add(V3(0, .9, 0)); G.carLight.target.position.copy(S.pos); G.carLight.intensity = 160;
+    put(F.POETA, ...rel(8, -4), S.pos.x, S.pos.z); put(F.N, ...rel(5.5, -1.6), ...rel(8, -4));
+    cine(true); twoShot(F.N, F.POETA, 7, -1); await cardOff();
+    await talk([['POETA', 'Esta noche vuela sobre el mar, Nicanor. Sin luces. Si lo ven desde la costa… yo no lo conozco.'], ['N', '¿Y si me ve la Marina?'], ['POETA', 'Entonces vuele más bajo que las olas.']]);
+    hideAll(); car.visible = false; G.carLight.intensity = 0; cine(false); camOff(); G.planeLights(false); S.load = 1;
+    await takeOff('Despega sin luces. Esta noche nadie te debe ver.');
+    const sea = V3(G.coastX(PL.z - 700) - 650, G.SEA_Y + 25, PL.z - 700);
+    obj('Sal al mar por la boca del cañón. Vuela bajito.'); target(sea, 'MAR');
+    let said = 0;
+    await every(dt => { said += dt; if (said > 8 && said < 99) { said = 99; radio('ITZEL', 'Nicanor, ¿dónde andas? Ya es la tercera noche que no llegas.', 5); setTimeout(() => { if (run) radio('N', 'Trabajando, Itzel. Duérmete.', 3); }, 5200); } return Math.hypot(S.pos.x - sea.x, S.pos.z - sea.z) < 160; });
+    // La lancha de la Marina barre el agua con su reflector.
+    boat = boat || G.makeBoat(); boat.visible = true; const B0 = V3(G.coastX(PL.z - 200) - 420, G.SEA_Y - .7, PL.z - 200); boat.position.copy(B0); boat.rotation.y = Math.PI;
+    const U = boat.userData; U.pool.visible = true;
+    radio('POETA', 'Entonces vuele más bajo que las olas.', 3);
+    obj('Ve a la Playa del Faro pegado al agua. Que no te alcance el reflector de la Marina.'); target(stripCenter(PL), 'PLAYA');
+    setRadar(true, 'REFLECTOR'); let seen = 0, t0 = 0;
+    await every(dt => {
+      t0 += dt; boat.position.z = B0.z + Math.sin(t0 * .12) * 220; boat.rotation.y = Math.PI + Math.cos(t0 * .12) * .25;
+      U.head.rotation.y = Math.PI / 2 + Math.sin(t0 * .55) * 1.25 - boat.rotation.y; // barre hacia mar abierto
+      U.head.updateWorldMatrix(true, false); const hp = U.head.getWorldPosition(V3()), dir = V3(0, 0, -1).transformDirection(U.head.matrixWorld).setY(0).normalize();
+      U.pool.position.set(hp.x + dir.x * 120, G.SEA_Y + .12, hp.z + dir.z * 120);
+      const to = S.pos.clone().sub(hp), dist = to.length(); to.setY(0).normalize();
+      const lit = dist < 340 && to.dot(dir) > Math.cos(.15) && agl() < 160;
+      seen = G.clamp(seen + (lit ? dt / 1.1 : -dt / 2), 0, 1); meter(seen, lit);
+      if (lit) G.say('¡El reflector! Sal de la luz', .5);
+      if (seen >= 1) { fail('La Marina te vio. Esquiva el reflector y vuela pegado al agua.'); return false; }
+      if (agl() > 70 && !S.ground) G.say('Muy alto: desde la costa te ven. Baja', .5);
+      return landedOn(PL, 2.5);
+    });
+    setRadar(false); target(null); S.thr = 0;
+    obj('Rueda hasta la palapa y frena para que descarguen.'); const camp = PL.camp; target(V3(camp.x, camp.y + 2, camp.z), 'PALAPA');
+    put(F.PEON1, camp.x + 3, camp.z + 2, S.pos.x, S.pos.z); put(F.PEON2, camp.x - 2, camp.z + 4, S.pos.x, S.pos.z);
+    await until(() => Math.hypot(S.pos.x - camp.x, S.pos.z - camp.z) < 60 && S.V < 1.5 && S.ground);
+    S.thr = 0; cine(true); target(null); G.muteEngine = true;
+    put(F.N, ...rel(-1, 2.8), F.PEON1.position.x, F.PEON1.position.z); F.PEON1.lookAt(F.N.position.x, F.PEON1.position.y, F.N.position.z); F.PEON2.userData.walk = 1;
+    twoShot(F.N, F.PEON1, 7, 1);
+    await talk([['PEON', 'Apague el motor, piloto. Aquí el ruido se oye hasta el faro.']]);
+    cam(P2(rel(-3.5, 6), S.pos.y + 1.7), F.N.position.clone().add(V3(0, 1.4, 0)), 34);
+    await talk([['N', 'Treinta mil pesos por una noche. Mi papá nunca vio tanto dinero junto.']]);
+    await sleep(.6);
+  }
+
+  /* ============================ 7 · ATRAPADO ============================ */
+  async function atrapado() {
+    await cardOn('CAPÍTULO 7', 'ATRAPADO', '', 'first'); await preset('NOCHE');
+    const ST = G.STRIP; inAir(-2600, G.canyonZ(-2600), 70, yawAlongX(-2600, 1), 44); G.planeLights(false);
+    cine(true); cam(sideCam(24, 2, 10)); autopilot(44, 0); await cardOff(); await sleep(2.5);
+    G.drive = null; cine(false); camOff();
+    await landOn(ST, 'Tepalcate', 'Regresa a Tepalcate y aterriza. Ya casi amanece.');
+    // Al bajar, las patrullas prenden las torretas.
+    cine(true);
+    const [ax, az] = rel(22, -3), [bx, bz] = rel(20, 5);
+    const p1 = police(0), p2 = police(1); p1.visible = p2.visible = true;
+    p1.position.set(ax, G.groundH(ax, az), az); p1.rotation.y = S.yaw + .5; p2.position.set(bx, G.groundH(bx, bz), bz); p2.rotation.y = S.yaw - .6;
+    G.carLight.color.set('#fff3d6'); G.carLight.position.copy(p1.position).add(V3(0, 1, 0)); G.carLight.target.position.copy(S.pos); G.carLight.intensity = 220;
+    put(F.GARZA, ...rel(10, -1.5), S.pos.x, S.pos.z); put(F.WHITLOCK, ...rel(12, 2.5), S.pos.x, S.pos.z); put(F.N, ...rel(3, 2.6), F.GARZA.position.x, F.GARZA.position.z);
+    cam(P2(rel(-6, 9), S.pos.y + 2.2), P2(rel(9, 0), S.pos.y + 1.2), 40); G.radioBlip();
+    await sleep(1.2);
+    await talk([['GARZA', 'Manos donde las vea, Ledesma. Bájese despacito.'], ['N', 'Comandante, nomás vengo de fumigar.'], ['GARZA', '¿De noche? ¿Sobre el mar? Qué plagas tan raras hay en el agua.']]);
+    put(F.WHITLOCK, ...rel(6.5, 3.4), F.N.position.x, F.N.position.z);
+    await talk([['WHITLOCK', 'Tranquila, comandante. Déjeme hablar con el muchacho.'], ['WHITLOCK', 'Nicanor, ¿verdad? Yo trabajo para gente que quiere lo mismo que usted: que el Poeta caiga.'],
+      ['N', 'Yo no quiero que caiga nadie. Yo quiero pagar mis deudas.'], ['WHITLOCK', 'Perfecto. Yo también le pago. Usted lleva unas cajas a la sierra… y me trae fotos de la hacienda del Poeta.'],
+      ['GARZA', 'O se va a la cárcel hoy mismo. Usted escoge, piloto.'], ['N', '…¿Dónde firmo?'], ['WHITLOCK', 'Aquí no se firma nada, amigo. Eso es lo bonito.']]);
+    await cardOn('', '', 'Desde esa noche, Nicanor trabajó para los dos bandos.', 'c7_12_narrador'); await sleep(1.6);
+  }
+
+  /* ============================ 8 · FOTOS DESDE ARRIBA ============================ */
+  async function fotosDesdeArriba() {
+    await cardOn('CAPÍTULO 8', 'FOTOS DESDE ARRIBA', '', 'first'); await preset('MAÑANA');
+    const ST = G.STRIP, HAC = G.HAC; onStrip(ST, -300);
+    put(F.WHITLOCK, ...rel(7, -4), S.pos.x, S.pos.z); put(F.N, ...rel(4.5, -1.8), ...rel(7, -4));
+    cine(true); twoShot(F.N, F.WHITLOCK, 7, -1); await cardOff();
+    await talk([['WHITLOCK', 'Pase dos veces sobre la Hacienda El Silencio. Una para la cámara… y otra para que parezca que se perdió.'], ['N', 'Si el Poeta me ve tomando fotos, ya no voy a necesitar avioneta.'], ['WHITLOCK', 'Por eso no lo va a ver. Usted es el mejor, ¿no?']]);
+    hideAll(); cine(false); camOff();
+    await takeOff();
+    const H = HAC.court.clone().setY(G.STRIP3.h + 4);
+    for (let k = 1; k <= 2; k++) {
+      obj(k === 1 ? 'Pasa sobre la Hacienda El Silencio, a menos de 150 m de altura: la cámara dispara sola.' : 'Aléjate y vuelve a pasar: la segunda foto.', `FOTO ${k} DE 2`);
+      if (k === 2) { target(null); await until(() => Math.hypot(S.pos.x - H.x, S.pos.z - H.z) > 420); }
+      target(H, 'HACIENDA');
+      await until(() => Math.hypot(S.pos.x - H.x, S.pos.z - H.z) < 110 && agl() < 150);
+      $('#flash').classList.add('on'); setTimeout(() => $('#flash').classList.remove('on'), 140); G.radioBlip(); G.say(`📷  FOTO ${k} DE 2`, 2);
+      if (k === 1) { await sleep(1.5); radio('WHITLOCK', 'Por eso no lo va a ver. Usted es el mejor, ¿no?', 3.5); }
+    }
+    target(null); await sleep(1.2);
+    radio('POETA', 'Nicanor… qué sorpresa verlo por aquí. ¿Se le perdió algo?', 5); await sleep(5.2);
+    radio('N', 'Nomás probando el motor, don Evaristo. Itzel le cambió unas piezas.', 5); await sleep(5.2);
+    radio('POETA', 'Qué bueno. Una máquina que falla… es una máquina que hay que tirar.', 5.5); await sleep(3);
+    await landOn(ST, 'Tepalcate', 'Regresa a Tepalcate.');
+    cine(true); put(F.N, ...rel(1, 2.6), ...rel(30, 6));
+    cam(P2(rel(3, 5.5), S.pos.y + 1.7), F.N.position.clone().add(V3(0, 1.5, 0)), 32);
+    await talk([['N', 'Ya lo sabe… o nomás está jugando conmigo.']]);
+    await sleep(.5);
+  }
+
+  /* ============================ 9 · EL CUERVO CAE ============================ */
+  async function elCuervoCae() {
+    await cardOn('CAPÍTULO 9', 'EL CUERVO CAE', '', 'first'); await preset('NOCHE');
+    const S2 = G.STRIP2; inAir(-900, G.canyonZ(-900), 80, yawAlongX(-900, -1), 44);
+    // la avioneta del Cuervo, caída a un lado de la pista de la Selva Muda
+    const R = G.rival, [rx, rz] = at(S2, 120, -(S2.W / 2 + 22)); R.visible = true; R.userData.still = true; R.position.set(rx, G.groundH(rx, rz) + .4, rz); R.rotation.set(.12, -S2.a + 1.1, .38, 'YXZ');
+    const fp = P2(at(S2, 95, -(S2.W / 2 + 10)), 0); fp.y = G.groundH(fp.x, fp.z); flareAt(fp);
+    put(F.CUERVO, fp.x + 2, fp.z + 1.5, S2.x, S2.z);
+    cine(true); cam(sideCam(20, 3, 8)); autopilot(44, 0); await cardOff(); G.radioBlip();
+    await talk([['CUERVO', 'Zopilote… me dieron. Se me está apagando el motor.', 'r'], ['CUERVO', 'Voy a caer en la Selva Muda. Si me oyes… no vengas. No vale la pena.', 'r'], ['N', 'Cállate y prende una bengala, Cuervo.', 'r']]);
+    G.drive = null; cine(false); camOff();
+    obj('Busca la luz roja de la bengala en la Selva Muda.'); target(V3(fp.x, fp.y + 3, fp.z), 'BENGALA');
+    await every(() => { if (Math.random() < .2) G.puff(R.position.x, R.position.y + 1.5, R.position.z, 0, 2.5, 0, 3, SMOKE_C); return landedOn(S2, 2.5); });
+    S.thr = 0; target(null); cine(true); G.muteEngine = true;
+    put(F.N, ...rel(1, 2.6), F.CUERVO.position.x, F.CUERVO.position.z);
+    F.N.position.copy(F.CUERVO.position.clone().add(F.N.position.clone().sub(F.CUERVO.position).setY(0).normalize().multiplyScalar(2.3))); F.N.position.y = G.groundH(F.N.position.x, F.N.position.z);
+    F.CUERVO.lookAt(F.N.position.x, F.CUERVO.position.y, F.N.position.z); F.N.lookAt(F.CUERVO.position.x, F.N.position.y, F.CUERVO.position.z);
+    twoShot(F.N, F.CUERVO, 6, 1);
+    await talk([['CUERVO', '¿Por qué viniste?'], ['N', 'Porque el cielo es chico. Tú lo dijiste.'], ['CUERVO', 'Te debo una, Zopilote. Y yo siempre pago.']]);
+    await sleep(.6);
+  }
+  const SMOKE_C = new THREE.Color('#2a2622');
+
+  /* ============================ 10 · LA FIESTA ============================ */
+  async function laFiesta() {
+    await cardOn('CAPÍTULO 10', 'LA FIESTA', '', 'first'); await preset('NOCHE');
+    const S3 = G.STRIP3, HAC = G.HAC; G.planeLights(true);
+    const [sx, sz] = at(S3, -1400, 0); inAir(sx, sz, 120, Math.atan2(-S3.dx, -S3.dz) + Math.PI, 44);
+    cine(true); cam(sideCam(26, 4, 14)); autopilot(42, -.4); await cardOff(); await sleep(2.2); G.drive = null; cine(false); camOff();
+    radio('POETA', 'Lo esperamos, Nicanor. Esta noche la fiesta es para usted.', 4);
+    await landOn(S3, 'Hacienda El Silencio', 'Aterriza en la pista de la Hacienda El Silencio. Ya empezó la fiesta.');
+    cine(true); G.muteEngine = true;
+    const W = HAC.W, c = HAC.court, fc = (f, x, z, lx, lz) => { const p = W(x, z), q = W(lx, lz); put(f, p.x, p.z, q.x, q.z); return f; };
+    fc(F.POETA, 0, 6.2, 0, 0); fc(F.GUEST1, -3.5, 2.2, 0, 6); fc(F.GUEST2, 3.4, 2, 0, 6); fc(F.PEON1, -4.2, 17, 0, 6); fc(F.PEON2, 4.4, 17, 0, 6);
+    fc(F.CUERVO, 1.6, -.6, 0, 6); fc(F.N, -.8, .4, 0, 6);
+    for (const f of [F.POETA, F.GUEST1, F.GUEST2, F.CUERVO, F.N, F.PEON1, F.PEON2]) f.position.y = G.STRIP3.h + .2;
+    cam(W(0, -5).setY(G.STRIP3.h + 2.2), W(0, 6).setY(G.STRIP3.h + 1.6), 44);
+    await sleep(1);
+    await talk([['POETA', 'Señores… un brindis por el mejor piloto de la sierra. Por Nicanor.'], ['POETA', 'El que nace para volar, no se arrastra. ¡Salud!']]);
+    // el Cuervo se acerca y le habla de lado
+    fc(F.N, -4.5, -4, -2.5, -5.5); fc(F.CUERVO, -2.6, -5.6, -4.5, -4); F.N.position.y = F.CUERVO.position.y = G.STRIP3.h + .2;
+    twoShot(F.N, F.CUERVO, 5.5, 1, 1.6, 34);
+    await talk([['CUERVO', 'Dicen que eres igualito a tu papá, Zopilote.'], ['N', '¿Tú conociste a mi papá?'], ['CUERVO', 'Todos aquí lo conocieron. Volaba para el Poeta. De vigía.'], ['N', 'Eso es mentira.'], ['CUERVO', 'Pregúntale a tu mamá por qué nunca quiso que volaras.']]);
+    await sleep(.6);
+  }
+
+  /* ============================ 11 · LA VERDAD DE MAMÁ ============================ */
+  async function laVerdad() {
+    await cardOn('CAPÍTULO 11', 'LA VERDAD DE MAMÁ', '', 'first'); await preset('NOCHE');
+    const fo = G.STRIP.fonda; onStrip(G.STRIP, -335); G.muteEngine = true;
+    const back = G.STRIP.fondaN.clone().setY(0).normalize(), side = V3(-back.z, 0, back.x);
+    put(F.CUCA, fo.x + side.x * .75, fo.z + side.z * .75, fo.x - side.x, fo.z - side.z); put(F.N, fo.x - side.x * .75, fo.z - side.z * .75, fo.x + side.x, fo.z + side.z);
+    G.carLight.position.set(fo.x + back.x * 2.6, fo.y + 3.2, fo.z + back.z * 2.6); G.carLight.target.position.set(fo.x, fo.y + .9, fo.z); G.carLight.color.set('#ffc98a'); G.carLight.intensity = 70;
+    cine(true); cam(t => { const k = 5.6 - Math.min(t, 14) * .08; return [V3(fo.x + back.x * k - side.x * .5, fo.y + 1.55, fo.z + back.z * k - side.z * .5), V3(fo.x - back.x * .4, fo.y + 1.25, fo.z - back.z * .4), 40]; });
+    await cardOff();
+    await talk([['N', 'Amá… ¿mi papá trabajaba para el Poeta?'], ['CUCA', '¿Quién te dijo eso?'], ['N', 'No importa quién. Dígame la verdad.'], ['CUCA', 'Sí, mijo. Volaba para él. Por la deuda… igual que tú.'],
+      ['CUCA', 'Un día quiso salirse. Fue a ver a la policía.'], ['CUCA', 'Y esa misma semana, el Poeta le pidió un último vuelo.'], ['N', '…Y no regresó.'],
+      ['CUCA', 'La Golondrina regresó sola, en un camión, toda quemada. Tu papá no.']]);
+    cam(V3(fo.x + back.x * 1.7 + side.x * 1.5, fo.y + 1.6, fo.z + back.z * 1.7 + side.z * 1.5), V3(F.N.position.x, fo.y + 1.5, F.N.position.z), 30);
+    await talk([['N', 'El hombre que me trata como hijo… mató a mi papá.'], ['CUCA', 'Por eso lloré con la carta, Nicanor. Porque ya sabía cómo iba a terminar.']]);
+    await sleep(.8);
+    await cardOn('', 'FIN DEL ACTO DOS', '', 'c11_12_narrador'); await sleep(1);
+  }
+
+  /* ============================ 12 · WHITLOCK TE VENDE ============================ */
+  async function whitlockTeVende() {
+    await cardOn('ACTO 3 · CAPÍTULO 12', 'WHITLOCK TE VENDE', '', 'first'); await preset('ATARDECER');
+    inAir(-3500, G.canyonZ(-3500), 70, yawAlongX(-3500, 1), 44);
+    cine(true); cam(sideCam(22, 2.5, 8)); autopilot(44, 0); await cardOff(); G.radioBlip();
+    await talk([['WHITLOCK', 'Nicanor, escúcheme bien. Los planes cambiaron.', 'r'], ['WHITLOCK', 'Mis jefes hicieron un trato con el Poeta. Armas… a cambio de silencio.', 'r'], ['N', '¿Y mis fotos?', 'r'], ['WHITLOCK', 'Ya las tiene él. Lo siento, amigo. No es personal… son negocios.', 'r']]);
+    G.radioBlip();
+    await talk([['POETA', 'Nicanor. Le di casa, dinero y familia. Y usted me tomó fotos.', 'r'], ['POETA', 'Al pájaro que muerde la mano… se le cortan las alas.', 'r'], ['N', 'Usted me quitó a mi papá primero.', 'r'], ['POETA', 'Entonces ya sabe cómo termina esto.', 'r']]);
+    // llegan dos helicópteros por detrás
+    const back = V3(S.pos.x + Math.sin(S.yaw) * 420, S.pos.y + 50, S.pos.z + Math.cos(S.yaw) * 420), H = hunters(2, back);
+    cam(t => { const a = H.hs[0].g.position; return [V3(a.x + 18, a.y + 4, a.z + 14), V3(S.pos.x, S.pos.y, S.pos.z), 40]; });
+    { let e = 0; await every(dt => { H.tick(dt, { noShoot: true }); return (e += dt) > 3.2; }); }
+    G.drive = null; cine(false); camOff();
+    obj('¡Helicópteros! Piérdelos: vuela pegado al fondo del cañón, rumbo a Tepalcate.'); setRadar(true, 'DAÑO');
+    let t = 0, far = 0;
+    await every(dt => {
+      t += dt; const d = H.tick(dt); meter(H.dmg, H.dmg > .5); prog(`HELICÓPTEROS A ${Math.round(d)} M`);
+      if (H.dmg >= 1) { fail('Los helicópteros te derribaron. Vuela abajo de 40 m: entre los cerros no te pueden apuntar.'); return false; }
+      far = d > 700 ? far + dt : 0;
+      return (far > 2.5 && t > 15) || (S.pos.x > -500 && t > 15);
+    });
+    setRadar(false); prog(''); obj(''); H.hide();
+    await cardOn('', '', 'Los helicópteros se regresaron. Pero el Poeta ya sabía dónde vivía Nicanor.'); await sleep(2.4);
+  }
+
+  /* ============================ 13 · FUEGO EN TEPALCATE ============================ */
+  async function fuegoEnTepalcate() {
+    await cardOn('CAPÍTULO 13', 'FUEGO EN TEPALCATE', '', 'first'); await preset('NOCHE');
+    const ST = G.STRIP, sh = shed();
+    G.setFire([[sh.clone(), 7], [sh.clone().add(V3(0, 3, 0)), 6], [sh.clone().add(V3(3, 0, 2)), 4]]);
+    inAir(-2300, G.canyonZ(-2300), 80, yawAlongX(-2300, 1), 46);
+    cine(true); cam(sideCam(22, 3, 8)); autopilot(46, 0); await cardOff(); G.radioBlip();
+    await talk([['GUERO', '¡Zopilote! ¡Están quemando el hangar! ¡Itzel está adentro!', 'r'], ['N', '¡Aguanta, Güero! ¡Ya voy!', 'r']]);
+    G.drive = null; cine(false); camOff();
+    let left = 110; obj('¡Aterriza en Tepalcate antes de que se caiga el hangar!'); target(stripCenter(ST), 'TEPALCATE');
+    await every(dt => { left -= dt; prog(`QUEDAN ${Math.max(0, Math.ceil(left))} SEGUNDOS`); if (left <= 0) { fail('Llegaste tarde: el hangar se vino abajo.'); return false; } return landedOn(ST, 3); });
+    S.thr = 0; target(null); prog(''); cine(true); G.muteEngine = true;
+    const toShed = V3(sh.x - S.pos.x, 0, sh.z - S.pos.z).normalize(), sd = V3(-toShed.z, 0, toShed.x);
+    const p = sh.clone().addScaledVector(toShed, -9);
+    put(F.ITZEL, p.x + sd.x * .6, p.z + sd.z * .6, sh.x, sh.z); put(F.N, p.x - sd.x * .9 - toShed.x * 1.2, p.z - sd.z * .9 - toShed.z * 1.2, p.x, p.z);
+    put(F.GUERO, p.x - toShed.x * 7 + sd.x * 4, p.z - toShed.z * 7 + sd.z * 4, p.x, p.z);
+    cam(p.clone().addScaledVector(toShed, -6).addScaledVector(sd, 4).setY(p.y + 1.5), p.clone().setY(p.y + 1.2), 40);
+    await sleep(1.4);
+    await talk([['ITZEL', 'Nicanor… no veo nada… el humo…'], ['N', '¡Itzel! ¡Dame la mano!'], ['ITZEL', 'Te lo dije… un día no ibas a llegar.'], ['N', 'Pero llegué.'], ['ITZEL', 'Sí. Llegaste.']]);
+    await sleep(.8);
+  }
+
+  /* ============================ 14 · LA COMANDANTE ============================ */
+  async function laComandante() {
+    await cardOn('CAPÍTULO 14', 'LA COMANDANTE', '', 'first'); await preset('NUBLADO');
+    const ST = G.STRIP, sh = shed(); onStrip(ST, -250); G.muteEngine = true;
+    G.setFire([[sh.clone().add(V3(0, .2, 0)), 5]]); // brasas: casi puro humo
+    const toShed = V3(sh.x - S.pos.x, 0, sh.z - S.pos.z).normalize(), sd = V3(-toShed.z, 0, toShed.x), p = sh.clone().addScaledVector(toShed, -14);
+    const pc = police(0); pc.visible = true; const cp = p.clone().addScaledVector(sd, 9).addScaledVector(toShed, -6); pc.position.set(cp.x, G.groundH(cp.x, cp.z), cp.z); pc.rotation.y = Math.atan2(sd.x, sd.z);
+    put(F.N, p.x, p.z, sh.x, sh.z); put(F.GARZA, p.x + sd.x * 6, p.z + sd.z * 6, p.x, p.z); F.GARZA.userData.walk = 1;
+    cine(true); cam(p.clone().addScaledVector(toShed, -7).addScaledVector(sd, -3).setY(p.y + 1.7), p.clone().addScaledVector(sd, 3).setY(p.y + 1.3), 40); await cardOff();
+    await every(dt => { const g = F.GARZA, to = V3(p.x - g.position.x, 0, p.z - g.position.z); if (to.length() < 2.4) return true; to.normalize(); g.position.x += to.x * 1.3 * dt; g.position.z += to.z * 1.3 * dt; g.position.y = G.groundH(g.position.x, g.position.z); g.rotation.y = Math.atan2(to.x, to.z); return false; });
+    F.GARZA.userData.walk = 0; F.N.lookAt(F.GARZA.position.x, F.N.position.y, F.GARZA.position.z);
+    await talk([['GARZA', 'Tranquilo, Ledesma. Si quisiera arrestarlo, ya estaría esposado.'], ['N', '¿Entonces qué quiere?'], ['GARZA', 'Que testifique. Usted declara contra el Poeta… y yo protejo a su familia.'],
+      ['N', '¿Y por qué le voy a creer?'], ['GARZA', 'Porque su papá también vino a verme, Ledesma.'], ['GARZA', 'Llegó tarde. No deje que a usted le pase lo mismo.']]);
+    await sleep(.8);
+  }
+
+  /* ============================ 15 · GÜERO CHIQUITO ============================ */
+  async function gueroChiquito() {
+    await cardOn('CAPÍTULO 15', 'GÜERO CHIQUITO', '', 'first'); await preset('ATARDECER');
+    const ST = G.STRIP, S3 = G.STRIP3, HAC = G.HAC; onStrip(ST, -300);
+    put(F.N, ...rel(3.5, -2.4), ...rel(30, -6)); put(F.ITZEL, ...rel(6, -4.4), F.N.position.x, F.N.position.z);
+    cine(true); twoShot(F.N, F.ITZEL, 6, -1); await cardOff(); G.radioBlip();
+    await talk([['POETA', 'Nicanor… tengo aquí a un niño que dice que usted es el mejor piloto del mundo.', 'r'], ['GUERO', '¡Zopilote! ¡No vengas! ¡Es una trampa!', 'r'],
+      ['POETA', 'Venga solo a la Hacienda El Silencio. Si no viene… el niño aprende a volar sin avioneta.', 'r'], ['N', 'Si le toca un pelo, Poeta, no va a haber cielo donde esconderse.', 'r']]);
+    hideAll(); cine(false); camOff();
+    await takeOff();
+    await landOn(S3, 'Hacienda El Silencio', 'Ve solo a la Hacienda El Silencio y aterriza en su pista.');
+    cine(true);
+    // el Güero se suelta y corre a la avioneta
+    const gate = HAC.gate, g0 = V3(gate.x, 0, gate.z);
+    put(F.GUERO, g0.x, g0.z, S.pos.x, S.pos.z); F.GUERO.userData.walk = 1; put(F.POETA, ...(() => { const p = HAC.W(0, 14); return [p.x, p.z]; })(), S.pos.x, S.pos.z);
+    put(F.N, ...rel(1, 2.6), g0.x, g0.z);
+    cam(P2(rel(-4, 8), S.pos.y + 2), V3(g0.x, S.pos.y + 1, g0.z), 42);
+    await every(dt => { const g = F.GUERO, to = V3(F.N.position.x - g.position.x, 0, F.N.position.z - g.position.z); if (to.length() < 1.6) return true; to.normalize(); g.position.x += to.x * 4.2 * dt; g.position.z += to.z * 4.2 * dt; g.position.y = G.groundH(g.position.x, g.position.z); g.rotation.y = Math.atan2(to.x, to.z); return false; });
+    F.GUERO.userData.walk = 0; F.N.lookAt(F.GUERO.position.x, F.N.position.y, F.GUERO.position.z);
+    twoShot(F.N, F.GUERO, 4.5, 1, 1.2, 36);
+    await talk([['GUERO', '¡Sabía que ibas a venir! ¡Sabía!'], ['N', 'Agárrate fuerte, Güero. Hoy sí te llevo.']]);
+    hideAll(); cine(false); camOff(); G.muteEngine = false;
+    await takeOff('¡Despega ya, con el Güero a bordo!');
+    const H = hunters(2, HAC.pad.clone().setY(S3.h + 10)); setRadar(true, 'DAÑO'); obj('¡Te persiguen! Vuela bajito y regresa a Tepalcate.'); target(stripCenter(ST), 'TEPALCATE');
+    let t = 0, cuervo = null, side = 0;
+    await every(dt => {
+      t += dt; const R = G.rival;
+      if (t > 9 && !cuervo) { cuervo = 1; radio('CUERVO', '¡Zopilote! ¡Traes dos helicópteros atrás! ¡Yo me encargo!', 5); R.visible = true; R.userData.still = false; side = 1; R.position.copy(S.pos).add(V3(Math.cos(S.yaw) * 120, 30, -Math.sin(S.yaw) * 120)); R.rotation.set(0, S.yaw + .9, 0, 'YXZ'); }
+      if (cuervo) { const fw = V3(-Math.sin(R.rotation.y), .08, -Math.cos(R.rotation.y)); R.position.addScaledVector(fw, 56 * dt); }
+      if (t > 15 && cuervo === 1) { cuervo = 2; radio('CUERVO', 'Te dije que yo siempre pago.', 4); }
+      const d = H.tick(dt, cuervo ? { goal: R.position, noShoot: true, speed: 60 } : {}); meter(H.dmg, H.dmg > .5);
+      if (H.dmg >= 1) { fail('Los helicópteros te derribaron. Vuela abajo de 40 m para que no te apunten.'); return false; }
+      if (t > 26 && H.hs[0].g.visible) { H.hide(); R.visible = false; setRadar(false); }
+      return landedOn(ST, 2.5);
+    });
+    H.hide(); setRadar(false); S.thr = 0; target(null); cine(true); G.muteEngine = true;
+    put(F.GUERO, ...rel(1, 2.4), ...rel(-2, 8)); put(F.ITZEL, ...rel(-2, 8), F.GUERO.position.x, F.GUERO.position.z); F.GUERO.userData.wave = 1;
+    twoShot(F.GUERO, F.ITZEL, 7, 1); await sleep(2.2);
+  }
+
+  /* ============================ 16 · EL ÚLTIMO VUELO ============================ */
+  async function elUltimoVuelo() {
+    await cardOn('CAPÍTULO 16', 'EL ÚLTIMO VUELO', '', 'first'); await preset('ATARDECER');
+    const ST = G.STRIP, sh = shed(); onStrip(ST, -300); G.muteEngine = true; G.setFire([[sh.clone().add(V3(0, .2, 0)), 4]]);
+    put(F.N, ...rel(3.2, -2.6), ...rel(6.5, -5)); put(F.ITZEL, ...rel(5.8, -2.2), ...rel(3.2, -2.6)); put(F.CUCA, ...rel(7, -5), ...rel(3.2, -2.6)); put(F.GUERO, ...rel(1.8, -5.4), ...rel(3.2, -2.6));
+    cine(true); cam(P2(rel(10, 4), S.pos.y + 1.8), P2(rel(5, -3.4), S.pos.y + 1.2), 40); await cardOff();
+    await talk([['ITZEL', 'La Golondrina es la única que nadie anda buscando. Está vieja… pero yo la arreglé.'], ['CUCA', 'Yo me quedo, mijo. Esta es mi casa. Llévatelos a ellos.'], ['N', 'Amá, no la voy a dejar aquí.'], ['CUCA', 'Tú vuela. Yo te espero con la radio prendida… como esperaba a tu papá.']]);
+    await cardOn('', 'ESA NOCHE', ''); hideAll(); G.setFire([]); await preset('NOCHE');
+    inAir(-2200, G.canyonZ(-2200), 75, yawAlongX(-2200, -1), 44); S.load = 1; G.muteEngine = false; G.planeLights(false);
+    cine(false); camOff(); await cardOff();
+    obj('Llévalos al mar: sigue el cañón hacia el poniente.'); const goal = V3(G.coastX(G.canyonZ(-4800)) + 300, 0, G.canyonZ(-4800)); goal.y = G.groundH(goal.x, goal.z) + 20; target(goal, 'EL MAR');
+    let t = 0, step = 0;
+    await every(dt => {
+      t += dt;
+      if (step === 0 && t > 6) { step = 1; S.eFail = 1; radio('ITZEL', 'Nicanor… el motor está tosiendo otra vez.', 4, true); }
+      if (step === 1 && t > 11) { step = 2; radio('N', 'Ya sé. Aguanta, Golondrina… una más.', 3.5, true); }
+      if (step === 2 && t > 18) { step = 3; radio('GUERO', '¿Vamos a llegar?', 2.5, true); }
+      if (step === 3 && t > 21.5) { step = 4; radio('N', 'Siempre llegamos, Güero.', 3, true); }
+      return Math.hypot(S.pos.x - goal.x, S.pos.z - goal.z) < 260 || S.pos.x < goal.x;
+    });
+    target(null); obj(''); cine(true); autopilot(42, .5); cam(sideCam(24, 3, 12, 46));
+    await sleep(2.5);
+    await cardOn('', '', '¿Regresas… o huyes?', 'c16_10_narrador'); await sleep(.8);
+  }
+
+  /* ============================ FINAL · REGRESAR ============================ */
+  async function finRegresar() {
+    await cardOn('FINAL', 'REGRESAR', '', 'first'); await preset('NUBLADO');
+    const ch = G.STRIP.church; onStrip(G.STRIP, 330, -1); G.muteEngine = true;
+    const [nx, nz] = at(G.STRIP, -323, -146), [gx, gz] = at(G.STRIP, -319.5, -148); put(F.N, nx, nz, gx, gz); put(F.GARZA, gx, gz, nx, nz);
+    cine(true); twoShot(F.N, F.GARZA, 7, 1); await cardOff();
+    await talk([['GARZA', 'Nicanor Ledesma, ¿jura decir la verdad?'], ['N', 'Sí. Toda.']]);
+    await cardOn('', '', 'El Poeta cayó en marzo. Nicanor, en abril.', 'finA_04_narrador'); await sleep(1);
+    await cardOn('', 'SEIS AÑOS DESPUÉS', '', 'finA_05_narrador'); hideAll(); await preset('ATARDECER');
+    onStrip(G.STRIP, -320); put(F.N, ...rel(2.5, 3), ...rel(5, 5.5)); put(F.ITZEL, ...rel(5, 5.5), ...rel(2.5, 3));
+    twoShot(F.N, F.ITZEL, 6.5, 1); await cardOff();
+    await talk([['ITZEL', 'Te traje algo. Es la foto de mi escuela de pilotos.'], ['ITZEL', '¿Ves al de la primera fila, el del uniforme? Ya no deja que le digan Güero.'], ['ITZEL', 'Ahora se llama Nicanor. Él solito se cambió el nombre.']]);
+    cam(P2(rel(-6, 11), S.pos.y + 2.4), P2(rel(3, 3), S.pos.y + 1.2), 44);
+    await talk([['N', '…Los zopilotes siempre regresan.']]); await sleep(1.4);
+  }
+
+  /* ============================ FINAL · HUIR ============================ */
+  async function finHuir() {
+    await cardOn('FINAL', 'HUIR', '', 'first'); await preset('ATARDECER');
+    inAir(-5500, G.canyonZ(-5000) + 300, 60, Math.PI / 2, 44); cine(true); autopilot(44, 0);
+    cam(t => { const fx = -Math.sin(S.yaw), fz = -Math.cos(S.yaw); return [V3(S.pos.x - fx * 30 + 8, S.pos.y + 6, S.pos.z - fz * 30), V3(S.pos.x + fx * 200, S.pos.y + 10, S.pos.z + fz * 200), 50]; });
+    await cardOff(); await sleep(4);
+    await cardOn('', '', 'Isla Ultramar. Nadie lo buscó nunca.', 'finB_02_narrador'); await preset('NOCHE');
+    G.drive = null; const PL = G.PLAYA, pier = PL.pier; onStrip(PL, 0); G.muteEngine = true;
+    put(F.N, pier.x, pier.z, pier.x - 40, pier.z); F.N.position.y = pier.y;
+    cam(V3(pier.x + 7, pier.y + 2, pier.z + 5), V3(pier.x - 2, pier.y + 1.3, pier.z), 36); await cardOff();
+    await talk([['N', 'Amá… ¿me escucha? Aquí estoy bien. Hace calor… y hay mucho cielo.'], ['N', '¿Amá?']]);
+    await sleep(1.5);
+    await cardOn('', '', 'Cada noche, Nicanor prendía la radio. Y nadie contestaba.', 'finB_05_narrador'); await sleep(1.4);
+  }
+
+  /* ============================ FINAL SECRETO · EL DUELO ============================ */
+  async function finDuelo() {
+    await cardOn('FINAL SECRETO', 'EL DUELO', '', 'first'); await preset('ATARDECER');
+    const P = G.poetaPlane, path = canyonPath(-700, -4100, -150, 28), F1 = follower(P, path); P.visible = true;
+    inAir(-450, G.canyonZ(-450), 30, yawAlongX(-450, -1), 46); F1.move(0, 0);
+    cine(true); cam(sideCam(18, 3, 30, 46)); autopilot(46, 0); await cardOff(); G.radioBlip();
+    let hold = 0;
+    const d0 = G.drive; G.drive = dt => { d0(dt); F1.move(dt, F1.lead() > 160 ? 40 : 47); };
+    await talk([['POETA', 'Usted y yo, Nicanor. Como debió ser desde el principio.', 'r'], ['POETA', 'Lo que el viento se lleva…', 'r'], ['N', '…el viento lo regresa. Y hoy el viento soy yo.', 'r']]);
+    G.drive = null; cine(false); camOff();
+    obj('Acorrala al Poeta: quédate detrás de él, a menos de 150 m.'); setRadar(true, 'ACORRALADO');
+    let lost = 0, cuervo = false;
+    await every(dt => {
+      const lead = F1.lead(), dist = Math.abs(lead), behind = lead > 0 && dist < 150;
+      F1.move(dt, lead > 220 ? 38 : lead > 90 ? 46 : 54);
+      hold = behind ? hold + dt : Math.max(0, hold - dt * .3); meter(hold / 20, false); target(P.position.clone(), 'EL POETA');
+      prog(behind ? 'LO TIENES' : dist > 300 ? 'SE TE ESCAPA' : 'ACÉRCATE POR DETRÁS');
+      if (hold > 8 && !cuervo) { cuervo = true; radio('CUERVO', 'Zopilote, yo te cubro. ¡Acábalo!', 4); }
+      lost = dist > 500 ? lost + dt : 0; if (lost > 6) { fail('El Poeta se escapó por la Garganta.'); return false; }
+      if (F1.s >= F1.total) { fail('El Poeta salió de la Garganta y se escapó.'); return false; }
+      if (P.position.distanceTo(S.pos) < 9) { fail('Chocaste con el Poeta.'); return false; }
+      return hold >= 20;
+    });
+    setRadar(false); target(null); prog(''); obj('');
+    // el Poeta pierde el control y se estrella contra la pared del cañón
+    cine(true); autopilot(42, 3);
+    const fall = { v: P.position.clone(), d: V3(-Math.sin(P.rotation.y), -.35, -Math.cos(P.rotation.y)) };
+    const cp = V3(P.position.x + 40, P.position.y + 14, P.position.z + 30); cam(() => [cp, P.position.clone(), 40]);
+    let boom = false;
+    await every(dt => {
+      if (!boom) { P.position.addScaledVector(fall.d, 44 * dt); P.rotation.z += dt * 2.2; P.rotation.x -= dt * .25;
+        if (P.position.y < G.groundH(P.position.x, P.position.z) + 1) { boom = true; P.visible = false; const p = P.position; for (let k = 0; k < 90; k++) G.puff(p.x, p.y + 1, p.z, (Math.random() - .5) * 20, 4 + Math.random() * 14, (Math.random() - .5) * 20, 4, k % 3 ? SMOKE_C : TRACER); G.setFire([[p.clone(), 6]]); camT = 0; } }
+      return boom && camT > 3.5;
+    });
+    await cardOn('', '', 'Esa tarde, sobre la Garganta del Diablo, el Poeta voló por última vez.', 'finS_06_narrador'); G.setFire([]);
+    cine(true); autopilot(44, 1.5); cam(sideCam(20, 2, 6, 44)); await cardOff(); G.radioBlip();
+    await talk([['CUCA', '¿Mijo? ¿Me escuchas?', 'r'], ['N', 'Ya voy, amá. Ya voy para la casa.', 'r']]);
+    await sleep(1); await cardOn('', 'ZOPILOTE', '', 'finS_09_narrador'); await sleep(1.6);
   }
 
   // Para pruebas automáticas.
