@@ -93,6 +93,14 @@ body.reading #dlg p{display:none}
 #panel .ch:disabled img{filter:grayscale(1) brightness(.5)}
 #panel .ch.next span{color:#f2c48d;opacity:1}
 #panel .ch:disabled{opacity:.38}
+#panel .ch.own:disabled{opacity:1}#panel .ch.own span{color:#f2c48d;opacity:1}
+#panel .job em small{display:block;font-size:11px;letter-spacing:.02em;opacity:.6;margin-top:4px;line-height:1.35}
+#panel .job span{color:#f2c48d;opacity:.9;font-size:12px;letter-spacing:.12em;margin-left:12px;white-space:nowrap}
+#panel .sw{width:42px;height:14px;border-radius:2px;margin-right:14px;flex:none;border:1px solid rgba(255,255,255,.2)}
+#jobBtn{pointer-events:auto;position:fixed;left:50%;bottom:calc(72px + env(safe-area-inset-bottom));transform:translateX(-50%);display:none;font:inherit;font-size:12px;font-weight:600;letter-spacing:.22em;color:#1a140d;background:#f2c48d;border:0;border-radius:2px;padding:13px 20px;box-shadow:0 6px 24px rgba(0,0,0,.45);z-index:6}
+#jobBtn.on{display:block;animation:jobIn .35s ease-out}
+@keyframes jobIn{from{opacity:0;transform:translate(-50%,8px)}to{opacity:1;transform:translate(-50%,0)}}
+body.cine #jobBtn,body:not(.playing) #jobBtn{display:none}
 #panel .row{display:flex;gap:10px;justify-content:center;margin-top:20px;flex-wrap:wrap}
 #panel .row button,#menu button{font:inherit;font-size:12px;letter-spacing:.42em;padding:13px 24px 13px 28px;color:#f6efe2;background:transparent;border:1px solid rgba(246,239,226,.6);border-radius:2px}
 #panel .row button.main{background:rgba(246,239,226,.12)}
@@ -140,6 +148,7 @@ body.cine #fmNow,body.meter #fmNow{opacity:0;pointer-events:none}
 <div id="mk" class="hud"><i></i><span id="mkT"></span></div>
 <div id="radar" class="hud"><small>RADAR</small><b><i></i></b></div>
 <div class="btns"><button id="bCam">CÁMARA</button><button id="bHora">HORA</button><button id="bFm">RADIO</button><button id="bPause">PAUSA</button></div>
+<button id="jobBtn" class="hud"></button>
 <button id="fmNow" class="hud"><i>♪</i><span id="fmT"></span></button>
 <div id="thr"><span>MOTOR</span><b id="thrP">0%</b><i></i></div>
 <button id="brk" class="touch-only">FRENO</button>
@@ -154,7 +163,7 @@ body.cine #fmNow,body.meter #fmNow{opacity:0;pointer-events:none}
   <h1>ZOPILOTE</h1>
   <p>SIERRA DE ABAJO · 1983</p>
   <div id="load">CARGANDO LA SIERRA…</div>
-  <div id="menu" class="hidden"><button id="bCont" class="main" style="display:none">CONTINUAR</button><button id="bStory">HISTORIA</button><button id="bFree">VUELO LIBRE</button><button id="bAj">AJUSTES</button></div>
+  <div id="menu" class="hidden"><button id="bCont" class="main" style="display:none">CONTINUAR</button><button id="bStory">HISTORIA</button><button id="bFree">MUNDO ABIERTO</button><button id="bAj">AJUSTES</button></div>
   <div id="help"></div>
   <div id="cred">Música: "Del Rio Bravo" y "Sancho Panza gets a Latte" · Kevin MacLeod (incompetech.com) · CC BY 4.0</div>
 </div>

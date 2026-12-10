@@ -951,13 +951,16 @@ function drawRadioLCD(dt) {
   RADIO_LCD.tex.needsUpdate = true;
 }
 function setRadioText(t) { RADIO_LCD.text = (t || 'XEZOP  98.5 FM').toUpperCase(); RADIO_LCD.x = 0; drawRadioLCD(0); }
+// Pintura y mejoras de la Golondrina (se compran en el hangar del mundo abierto).
+const PAINT = { stripe: '#9c2a22', trim: '#c8a15a' }, UP = { motor: 0, tren: 0 };
+let repaint = null;
 function buildPlane() {
-  const skin = canvasTex(1024, 2048, (g, w, h) => {
+  const drawSkin = (g, w, h) => {
     g.fillStyle = '#f1eee6'; g.fillRect(0, 0, w, h);
     const grd = g.createLinearGradient(0, 0, w, 0); // ligera suciedad abajo
     grd.addColorStop(0, 'rgba(120,100,70,.25)'); grd.addColorStop(.12, 'rgba(120,100,70,0)'); grd.addColorStop(.88, 'rgba(120,100,70,0)'); grd.addColorStop(1, 'rgba(120,100,70,.25)');
     g.fillStyle = grd; g.fillRect(0, 0, w, h);
-    for (const [a, b, c] of [[.165, .215, '#9c2a22'], [.223, .233, '#c8a15a'], [.785, .835, '#9c2a22'], [.767, .777, '#c8a15a']]) { g.fillStyle = c; g.fillRect(a * w, 0, (b - a) * w, h * .94); }
+    for (const [a, b, c] of [[.165, .215, PAINT.stripe], [.223, .233, PAINT.trim], [.785, .835, PAINT.stripe], [.767, .777, PAINT.trim]]) { g.fillStyle = c; g.fillRect(a * w, 0, (b - a) * w, h * .94); }
     g.fillStyle = '#1b2026'; // ventanas
     const win = (u0, u1, v0, v1) => { g.beginPath(); g.roundRect(u0 * w, (1 - v1) * h, (u1 - u0) * w, (v1 - v0) * h, 18); g.fill(); };
     win(.28, .4, .3, .4); win(.28, .4, .41, .5); win(.6, .72, .3, .4); win(.6, .72, .41, .5);
@@ -971,7 +974,8 @@ function buildPlane() {
       const tw = g.measureText('XB-ZOP').width; g.scale(300 / tw, 1); g.fillStyle = '#1d1f22'; g.fillText('XB-ZOP', 0, 0); g.restore();
     };
     reg(.29, Math.PI / 2); reg(.71, -Math.PI / 2);
-  });
+  };
+  const skin = canvasTex(1024, 2048, drawSkin);
   const body = new THREE.MeshStandardMaterial({ map: skin, roughness: .38, metalness: .15 });
   const white = new THREE.MeshStandardMaterial({ color: '#f1eee6', roughness: .4, metalness: .15 });
   const red = new THREE.MeshStandardMaterial({ color: '#9c2a22', roughness: .4, metalness: .15 });
@@ -980,6 +984,7 @@ function buildPlane() {
   const metal = new THREE.MeshStandardMaterial({ color: '#b7b9bb', roughness: .3, metalness: .85 });
   const glass = new THREE.MeshStandardMaterial({ color: '#1d2a36', roughness: .04, metalness: .1, envMapIntensity: 1.6 });
   [body, white, red, dark, rubber, metal, glass].forEach(m => patch(m, false));
+  repaint = () => { const c = skin.image; drawSkin(c.getContext('2d'), c.width, c.height); skin.needsUpdate = true; red.color.set(PAINT.stripe); };
   // Fuselaje (torneado) — perfil: [radio, z]
   const prof = [[0.05, -3.55], [0.36, -3.5], [0.5, -3.2], [0.56, -2.6], [0.6, -1.9], [0.64, -1.2], [0.64, -0.2], [0.6, 0.6], [0.48, 1.6], [0.34, 2.8], [0.2, 4.0], [0.12, 4.9], [0.03, 5.0]];
   const fg = new THREE.LatheGeometry(prof.map(([r, z]) => new THREE.Vector2(r, z)), 28); fg.rotateX(Math.PI / 2); fg.scale(.92, 1.12, 1);
@@ -1298,7 +1303,7 @@ function flight(dt) {
     if (IN.p > .1 && V > 21) S.pitch += IN.p * .5 * dt; else S.pitch = lerp(S.pitch, 0, 1 - Math.exp(-dt * 4));
     S.pitch = clamp(S.pitch, -.02, .2); S.vs = 0;
   }
-  const thrust = S.thr * (S.eFail ? .5 * S.sput : 1) * 4.4 * (1 - .2 * S.load), drag = .00128 * V * V + (S.ground ? .25 + IN.brake * 4.5 : 0);
+  const thrust = S.thr * (S.eFail ? .5 * S.sput : 1) * 4.4 * (1 + .16 * UP.motor) * (1 - .2 * S.load), drag = .00128 * V * V + (S.ground ? .25 + IN.brake * 4.5 : 0);
   S.V = Math.max(0, V + (thrust - drag - 9.8 * Math.sin(S.pitch)) * dt);
   fwd.set(-Math.sin(S.yaw) * Math.cos(S.pitch), Math.sin(S.pitch), -Math.cos(S.yaw) * Math.cos(S.pitch));
   S.pos.addScaledVector(fwd, S.V * dt); S.pos.y += S.vs * dt;
@@ -1306,7 +1311,7 @@ function flight(dt) {
   if (S.pos.y <= gh) {
     if (seaAt(S.pos.x, S.pos.z)) return crash('sea');
     const sink = -(fwd.y * S.V + S.vs), n = groundN(S.pos.x, S.pos.z);
-    if (!S.ground && (sink > 8.5 || Math.abs(S.roll) > .45 || S.pitch < -.22 || n.y < .92)) return crash();
+    if (!S.ground && (sink > 8.5 + 3.5 * UP.tren || Math.abs(S.roll) > .45 || S.pitch < -.22 || n.y < .92)) return crash();
     if (S.ground && S.V > 12 && n.y < .9) return crash();
     if (!S.ground) { for (let k = 0; k < 16; k++) puff(S.pos.x + (Math.random() - .5) * 4, gh + .3, S.pos.z + (Math.random() - .5) * 4, (Math.random() - .5) * 5, 1 + Math.random() * 2, (Math.random() - .5) * 5, 2.2); say(sink < 2.5 ? 'Aterrizaje de seda' : 'Aterrizaste', 2.5); }
     S.pos.y = gh; S.ground = true;
@@ -1757,7 +1762,7 @@ TICKERS.push((dt, t) => {
   fireGeo.attributes.position.needsUpdate = fireGeo.attributes.aAge.needsUpdate = fireGeo.attributes.aSize.needsUpdate = true;
 });
 
-const G = { THREE, S, IN, HOOK, SHOT, scene, camera, renderer, STRIP, STRIP2, STRIPS, PLAYA, STRIP3, SEA_Y, coastX, seaAt, HAC, FARO, makeHeli, makeBoat, makePolice, POLICE, setFire, stripYaw, lightCone, planeLights, FIELDS, groundH, roadZ, riverZ, canyonZ, stripAt, stripLocal, fieldDone, resetFields,
+const G = { THREE, S, IN, HOOK, UP, paintPlane: (stripe, trim) => { PAINT.stripe = stripe; PAINT.trim = trim; if (repaint) repaint(); }, SHOT, scene, camera, renderer, STRIP, STRIP2, STRIPS, PLAYA, STRIP3, SEA_Y, coastX, seaAt, HAC, FARO, makeHeli, makeBoat, makePolice, POLICE, setFire, stripYaw, lightCone, planeLights, FIELDS, groundH, roadZ, riverZ, canyonZ, stripAt, stripLocal, fieldDone, resetFields,
   makeFigure, animFigure, makeTruck, makeCar, carLight, plane, say, puff, radioBlip, resetPlane, syncPlane, setNight, cones, keys,
   PRESETS, PRESET_BY_NAME, applyPreset: p => applyPreset(p), get preset() { return preset; }, drive: null, tick: null, lock: false, paused: false, muteEngine: false, duck: 0, get ac() { return AC; }, rival: null,
   AJ, saveAJ, mapTarget: null, setRadioText,

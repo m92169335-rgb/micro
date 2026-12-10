@@ -104,6 +104,7 @@ export function init(G) {
     }
     flareTick();
     if (camFn) { camT += dt; const [p, l, fov] = camFn(camT); SHOT.pos.copy(p); SHOT.look.copy(l); SHOT.fov = fov || 42; }
+    if (G.free && !run && G.started && !G.paused) freeTick(dt);
     const r = run; if (!r) return;
     dt *= window.__dtS || 1; // solo para pruebas automáticas
     for (const t of [...r.ticks]) {
@@ -288,7 +289,7 @@ export function init(G) {
 
   /* ============================ ESTADOS DEL JUEGO ============================ */
   let trucks = [], car = null, rings = [];
-  function cleanup() { faceLight.intensity = 0;
+  function cleanup() { faceLight.intensity = 0; $('#jobBtn').classList.remove('on'); jobAt = null;
     G.drive = null; G.HOOK.crash = null; camOff(); cine(false); obj(''); target(null); radarSet(false);
     $('#dlg').classList.remove('on'); $('#radio').style.opacity = 0; $('#letter').classList.remove('on'); body.classList.remove('reading');
     hideAll(); for (const t of trucks) t.g.visible = false; trucks = []; if (car) car.visible = false; G.carLight.intensity = 0;
@@ -361,9 +362,9 @@ export function init(G) {
     if (ch.actEnd) { const A = ch.actEnd === 1 ? ['FIN DEL ACTO 1', 'LA GOLONDRINA', 'Nicanor ya pagó el banco, ya conoce al Poeta y ya tiene un rival en el cielo.<br>Lo que sigue es subir… y subir cuesta.', 'Sigue el Acto 2 · <b>Rey del cielo</b>.']
         : ['FIN DEL ACTO 2', 'REY DEL CIELO', 'Nicanor lo tuvo todo: dinero, fiestas y la confianza del Poeta.<br>Ahora sabe la verdad sobre su papá.', 'Sigue el Acto 3 · <b>Caída libre</b>.'];
       return panel(`<h3>${A[0]}</h3><div class="sub">${A[1]}</div>${lines}<p class="quote" style="margin-top:16px">${A[2]}</p><p class="quote">${A[3]}</p>
-      <div class="row"><button class="main" data-a="next">SIGUIENTE CAPÍTULO</button><button data-a="menu">CAPÍTULOS</button></div>`, 'menu'); }
+      <div class="row"><button class="main" data-a="next">SIGUIENTE CAPÍTULO</button><button data-a="free">VOLAR LIBRE</button><button data-a="menu">CAPÍTULOS</button></div>`, 'menu'); }
     panel(`<h3>CAPÍTULO ${ch.id}</h3><div class="sub">${ch.t.toUpperCase()} · COMPLETADO</div>${lines}
-      <div class="row">${next ? `<button class="main" data-a="next">SIGUIENTE CAPÍTULO</button>` : ''}<button data-a="menu">CAPÍTULOS</button></div>`, 'menu');
+      <div class="row">${next ? `<button class="main" data-a="next">SIGUIENTE CAPÍTULO</button>` : ''}<button data-a="free">VOLAR LIBRE</button><button data-a="menu">CAPÍTULOS</button></div>`, 'menu');
   }
 
   /* ============================ MÚSICA ============================ */
@@ -474,7 +475,14 @@ export function init(G) {
     else if (a === 'free') startFree();
     else if (a === 'resume') { $('#panel').classList.remove('on'); G.paused = false; G.muteEngine = false; if (G.ac) G.ac.resume(); }
     else if (a === 'title') toTitle();
-    else if (a === 'reset') { $('#panel').classList.remove('on'); G.paused = false; G.muteEngine = false; G.resetPlane(); }
+    else if (a === 'reset') { kill(); job = null; $('#panel').classList.remove('on'); G.paused = false; G.muteEngine = false; G.resetPlane(); }
+    else if (a === 'jobs') jobsPanel();
+    else if (a === 'job') beginJob(JOBS.find(j => j.id === b.dataset.id));
+    else if (a === 'hangar') hangar();
+    else if (a === 'buy') buy(b.dataset.k);
+    else if (a === 'paint') paint(b.dataset.k);
+    else if (a === 'jobRetry') { const j = job; kill(); toStrip(j.from); beginJob(j); }
+    else if (a === 'jobQuit') { const j = job; kill(); job = null; if (j && S.crashed) toStrip(j.from); $('#panel').classList.remove('on'); G.paused = false; G.muteEngine = false; if (G.ac) G.ac.resume(); }
     else if (a === 'ch') begin(CHAPTERS.find(c => c.id === +b.dataset.id));
     else if (a === 'aj') { const k = b.dataset.k, v = b.dataset.v; G.AJ[k] = v === 'true' ? true : v === 'false' ? false : +v; G.saveAJ(); ajustes(b.closest('#panel').querySelector('.row button').dataset.a); }
     else if (a === 'close') $('#panel').classList.remove('on');
@@ -514,12 +522,13 @@ export function init(G) {
     kill(); current = null; G.free = true; G.paused = false; G.muteEngine = false; $('#panel').classList.remove('on');
     if (G.preset.night && G.preset.storm) G.applyPreset(G.PRESETS[0]);
     body.classList.add('playing'); body.classList.remove('story'); $('#title').classList.add('hidden');
-    G.startAudio(); G.started = true; full(); G.resetPlane();
+    G.startAudio(); G.started = true; full(); G.resetPlane(); applyUpgrades(); hintT = 0;
+    G.say('MUNDO ABIERTO', 3);
   }
   $('#bPause').onclick = () => {
     if (!G.started) return; G.paused = true; G.muteEngine = true; if (G.ac && VO.src) G.ac.suspend();
-    panel(`<h3>PAUSA</h3><div class="sub">${current ? current.t.toUpperCase() : 'VUELO LIBRE'}</div><div class="row" style="flex-direction:column;align-items:stretch">
-      <button class="main" data-a="resume">CONTINUAR</button>${current ? '<button data-a="retry">REINICIAR CAPÍTULO</button><button data-a="menu">CAPÍTULOS</button>' : '<button data-a="reset">VOLVER A LA PISTA</button><button data-a="menu">HISTORIA</button>'}<button data-a="fmP">RADIO</button><button data-a="ajP">AJUSTES</button><button data-a="title">SALIR</button></div>`, 'pause');
+    panel(`<h3>PAUSA</h3><div class="sub">${current ? current.t.toUpperCase() : job ? job.t.toUpperCase() : 'MUNDO ABIERTO'}</div><div class="row" style="flex-direction:column;align-items:stretch">
+      <button class="main" data-a="resume">CONTINUAR</button>${current ? '<button data-a="retry">REINICIAR CAPÍTULO</button><button data-a="menu">CAPÍTULOS</button>' : (job ? '<button data-a="jobQuit">ABANDONAR TRABAJO</button>' : '') + '<button data-a="reset">VOLVER A LA PISTA</button><button data-a="menu">HISTORIA</button>'}<button data-a="fmP">RADIO</button><button data-a="ajP">AJUSTES</button><button data-a="title">SALIR</button></div>`, 'pause');
   };
   // Pantalla de título: la cámara baja junto a la pista.
   function titleView() { G.resetPlane(); cam(t => { const [x, z] = at(G.STRIP, -372 + Math.min(t, 60) * .35, -15); return [V3(x, G.STRIP.h + 2.4, z), V3(S.pos.x, S.pos.y + 1.2, S.pos.z), 44]; }); }
@@ -1230,6 +1239,121 @@ export function init(G) {
     await sleep(1); await cardOn('', 'ZOPILOTE', '', 'finS_09_narrador'); await sleep(1.6);
   }
 
+  /* ============================ MUNDO ABIERTO ============================ */
+  // Entre capítulos vuelas libre: en cada pista hay trabajos que pagan, y en Tepalcate el hangar vende mejoras.
+  const UPS = save.up = Object.assign({ motor: 0, tren: 0, paint: 'roja', own: ['roja'] }, save.up || {});
+  const PAINTS = [['roja', 'ROJA CLÁSICA', '#9c2a22', '#c8a15a', 0], ['azul', 'AZUL CIELO', '#2d5f8f', '#e4dccb', 15000], ['verde', 'VERDE SIERRA', '#3f5a35', '#c8a15a', 20000],
+    ['negra', 'NEGRA DE NOCHE', '#17191c', '#b8963e', 35000], ['dorada', 'DORADA', '#b08a34', '#5a1f1a', 90000]];
+  const MEJ = [['motor', 'MOTOR REFORZADO', 'Más empuje: despegas en menos pista y vuelas más rápido.', 60000], ['tren', 'TREN REFORZADO', 'Aguanta aterrizajes duros sin romperse.', 25000]];
+  function applyUpgrades() { G.UP.motor = UPS.motor; G.UP.tren = UPS.tren; const p = PAINTS.find(x => x[0] === UPS.paint) || PAINTS[0]; G.paintPlane(p[2], p[3]); }
+  const STRIPK = { STRIP: 'Tepalcate', STRIP2: 'Selva Muda', PLAYA: 'Playa del Faro', STRIP3: 'El Silencio' };
+  const JOBS = [
+    { id: 'fum', from: 'STRIP', need: -1, t: 'Fumigar las parcelas de don Chema', d: 'Una pasada bajita sobre las cuatro parcelas, y regresas.', pay: 9000, run: jobFumigar },
+    { id: 'cor', from: 'STRIP', need: 3, t: 'Correo a la Selva Muda', d: 'Entrega antes de que se acabe el tiempo.', pay: 7000, run: () => jobDeliver(G.STRIP2, 'Selva Muda') },
+    { id: 'tur', from: 'STRIP', need: 5, t: 'Turistas a la Garganta del Diablo', d: 'Pasa por los 8 aros del cañón: quieren fotos.', pay: 14000, run: jobTour },
+    { id: 'cor2', from: 'STRIP', need: 6, t: 'Correo a la Playa del Faro', d: 'Cartas para los pescadores. Hay prisa.', pay: 9000, run: () => jobDeliver(G.PLAYA, 'Playa del Faro') },
+    { id: 'med', from: 'STRIP2', need: 4, t: 'Medicinas a Tepalcate', d: 'Doña Cuca las espera para el pueblo.', pay: 8000, run: () => jobDeliver(G.STRIP, 'Tepalcate') },
+    { id: 'fle', from: 'STRIP2', need: 6, t: 'Flete: cajas a la Playa del Faro', d: 'Abajo de 60 m todo el camino: arriba te ve el radar.', pay: 45000, run: () => jobFlete(G.PLAYA, 'Playa del Faro') },
+    { id: 'pes', from: 'PLAYA', need: 6, t: 'Pescado fresco a Tepalcate', d: 'Llega antes de que se eche a perder.', pay: 10000, run: () => jobDeliver(G.STRIP, 'Tepalcate', .85) },
+    { id: 'fle2', from: 'PLAYA', need: 6, t: 'Flete: cajas a la Selva Muda', d: 'Pegado al cañón, abajo de 60 m.', pay: 45000, run: () => jobFlete(G.STRIP2, 'Selva Muda') },
+    { id: 'poe', from: 'STRIP3', need: 10, max: 11, t: 'Encargo del Poeta', d: 'Cajas a la Playa del Faro. Bajo el radar y sin preguntar.', pay: 60000, run: () => jobFlete(G.PLAYA, 'Playa del Faro') },
+  ];
+  let job = null, jobAt = null, hintT = 0;
+  const stripHere = () => { if (!S.ground || S.V > 2) return null; for (const k in STRIPK) if (landedOn(G[k], 2)) return k; return null; };
+  function freeTick(dt) {
+    const k = stripHere();
+    if (k !== jobAt) { jobAt = k; $('#jobBtn').textContent = k ? 'TRABAJOS · ' + STRIPK[k].toUpperCase() : ''; $('#jobBtn').classList.toggle('on', !!k); }
+    hintT -= dt; if (hintT < 0) { hintT = .5; obj(k ? 'Toca TRABAJOS para ver qué hay en esta pista.' : 'Aterriza y frena en cualquier pista para ver trabajos.', 'DINERO ' + pesos(save.money)); }
+    marker();
+  }
+  const jobsFor = k => JOBS.filter(j => j.from === k && save.done >= j.need && (j.max == null || save.done <= j.max));
+  function jobsPanel() {
+    const k = jobAt; if (!k) return; G.paused = true; G.muteEngine = true; const list = jobsFor(k);
+    let h = `<h3>${STRIPK[k].toUpperCase()}</h3><div class="sub">TRABAJOS · DINERO ${pesos(save.money)}</div>`;
+    h += list.length ? list.map(j => `<button class="ch job" data-a="job" data-id="${j.id}"><em>${j.t}<small>${j.d}</small></em><span>${pesos(j.pay)}</span></button>`).join('')
+      : `<p class="quote">Aquí todavía nadie te conoce. Sigue la historia y te van a dar trabajo.</p>`;
+    h += `<div class="row">${k === 'STRIP' ? '<button data-a="hangar">HANGAR</button>' : ''}<button class="main" data-a="resume">SEGUIR VOLANDO</button></div>`;
+    panel(h, 'menu');
+  }
+  function hangar() {
+    let h = `<h3>HANGAR</h3><div class="sub">LA GOLONDRINA · DINERO ${pesos(save.money)}</div><div class="act">MEJORAS</div>`;
+    for (const [k, t, d, p] of MEJ) { const has = UPS[k]; h += `<button class="ch job${has ? ' own' : ''}" data-a="buy" data-k="${k}" ${has || save.money < p ? 'disabled' : ''}><em>${t}<small>${d}</small></em><span>${has ? 'INSTALADO' : pesos(p)}</span></button>`; }
+    h += `<div class="act">PINTURA</div>`;
+    for (const [k, t, c1, c2, p] of PAINTS) {
+      const own = UPS.own.includes(k), cur = UPS.paint === k;
+      h += `<button class="ch job${cur ? ' own' : ''}" data-a="paint" data-k="${k}" ${cur || (!own && save.money < p) ? 'disabled' : ''}><i class="sw" style="background:linear-gradient(90deg,#f1eee6 0 38%,${c1} 38% 82%,${c2} 82%)"></i><em>${t}</em><span>${cur ? 'PUESTA' : own ? 'USAR' : pesos(p)}</span></button>`;
+    }
+    h += `<div class="row"><button class="main" data-a="jobs">VOLVER</button></div>`;
+    panel(h, 'menu');
+  }
+  function buy(k) { const m = MEJ.find(x => x[0] === k); if (!m || UPS[k] || save.money < m[3]) return; save.money -= m[3]; UPS[k] = 1; store(); applyUpgrades(); G.radioBlip(); hangar(); }
+  function paint(k) {
+    const p = PAINTS.find(x => x[0] === k); if (!p) return;
+    if (!UPS.own.includes(k)) { if (save.money < p[4]) return; save.money -= p[4]; UPS.own.push(k); }
+    UPS.paint = k; store(); applyUpgrades(); G.radioBlip(); hangar();
+  }
+  function beginJob(j) {
+    kill(); job = j; $('#panel').classList.remove('on'); G.paused = false; G.muteEngine = false; if (G.ac) G.ac.resume();
+    run = { dead: false, ticks: new Set() }; const r = run;
+    G.HOOK.crash = k => jobFail(k === 'sea' ? 'Caíste al mar.' : 'Te estrellaste.');
+    G.say(j.t.toUpperCase() + '  ·  ' + pesos(j.pay), 3);
+    j.run().then(() => { if (run === r) jobDone(j); }).catch(e => { if (!(e instanceof Abort)) { console.error(e); jobFail('Algo salió mal.'); } });
+  }
+  function jobDone(j) { kill(); job = null; save.money += j.pay; save.jobs = (save.jobs || 0) + 1; store(); G.radioBlip(); G.say(`¡TRABAJO TERMINADO!   +${pesos(j.pay)}`, 4); hintT = 4; }
+  function jobFail(why) {
+    if (!run) return; const j = job; kill(); G.paused = true; G.muteEngine = true; $('#msg').style.opacity = 0;
+    panel(`<h3>TRABAJO FALLIDO</h3><div class="sub">${j.t.toUpperCase()}</div><p class="quote">${why}</p>
+      <div class="row"><button class="main" data-a="jobRetry">REINTENTAR</button><button data-a="jobQuit">SEGUIR VOLANDO</button></div>`, 'menu');
+  }
+  function toStrip(k) { const S0 = G[k]; onStrip(S0, -(S0.L / 2 - 30)); }
+  const jobTime = dest => Math.round(Math.hypot(S.pos.x - dest.x, S.pos.z - dest.z) / 42 * 1.4 + 50);
+  async function jobDeliver(dest, label, k = 1) {
+    let left = jobTime(dest) * k;
+    obj(`Lleva la entrega a ${label} y aterriza ahí.`); target(stripCenter(dest), label.toUpperCase());
+    await every(dt => { left -= dt; prog('QUEDAN ' + Math.max(0, Math.ceil(left)) + ' SEGUNDOS'); if (left <= 0) { jobFail('Se acabó el tiempo. Vuela directo, con el motor arriba de 80 %.'); return false; } return landedOn(dest, 2.5); });
+  }
+  async function jobFlete(dest, label) {
+    S.load = 1; let seen = 0, t = 0;
+    obj(`Lleva las cajas a ${label}. Abajo de 60 m: arriba te ve el radar.`); target(stripCenter(dest), label.toUpperCase()); setRadar(true, 'RADAR');
+    await every(dt => {
+      t += dt; const hot = t > 14 && !S.ground && agl() > 60; // unos segundos para despegar y bajar
+      seen = G.clamp(seen + (hot ? dt / 5 : -dt / 8), 0, 1); meter(seen, hot);
+      if (hot) G.say('¡Te ve el radar! Baja de 60 m', .5);
+      if (seen >= 1) { jobFail('El radar te vio. Vuela pegado al suelo, abajo de 60 m.'); return false; }
+      return landedOn(dest, 2.5);
+    });
+    setRadar(false);
+  }
+  async function jobFumigar() {
+    G.resetFields(); const ST = G.STRIP, listo = [0, 0, 0, 0]; S.spray = 1;
+    obj('Fumiga las 4 parcelas: una pasada bajita (menos de 20 m) a lo largo de las cuatro.');
+    await every(() => {
+      const done = G.FIELDS.map(G.fieldDone), n = done.filter(d => d >= .6).length, cur = done.findIndex(d => d < .6);
+      done.forEach((d, i) => { if (d >= .6 && !listo[i]) { listo[i] = 1; G.radioBlip(); G.say(`¡PARCELA ${i + 1} LISTA!`, 1.6); } });
+      if (cur < 0) return true;
+      const f = G.FIELDS[cur]; target(P2(at(ST, (f.u0 + f.u1) / 2, (f.v0 + f.v1) / 2), ST.h + 8), 'PARCELA ' + (cur + 1));
+      prog(`PARCELAS LISTAS ${n} DE 4`);
+    });
+    S.spray = 0; await landOn(ST, 'Tepalcate', 'Listo. Regresa y aterriza en Tepalcate.');
+  }
+  async function jobTour() {
+    const xs = [-600, -800, -1000, -1200, -1400, -1600, -1800, -2000];
+    const pts = xs.map(x => { const z = G.canyonZ(x); return V3(x, G.groundH(x, z) + 22, z); });
+    for (let i = 0; i < pts.length; i++) {
+      const r = new THREE.Mesh(new THREE.TorusGeometry(11, .38, 8, 40), new THREE.MeshBasicMaterial({ color: new THREE.Color('#ffb062').multiplyScalar(2.2), transparent: true, opacity: .9, depthWrite: false }));
+      r.position.copy(pts[i]); const n = (pts[i + 1] || pts[i]).clone().sub(pts[i - 1] || pts[i]); r.lookAt(r.position.clone().add(n)); G.scene.add(r); rings.push(r);
+    }
+    let i = 0; obj('Paseo de turistas: pasa por los 8 aros de la Garganta, en orden.');
+    await every(() => {
+      if (S.pos.distanceTo(pts[i]) < 15) { rings[i].material.opacity = .15; G.radioBlip(); i++; if (i >= pts.length) return true; }
+      target(pts[i], 'ARO ' + (i + 1)); prog(`ARO ${i + 1} DE ${pts.length}`);
+      rings.forEach((r, k) => { r.visible = k >= i - 1 && k < i + 3; r.material.color.setHex(k === i ? 0xffffff : 0xffb062).multiplyScalar(k === i ? 2.4 : 2.2); });
+    });
+    prog(''); await landOn(G.STRIP, 'Tepalcate', '¡Les encantó! Regresa a Tepalcate y aterriza suavecito.');
+  }
+
   // Para pruebas automáticas.
-  window.__H = { MUS, setClose: v => closeOn = v, begin: id => begin(CHAPTERS.find(c => c.id === id)), save, chapters, get run() { return run; }, get rings() { return rings; }, VO, cam, F };
+  $('#jobBtn').onclick = () => { if (G.free && !run && jobAt) jobsPanel(); };
+  applyUpgrades();
+  window.__H = { MUS, setClose: v => closeOn = v, begin: id => begin(CHAPTERS.find(c => c.id === id)), save, chapters, JOBS, beginJob, hangar, get job() { return job; }, get run() { return run; }, get rings() { return rings; }, VO, cam, F };
 }
