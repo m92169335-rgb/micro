@@ -188,7 +188,8 @@ export function init(G) {
     const D = lf ? H.distanceTo(headOf(lf)) : 99, sgn = w.length % 2 ? 1 : -1;
     if (lf && D < 4.5) { // por encima del hombro del que escucha
       const L = headOf(lf), dir = H.clone().sub(L).setY(0).normalize(), side = V3(dir.z, 0, -dir.x);
-      pos = L.clone().addScaledVector(dir, -1.0).addScaledVector(side, .5 * sgn).add(V3(0, .1, 0)); fov = 30;
+      const tall = Math.max(0, L.y - H.y - .2); // si el que habla es más bajito (el Güero), la toma se abre y baja para que no lo tape el hombro
+      pos = L.clone().addScaledVector(dir, -1.0).addScaledVector(side, (.5 + tall * 1.6) * sgn).add(V3(0, .1 - tall * .6, 0)); fov = 30 + tall * 6;
     } else { // plano medio de 3/4, del lado hacia donde mira
       const to = (lf ? headOf(lf).sub(H) : V3(Math.sin(sf.rotation.y), 0, Math.cos(sf.rotation.y))).setY(0).normalize().applyAxisAngle(V3(0, 1, 0), .45 * sgn);
       pos = H.clone().addScaledVector(to, 2.3).add(V3(0, .04, 0)); fov = 34;
@@ -1107,7 +1108,12 @@ export function init(G) {
     cam(P2(rel(-4, 8), S.pos.y + 2), V3(g0.x, S.pos.y + 1, g0.z), 42);
     await every(dt => { const g = F.GUERO, to = V3(F.N.position.x - g.position.x, 0, F.N.position.z - g.position.z); if (to.length() < 1.6) return true; to.normalize(); g.position.x += to.x * 4.2 * dt; g.position.z += to.z * 4.2 * dt; g.position.y = G.groundH(g.position.x, g.position.z); g.rotation.y = Math.atan2(to.x, to.z); return false; });
     F.GUERO.userData.walk = 0; F.N.lookAt(F.GUERO.position.x, F.N.position.y, F.GUERO.position.z);
-    twoShot(F.N, F.GUERO, 4.5, 1, 1.2, 36);
+    { const n = F.N.position, g = F.GUERO.position, d = V3(n.x - g.x, 0, n.z - g.z).normalize(), sd = V3(-d.z, 0, d.x);
+      const m = V3((n.x + g.x) / 2, n.y + 1.15, (n.z + g.z) / 2), pp = F.POETA.position;
+      // de lado, del lado donde el Poeta no tapa la toma
+      const clear = p => { const ab = m.clone().sub(p).setY(0), t = G.clamp(pp.clone().sub(p).setY(0).dot(ab) / ab.lengthSq(), 0, 1); return pp.clone().sub(p.clone().addScaledVector(ab, t)).setY(0).length(); };
+      const c1 = m.clone().addScaledVector(sd, 4.2).addScaledVector(d, -.6), c2 = m.clone().addScaledVector(sd, -4.2).addScaledVector(d, -.6);
+      const p = clear(c1) >= clear(c2) ? c1 : c2; p.y = G.groundH(p.x, p.z) + 1.3; cam(p, m, 36); }
     await talk([['GUERO', '¡Sabía que ibas a venir! ¡Sabía!'], ['N', 'Agárrate fuerte, Güero. Hoy sí te llevo.']]);
     hideAll(); cine(false); camOff(); G.muteEngine = false;
     await takeOff('¡Despega ya, con el Güero a bordo!');
