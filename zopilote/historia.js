@@ -42,9 +42,9 @@ export function init(G) {
       { id: 0, t: 'Prólogo · 1986', run: prologo, auto: true },
       { id: 1, t: 'Polvo de plata', run: polvoDePlata, pay: 12000, payT: 'Fumigación de cuatro parcelas' },
       { id: 2, t: 'La carta del banco', run: cartaDelBanco },
-      { id: 3, t: 'La carretera', run: laCarretera },
+      { id: 3, t: 'La carretera', run: laCarretera, tense: true },
       { id: 4, t: 'Las cajas', run: lasCajas, pay: 500000, payT: 'Flete de «café» a la Selva Muda', debt: true },
-      { id: 5, t: 'La Garganta del Diablo', run: laGarganta, pay: 150000, payT: 'Ruta segura por la Garganta', last: true },
+      { id: 5, t: 'La Garganta del Diablo', run: laGarganta, tense: true, pay: 150000, payT: 'Ruta segura por la Garganta', last: true },
     ] },
     { name: 'ACTO 2 · REY DEL CIELO', soon: true, ch: ['Luces apagadas', 'Atrapado', 'Fotos desde arriba', 'El Cuervo cae', 'La fiesta', 'La verdad de mamá'] },
     { name: 'ACTO 3 · CAÍDA LIBRE', soon: true, ch: ['Whitlock te vende', 'Fuego en Tepalcate', 'La comandante', 'Güero Chiquito', 'El último vuelo'] },
@@ -123,7 +123,7 @@ export function init(G) {
     return pr.then(buf => new Promise(res => {
       const ac = G.ac; if (!buf || !ac || tok !== VO.tok) return res(false);
       const src = ac.createBufferSource(); src.buffer = buf; let node = src;
-      const out = ac.createGain(); out.gain.value = isRadio ? 1.5 : 1.2;
+      const out = ac.createGain(); out.gain.value = (isRadio ? 1.5 : 1.2) * G.AJ.voz;
       if (isRadio) { // sonido de walkie-talkie: sin graves ni agudos, un poco saturado
         const hp = ac.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 420;
         const pk = ac.createBiquadFilter(); pk.type = 'peaking'; pk.frequency.value = 1600; pk.gain.value = 6;
@@ -143,12 +143,40 @@ export function init(G) {
   let tapped = false;
   addEventListener('pointerdown', e => { if ($('#dlg').classList.contains('on') && !e.target.closest('#panel') && !e.target.closest('.btns')) tapped = true; });
   addEventListener('keydown', e => { if (e.code === 'Space' || e.code === 'Enter') { tapped = true; if (document.activeElement && document.activeElement.tagName === 'BUTTON') { e.preventDefault(); document.activeElement.blur(); } } });
+  // Toma de cine automática: si quien habla está a la vista, la cámara se acerca.
+  // Con alguien enfrente: por encima del hombro del que escucha. Si no: plano medio de frente.
+  const headOf = f => { f.updateWorldMatrix(true, false); return f.localToWorld(new THREE.Vector3(0, 1.6, 0)); };
+  let closeOn = true;
+  const faceLight = new THREE.PointLight('#ffd6ad', 0, 7, 1.6); G.scene.add(faceLight); // siempre en escena (prenderla no recompila)
+  function closeShot(w) {
+    const sf = F[FIG[w]]; if (!closeOn || !sf || !sf.visible || !body.classList.contains('cine')) return null;
+    const H = headOf(sf), camNow = G.camera.position; if (H.distanceTo(camNow) > 70) return null;
+    let lf = null, bd = 64; for (const o of Object.values(F)) if (o !== sf && o.visible) { const dd = o.position.distanceToSquared(sf.position); if (dd < bd) { bd = dd; lf = o; } }
+    let pos, look = H.clone().add(V3(0, -.08, 0)), fov;
+    const D = lf ? H.distanceTo(headOf(lf)) : 99, sgn = w.length % 2 ? 1 : -1;
+    if (lf && D < 4.5) { // por encima del hombro del que escucha
+      const L = headOf(lf), dir = H.clone().sub(L).setY(0).normalize(), side = V3(dir.z, 0, -dir.x);
+      pos = L.clone().addScaledVector(dir, -1.0).addScaledVector(side, .5 * sgn).add(V3(0, .1, 0)); fov = 30;
+    } else { // plano medio de 3/4, del lado hacia donde mira
+      const to = (lf ? headOf(lf).sub(H) : V3(Math.sin(sf.rotation.y), 0, Math.cos(sf.rotation.y))).setY(0).normalize().applyAxisAngle(V3(0, 1, 0), .45 * sgn);
+      pos = H.clone().addScaledVector(to, 2.3).add(V3(0, .04, 0)); fov = 34;
+    }
+    pos.y = Math.max(pos.y, G.groundH(pos.x, pos.z) + .6);
+    // luz de relleno suave sobre la cara (como en el cine), más fuerte de noche
+    const kl = H.clone().addScaledVector(pos.clone().sub(H).setY(0).normalize(), .55).add(V3(0, .35, 0));
+    const off = look.clone().sub(H);
+    return t => { // sigue la cabeza si se mueve (camina, saluda)
+      const h = headOf(sf); look.copy(h).add(off); faceLight.position.copy(kl).add(h).sub(H);
+      faceLight.intensity = G.preset.night ? 2.4 : .8; return [pos, look, fov];
+    };
+  }
   async function talk(lines) {
-    const d = $('#dlg');
+    const d = $('#dlg'); const prev = { fn: camFn, t: camT, on: SHOT.on }; let moved = false;
     for (const [w, raw, flag] of lines) {
       const [name, col] = WHO[w] || ['', '#fff'], isRadio = flag === 'r' || /^\(radio\)/.test(raw), text = raw.replace(/^\(radio\)\s*/, '');
       $('#dlgW').textContent = (isRadio ? 'RADIO · ' : '') + name; $('#dlgW').style.color = col; d.classList.add('on'); d.classList.remove('done');
       speaker = w; spRadio = isRadio;
+      const cs = isRadio ? null : closeShot(w); if (cs) { camFn = cs; camT = 0; SHOT.on = true; moved = true; }
       if (isRadio) G.radioBlip();
       // con audio: la línea avanza sola cuando termina la voz; tocar la salta
       let voiced = false, ended = false; voice(voiceId(raw), isRadio).then(ok => { voiced = ok; ended = true; });
@@ -164,6 +192,8 @@ export function init(G) {
       stopVoice();
     }
     speaker = null; d.classList.remove('on');
+    faceLight.intensity = 0;
+    if (moved && run) { camFn = prev.fn; camT = prev.t; SHOT.on = prev.on; }
   }
   // Radio en pleno vuelo: no detiene el juego.
   let radioTimer = 0;
@@ -187,7 +217,7 @@ export function init(G) {
   const mk = { pos: null, label: '' };
   function obj(text, prog = '') { $('#objT').textContent = text; $('#objP').textContent = prog; $('#obj').classList.toggle('on', !!text); }
   const prog = t => { $('#objP').textContent = t; };
-  function target(pos, label = '') { mk.pos = pos; mk.label = label; }
+  function target(pos, label = '') { mk.pos = pos; mk.label = label; G.mapTarget = pos; }
   const v = new THREE.Vector3();
   function marker() {
     const el = $('#mk');
@@ -225,9 +255,9 @@ export function init(G) {
 
   /* ============================ ESTADOS DEL JUEGO ============================ */
   let trucks = [], car = null, rings = [];
-  function cleanup() {
+  function cleanup() { faceLight.intensity = 0;
     G.drive = null; G.HOOK.crash = null; camOff(); cine(false); obj(''); target(null); radarSet(false);
-    $('#dlg').classList.remove('on'); $('#radio').style.opacity = 0; $('#letter').classList.remove('on');
+    $('#dlg').classList.remove('on'); $('#radio').style.opacity = 0; $('#letter').classList.remove('on'); body.classList.remove('reading');
     hideAll(); for (const t of trucks) t.g.visible = false; trucks = []; if (car) car.visible = false; G.carLight.intensity = 0;
     for (const r of rings) G.scene.remove(r); rings = []; if (G.rival) G.rival.visible = false;
     S.eFail = 0; S.load = 0; S.turb = 0; S.spray = 0; G.muteEngine = false;
@@ -243,9 +273,22 @@ export function init(G) {
     ch.run().then(() => { if (run === r) complete(ch); }).catch(e => { if (!(e instanceof Abort)) { console.error(e); fail('Algo salió mal en este capítulo.'); } });
   }
   function full() { if (G.isTouch && document.documentElement.requestFullscreen && !document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => { }); }
+  const TIPS = {
+    0: 'Es una escena: si se cae, vuelve a intentarlo.',
+    1: 'Despega pasando 90 km/h. Sobre las parcelas vuela derechito y bajito (menos de 20 m): con una sola pasada quedan las cuatro.',
+    3: 'Alinéate con la carretera desde lejos, baja el motor a 30 % y deja que la avioneta baje sola. Toca el suelo suave, sin picar.',
+    4: 'Con carga la Golondrina pesa más: usa toda la pista para despegar y sube despacio.',
+    5: 'En la Garganta ve con el motor a 70 %: giras más fácil. El radar solo te ve si subes arriba de 60 m.',
+  };
+  function tipFor(ch, why) {
+    if (/radar/i.test(why)) return 'Vuela pegado al suelo del cañón: la barra de RADAR se llena cuando subes arriba de 60 m.';
+    if (/Cuervo llegó/.test(why)) return 'Corta las curvas por dentro y no subas: cada aro que tomas bajito te ahorra segundos.';
+    if (/tráiler/.test(why)) return 'Baja cuando el tráiler ya pasó: la carretera queda libre unos segundos.';
+    return TIPS[ch.id] || 'Vuela un poco más lento y con calma: la Golondrina perdona casi todo menos picar contra el suelo.';
+  }
   function fail(why) {
-    if (!run) return; const ch = current; kill(); G.paused = true; G.muteEngine = true;
-    panel(`<h3>MISIÓN FALLIDA</h3><div class="sub">${ch.t.toUpperCase()}</div><p class="quote">${why}</p>
+    if (!run) return; const ch = current; kill(); G.paused = true; G.muteEngine = true; $('#msg').style.opacity = 0;
+    panel(`<h3>MISIÓN FALLIDA</h3><div class="sub">${ch.t.toUpperCase()}</div><p class="quote">${why}</p><div class="tip"><b>CONSEJO</b>${tipFor(ch, why)}</div>
       <div class="row"><button class="main" data-a="retry">REINTENTAR</button><button data-a="menu">CAPÍTULOS</button></div>`);
   }
   function complete(ch) {
@@ -262,6 +305,31 @@ export function init(G) {
       <div class="row">${next ? `<button class="main" data-a="next">SIGUIENTE CAPÍTULO</button>` : ''}<button data-a="menu">CAPÍTULOS</button></div>`);
   }
 
+  /* ============================ MÚSICA ============================ */
+  // Tema (guitarra ochentera) en el título, tarjetas, escenas y menús; tensión en las misiones duras.
+  // En vuelo normal se deja solo el motor. Baja sola cuando alguien habla.
+  const MUS = { bufs: {}, loading: {}, cur: null, src: null, g: null };
+  function musBuf(n) {
+    if (MUS.bufs[n] || MUS.loading[n] || !G.ac) return MUS.bufs[n];
+    MUS.loading[n] = fetch('musica/' + n + '.mp3').then(r => r.arrayBuffer()).then(b => G.ac.decodeAudioData(b)).then(b => MUS.bufs[n] = b).catch(() => { });
+  }
+  function musWant() {
+    if (!G.started || $('#panel').classList.contains('on') || $('#card').classList.contains('on') || body.classList.contains('cine')) return 'tema';
+    if (current && current.tense) return 'tension';
+    return null;
+  }
+  setInterval(() => {
+    const ac = G.ac; if (!ac) return; musBuf('tema'); musBuf('tension'); // se cargan desde el principio
+    const want = musWant(), t = ac.currentTime;
+    if (want !== MUS.cur) {
+      const buf = want && musBuf(want); if (want && !buf) return; // espera a que cargue
+      if (MUS.g) { const g = MUS.g, s = MUS.src; g.gain.cancelScheduledValues(t); g.gain.setTargetAtTime(0, t, .5); setTimeout(() => { try { s.stop(); } catch (e) { } }, 3000); }
+      MUS.cur = want; MUS.src = MUS.g = null;
+      if (want) { const s = ac.createBufferSource(); s.buffer = buf; s.loop = true; const g = ac.createGain(); g.gain.value = 0; s.connect(g); g.connect(ac.destination); s.start(); MUS.src = s; MUS.g = g; }
+    }
+    if (MUS.g) { const base = MUS.cur === 'tension' ? .38 : .5, talking = VO.src || VO.lvl > .05; MUS.g.gain.setTargetAtTime(base * G.AJ.mus * (talking ? .35 : 1) * (G.paused && !$('#panel').classList.contains('on') ? 0 : 1), t, .6); }
+  }, 120);
+
   /* ============================ MENÚS ============================ */
   function panel(html) { const p = $('#panel'); p.innerHTML = html; p.classList.add('on'); p.scrollTop = 0; }
   $('#panel').addEventListener('click', e => {
@@ -275,6 +343,10 @@ export function init(G) {
     else if (a === 'title') toTitle();
     else if (a === 'reset') { $('#panel').classList.remove('on'); G.paused = false; G.muteEngine = false; G.resetPlane(); }
     else if (a === 'ch') begin(CHAPTERS.find(c => c.id === +b.dataset.id));
+    else if (a === 'aj') { const k = b.dataset.k, v = b.dataset.v; G.AJ[k] = v === 'true' ? true : v === 'false' ? false : +v; G.saveAJ(); ajustes(b.closest('#panel').querySelector('.row button').dataset.a); }
+    else if (a === 'close') $('#panel').classList.remove('on');
+    else if (a === 'ajP') ajustes('pause');
+    else if (a === 'pause') $('#bPause').onclick();
   });
   function chapters() {
     kill(); G.paused = true; G.muteEngine = true;
@@ -290,7 +362,7 @@ export function init(G) {
     h += `<div class="row"><button data-a="title">VOLVER</button></div>`;
     panel(h);
   }
-  function toTitle() { kill(); $('#panel').classList.remove('on'); body.classList.remove('playing', 'story'); $('#title').classList.remove('hidden'); G.started = false; G.paused = false; titleView(); }
+  function toTitle() { titleButtons(); kill(); $('#panel').classList.remove('on'); body.classList.remove('playing', 'story'); $('#title').classList.remove('hidden'); G.started = false; G.paused = false; titleView(); }
   function startFree() {
     kill(); current = null; G.free = true; G.paused = false; G.muteEngine = false; $('#panel').classList.remove('on');
     if (G.preset.night && G.preset.storm) G.applyPreset(G.PRESETS[0]);
@@ -300,14 +372,31 @@ export function init(G) {
   $('#bPause').onclick = () => {
     if (!G.started) return; G.paused = true; G.muteEngine = true; if (G.ac && VO.src) G.ac.suspend();
     panel(`<h3>PAUSA</h3><div class="sub">${current ? current.t.toUpperCase() : 'VUELO LIBRE'}</div><div class="row" style="flex-direction:column;align-items:stretch">
-      <button class="main" data-a="resume">CONTINUAR</button>${current ? '<button data-a="retry">REINICIAR CAPÍTULO</button><button data-a="menu">CAPÍTULOS</button>' : '<button data-a="reset">VOLVER A LA PISTA</button><button data-a="menu">HISTORIA</button>'}<button data-a="title">SALIR</button></div>`);
+      <button class="main" data-a="resume">CONTINUAR</button>${current ? '<button data-a="retry">REINICIAR CAPÍTULO</button><button data-a="menu">CAPÍTULOS</button>' : '<button data-a="reset">VOLVER A LA PISTA</button><button data-a="menu">HISTORIA</button>'}<button data-a="ajP">AJUSTES</button><button data-a="title">SALIR</button></div>`);
   };
   // Pantalla de título: la cámara baja junto a la pista.
   function titleView() { G.resetPlane(); cam(t => { const [x, z] = at(G.STRIP, -372 + Math.min(t, 60) * .35, -15); return [V3(x, G.STRIP.h + 2.4, z), V3(S.pos.x, S.pos.y + 1.2, S.pos.z), 44]; }); }
   $('#bStory').onclick = () => { G.startAudio(); if (save.done < 0) begin(CHAPTERS[0]); else chapters(); };
+  const nextCh = () => CHAPTERS.find(c => c.id === save.done + 1);
+  function titleButtons() {
+    const n = nextCh(); $('#bCont').style.display = save.done >= 0 && n ? '' : 'none';
+    if (n) $('#bCont').textContent = 'CONTINUAR · ' + (n.id ? 'CAP. ' + n.id : 'PRÓLOGO');
+    $('#bStory').textContent = save.done < 0 ? 'HISTORIA' : 'CAPÍTULOS';
+  }
+  $('#bCont').onclick = () => { G.startAudio(); const n = nextCh(); if (n) begin(n); };
+  function ajustes(back) {
+    const A = G.AJ, seg = (k, opts) => `<div class="seg">${opts.map(([v, t]) => `<button data-a="aj" data-k="${k}" data-v="${v}" class="${String(A[k]) === String(v) ? 'on' : ''}">${t}</button>`).join('')}</div>`;
+    panel(`<h3>AJUSTES</h3><div class="sub">SE GUARDAN EN TU CELULAR</div>
+      <div class="opt">Motor y sonidos${seg('sfx', [[0, 'NO'], [.5, 'BAJO'], [1, 'ALTO']])}</div>
+      <div class="opt">Voces${seg('voz', [[0, 'NO'], [.6, 'BAJO'], [1, 'ALTO']])}</div>
+      <div class="opt">Música${seg('mus', [[0, 'NO'], [.4, 'BAJO'], [.7, 'ALTO']])}</div>
+      <div class="opt">Sensibilidad del dedo${seg('sens', [[.7, 'SUAVE'], [1, 'NORMAL'], [1.4, 'RÁPIDA']])}</div>
+      <div class="opt">Arriba / abajo${seg('inv', [[false, 'NORMAL'], [true, 'INVERTIDO']])}</div>
+      <div class="row"><button class="main" data-a="${back}">LISTO</button></div>`);
+  }
+  $('#bAj').onclick = () => ajustes('close');
   $('#bFree').onclick = startFree;
-  $('#load').style.display = 'none'; $('#menu').classList.remove('hidden');
-  $('#bStory').textContent = save.done < 0 ? 'HISTORIA' : 'CONTINUAR HISTORIA';
+  $('#load').style.display = 'none'; $('#menu').classList.remove('hidden'); titleButtons();
   $('#help').innerHTML = G.isTouch ? 'Dedo izquierdo: arrastra para subir, bajar y girar · Barra derecha: motor' : 'W / S subir y bajar · A / D girar · ↑ / ↓ motor · Espacio frenar · C cámara';
   titleView();
 
@@ -380,14 +469,14 @@ export function init(G) {
     const side = V3(-back.z, 0, back.x);
     put(F.CUCA, fo.x + side.x * .75, fo.z + side.z * .75, fo.x - side.x, fo.z - side.z); put(F.N, fo.x - side.x * .75, fo.z - side.z * .75, fo.x + side.x, fo.z + side.z);
     // foco de la fonda: la misma luz del coche, colgada sobre la puerta
-    G.carLight.position.set(fo.x + back.x * 2.6, fo.y + 3.2, fo.z + back.z * 2.6); G.carLight.target.position.set(fo.x, fo.y + .9, fo.z); G.carLight.color.set('#ffc98a'); G.carLight.intensity = 42;
+    G.carLight.position.set(fo.x + back.x * 2.6, fo.y + 3.2, fo.z + back.z * 2.6); G.carLight.target.position.set(fo.x, fo.y + .9, fo.z); G.carLight.color.set('#ffc98a'); G.carLight.intensity = 70;
     cine(true);
     cam(t => { const k = 5.2 - Math.min(t, 12) * .08; return [V3(fo.x + back.x * k + side.x * .6, fo.y + 1.55, fo.z + back.z * k + side.z * .6), V3(fo.x - back.x * .4, fo.y + 1.25, fo.z - back.z * .4), 40]; });
     await cardOff();
     $('#letter').innerHTML = `<h3>BANCO AGRÍCOLA DE LA SIERRA</h3>Tepalcate, a 14 de marzo de 1983.<br><br>Sr. Nicanor Ledesma:<br><br>Le notificamos que cuenta con <b>treinta (30) días</b> para liquidar su adeudo de <b>$480,000.00</b> pesos.<br><br>De lo contrario, el banco procederá al embargo de la aeronave matrícula <b>XB-ZOP</b>, «La Golondrina».`;
-    $('#letter').classList.add('on'); tapped = false;
+    $('#letter').classList.add('on'); body.classList.add('reading'); tapped = false;
     await talk([['N', 'Banco Agrícola de la Sierra… cuenta con treinta días para pagar cuatrocientos ochenta mil pesos… o el banco embarga la aeronave… La Golondrina.']]);
-    $('#letter').classList.remove('on');
+    $('#letter').classList.remove('on'); body.classList.remove('reading');
     await talk([['N', 'Treinta días, amá. Si nos quitan la Golondrina, no tenemos nada.'], ['CUCA', '…'], ['N', '¿Qué tiene? ¿Por qué llora?'],
       ['CUCA', 'Nada, mijo. Es que tu papá… tu papá recibió una carta igualita.'], ['N', '¿Y qué hizo?']]);
     cam(V3(fo.x + back.x * 1.6 - side.x * 1.5, fo.y + 1.6, fo.z + back.z * 1.6 - side.z * 1.5), V3(F.CUCA.position.x, fo.y + 1.5, F.CUCA.position.z), 30);
@@ -556,5 +645,5 @@ export function init(G) {
   }
 
   // Para pruebas automáticas.
-  window.__H = { begin: id => begin(CHAPTERS.find(c => c.id === id)), save, chapters, get run() { return run; }, get rings() { return rings; }, VO, cam, F };
+  window.__H = { MUS, setClose: v => closeOn = v, begin: id => begin(CHAPTERS.find(c => c.id === id)), save, chapters, get run() { return run; }, get rings() { return rings; }, VO, cam, F };
 }
