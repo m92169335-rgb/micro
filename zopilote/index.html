@@ -100,6 +100,19 @@ body.reading #dlg p{display:none}
 #panel .quote{text-align:center;font-style:italic;opacity:.8;font-size:14px;line-height:1.6;margin:8px 0 6px}
 #menu{margin-top:4.5vh;display:flex;gap:12px;flex-wrap:wrap;justify-content:center;max-width:92vw}
 #menu button.main{background:rgba(246,239,226,.16);border-color:#f2c48d;color:#ffe3bd}
+#fmNow{pointer-events:auto;position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 62px);transform:translateX(-50%);max-width:46vw;display:none;align-items:center;gap:8px;font:inherit;font-size:11px;letter-spacing:.12em;color:#f4efe6;background:rgba(0,0,0,.38);border:1px solid rgba(244,239,230,.25);border-radius:14px;padding:5px 12px;white-space:nowrap;overflow:hidden;z-index:4}
+#fmNow.on{display:flex}#fmNow i{font-style:normal;color:#5cff7a}#fmNow span{overflow:hidden;text-overflow:ellipsis}
+body.cine #fmNow{opacity:0;pointer-events:none}
+#panel .fmnow{text-align:center;font-size:15px;letter-spacing:.06em;color:#9dffb0;margin:4px 0 2px;min-height:1.4em}
+#panel .fmctl button{letter-spacing:.1em;padding:12px 18px;font-size:14px}
+#panel .fmctl button.on{background:rgba(242,196,141,.22);border-color:#f2c48d}
+#panel .fmadd{display:block;margin:16px 0 8px;padding:14px;text-align:center;border:1px dashed rgba(244,239,230,.55);font-size:12px;letter-spacing:.25em;cursor:pointer}
+#panel .fmadd input{display:none}
+#panel .fmnote{font-size:11px;opacity:.6;text-align:center;margin-bottom:6px}
+#panel .fmsong{display:flex;border-top:1px solid rgba(244,239,230,.12)}
+#panel .fmsong button{font:inherit;color:#f4efe6;background:transparent;border:0;padding:11px 4px;font-size:14px;text-align:left;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#panel .fmsong.cur button{color:#9dffb0}
+#panel .fmsong .del{flex:none;width:44px;text-align:center;opacity:.55}
 #panel .opt{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:11px 2px;border-top:1px solid rgba(244,239,230,.12);font-size:13px;letter-spacing:.1em}
 #panel .opt .seg{display:flex;gap:6px}
 #panel .opt .seg button{font:inherit;font-size:11px;letter-spacing:.15em;padding:8px 11px;color:#f6efe2;background:transparent;border:1px solid rgba(246,239,226,.35);border-radius:2px}
@@ -124,7 +137,8 @@ body.reading #dlg p{display:none}
 <div id="radio" class="hud"><small id="radW"></small><span id="radT"></span></div></div>
 <div id="mk" class="hud"><i></i><span id="mkT"></span></div>
 <div id="radar" class="hud"><small>RADAR</small><b><i></i></b></div>
-<div class="btns"><button id="bCam">CÁMARA</button><button id="bHora">HORA</button><button id="bPause">PAUSA</button></div>
+<div class="btns"><button id="bCam">CÁMARA</button><button id="bHora">HORA</button><button id="bFm">RADIO</button><button id="bPause">PAUSA</button></div>
+<button id="fmNow" class="hud"><i>♪</i><span id="fmT"></span></button>
 <div id="thr"><span>MOTOR</span><b id="thrP">0%</b><i></i></div>
 <button id="brk" class="touch-only">FRENO</button>
 <div id="joy"><i></i></div>

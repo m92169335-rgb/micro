@@ -289,7 +289,7 @@ export function init(G) {
   function fail(why) {
     if (!run) return; const ch = current; kill(); G.paused = true; G.muteEngine = true; $('#msg').style.opacity = 0;
     panel(`<h3>MISIÓN FALLIDA</h3><div class="sub">${ch.t.toUpperCase()}</div><p class="quote">${why}</p><div class="tip"><b>CONSEJO</b>${tipFor(ch, why)}</div>
-      <div class="row"><button class="main" data-a="retry">REINTENTAR</button><button data-a="menu">CAPÍTULOS</button></div>`);
+      <div class="row"><button class="main" data-a="retry">REINTENTAR</button><button data-a="menu">CAPÍTULOS</button></div>`, 'menu');
   }
   function complete(ch) {
     const first = ch.id > save.done;
@@ -300,9 +300,9 @@ export function init(G) {
     const lines = (ch.pay ? `<div class="line"><span>${ch.payT}</span><b>${pesos(ch.pay)}</b></div>` : '') + (ch.debt ? `<div class="line"><span>Pago al banco</span><b>−${pesos(480000)}</b></div>` : '') +
       `<div class="line"><span>Dinero</span><b>${pesos(save.money)}</b></div><div class="line"><span>Deuda con el banco</span><b>${save.debt ? pesos(save.debt) : 'PAGADA'}</b></div>`;
     if (ch.last) return panel(`<h3>FIN DEL ACTO 1</h3><div class="sub">LA GOLONDRINA</div>${lines}<p class="quote" style="margin-top:16px">Nicanor ya pagó el banco, ya conoce al Poeta y ya tiene un rival en el cielo.<br>Lo que sigue es subir… y subir cuesta.</p><p class="quote">El Acto 2 · <b>Rey del cielo</b> viene en camino.</p>
-      <div class="row"><button class="main" data-a="menu">CAPÍTULOS</button><button data-a="free">VUELO LIBRE</button></div>`);
+      <div class="row"><button class="main" data-a="menu">CAPÍTULOS</button><button data-a="free">VUELO LIBRE</button></div>`, 'menu');
     panel(`<h3>CAPÍTULO ${ch.id}</h3><div class="sub">${ch.t.toUpperCase()} · COMPLETADO</div>${lines}
-      <div class="row">${next ? `<button class="main" data-a="next">SIGUIENTE CAPÍTULO</button>` : ''}<button data-a="menu">CAPÍTULOS</button></div>`);
+      <div class="row">${next ? `<button class="main" data-a="next">SIGUIENTE CAPÍTULO</button>` : ''}<button data-a="menu">CAPÍTULOS</button></div>`, 'menu');
   }
 
   /* ============================ MÚSICA ============================ */
@@ -314,7 +314,9 @@ export function init(G) {
     MUS.loading[n] = fetch('musica/' + n + '.mp3').then(r => r.arrayBuffer()).then(b => G.ac.decodeAudioData(b)).then(b => MUS.bufs[n] = b).catch(() => { });
   }
   function musWant() {
-    if (!G.started || $('#panel').classList.contains('on')) return 'rio'; // título y menús: Del Rio Bravo
+    if (FM.playing && G.started) return null; // suena tu radio: la música del juego se calla
+    if (!G.started || ($('#panel').classList.contains('on') && $('#panel').dataset.k === 'menu')) return 'rio'; // título y menús de capítulos: Del Rio Bravo
+    if ($('#panel').classList.contains('on')) return null; // pausa, ajustes y radio: en silencio
     if ($('#card').classList.contains('on') || body.classList.contains('cine')) return 'sancho';
     if (current && current.tense) return 'tension';
     return null;
@@ -329,10 +331,79 @@ export function init(G) {
       if (want) { const s = ac.createBufferSource(); s.buffer = buf; s.loop = true; const g = ac.createGain(); g.gain.value = 0; s.connect(g); g.connect(ac.destination); s.start(); MUS.src = s; MUS.g = g; }
     }
     if (MUS.g) { const base = MUS.cur === 'tension' ? .38 : MUS.cur === 'rio' ? .55 : .5, talking = VO.src || VO.lvl > .05; MUS.g.gain.setTargetAtTime(base * G.AJ.mus * (talking ? .35 : 1) * (G.paused && !$('#panel').classList.contains('on') ? 0 : 1), t, .6); }
+    fmTick();
   }, 120);
 
+  /* ============================ RADIO (tu música) ============================ */
+  // Tus MP3/MP4 se guardan solo en este celular (IndexedDB) y suenan mientras vuelas.
+  const FM = { list: [], i: -1, playing: false, shuffle: false, el: new Audio(), g: null, db: null, keep: true, url: null };
+  FM.el.preload = 'auto'; FM.el.setAttribute('playsinline', '');
+  const fmName = f => f.replace(/\.[a-z0-9]{2,4}$/i, '').replace(/[_]+/g, ' ').trim();
+  function fmDB() {
+    if (FM.db) return Promise.resolve(FM.db);
+    return new Promise((ok, no) => { try { const r = indexedDB.open('zopilote_radio', 1); r.onupgradeneeded = () => r.result.createObjectStore('songs', { keyPath: 'id', autoIncrement: true }); r.onsuccess = () => ok(FM.db = r.result); r.onerror = () => no(r.error); } catch (e) { no(e); } });
+  }
+  const fmTx = (mode, fn) => fmDB().then(db => new Promise((ok, no) => { const t = db.transaction('songs', mode), st = t.objectStore('songs'), r = fn(st); t.oncomplete = () => ok(r && r.result); t.onerror = () => no(t.error); }));
+  fmTx('readonly', st => st.getAll()).then(a => { FM.list = (a || []).map(x => ({ id: x.id, name: x.name, blob: x.blob })); }).catch(() => { FM.keep = false; });
+  async function fmAdd(files) {
+    for (const f of files) {
+      const item = { name: fmName(f.name), blob: f };
+      if (FM.keep) { try { item.id = await fmTx('readwrite', st => st.add(item)); } catch (e) { FM.keep = false; } }
+      FM.list.push(item);
+    }
+  }
+  function fmRoute() {
+    if (FM.g || !G.ac) return;
+    try { const src = G.ac.createMediaElementSource(FM.el); FM.g = G.ac.createGain(); FM.g.gain.value = 0; src.connect(FM.g); FM.g.connect(G.ac.destination); } catch (e) { }
+  }
+  function fmPlay(i) {
+    if (!FM.list.length) return; FM.i = ((i % FM.list.length) + FM.list.length) % FM.list.length;
+    G.startAudio(); fmRoute(); if (G.ac && G.ac.state === 'suspended') G.ac.resume();
+    if (FM.url) URL.revokeObjectURL(FM.url); FM.url = URL.createObjectURL(FM.list[FM.i].blob);
+    FM.el.src = FM.url; FM.playing = true; FM.el.play().catch(() => { FM.playing = false; fmShow(); }); fmShow();
+  }
+  function fmNext(d = 1) { if (!FM.list.length) return; fmPlay(FM.shuffle && FM.list.length > 1 ? (FM.i + 1 + Math.floor(Math.random() * (FM.list.length - 1))) : FM.i + d); }
+  function fmToggle() { if (FM.playing) { FM.el.pause(); FM.playing = false; fmShow(); } else if (FM.i >= 0 && FM.el.src) { fmRoute(); FM.el.play().then(() => { FM.playing = true; fmShow(); }).catch(() => { }); FM.playing = true; fmShow(); } else fmPlay(0); }
+  FM.el.addEventListener('ended', () => fmNext(1));
+  FM.el.addEventListener('error', () => { if (FM.playing) setTimeout(() => fmNext(1), 400); });
+  function fmShow() {
+    const cur = FM.i >= 0 && FM.list[FM.i];
+    $('#fmNow').classList.toggle('on', !!(cur && FM.playing)); $('#fmT').textContent = cur ? cur.name : '';
+    G.setRadioText(cur && FM.playing ? cur.name : '');
+    if ($('#panel').dataset.k === 'radio' && $('#panel').classList.contains('on')) fmPanel(fmBack);
+  }
+  function fmTick() {
+    if (!FM.g || !G.ac) return;
+    const talking = VO.src || VO.lvl > .05, scene = body.classList.contains('cine') || $('#card').classList.contains('on');
+    const v = FM.playing && G.started ? G.AJ.radio * (talking ? .25 : scene ? .55 : 1) : 0;
+    FM.g.gain.setTargetAtTime(v, G.ac.currentTime, .25);
+  }
+  let fmBack = 'resume';
+  function fmPanel(back) {
+    fmBack = back; const cur = FM.i >= 0 && FM.list[FM.i];
+    const seg = `<div class="seg">${[[0, 'NO'], [.45, 'BAJO'], [.8, 'MEDIO'], [1.1, 'ALTO']].map(([v, t]) => `<button data-a="fmvol" data-v="${v}" class="${G.AJ.radio === v ? 'on' : ''}">${t}</button>`).join('')}</div>`;
+    let h = `<h3>RADIO</h3><div class="sub">TU MÚSICA · SE QUEDA SOLO EN ESTE CELULAR</div>
+      <div class="fmnow">${cur ? (FM.playing ? '♪ ' : '❚❚ ') + esc(cur.name) : FM.list.length ? 'Toca una canción para empezar' : 'Todavía no hay canciones'}</div>
+      <div class="row fmctl"><button data-a="fmprev">⏮</button><button class="main" data-a="fmplay">${FM.playing ? '❚❚' : '▶'}</button><button data-a="fmnext">⏭</button><button data-a="fmshuf" class="${FM.shuffle ? 'on' : ''}">ALEATORIO</button></div>
+      <div class="opt">Volumen de la radio${seg}</div>
+      <label class="fmadd">+ AGREGAR CANCIONES (MP3 o MP4)<input id="fmFile" type="file" multiple accept="audio/*,video/mp4,.mp3,.mp4,.m4a,.aac,.wav,.ogg"></label>`;
+    if (!FM.keep) h += `<div class="fmnote">En esta pantalla tus canciones se borran al cerrar el juego.</div>`;
+    FM.list.forEach((x, i) => h += `<div class="fmsong${i === FM.i ? ' cur' : ''}"><button data-a="fmsong" data-i="${i}">${i === FM.i && FM.playing ? '♪ ' : ''}${esc(x.name)}</button><button class="del" data-a="fmdel" data-i="${i}" aria-label="Quitar">✕</button></div>`);
+    h += `<div class="row"><button class="main" data-a="${back}">LISTO</button></div>`;
+    panel(h, 'radio');
+  }
+  const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  function openRadio(back) { if (!G.started) return; G.paused = true; G.muteEngine = true; fmPanel(back); }
+  $('#bFm').onclick = () => openRadio('resume');
+  $('#fmNow').onclick = () => openRadio('resume');
+  $('#panel').addEventListener('change', async e => {
+    if (e.target.id !== 'fmFile' || !e.target.files.length) return;
+    const n = FM.list.length; $('.fmadd').firstChild.textContent = 'GUARDANDO…';
+    await fmAdd([...e.target.files]); if (!FM.playing) fmPlay(n); else fmPanel(fmBack);
+  });
+
   /* ============================ MENÚS ============================ */
-  function panel(html) { const p = $('#panel'); p.innerHTML = html; p.classList.add('on'); p.scrollTop = 0; }
+  function panel(html, kind) { const p = $('#panel'); p.innerHTML = html; p.dataset.k = kind || ''; p.classList.add('on'); p.scrollTop = 0; }
   $('#panel').addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return; const a = b.dataset.a;
     if (G.ac && G.ac.state === 'suspended') G.ac.resume();
@@ -348,6 +419,20 @@ export function init(G) {
     else if (a === 'close') $('#panel').classList.remove('on');
     else if (a === 'ajP') ajustes('pause');
     else if (a === 'pause') $('#bPause').onclick();
+    else if (a === 'fmP') openRadio('pause');
+    else if (a === 'fmplay') fmToggle();
+    else if (a === 'fmnext') fmNext(1);
+    else if (a === 'fmprev') fmNext(-1);
+    else if (a === 'fmshuf') { FM.shuffle = !FM.shuffle; fmPanel(fmBack); }
+    else if (a === 'fmsong') fmPlay(+b.dataset.i);
+    else if (a === 'fmvol') { G.AJ.radio = +b.dataset.v; G.saveAJ(); fmPanel(fmBack); }
+    else if (a === 'fmdel') {
+      const i = +b.dataset.i, x = FM.list[i]; FM.list.splice(i, 1);
+      if (x && x.id != null && FM.keep) fmTx('readwrite', st => st.delete(x.id)).catch(() => { });
+      if (i === FM.i) { FM.el.pause(); FM.playing = false; FM.i = -1; if (FM.list.length) fmPlay(Math.min(i, FM.list.length - 1)); else fmShow(); }
+      else if (i < FM.i) FM.i--;
+      fmPanel(fmBack);
+    }
   });
   function chapters() {
     kill(); G.paused = true; G.muteEngine = true;
@@ -361,9 +446,9 @@ export function init(G) {
       }
     }
     h += `<div class="row"><button data-a="title">VOLVER</button></div>`;
-    panel(h);
+    panel(h, 'menu');
   }
-  function toTitle() { titleButtons(); kill(); $('#panel').classList.remove('on'); body.classList.remove('playing', 'story'); $('#title').classList.remove('hidden'); G.started = false; G.paused = false; titleView(); }
+  function toTitle() { if (FM.playing) { FM.el.pause(); FM.playing = false; fmShow(); } titleButtons(); kill(); $('#panel').classList.remove('on'); body.classList.remove('playing', 'story'); $('#title').classList.remove('hidden'); G.started = false; G.paused = false; titleView(); }
   function startFree() {
     kill(); current = null; G.free = true; G.paused = false; G.muteEngine = false; $('#panel').classList.remove('on');
     if (G.preset.night && G.preset.storm) G.applyPreset(G.PRESETS[0]);
@@ -373,7 +458,7 @@ export function init(G) {
   $('#bPause').onclick = () => {
     if (!G.started) return; G.paused = true; G.muteEngine = true; if (G.ac && VO.src) G.ac.suspend();
     panel(`<h3>PAUSA</h3><div class="sub">${current ? current.t.toUpperCase() : 'VUELO LIBRE'}</div><div class="row" style="flex-direction:column;align-items:stretch">
-      <button class="main" data-a="resume">CONTINUAR</button>${current ? '<button data-a="retry">REINICIAR CAPÍTULO</button><button data-a="menu">CAPÍTULOS</button>' : '<button data-a="reset">VOLVER A LA PISTA</button><button data-a="menu">HISTORIA</button>'}<button data-a="ajP">AJUSTES</button><button data-a="title">SALIR</button></div>`);
+      <button class="main" data-a="resume">CONTINUAR</button>${current ? '<button data-a="retry">REINICIAR CAPÍTULO</button><button data-a="menu">CAPÍTULOS</button>' : '<button data-a="reset">VOLVER A LA PISTA</button><button data-a="menu">HISTORIA</button>'}<button data-a="fmP">RADIO</button><button data-a="ajP">AJUSTES</button><button data-a="title">SALIR</button></div>`, 'pause');
   };
   // Pantalla de título: la cámara baja junto a la pista.
   function titleView() { G.resetPlane(); cam(t => { const [x, z] = at(G.STRIP, -372 + Math.min(t, 60) * .35, -15); return [V3(x, G.STRIP.h + 2.4, z), V3(S.pos.x, S.pos.y + 1.2, S.pos.z), 44]; }); }

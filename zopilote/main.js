@@ -912,6 +912,17 @@ function airfoil(chord, span, t) {
   s.moveTo(0, 0); for (const [x, y] of pts) s.lineTo(x * chord, y * chord + .02 * chord * Math.sin(x * Math.PI)); for (let i = pts.length - 1; i >= 0; i--) { const [x, y] = pts[i]; s.lineTo(x * chord, -y * chord * .55); }
   const g = new THREE.ExtrudeGeometry(s, { depth: span, bevelEnabled: false, curveSegments: 1 }); g.rotateY(-Math.PI / 2); return g; // envergadura en -X
 }
+const RADIO_LCD = { c: null, tex: null, text: 'XEZOP  98.5 FM', x: 0 };
+function drawRadioLCD(dt) {
+  const c = RADIO_LCD.c; if (!c) return; const g = c.getContext('2d');
+  g.fillStyle = '#081208'; g.fillRect(0, 0, c.width, c.height);
+  g.font = '700 64px Courier New,monospace'; g.fillStyle = '#5cff7a'; g.textBaseline = 'middle';
+  const t = RADIO_LCD.text, w = g.measureText(t).width;
+  if (w <= c.width - 20) { g.textAlign = 'center'; g.fillText(t, c.width / 2, c.height / 2 + 4); }
+  else { RADIO_LCD.x = (RADIO_LCD.x + dt * 110) % (w + 120); g.textAlign = 'left'; g.fillText(t, c.width - RADIO_LCD.x, c.height / 2 + 4); g.fillText(t, c.width - RADIO_LCD.x + w + 120, c.height / 2 + 4); }
+  RADIO_LCD.tex.needsUpdate = true;
+}
+function setRadioText(t) { RADIO_LCD.text = (t || 'XEZOP  98.5 FM').toUpperCase(); RADIO_LCD.x = 0; drawRadioLCD(0); }
 function buildPlane() {
   const skin = canvasTex(1024, 2048, (g, w, h) => {
     g.fillStyle = '#f1eee6'; g.fillRect(0, 0, w, h);
@@ -1032,7 +1043,7 @@ function buildCockpit(dark, metal) {
     g.fillStyle = '#b8b2a5'; g.font = '600 18px Helvetica,Arial'; g.textAlign = 'left'; g.fillText('MASTER   BOMBA   LUCES   NAV   FARO', 1220, 470);
     g.fillStyle = '#c9b78a'; g.fillRect(1220, 405, 300, 30); g.fillStyle = '#2a2318'; g.font = '700 17px Helvetica,Arial'; g.fillText('XB-ZOP · MANIOBRAS PROHIBIDAS', 1228, 426);
   });
-  const dash = new THREE.Group(); dash.position.set(0, AX + .26, -1.3); cockpit.add(dash);
+  const dash = new THREE.Group(); dash.position.set(0, AX + .2, -1.3); cockpit.add(dash);
   const db = new THREE.Mesh(new THREE.BoxGeometry(1.18, .34, .32), trim); db.position.z = -.12; dash.add(db);
   const face = new THREE.Mesh(new THREE.PlaneGeometry(1.1, .275), patch(new THREE.MeshStandardMaterial({ map: panelTex, roughness: .55, metalness: .1, emissive: '#ffffff', emissiveMap: panelTex, emissiveIntensity: .32 }), false)); face.position.z = .045; dash.add(face);
   // visera redondeada sobre el tablero
@@ -1044,10 +1055,10 @@ function buildCockpit(dark, metal) {
   for (const s of [-1, 1]) {
     // poste del parabrisas, puerta, techo
     cockpit.add(cyl(new THREE.Vector3(s * .52, AX + .4, -1.36), new THREE.Vector3(s * .47, AX + .8, -.74), .018, trim));
-    cockpit.add(cyl(new THREE.Vector3(s * .57, AX - .1, -.7), new THREE.Vector3(s * .51, AX + .8, -.68), .024, trim));
+    cockpit.add(cyl(new THREE.Vector3(s * .57, AX - .1, -.7), new THREE.Vector3(s * .51, AX + .8, -.68), .013, trim));
     const door = new THREE.Mesh(new THREE.BoxGeometry(.04, .55, 1.6), beige); door.position.set(s * .6, AX - .05, -.2); cockpit.add(door);
     // volante
-    const yk = new THREE.Group(); yk.position.set(s * .27, AX + .1, -1.05);
+    const yk = new THREE.Group(); yk.position.set(s * .25, AX + .15, -1.0);
     const bar = new THREE.Mesh(new THREE.BoxGeometry(.24, .035, .03), leather); yk.add(bar);
     for (const k of [-1, 1]) { const gp = cyl(new THREE.Vector3(k * .12, -.02, 0), new THREE.Vector3(k * .125, .09, -.01), .019, dark); yk.add(gp); }
     const hub = new THREE.Mesh(new THREE.CylinderGeometry(.03, .03, .03, 14), leather); hub.rotation.x = Math.PI / 2; yk.add(hub);
@@ -1060,6 +1071,36 @@ function buildCockpit(dark, metal) {
   plane.userData.knob = knob;
   const roof = new THREE.Mesh(new THREE.BoxGeometry(1.1, .04, 1.5), beige); roof.position.set(0, AX + .82, -.05); cockpit.add(roof);
   const compass = new THREE.Mesh(new THREE.BoxGeometry(.08, .07, .08), dark); compass.position.set(0, AX + .76, -.75); cockpit.add(compass);
+  // Cofre del motor: lo que ve el piloto delante del parabrisas.
+  const cowlM = patch(new THREE.MeshStandardMaterial({ color: '#ece8de', roughness: .34, metalness: .15 }), false);
+  const cprof = [[.5, -1.42], [.49, -1.9], [.45, -2.5], [.38, -3.05], [.26, -3.45], [.05, -3.5]];
+  const cg = new THREE.LatheGeometry(cprof.map(([r, z]) => new THREE.Vector2(r, z)), 24, Math.PI / 2 - 1.25, 2.5); cg.rotateX(Math.PI / 2);
+  const cowl = new THREE.Mesh(cg, cowlM); cowl.scale.set(1.2, .62, 1); cowl.position.set(0, AX + .19, 0); cockpit.add(cowl);
+  const stripe = new THREE.Mesh(new THREE.PlaneGeometry(.035, 1.9), patch(new THREE.MeshStandardMaterial({ color: '#9c2a22', roughness: .4 }), false));
+  stripe.rotation.x = -Math.PI / 2 - .1; stripe.position.set(0, AX + .19 + .48 * .62 + .006, -2.35); cockpit.add(stripe);
+  // Marco del parabrisas: poste del centro, travesaño de arriba y un vidrio con rayones que brilla con el sol.
+  cockpit.add(cyl(new THREE.Vector3(0, AX + .4, -1.4), new THREE.Vector3(0, AX + .8, -.76), .009, trim));
+  cockpit.add(cyl(new THREE.Vector3(-.5, AX + .8, -.76), new THREE.Vector3(.5, AX + .8, -.76), .02, trim));
+  const scr = canvasTex(512, 512, (g, w, h) => {
+    g.clearRect(0, 0, w, h);
+    for (let i = 0; i < 140; i++) { const x = Math.random() * w, y = Math.random() * h, l = 20 + Math.random() * 90, a = Math.random() * 6.3; g.strokeStyle = `rgba(255,255,255,${.04 + Math.random() * .08})`; g.lineWidth = .7; g.beginPath(); g.arc(w / 2, h * 1.4, Math.hypot(x - w / 2, y - h * 1.4), a, a + l / 400); g.stroke(); }
+    for (let i = 0; i < 90; i++) { g.fillStyle = `rgba(230,220,200,${Math.random() * .12})`; g.beginPath(); g.arc(Math.random() * w, Math.random() * h, Math.random() * 2.2, 0, 7); g.fill(); }
+    const gr = g.createLinearGradient(0, h, 0, h * .6); gr.addColorStop(0, 'rgba(200,185,160,.16)'); gr.addColorStop(1, 'rgba(200,185,160,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+  });
+  const glassM = new THREE.MeshBasicMaterial({ map: scr, transparent: true, opacity: .55, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false });
+  const gl = new THREE.Mesh(new THREE.PlaneGeometry(1.02, .74), glassM); gl.position.set(0, AX + .6, -1.08); gl.rotation.x = 1.03; cockpit.add(gl); plane.userData.glass = glassM;
+  // Horizonte artificial que sí se mueve
+  const hzT = canvasTex(64, 256, (g, w, h) => { g.fillStyle = '#3d6c9c'; g.fillRect(0, 0, w, h / 2); g.fillStyle = '#6a4a2c'; g.fillRect(0, h / 2, w, h / 2); g.fillStyle = '#fff'; g.fillRect(0, h / 2 - 1.5, w, 3); for (const k of [-2, -1, 1, 2]) g.fillRect(w * .35, h / 2 + k * 14, w * .3, 2); });
+  hzT.wrapS = hzT.wrapT = THREE.ClampToEdgeWrapping; hzT.repeat.set(1, .5);
+  const hz = new THREE.Mesh(new THREE.CircleGeometry(.0425, 28), new THREE.MeshBasicMaterial({ map: hzT, fog: false }));
+  hz.position.set((380 / 2048 - .5) * 1.1, -(150 / 512 - .5) * .275, .0462); dash.add(hz);
+  const wingsym = new THREE.Mesh(new THREE.PlaneGeometry(.04, .0035), new THREE.MeshBasicMaterial({ color: '#e0a020', fog: false })); wingsym.position.copy(hz.position).setZ(.0475); dash.add(wingsym);
+  plane.userData.hz = hz; plane.userData.hzT = hzT;
+  // Pantalla de la radio: muestra la canción que suena.
+  const rc = document.createElement('canvas'); rc.width = 512; rc.height = 128; const rtx = new THREE.CanvasTexture(rc); rtx.colorSpace = THREE.SRGBColorSpace;
+  const rdisp = new THREE.Mesh(new THREE.PlaneGeometry(210 / 2048 * 1.1, 52 / 512 * .275), new THREE.MeshBasicMaterial({ map: rtx, fog: false }));
+  rdisp.position.set((850 / 2048 - .5) * 1.1, -(238 / 512 - .5) * .275, .0465); dash.add(rdisp);
+  RADIO_LCD.c = rc; RADIO_LCD.tex = rtx; drawRadioLCD(0);
   cockpit.visible = false;
 }
 
@@ -1259,6 +1300,7 @@ function syncPlane(dt) {
   S.prop += (S.thr * (S.eFail ? S.sput : 1) * 55 + 8) * dt; plane.userData.prop.rotation.z = S.prop;
   plane.userData.disc.material.opacity = S.cam === 1 ? clamp(S.thr * .05, 0, .04) : clamp(S.thr * .22, 0, .18);
   const nd = plane.userData.needles; nd[0].rotation.z = -clamp(S.V * 3.6 / 300, 0, 1) * 4.7 + 2.35; nd[1].rotation.z = -((S.pos.y % 1000) / 1000) * 6.283; nd[2].rotation.z = -(.15 + S.thr * .8) * 4.7 + 2.35; if (plane.userData.knob) plane.userData.knob.position.z = -1.13 - S.thr * .09;
+  if (S.cam === 1 && plane.userData.hz) { plane.userData.hz.rotation.z = -S.roll; plane.userData.hzT.offset.y = .25 + clamp(S.pitch, -.6, .6) * .35; lcdT += dt; if (lcdT > .06) { drawRadioLCD(lcdT); lcdT = 0; } }
 }
 function crash() {
   if (HOOK.crash) { S.crashed = 1e9; S.V = 0; HOOK.crash(); } else { S.crashed = 3.2; S.V = 0; say('¡Te estrellaste! Volviendo a la pista…', 3); }
@@ -1269,6 +1311,7 @@ function crash() {
 /* ============================ CÁMARA ============================ */
 const camPos = new THREE.Vector3(), look = new THREE.Vector3();
 let shake = 0;
+let lastYaw = 0, lookYaw = 0, lcdT = 0; const headQ = new THREE.Quaternion(0, 0, 0, 0);
 const SHOT = { on: false, pos: new THREE.Vector3(), look: new THREE.Vector3(), fov: 45 };
 function updateCamera(dt) {
   if (SHOT.on) {
@@ -1278,9 +1321,17 @@ function updateCamera(dt) {
   const cock = S.cam === 1;
   cockpit.visible = cock; plane.userData.hideInCockpit.forEach(m => m.visible = !cock);
   if (cock) {
-    camera.near = .05; camera.fov = 70;
-    plane.updateMatrixWorld(); camera.position.set(0, AX + .55, -.42).applyMatrix4(plane.matrixWorld);
-    camera.quaternion.copy(plane.quaternion).multiply(tmpQ.setFromAxisAngle(tmpV.set(1, 0, 0), -.1));
+    camera.near = .05; camera.fov = 68;
+    // Cabeza del piloto (asiento izquierdo): vibra con el motor, la mueve el aire, se queda tantito atrás en las maniobras y mira hacia la vuelta.
+    const tt = performance.now() / 1000, air = S.ground ? 0 : 1, rpm = .2 + S.thr * .8;
+    const yawRate = dt > 0 ? ((S.yaw - lastYaw + Math.PI * 3) % (Math.PI * 2) - Math.PI) / dt : 0; lastYaw = S.yaw;
+    lookYaw += (clamp(yawRate * .55, -.32, .32) - lookYaw) * (1 - Math.exp(-dt * 2.2));
+    const bx = (Math.sin(tt * 1.3) * .006 + Math.sin(tt * 2.9 + 1) * .004) * air, by = (Math.sin(tt * 1.7 + 2) * .006 + Math.sin(tt * 3.7) * .003) * air;
+    const vib = .0012 * rpm + (S.ground ? Math.min(1, S.V / 30) * .006 : 0);
+    plane.updateMatrixWorld(); camera.position.set(-.22 + bx + (Math.random() - .5) * vib, AX + .6 + by + (Math.random() - .5) * vib, -.42).applyMatrix4(plane.matrixWorld);
+    headQ.slerp(plane.quaternion, headQ.lengthSq() < .5 ? 1 : 1 - Math.exp(-dt * 7));
+    camera.quaternion.copy(headQ).multiply(tmpQ.setFromAxisAngle(tmpV.set(0, 1, 0), lookYaw)).multiply(tmpQ.setFromAxisAngle(tmpV.set(1, 0, 0), -.13 + by * .4));
+    if (plane.userData.glass) plane.userData.glass.opacity = .3 + .6 * Math.max(0, camera.getWorldDirection(tmpV).dot(sunDir)) ** 2;
   } else {
     camera.near = .3; camera.fov = 58;
     const back = 15 + S.V * .05, hgt = 4.2;
@@ -1366,7 +1417,7 @@ function minimap() {
 
 /* ============================ CONTROLES ============================ */
 // Ajustes del jugador (se guardan en el celular)
-const AJ = Object.assign({ sfx: 1, voz: 1, mus: .7, sens: 1, inv: false }, (() => { try { return JSON.parse(localStorage.getItem('zopilote_aj')) || {}; } catch (e) { return {}; } })());
+const AJ = Object.assign({ sfx: 1, voz: 1, mus: .7, radio: .8, sens: 1, inv: false }, (() => { try { return JSON.parse(localStorage.getItem('zopilote_aj')) || {}; } catch (e) { return {}; } })());
 function saveAJ() { try { localStorage.setItem('zopilote_aj', JSON.stringify(AJ)); } catch (e) { } if (SFX) SFX.gain.value = .9 * AJ.sfx; }
 const keys = {};
 addEventListener('keydown', e => { keys[e.code] = 1; if (!started || G.lock) return; if (e.code === 'KeyC') toggleCam(); if (e.code === 'KeyH' && G.free) nextPreset(); if (e.code === 'KeyR' && G.free) resetPlane(); });
@@ -1393,7 +1444,7 @@ addEventListener('pointermove', e => {
 const endPtr = e => { if (e.pointerId === thrId) thrId = null; if (e.pointerId === joyId) { joyId = null; IN.tActive = false; IN.tp = IN.tr = 0; joy.style.opacity = 0; joy.firstChild.style.transform = ''; } };
 addEventListener('pointerup', endPtr); addEventListener('pointercancel', endPtr);
 const brk = $('#brk'); brk.addEventListener('pointerdown', () => brakeTouch = true); brk.addEventListener('pointerup', () => brakeTouch = false); brk.addEventListener('pointerleave', () => brakeTouch = false);
-function toggleCam() { S.cam = 1 - S.cam; say(S.cam ? 'CABINA' : 'CÁMARA DE ATRÁS', .8); }
+function toggleCam() { S.cam = 1 - S.cam; headQ.set(0, 0, 0, 0); say(S.cam ? 'CABINA' : 'CÁMARA DE ATRÁS', .8); }
 function nextPreset() { const i = (PRESETS.indexOf(preset) + 1) % PRESETS.length; say('Preparando ' + PRESETS[i].name.toLowerCase() + '…', 1); setTimeout(() => { applyPreset(PRESETS[i]); say(PRESETS[i].name, 1.8); }, 30); }
 $('#bCam').onclick = toggleCam; $('#bHora').onclick = nextPreset;
 
@@ -1482,7 +1533,7 @@ function radioBlip() {
 const G = { THREE, S, IN, HOOK, SHOT, scene, camera, renderer, STRIP, STRIP2, STRIPS, FIELDS, groundH, roadZ, riverZ, canyonZ, stripAt, stripLocal, fieldDone, resetFields,
   makeFigure, animFigure, makeTruck, makeCar, carLight, plane, say, puff, radioBlip, resetPlane, syncPlane, setNight, cones, keys,
   PRESETS, PRESET_BY_NAME, applyPreset: p => applyPreset(p), get preset() { return preset; }, drive: null, tick: null, lock: false, paused: false, muteEngine: false, duck: 0, get ac() { return AC; }, rival: null,
-  AJ, saveAJ, mapTarget: null,
+  AJ, saveAJ, mapTarget: null, setRadioText,
   snapCam: () => { camPos.set(S.pos.x + Math.sin(S.yaw) * 16, S.pos.y + 4.5, S.pos.z + Math.cos(S.yaw) * 16); }, free: false,
   get started() { return started; }, set started(v) { started = v; }, startAudio: () => { if (!AC) startAudio(); }, smooth, lerp, clamp };
 window.G = G;
