@@ -1459,8 +1459,8 @@ function audioTick() {
   eng.src.playbackRate.setTargetAtTime(rpm / 2000, t, .35);          // el motor sube y baja con inercia
   eng.lp.frequency.setTargetAtTime((cock ? 420 : 750) + S.thr * (cock ? 700 : 1900), t, .3);
   eng.body.gain.setTargetAtTime(cock ? 9 : 4, t, .3);
-  eng.g.gain.setTargetAtTime(S.crashed > 0 || G.muteEngine ? 0 : (1 - .55 * G.duck) * (.28 + S.thr * .42) * (cock ? 1.15 : .8) * (S.eFail ? (S.sput > .5 ? 1 : .25) : 1), t, S.crashed > 0 ? .05 : S.eFail ? .04 : .25);
-  eng.wg.gain.setTargetAtTime(Math.min(.22, S.V / 260) * (cock ? .5 : 1) * (1 - .6 * G.duck), t, .4);
+  eng.g.gain.setTargetAtTime(S.crashed > 0 || G.muteEngine || !started ? 0 : (1 - .55 * G.duck) * (.28 + S.thr * .42) * (cock ? 1.15 : .8) * (S.eFail ? (S.sput > .5 ? 1 : .25) : 1), t, S.crashed > 0 ? .05 : S.eFail ? .04 : .25);
+  eng.wg.gain.setTargetAtTime((started ? 1 : 0) * Math.min(.22, S.V / 260) * (cock ? .5 : 1) * (1 - .6 * G.duck), t, .4);
   eng.bp.frequency.setTargetAtTime(350 + S.V * 9, t, .4);
 }
 

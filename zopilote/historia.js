@@ -314,12 +314,13 @@ export function init(G) {
     MUS.loading[n] = fetch('musica/' + n + '.mp3').then(r => r.arrayBuffer()).then(b => G.ac.decodeAudioData(b)).then(b => MUS.bufs[n] = b).catch(() => { });
   }
   function musWant() {
-    if (!G.started || $('#panel').classList.contains('on') || $('#card').classList.contains('on') || body.classList.contains('cine')) return 'tema';
+    if (!G.started || $('#panel').classList.contains('on')) return 'montana';   // título y menús: «Montaña Negra»
+    if ($('#card').classList.contains('on') || body.classList.contains('cine')) return 'tema';
     if (current && current.tense) return 'tension';
     return null;
   }
   setInterval(() => {
-    const ac = G.ac; if (!ac) return; musBuf('tema'); musBuf('tension'); // se cargan desde el principio
+    const ac = G.ac; if (!ac) return; musBuf('montana'); musBuf('tema'); musBuf('tension'); // se cargan desde el principio
     const want = musWant(), t = ac.currentTime;
     if (want !== MUS.cur) {
       const buf = want && musBuf(want); if (want && !buf) return; // espera a que cargue
@@ -327,7 +328,7 @@ export function init(G) {
       MUS.cur = want; MUS.src = MUS.g = null;
       if (want) { const s = ac.createBufferSource(); s.buffer = buf; s.loop = true; const g = ac.createGain(); g.gain.value = 0; s.connect(g); g.connect(ac.destination); s.start(); MUS.src = s; MUS.g = g; }
     }
-    if (MUS.g) { const base = MUS.cur === 'tension' ? .38 : .5, talking = VO.src || VO.lvl > .05; MUS.g.gain.setTargetAtTime(base * G.AJ.mus * (talking ? .35 : 1) * (G.paused && !$('#panel').classList.contains('on') ? 0 : 1), t, .6); }
+    if (MUS.g) { const base = MUS.cur === 'tension' ? .38 : MUS.cur === 'montana' ? .55 : .5, talking = VO.src || VO.lvl > .05; MUS.g.gain.setTargetAtTime(base * G.AJ.mus * (talking ? .35 : 1) * (G.paused && !$('#panel').classList.contains('on') ? 0 : 1), t, .6); }
   }, 120);
 
   /* ============================ MENÚS ============================ */
@@ -383,6 +384,9 @@ export function init(G) {
     if (n) $('#bCont').textContent = 'CONTINUAR · ' + (n.id ? 'CAP. ' + n.id : 'PRÓLOGO');
     $('#bStory').textContent = save.done < 0 ? 'HISTORIA' : 'CAPÍTULOS';
   }
+  // En el título, el primer toque prende el sonido para que suene «Montaña Negra».
+  const wake = () => { G.startAudio(); if (G.ac && G.ac.state === 'suspended') G.ac.resume(); };
+  addEventListener('pointerdown', wake, { once: true }); addEventListener('keydown', wake, { once: true });
   $('#bCont').onclick = () => { G.startAudio(); const n = nextCh(); if (n) begin(n); };
   function ajustes(back) {
     const A = G.AJ, seg = (k, opts) => `<div class="seg">${opts.map(([v, t]) => `<button data-a="aj" data-k="${k}" data-v="${v}" class="${String(A[k]) === String(v) ? 'on' : ''}">${t}</button>`).join('')}</div>`;
