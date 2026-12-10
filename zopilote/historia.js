@@ -32,17 +32,6 @@ export function init(G) {
   function put(f, x, z, faceX, faceZ) { f.position.set(x, G.groundH(x, z), z); if (faceX !== undefined) f.rotation.y = Math.atan2(faceX - x, faceZ - z); f.visible = true; Object.assign(f.userData, { wave: 0, walk: 0, talk: 0, look: null }); return f; }
   // Quién de los muñecos dice cada línea.
   const FIG = { N: 'N', ITZEL: 'ITZEL', CUCA: 'CUCA', POETA: 'POETA', GUERO: 'GUERO', PEON: 'PEON1' };
-  // Retratos pintados para el diálogo y la radio (los que todavía no existen muestran la inicial).
-  const PORT = { N: 'nicanor', ITZEL: 'itzel', CUCA: 'cuca', POETA: 'poeta', GUERO: 'guero', CUERVO: 'cuervo', PEON: 'cargador' };
-  const PORT_HAY = new Set(['nicanor', 'itzel', 'cuca']);
-  for (const p of PORT_HAY) new Image().src = 'retratos/' + p + '.jpg';
-  function portrait(w, img, mono) {
-    const p = PORT[w], ok = p && PORT_HAY.has(p), [name, col] = WHO[w] || ['', '#fff'];
-    img.style.display = ok ? '' : 'none'; if (ok) img.src = 'retratos/' + p + '.jpg';
-    if (mono) { mono.style.display = ok ? 'none' : ''; mono.textContent = name.replace(/^(DOÑA|DON|EL)\s+/, '').slice(0, 1); }
-    img.parentElement.style.setProperty('--c', col);
-    return ok;
-  }
   let speaker = null, spRadio = false; // quién habla ahora (para boca, mirada y retrato)
   const at = (S0, u, v) => G.stripAt(S0, u, v);
   const hideAll = () => { for (const f of Object.values(F)) f.visible = false; };
@@ -82,7 +71,6 @@ export function init(G) {
       }
       G.animFigure(f, T, dt);
     }
-    const sc = 1 + VO.lvl * .035; $('#dlgP').style.transform = `scale(${sc.toFixed(3)})`; $('#dlgP').style.filter = `brightness(${(1 + VO.lvl * .18).toFixed(3)})`;
     if (camFn) { camT += dt; const [p, l, fov] = camFn(camT); SHOT.pos.copy(p); SHOT.look.copy(l); SHOT.fov = fov || 42; }
     const r = run; if (!r) return;
     dt *= window.__dtS || 1; // solo para pruebas automáticas
@@ -160,7 +148,7 @@ export function init(G) {
     for (const [w, raw, flag] of lines) {
       const [name, col] = WHO[w] || ['', '#fff'], isRadio = flag === 'r' || /^\(radio\)/.test(raw), text = raw.replace(/^\(radio\)\s*/, '');
       $('#dlgW').textContent = (isRadio ? 'RADIO · ' : '') + name; $('#dlgW').style.color = col; d.classList.add('on'); d.classList.remove('done');
-      portrait(w, $('#dlgI'), $('#dlgM')); $('#dlgP').classList.toggle('radio', isRadio); speaker = w; spRadio = isRadio;
+      speaker = w; spRadio = isRadio;
       if (isRadio) G.radioBlip();
       // con audio: la línea avanza sola cuando termina la voz; tocar la salta
       let voiced = false, ended = false; voice(voiceId(raw), isRadio).then(ok => { voiced = ok; ended = true; });
@@ -180,7 +168,7 @@ export function init(G) {
   // Radio en pleno vuelo: no detiene el juego.
   let radioTimer = 0;
   function radio(w, text, secs) {
-    const [name, col] = WHO[w] || ['', '#fff']; G.radioBlip(); voice(voiceId(text), true); $('#radP').classList.toggle('on', portrait(w, $('#radI')));
+    const [name, col] = WHO[w] || ['', '#fff']; G.radioBlip(); voice(voiceId(text), true);
     $('#radW').textContent = 'RADIO · ' + name; $('#radW').style.color = col; $('#radio').style.borderColor = col; $('#radT').textContent = text; $('#radio').style.opacity = 1;
     clearTimeout(radioTimer); radioTimer = setTimeout(() => $('#radio').style.opacity = 0, (secs || Math.max(4, text.length * .075)) * 1000);
   }
