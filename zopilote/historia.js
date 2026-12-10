@@ -20,13 +20,13 @@ export function init(G) {
     GUERO: ['GÜERO CHIQUITO', '#f5e27a'], CUERVO: ['EL CUERVO', '#b9bed0'], PEON: ['CARGADOR', '#c9b48a'],
   };
   const F = {
-    N: G.makeFigure({ shirt: '#e6e0d2', pants: '#34465e', cap: '#7a2e22', skin: '#a8775a' }),
-    ITZEL: G.makeFigure({ shirt: '#41617c', pants: '#41617c', hair: '#140f0c', longHair: 1, skin: '#b58566', scale: .94 }),
-    CUCA: G.makeFigure({ shirt: '#5a3b4c', dress: 1, hair: '#8b8682', longHair: 1, skin: '#9b6e54', scale: .9 }),
-    POETA: G.makeFigure({ shirt: '#ece6d6', pants: '#ece6d6', hat: '#e3d9c2', shades: 1, skin: '#c49a7c', hair: '#6d6862', mustache: 1 }),
-    GUERO: G.makeFigure({ shirt: '#c9452f', pants: '#4a5a7a', hair: '#d9b56e', skin: '#c49a7c', scale: .62 }),
-    PEON1: G.makeFigure({ shirt: '#7d6a4f', pants: '#4a4238', hat: '#c9b48a', mustache: 1 }),
-    PEON2: G.makeFigure({ shirt: '#5c6b55', pants: '#3a3a3a', hat: '#b9a57a', scale: .96 }),
+    N: G.makeFigure({ shirt: '#e2dccd', pants: '#34465e', cap: '#7a2e22', skin: '#a8775a', stubble: 1, boots: '#4a3322' }),
+    ITZEL: G.makeFigure({ shirt: '#4a6680', pants: '#4a6680', hair: '#140f0c', ponytail: 1, bandana: '#9a2f25', belt: false, skin: '#b58566', boots: '#2e2620', scale: .94 }),
+    CUCA: G.makeFigure({ shirt: '#5e3b52', dress: 1, rebozo: '#3b2c33', hair: '#8f8a86', braid: 1, skin: '#9b6e54', boots: '#2a221c', scale: .9 }),
+    POETA: G.makeFigure({ shirt: '#f4f0e6', jacket: '#ebe4d2', pants: '#ebe4d2', hat: '#e6dcc4', brim: .23, band: '#2a2420', shades: 1, skin: '#c49a7c', hair: '#6d6862', mustache: 1, boots: '#d9ccb4' }),
+    GUERO: G.makeFigure({ shirt: '#c9452f', short: 1, pants: '#4a5a7a', hair: '#d9b56e', skin: '#c49a7c', belt: false, boots: '#5a4a3a', scale: .62 }),
+    PEON1: G.makeFigure({ shirt: '#6f6a4c', pants: '#4a4238', hat: '#cdb889', brim: .33, mustache: 1, skin: '#8f6448' }),
+    PEON2: G.makeFigure({ shirt: '#5c6b55', pants: '#3a3a3a', hat: '#bfa978', brim: .31, short: 1, skin: '#9a6c4e', scale: .96 }),
   };
   for (const f of Object.values(F)) { f.visible = false; G.scene.add(f); }
   function put(f, x, z, faceX, faceZ) { f.position.set(x, G.groundH(x, z), z); if (faceX !== undefined) f.rotation.y = Math.atan2(faceX - x, faceZ - z); f.visible = true; Object.assign(f.userData, { wave: 0, walk: 0, talk: 0, look: null }); return f; }
@@ -355,16 +355,17 @@ export function init(G) {
     obj('Despega: sube el motor y, pasando 90 km/h, jala hacia ti.');
     target(V3(...xyz(ST, 200, 0, 20)), 'PISTA');
     await until(() => !S.ground && agl() > 12);
-    S.spray = 1; let hinted = false, warned = 0;
-    obj('Fumiga las 4 parcelas: vuela a menos de 15 m sobre los surcos.');
+    S.spray = 1; let hinted = false, warned = 0; const listo = [0, 0, 0, 0];
+    obj('Fumiga las 4 parcelas: una pasada bajita (menos de 20 m) a lo largo de las cuatro.');
     radio('ITZEL', 'Las parcelas están junto a la pista, del lado del río. Haz pasadas largas y bajitas: cada pasada riega las cuatro.', 7);
     await every(dt => {
-      const done = G.FIELDS.map(G.fieldDone), k = done.filter(d => d >= .85).length, cur = done.findIndex(d => d < .85);
+      const done = G.FIELDS.map(G.fieldDone), k = done.filter(d => d >= .6).length, cur = done.findIndex(d => d < .6);
+      done.forEach((d, i) => { if (d >= .6 && !listo[i]) { listo[i] = 1; G.radioBlip(); G.say(`¡PARCELA ${i + 1} LISTA!  +$3,000`, 1.8); } });
       if (cur < 0) return true;
       const f = G.FIELDS[cur]; target(V3(...xyz(ST, (f.u0 + f.u1) / 2, (f.v0 + f.v1) / 2, 8)), 'PARCELA ' + (cur + 1));
-      prog(`PARCELAS LISTAS ${k} DE 4   ·   ESTA PARCELA ${Math.round(done[cur] * 100)}%`);
+      prog(`PARCELAS LISTAS ${k} DE 4   ·   ESTA PARCELA ${Math.min(100, Math.round(done[cur] / .6 * 100))}%`);
       if (S.spraying && !hinted) { hinted = true; radio('ITZEL', 'Así mero. Se ve la nube desde aquí.'); }
-      warned -= dt; if (!S.spraying && agl() < 60 && agl() > 18 && nearFields() && warned < 0) { warned = 6; G.say('Más bajito: a menos de 15 metros', 2); }
+      warned -= dt; if (!S.spraying && agl() < 70 && agl() > 24 && nearFields() && warned < 0) { warned = 5; G.say('Más bajito: a menos de 20 metros', 2); }
     });
     S.spray = 0; S.eFail = 1;
     radio('ITZEL', '¡Nicanor! ¡Desde aquí oigo cómo truena ese motor! ¡Regrésate ya!', 5);

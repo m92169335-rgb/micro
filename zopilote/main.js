@@ -692,7 +692,7 @@ function sprayAt(x, z) {
   for (const f of FIELDS) {
     if (u < f.u0 || u > f.u1 || v < f.v0 - 6 || v > f.v1 + 6) continue;
     const ci = clamp(Math.floor((u - f.u0) / (f.u1 - f.u0) * FCELLS), 0, FCELLS - 1);
-    for (const vv of [v - 16, v, v + 16]) {        // la avioneta riega una franja de ~30 m
+    for (const vv of [v - 26, v - 13, v, v + 13, v + 26]) {        // la avioneta riega una franja ancha (~55 m)
       const li = Math.floor((vv - f.v0) / (f.v1 - f.v0) * FLANES); if (li < 0 || li >= FLANES) continue;
       const k = li * FCELLS + ci; if (f.cov[k]) continue; f.cov[k] = 1;
       const c = f.mesh.geometry.attributes.color, nu = f.nu;
@@ -750,31 +750,71 @@ function buildFonda(hs, w, d, h) {
 
 /* ---------- Personajes (figuras sencillas, de lejos se leen bien) ---------- */
 function makeFigure(o = {}) {
-  // Persona con formas redondeadas: piernas, torso, brazos, manos, cuello, cara con ojos.
-  const g = new THREE.Group(), sk = M(o.skin || '#a8775a', { roughness: .62 }), sh = M(o.shirt || '#d8d2c4', { roughness: .88 }), pa = M(o.pants || '#3b4a5e', { roughness: .92 }), hr = M(o.hair || '#1e1814', { roughness: .75 }), shoe = M('#2a221c', { roughness: .7 });
-  const cap = (r, len, mat, x, y, z, parent, sx = 1, sz = 1) => { const m = new THREE.Mesh(new THREE.CapsuleGeometry(r, len, 4, 10), mat); m.position.set(x, y, z); m.scale.set(sx, 1, sz); (parent || g).add(m); return m; };
-  const ball = (r, mat, x, y, z, parent, sx = 1, sy = 1, sz = 1) => { const m = new THREE.Mesh(new THREE.SphereGeometry(r, 14, 10), mat); m.position.set(x, y, z); m.scale.set(sx, sy, sz); (parent || g).add(m); return m; };
+  // Persona de la época (1983): cuerpo con hombros y cintura, cara con mandíbula, cejas y orejas,
+  // y ropa que se reconoce de lejos (chamarra, traje, overol, rebozo, sombrero, botas, cinturón).
+  const g = new THREE.Group(), DS = THREE.DoubleSide;
+  const sk = M(o.skin || '#a8775a', { roughness: .62 }), sh = M(o.shirt || '#d8d2c4', { roughness: .88 }), pa = M(o.pants || '#3b4a5e', { roughness: .92 });
+  const hr = M(o.hair || '#1e1814', { roughness: .75 }), shoe = M(o.boots || '#3a2a1e', { roughness: .62 });
+  const jk = o.jacket ? M(o.jacket, { roughness: o.leather ? .45 : .85, metalness: o.leather ? .05 : 0 }) : null, sleeve = jk || sh;
+  const mesh = (geo, mat, x, y, z, p = g, sx = 1, sy = 1, sz = 1) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.scale.set(sx, sy, sz); p.add(m); return m; };
+  const ball = (r, mat, x, y, z, p, sx, sy, sz) => mesh(new THREE.SphereGeometry(r, 16, 12), mat, x, y, z, p, sx, sy, sz);
+  const cyl = (rt, rb, h, mat, x, y, z, p, sx, sy, sz, open, t0 = 0, tl = Math.PI * 2) => mesh(new THREE.CylinderGeometry(rt, rb, h, 18, 1, !!open, t0, tl), mat, x, y, z, p, sx, sy, sz);
+  // Piernas (muslo más grueso que el tobillo) y botas.
   const legL = new THREE.Group(), legR = new THREE.Group();
-  for (const [lg, x] of [[legL, -.1], [legR, .1]]) { lg.position.set(x, .92, 0); cap(.078, .62, pa, 0, -.42, 0, lg); ball(.075, shoe, 0, -.86, .05, lg, 1, .7, 1.7); g.add(lg); }
-  if (o.dress) { const d = new THREE.Mesh(new THREE.CylinderGeometry(.19, .34, .78, 16, 1, true), sh); d.material = sh.clone(); d.material.side = THREE.DoubleSide; d.position.y = .62; g.add(d); }
-  cap(.15, .12, pa, 0, .98, 0, g, 1.25, .8);                       // cadera
-  cap(.17, .36, sh, 0, 1.25, 0, g, 1.28, .72);                    // torso
+  for (const [lg, x] of [[legL, -.092], [legR, .092]]) {
+    lg.position.set(x, .93, 0); g.add(lg);
+    cyl(.082, .058, .8, pa, 0, -.42, 0, lg);
+    cyl(.058, .062, .16, shoe, 0, -.78, .005, lg);                 // caña de la bota
+    ball(.064, shoe, 0, -.875, .045, lg, .95, .62, 1.75);           // pie
+  }
+  if (o.dress) cyl(.17, .3, .66, sh, 0, .56, 0, g, 1, 1, .9).material = Object.assign(sh.clone(), { side: DS });
+  cyl(.165, .15, .18, pa, 0, 1.0, 0, g, 1, 1, .74);                 // cadera
+  // Torso: ancho de hombros, angosto de cintura.
+  cyl(.205, .158, .48, sh, 0, 1.27, 0, g, 1, 1, .62);
+  for (const x of [-.196, .196]) ball(.064, sleeve, x, 1.462, 0, g, 1, .9, .92);
+  ball(.15, sh, 0, 1.47, 0, g, 1.3, .38, .78);                       // parte de arriba del pecho
+  if (o.belt !== false && !o.dress) { const bm = M('#2b1d14', { roughness: .5 }); cyl(.163, .163, .045, bm, 0, 1.08, 0, g, 1, 1, .76); mesh(new THREE.BoxGeometry(.055, .038, .012), M('#c9a24a', { roughness: .25, metalness: .8 }), 0, 1.08, .125); }
+  if (jk) { // chamarra o saco abierto al frente
+    cyl(.222, .172, .52, jk, 0, 1.265, 0, g, 1, 1, .66, true, .42, Math.PI * 2 - .84).material.side = DS;
+    for (const sx of [-1, 1]) mesh(new THREE.BoxGeometry(.07, .12, .02), jk, sx * .07, 1.47, .095, g).rotation.set(-.35, 0, sx * .5); // cuello
+    if (o.tie) mesh(new THREE.BoxGeometry(.035, .28, .01), M(o.tie, { roughness: .6 }), 0, 1.33, .102);
+  }
+  if (o.rebozo) { const rm = M(o.rebozo, { roughness: .95 }); rm.side = DS; cyl(.215, .26, .3, rm, 0, 1.36, 0, g, 1, 1, .72, true, .25, Math.PI * 2 - .5); ball(.16, rm, 0, 1.48, -.01, g, 1.4, .35, .85); }
+  if (o.bandana) { const bm = M(o.bandana, { roughness: .8 }); mesh(new THREE.TorusGeometry(.06, .022, 8, 18), bm, 0, 1.5, .005, g).rotation.x = Math.PI / 2; mesh(new THREE.ConeGeometry(.05, .09, 3), bm, 0, 1.44, .07, g, 1, 1, .4).rotation.x = Math.PI; }
+  // Brazos: manga (o piel si es manga corta) y mano.
   const armL = new THREE.Group(), armR = new THREE.Group();
-  for (const [ar, x] of [[armL, -.255], [armR, .255]]) { ar.position.set(x, 1.45, 0); cap(.056, .5, sh, 0, -.29, 0, ar); ball(.052, sk, 0, -.6, .01, ar, .85, 1.15, 1); g.add(ar); }
-  cap(.048, .06, sk, 0, 1.52, 0, g);                               // cuello
-  const n0 = g.children.length;                                    // de aquí en adelante todo es cabeza
-  const head = ball(.112, sk, 0, 1.665, .005, g, .95, 1.13, 1.04);
-  const eye = M('#141210', { roughness: .3 });
-  for (const x of [-.039, .039]) ball(.014, eye, x, 1.685, .1, g);
-  ball(.02, sk, 0, 1.655, .113, g, .8, 1.2, 1);                    // nariz
-  ball(.118, hr, 0, 1.7, -.012, g, .98, .9, 1.04).geometry = new THREE.SphereGeometry(.118, 14, 8, 0, Math.PI * 2, 0, Math.PI * .5);
-  if (o.longHair) cap(.1, .22, hr, 0, 1.52, -.06, g, 1.15, .6);
-  if (o.hat) { const hm = M(o.hat, { roughness: .8 }); const b = new THREE.Mesh(new THREE.CylinderGeometry(.27, .27, .025, 22), hm); b.position.y = 1.76; g.add(b); const c = new THREE.Mesh(new THREE.CylinderGeometry(.11, .135, .15, 16), hm); c.position.y = 1.84; g.add(c); }
-  if (o.cap) { const cm = M(o.cap, { roughness: .8 }); const c = new THREE.Mesh(new THREE.SphereGeometry(.122, 14, 7, 0, Math.PI * 2, 0, Math.PI / 2), cm); c.position.y = 1.71; g.add(c); box(.18, .015, .12, cm, 0, 1.715, .15, g); }
-  if (o.shades) { const sm = M('#0b0b0b', { roughness: .12, metalness: .4 }); for (const x of [-.04, .04]) ball(.03, sm, x, 1.685, .102, g, 1.2, .8, .4); }
-  // Boca: se abre con el volumen de la voz.
-  const mouth = new THREE.Mesh(new THREE.CircleGeometry(.027, 18), M('#2a0e0b', { roughness: .7 })); mouth.position.set(0, 1.613, .121); mouth.rotation.x = -.18; mouth.scale.set(1.2, .14, 1); g.add(mouth);
-  if (o.mustache) ball(.034, hr, 0, 1.637, .112, g, 1.3, .26, .45);
+  for (const [ar, x] of [[armL, -.226], [armR, .226]]) {
+    ar.position.set(x, 1.45, 0); g.add(ar);
+    cyl(.058, .052, .34, sleeve, 0, -.15, 0, ar);
+    cyl(.051, .042, .3, o.short ? sk : sleeve, 0, -.45, .005, ar);
+    ball(.047, sk, 0, -.63, .01, ar, .85, 1.2, .95);
+  }
+  cyl(.047, .052, .1, sk, 0, 1.54, .005, g);                        // cuello
+  const n0 = g.children.length;                                     // de aquí en adelante todo es cabeza
+  const head = ball(.105, sk, 0, 1.675, 0, g, .9, 1.12, 1);
+  ball(.074, sk, 0, 1.605, .024, g, 1.02, .8, 1);                   // mandíbula y barbilla
+  for (const x of [-.094, .094]) ball(.022, sk, x, 1.665, -.005, g, .45, .85, .7);  // orejas
+  ball(.018, sk, 0, 1.655, .104, g, .75, 1.25, 1.3);                 // nariz
+  const white = M('#e9e2d6', { roughness: .4 }), eye = M('#17110d', { roughness: .25 });
+  for (const x of [-.036, .036]) { ball(.016, white, x, 1.688, .086, g, 1.15, .75, .55); ball(.0085, eye, x, 1.688, .095, g); mesh(new THREE.BoxGeometry(.034, .008, .01), hr, x, 1.712, .094, g).rotation.z = x > 0 ? -.12 : .12; }
+  // Pelo: casco que no tapa la frente + nuca + patillas.
+  mesh(new THREE.SphereGeometry(.112, 16, 10, 0, Math.PI * 2, 0, Math.PI * .5), hr, 0, 1.692, -.012, g, .93, .95, 1.03);
+  ball(.1, hr, 0, 1.66, -.035, g, .92, 1.02, .85);
+  if (o.longHair) cyl(.085, .075, .3, hr, 0, 1.53, -.055, g, 1.15, 1, .6);
+  if (o.ponytail) { const p = cyl(.032, .018, .24, hr, 0, 1.56, -.13, g); p.rotation.x = .35; }
+  if (o.braid) for (let i = 0; i < 6; i++) ball(.028 - i * .002, hr, .09 + i * .006, 1.55 - i * .055, .07 + i * .004, g, 1, 1.2, 1);
+  if (o.mustache) ball(.032, hr, 0, 1.632, .1, g, 1.3, .28, .5);
+  if (o.stubble) ball(.074, M('#1b1512', { roughness: .9, transparent: true, opacity: .12, depthWrite: false }), 0, 1.598, .026, g, 1.04, .76, 1.02);
+  // Boca: un disco oscuro que se abre con el volumen de la voz.
+  const mouth = new THREE.Mesh(new THREE.CircleGeometry(.026, 18), M('#2a0e0b', { roughness: .7 })); mouth.position.set(0, 1.615, .101); mouth.rotation.x = -.12; mouth.scale.set(1.2, .14, 1); g.add(mouth);
+  if (o.hat) { // sombrero de ala ancha (paja o panamá) con cinta
+    const hm = M(o.hat, { roughness: .85 }); hm.side = DS; const R = o.brim || .29;
+    const prof = [[R, .04], [R * .9, .008], [.13, 0], [.118, .02], [.108, .13], [.08, .155], [0, .145]].map(([x, y]) => new THREE.Vector2(x, y));
+    mesh(new THREE.LatheGeometry(prof, 24), hm, 0, 1.755, 0, g);
+    cyl(.117, .113, .03, M(o.band || '#3a2a20', { roughness: .7 }), 0, 1.79, 0, g);
+  }
+  if (o.cap) { const cm = M(o.cap, { roughness: .8 }); mesh(new THREE.SphereGeometry(.117, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), cm, 0, 1.705, -.005, g, .97, .85, 1.04); const v = mesh(new THREE.CylinderGeometry(.09, .09, .012, 16, 1, false, -1.1, 2.2), cm, 0, 1.712, .07, g, 1, 1, 1.3); }
+  if (o.shades) { const sm = M('#0b0b0b', { roughness: .1, metalness: .5 }); for (const x of [-.037, .037]) ball(.026, sm, x, 1.69, .099, g, 1.25, .85, .3); mesh(new THREE.BoxGeometry(.03, .006, .006), sm, 0, 1.698, .103, g); }
   // La cabeza gira sobre el cuello: se mueven juntas cara, pelo, sombrero y boca.
   const NECK = 1.53, headG = new THREE.Group(); headG.position.y = NECK;
   for (const m of g.children.slice(n0)) { m.position.y -= NECK; headG.add(m); }
@@ -1190,7 +1230,7 @@ function flight(dt) {
   } else if (S.pos.y - gh < 8 && S.thr > .4) { if (Math.random() < .5) puff(S.pos.x, gh + .2, S.pos.z, (Math.random() - .5) * 6, .5, (Math.random() - .5) * 6, 1.6); }
   // fumigación: neblina blanca detrás de las alas cuando vuelas bajito sobre una parcela
   S.spraying = 0;
-  if (S.spray && !S.ground && S.pos.y - gh < 18) {
+  if (S.spray && !S.ground && S.pos.y - gh < 24) {
     const f = sprayAt(S.pos.x, S.pos.z);
     if (f) { S.spraying = 1; for (let k = 0; k < 3; k++) { const s = (Math.random() * 2 - 1) * 4.6; puff(S.pos.x + Math.cos(S.yaw) * s + fwd.x * -1.5, S.pos.y + AX + .3, S.pos.z - Math.sin(S.yaw) * s + fwd.z * -1.5, fwd.x * S.V * .2, -1.5, fwd.z * S.V * .2, 1.4, MIST); } }
   }
