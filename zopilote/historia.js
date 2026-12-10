@@ -356,7 +356,7 @@ export function init(G) {
       if (a.soon) { a.ch.forEach((t, i) => h += `<button class="ch" disabled>${t}<span>PRONTO</span></button>`); continue; }
       for (const c of a.ch) {
         const open = c.id <= save.done + 1, isNext = c.id === save.done + 1;
-        h += `<button class="ch${isNext ? ' next' : ''}" data-a="ch" data-id="${c.id}" ${open ? '' : 'disabled'}>${c.id ? c.id + ' · ' : ''}${c.t}<span>${c.id <= save.done ? 'REPETIR' : isNext ? 'JUGAR' : 'BLOQUEADO'}</span></button>`;
+        h += `<button class="ch${isNext ? ' next' : ''}" data-a="ch" data-id="${c.id}" ${open ? '' : 'disabled'}><img src="fotos/c${c.id}.jpg" alt=""><em>${c.id ? c.id + ' · ' : ''}${c.t}</em><span>${c.id <= save.done ? 'REPETIR' : isNext ? 'JUGAR' : 'BLOQUEADO'}</span></button>`;
       }
     }
     h += `<div class="row"><button data-a="title">VOLVER</button></div>`;
