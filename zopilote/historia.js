@@ -672,7 +672,7 @@ export function init(G) {
     await until(() => S.thr > .85 || !S.ground);
     coach('APRENDE A VOLAR · 2 DE 3', 'Agarra vuelo por la pista… espera a <b>90 km/h</b>.');
     await until(() => S.V * 3.6 > 85 || !S.ground);
-    coach('APRENDE A VOLAR · 3 DE 3', tl ? `¡Ahora! Inclina el celular <b>${G.AJ.inv ? 'hacia el frente' : 'hacia ti'}</b> para despegar.` : tq ? `¡Ahora! Desliza el dedo izquierdo hacia <b>${up}</b> para despegar.` : '¡Ahora! Mantén <b>W</b> para despegar.');
+    coach('APRENDE A VOLAR · 3 DE 3', tl ? `¡Ahora! Inclina el celular <b>${G.AJ.inv ? 'hacia el frente' : 'hacia ti'}</b> para despegar.` : tq ? `¡Ahora! Desliza el dedo izquierdo hacia <b>${up}</b>… o deja el motor a fondo: <b>despega sola</b>.` : '¡Ahora! Mantén <b>W</b> para despegar.');
     await until(() => !S.ground && agl() > 12);
     coach('¡ESTÁS VOLANDO!', tl ? 'Para girar, gira el celular como <b>volante</b>.' : tq ? 'Para girar, mueve el dedo a los <b>lados</b>.' : 'Para girar usa <b>A</b> y <b>D</b>.', 6);
     S.spray = 1; let hinted = false, warned = 0; const listo = [0, 0, 0, 0];

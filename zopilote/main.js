@@ -573,6 +573,13 @@ function windTick(dt) {
   WIND.spd = spd; WIND.x = Math.cos(dir) * spd; WIND.z = Math.sin(dir) * spd;
   for (const [ws, sock] of WSOCKS) { ws.rotation.y = Math.atan2(-WIND.z, WIND.x) + Math.sin(t * 3 + ws.position.x) * .05 * spd / 8; sock.rotation.z = Math.PI / 2 - clamp(1.25 - spd / 7, .05, 1.25) + Math.sin(t * 7.3) * .03; }
 }
+function stripTorches(S0) {
+  const pts = []; for (let u = -S0.L / 2; u <= S0.L / 2 + .1; u += 40) for (const sd of [-1, 1]) pts.push(stripAt(S0, u, sd * (S0.W / 2 + 3.2)));
+  const posts = new THREE.InstancedMesh(new THREE.BoxGeometry(.12, 1.6, .12), M('#4a3626', { roughness: 1 }), pts.length);
+  const fg = new THREE.SphereGeometry(.22, 8, 6); fg.scale(1, 1.6, 1); const fl = new THREE.InstancedMesh(fg, glowMat('#ffab4a', 7), pts.length);
+  const d = new THREE.Object3D(); pts.forEach(([x, z], i) => { const y = groundH(x, z); d.position.set(x, y + .8, z); d.updateMatrix(); posts.setMatrixAt(i, d.matrix); d.position.y = y + 1.75; d.updateMatrix(); fl.setMatrixAt(i, d.matrix); });
+  posts.castShadow = true; scene.add(posts, fl);
+}
 function stripTires(S0) {
   const pts = []; for (let u = -S0.L / 2; u <= S0.L / 2 + .1; u += 30) for (const sd of [-1, 1]) pts.push(stripAt(S0, u, sd * (S0.W / 2 + 1.2)));
   const im = new THREE.InstancedMesh(new THREE.TorusGeometry(.42, .17, 6, 12), patch(new THREE.MeshStandardMaterial({ color: '#eeeae2', roughness: .85 }), false), pts.length);
@@ -1397,6 +1404,7 @@ const LANDS = () => [STRIP, STRIP2, STRIP3, PLAYA];
 const angTo = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a));
 function axisYaw(S0) { const y1 = Math.atan2(-S0.dx, -S0.dz); return Math.abs(angTo(S.yaw, y1)) < Math.PI / 2 ? y1 : y1 + Math.PI; }
 function centerOn(S0, k) { const [, w] = stripLocal(S.pos.x, S.pos.z, S0); S.pos.x += S0.dz * w * k; S.pos.z -= S0.dx * w * k; }
+let altHint = 0;
 function autoLandTick(dt) {
   if (S.ground) {
     if (S.autoLand) { S.landRoll = S.autoLand; S.autoLand = null; }
@@ -1417,7 +1425,12 @@ function autoLandTick(dt) {
     return;
   }
   if ((S.airT || 0) < 6 || S.pitch > .1 || Math.sin(S.pitch) * S.V + S.vs > 1.5) return;
-  const agl = S.pos.y - groundH(S.pos.x, S.pos.z); if (agl > 40) return;
+  const agl = S.pos.y - groundH(S.pos.x, S.pos.z);
+  if (agl > 40) {
+    const S0 = G.landTarget; altHint -= dt;
+    if (S0 && altHint < 0) { const [u, w] = stripLocal(S.pos.x, S.pos.z, S0); if (Math.abs(u) < S0.L / 2 + 350 && Math.abs(w) < S0.W / 2 + 60 && Math.abs(angTo(S.yaw, axisYaw(S0))) < .7) { altHint = 3; say(`MÁS BAJITO: ${Math.round(agl)} M · BAJA A MENOS DE 40`, 2.2); } }
+    return;
+  }
   for (const S0 of LANDS()) {
     const [u, w] = stripLocal(S.pos.x, S.pos.z, S0); if (Math.abs(u) > S0.L / 2 - 15 || Math.abs(w) > S0.W / 2 + 30) continue;
     const ay = axisYaw(S0); if (Math.abs(angTo(S.yaw, ay)) > .7) continue;
@@ -1442,6 +1455,7 @@ function flight(dt) {
     S.pitch += (IN.p * .6 * P.pitch * eff * Math.cos(S.roll) - (1 - lift) * .45 - (Math.abs(IN.p) < .05 ? S.pitch * .12 : 0)) * dt;
     S.pitch = clamp(S.pitch, -.7, .55);
     const agl0 = S.pos.y - groundH(S.pos.x, S.pos.z);
+    if ((S.airT || 0) < 5 && S.thr > .8 && Math.abs(IN.p) < .1 && !S.autoLand) S.pitch = lerp(S.pitch, .13, 1 - Math.exp(-dt * 2));
     if (agl0 < 14 && IN.p < .3 && S.pitch > -.32) { S.pitch = lerp(S.pitch, Math.max(S.pitch, -.04 + (14 - agl0) * .004), 1 - Math.exp(-dt * 2.5)); S.roll = lerp(S.roll, 0, 1 - Math.exp(-dt * 1.5)); }
     S.yaw -= Math.tan(S.roll) * 9.8 / Math.max(V, 18) * dt * .9;
     const target = -(1 - lift * (.55 + .45 * Math.cos(S.roll))) * 22;
@@ -1449,7 +1463,9 @@ function flight(dt) {
   } else {
     S.roll = lerp(S.roll, 0, 1 - Math.exp(-dt * 8));
     S.yaw -= IN.r * .55 * Math.min(1, V / 8) * dt;
-    if (IN.p > .1 && V > P.liftV - 4) S.pitch += IN.p * .5 * dt; else S.pitch = lerp(S.pitch, 0, 1 - Math.exp(-dt * 4));
+    if (IN.p > .1 && V > P.liftV - 4) S.pitch += IN.p * .5 * dt;
+    else if (S.thr > .85 && V > P.liftV + 5 * S.load * P.loadK - 1 && IN.p > -.3 && !S.landRoll) S.pitch += .3 * dt; // despegue automático
+    else S.pitch = lerp(S.pitch, 0, 1 - Math.exp(-dt * 4));
     S.pitch = clamp(S.pitch, -.02, .2); S.vs = 0;
   }
   autoLandTick(dt);
@@ -2110,7 +2126,7 @@ function frame(now) {
 function boot() {
   gfxStart();
   applyPreset(preset, false);
-  bakeVis(); buildTerrain(); buildRiver(); buildVegetation(); buildStrip(STRIP, true); buildStrip(STRIP2, false); buildStrip(STRIP3, 'plain'); buildSea(); buildPlaya(); stripTires(PLAYA); buildHacienda(); buildRoad(); buildFields(); buildVillage(); buildPlane(); buildBirds();
+  bakeVis(); buildTerrain(); buildRiver(); buildVegetation(); buildStrip(STRIP, true); buildStrip(STRIP2, false); buildStrip(STRIP3, 'plain'); buildSea(); buildPlaya(); stripTires(PLAYA); for (const S0 of [STRIP, STRIP2, STRIP3]) stripTorches(S0); buildHacienda(); buildRoad(); buildFields(); buildVillage(); buildPlane(); buildBirds();
   buildRival(); renderer.compile(scene, camera);
   resetPlane(); $('#msg').style.opacity = 0;
   // Vista del título: cámara baja junto a la pista
