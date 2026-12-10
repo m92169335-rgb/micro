@@ -282,6 +282,50 @@ function normalTex(size, scale, oct, str, ridge) {
 const groundTex = canvasTex(512, 512, (g, w, h) => noiseFill(g, w, h, 178, 255, 26, 5), false);
 groundTex.repeat.set(SIZE / 14, SIZE / 14);
 const groundNrm = normalTex(256, 11, 4, 9); groundNrm.repeat.set(SIZE / 9, SIZE / 9);
+/* ---------- Fotos reales (Poly Haven, CC0): cielo de atardecer y pista ----------
+   Se cargan después del arranque: si no llegan, el juego sigue con las texturas dibujadas. */
+const PH = { strips: [], sky: null, sunU: .61 };
+const skyShaderMat = sky.material;
+PH.skyMat = new THREE.ShaderMaterial({
+  uniforms: { uMap: { value: null }, uRot: { value: 0 }, uK: { value: 1.15 }, uSun: { value: sunDir }, uSunCol: skyU.uSunCol }, side: THREE.BackSide, depthWrite: false,
+  vertexShader: `varying vec3 vDir; void main() { vDir = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+  fragmentShader: `uniform sampler2D uMap; uniform float uRot, uK; uniform vec3 uSun, uSunCol; varying vec3 vDir;
+  void main() {
+    vec3 d = normalize(vDir);
+    vec2 uv = vec2(fract(atan(d.z, d.x) * 0.1591549 + 0.5 + uRot), asin(clamp(d.y, -1.0, 1.0)) * 0.3183099 + 0.5);
+    float s = max(dot(d, normalize(uSun)), 0.0);
+    vec3 col = texture2D(uMap, uv).rgb * uK + uSunCol * (pow(s, 1400.0) * 14.0 + pow(s, 60.0) * 0.9 + pow(s, 8.0) * 0.18); // disco y resplandor del sol del juego
+    gl_FragColor = vec4(col, 0.0);
+  }`
+});
+function phTex(f, srgb) {
+  return new Promise(res => new THREE.TextureLoader().load('tex/' + f, t => {
+    t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = renderer.capabilities.getMaxAnisotropy(); if (srgb) t.colorSpace = THREE.SRGBColorSpace; res(t);
+  }, undefined, () => res(null)));
+}
+// El cielo de foto solo va con el atardecer; las otras horas siguen con el cielo dibujado (nubes que se mueven, estrellas, tormenta).
+function phSky(p) {
+  const use = !!(PH.sky && p && p.name === 'ATARDECER');
+  sky.material = use ? PH.skyMat : skyShaderMat;
+  // gira la foto para que su sol quede justo donde alumbra el sol del juego
+  if (use) PH.skyMat.uniforms.uRot.value = PH.sunU - (Math.atan2(sunDir.z, sunDir.x) * 0.1591549 + 0.5);
+}
+function phLoad() {
+  Promise.all([phTex('pista.jpg'), phTex('pista_n.jpg'), phTex('cielo.jpg', true)]).then(([sd, sn, sk]) => {
+    if (sd && sn) for (const m of PH.strips) { // pista: grava y tierra de foto encima de las huellas de llanta
+      const kx = (m.userData.W / 3.5).toFixed(2), prev = m.onBeforeCompile, key = m.customProgramCacheKey;
+      m.onBeforeCompile = sh => {
+        prev(sh); sh.uniforms.uDet = { value: sd };
+        sh.fragmentShader = 'uniform sampler2D uDet;\n' + sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+          diffuseColor.rgb *= 0.55 + 0.9 * texture2D(uDet, vMapUv * vec2(${kx}, 13.1)).r;`);
+      };
+      m.customProgramCacheKey = () => key() + 'd';
+      const n = sn.clone(); n.repeat.set(m.userData.W / 3.5, 13.1); n.needsUpdate = true;
+      m.normalMap = n; m.normalScale = new THREE.Vector2(.8, .8); m.needsUpdate = true;
+    }
+    if (sk) { sk.generateMipmaps = false; sk.minFilter = THREE.LinearFilter; sk.wrapT = THREE.ClampToEdgeWrapping; PH.skyMat.uniforms.uMap.value = sk; PH.sky = sk; phSky(preset); }
+  });
+}
 const waterNrm = normalTex(256, 18, 4, 6, true); waterNrm.repeat.set(1.6, 1.6);
 const grassTex = canvasTex(128, 128, (g, w, h) => {
   g.clearRect(0, 0, w, h);
@@ -610,7 +654,7 @@ function buildStrip(S0, full) {
   const p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setY(i, groundH(p.getX(i), p.getZ(i)) + .06);
   g.computeVertexNormals();
   const m = new THREE.Mesh(g, patch(new THREE.MeshStandardMaterial({ map: tex, transparent: true, roughness: 1, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, envMapIntensity: .6 }), false, { matte: true }));
-  m.receiveShadow = true; m.renderOrder = 1; scene.add(m);
+  m.receiveShadow = true; m.renderOrder = 1; scene.add(m); m.material.userData.W = W; PH.strips.push(m.material);
   stripTires(S0);
   if (full === 'plain') return;
   if (!full) { buildJungleCamp(S0); return; }
@@ -1360,6 +1404,7 @@ function applyPreset(p, rebake = true) {
   for (const m of [terrainMat, vegMat, grassMat, rockMat]) m.envMapIntensity = p.env * .8;
   setNight(p.night ? 1 : 0); skyU.uStars.value = p.night && !p.storm ? 1 : 0; setStorm(!!p.storm);
   landLight.intensity = p.night ? 420 : 0;
+  phSky(p);
   if (rebake && terrain) { bakeVis(); updateVisAttr(); buildVegetation(); }
 }
 
@@ -2126,7 +2171,7 @@ function frame(now) {
 function boot() {
   gfxStart();
   applyPreset(preset, false);
-  bakeVis(); buildTerrain(); buildRiver(); buildVegetation(); buildStrip(STRIP, true); buildStrip(STRIP2, false); buildStrip(STRIP3, 'plain'); buildSea(); buildPlaya(); stripTires(PLAYA); for (const S0 of [STRIP, STRIP2, STRIP3]) stripTorches(S0); buildHacienda(); buildRoad(); buildFields(); buildVillage(); buildPlane(); buildBirds();
+  bakeVis(); buildTerrain(); buildRiver(); buildVegetation(); buildStrip(STRIP, true); buildStrip(STRIP2, false); buildStrip(STRIP3, 'plain'); buildSea(); buildPlaya(); stripTires(PLAYA); for (const S0 of [STRIP, STRIP2, STRIP3]) stripTorches(S0); buildHacienda(); phLoad(); buildRoad(); buildFields(); buildVillage(); buildPlane(); buildBirds();
   buildRival(); renderer.compile(scene, camera);
   resetPlane(); $('#msg').style.opacity = 0;
   // Vista del título: cámara baja junto a la pista
