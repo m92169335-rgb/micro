@@ -527,7 +527,7 @@ function vegLOD() {
   const cx = camera.position.x, cz = camera.position.z, cy = Math.max(0, camera.position.y - groundH(cx, cz));
   for (const c of vegChunks) {
     const d = Math.hypot(Math.max(Math.abs(cx - c.cx) - 500, 0), Math.max(Math.abs(cz - c.cz) - 500, 0));
-    const near = Math.hypot(d, cy) < 240; c.hi.visible = near; c.lo.visible = !near && d < (c.bush ? 900 : 3200);
+    const near = Math.hypot(d, cy) < GFX.near; c.hi.visible = near; c.lo.visible = !near && d < (c.bush ? 900 : 3200) * GFX.far;
   }
 }
 
@@ -1211,18 +1211,18 @@ const raysMat = new THREE.ShaderMaterial({ uniforms: { tSrc: { value: null }, uS
 const fsq = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), brightMat); fsq.frustumCulled = false;
 const fsScene = new THREE.Scene(); fsScene.add(fsq);
 const post = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
-  uniforms: { tScene: { value: rt.texture }, tBloom: { value: rtQ[0].texture }, tRays: { value: rtQ[2].texture }, uExp: { value: 1 }, uTime: { value: 0 }, uRes: { value: new THREE.Vector2() }, uSunScr: { value: new THREE.Vector3() }, uSunCol: { value: new THREE.Color() }, uDbg: { value: 0 } },
+  uniforms: { uBloomK: { value: 1 }, tScene: { value: rt.texture }, tBloom: { value: rtQ[0].texture }, tRays: { value: rtQ[2].texture }, uExp: { value: 1 }, uTime: { value: 0 }, uRes: { value: new THREE.Vector2() }, uSunScr: { value: new THREE.Vector3() }, uSunCol: { value: new THREE.Color() }, uDbg: { value: 0 } },
   vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`,
-  fragmentShader: `varying vec2 vUv; uniform sampler2D tScene, tBloom, tRays; uniform float uExp, uTime, uDbg; uniform vec2 uRes; uniform vec3 uSunScr, uSunCol;
+  fragmentShader: `varying vec2 vUv; uniform sampler2D tScene, tBloom, tRays; uniform float uBloomK, uExp, uTime, uDbg; uniform vec2 uRes; uniform vec3 uSunScr, uSunCol;
     vec3 aces(vec3 x){ return clamp((x*(2.51*x+0.03))/(x*(2.43*x+0.59)+0.14), 0.0, 1.0); }
     float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898,78.233))) * 43758.5453); }
     vec3 toSRGB(vec3 c){ return mix(c * 12.92, 1.055 * pow(c, vec3(1.0/2.4)) - 0.055, step(0.0031308, c)); }
     void main(){
       vec2 q0 = vUv - 0.5; float ca = dot(q0, q0) * 0.006;             // aberración de lente muy leve en las orillas
       vec3 c = vec3(texture2D(tScene, vUv + q0 * ca).r, texture2D(tScene, vUv).g, texture2D(tScene, vUv - q0 * ca).b);
-      c += texture2D(tBloom, vUv).rgb * 0.55 / max(uExp, 0.01);
+      c += texture2D(tBloom, vUv).rgb * 0.55 * uBloomK / max(uExp, 0.01);
       if (uDbg > 0.5) { gl_FragColor = vec4(texture2D(tBloom, vUv).rgb * 0.3, 1.0); return; }
-      c += uSunCol * texture2D(tRays, vUv).r * 2.6 * uSunScr.z;
+      c += uSunCol * texture2D(tRays, vUv).r * 2.6 * uSunScr.z * uBloomK;
       // destello suave del sol (si está en pantalla)
       if (uSunScr.z > 0.0) { vec2 d = (vUv - uSunScr.xy) * vec2(uRes.x / uRes.y, 1.0); float g = exp(-dot(d, d) * 9.0) * 0.35 + exp(-dot(d, d) * 70.0) * 0.6; c += uSunCol * g * uSunScr.z; }
       c *= uExp;
@@ -1242,6 +1242,7 @@ const post = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMater
 const postScene = new THREE.Scene(); postScene.add(post);
 const postCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
 function resize() {
+  renderer.setPixelRatio(GFX.pr);
   renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
   const pr = renderer.getPixelRatio(); rt.setSize(Math.floor(innerWidth * pr), Math.floor(innerHeight * pr));
   post.material.uniforms.uRes.value.set(innerWidth * pr, innerHeight * pr); dustMat.uniforms.uScale.value = innerHeight * pr * .9;
@@ -1311,7 +1312,8 @@ function flight(dt) {
   if (S.pos.y <= gh) {
     if (seaAt(S.pos.x, S.pos.z)) return crash('sea');
     const sink = -(fwd.y * S.V + S.vs), n = groundN(S.pos.x, S.pos.z);
-    if (!S.ground && (sink > 8.5 + 3.5 * UP.tren || Math.abs(S.roll) > .45 || S.pitch < -.22 || n.y < .92)) return crash();
+    const ez = AJ.dif === 'facil'; // modo fácil: aguanta aterrizajes más duros
+    if (!S.ground && (sink > (8.5 + 3.5 * UP.tren) * (ez ? 1.6 : 1) || Math.abs(S.roll) > (ez ? .62 : .45) || S.pitch < (ez ? -.3 : -.22) || n.y < .92)) return crash();
     if (S.ground && S.V > 12 && n.y < .9) return crash();
     if (!S.ground) { for (let k = 0; k < 16; k++) puff(S.pos.x + (Math.random() - .5) * 4, gh + .3, S.pos.z + (Math.random() - .5) * 4, (Math.random() - .5) * 5, 1 + Math.random() * 2, (Math.random() - .5) * 5, 2.2); say(sink < 2.5 ? 'Aterrizaje de seda' : 'Aterrizaste', 2.5); }
     S.pos.y = gh; S.ground = true;
@@ -1456,8 +1458,35 @@ function minimap() {
 
 /* ============================ CONTROLES ============================ */
 // Ajustes del jugador (se guardan en el celular)
-const AJ = Object.assign({ sfx: 1, voz: 1, mus: .7, radio: .8, sens: 1, inv: false }, (() => { try { return JSON.parse(localStorage.getItem('zopilote_aj')) || {}; } catch (e) { return {}; } })());
-function saveAJ() { try { localStorage.setItem('zopilote_aj', JSON.stringify(AJ)); } catch (e) { } if (SFX) SFX.gain.value = .9 * AJ.sfx; }
+const AJ = Object.assign({ sfx: 1, voz: 1, mus: .7, radio: .8, sens: 1, inv: false, gfx: 'auto', dif: 'normal' }, (() => { try { return JSON.parse(localStorage.getItem('zopilote_aj')) || {}; } catch (e) { return {}; } })());
+/* ---------- Calidad gráfica: AUTO mide los cuadros por segundo y baja detalle si el celular se traba ---------- */
+const GFX_T = [ // 0 ALTO · 1 MEDIO · 2 BAJO · 3 MÍNIMO
+  { pr: Math.min(devicePixelRatio || 1, isTouch ? 1.5 : 1.75), sh: 2048, bloom: true, near: 240, far: 1 },
+  { pr: Math.min(devicePixelRatio || 1, 1.2), sh: 1024, bloom: true, near: 200, far: .8 },
+  { pr: 1, sh: 0, bloom: false, near: 160, far: .6 },
+  { pr: .75, sh: 0, bloom: false, near: 120, far: .45 }];
+const GFX = { tier: -1, pr: 1, bloom: true, near: 240, far: 1, acc: 0, n: 0, good: 0 };
+function setGfx(t) {
+  t = clamp(t | 0, 0, 3); if (t === GFX.tier) return; const q = GFX_T[t], hadSh = GFX.tier < 0 || GFX_T[GFX.tier].sh > 0;
+  GFX.tier = t; Object.assign(GFX, { pr: q.pr, bloom: q.bloom, near: q.near, far: q.far });
+  if (q.sh) { sun.shadow.mapSize.set(q.sh, q.sh); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } }
+  sun.castShadow = q.sh > 0; renderer.shadowMap.enabled = q.sh > 0;
+  if (hadSh !== q.sh > 0) scene.traverse(o => { if (o.material) for (const m of [].concat(o.material)) m.needsUpdate = true; });
+  post.material.uniforms.uBloomK.value = q.bloom ? 1 : 0;
+  try { localStorage.setItem('zopilote_gfx_auto', String(t)); } catch (e) { }
+  resize();
+}
+function gfxStart() { const a = +localStorage.getItem('zopilote_gfx_auto'); setGfx(AJ.gfx === 'auto' ? (isFinite(a) ? a : 0) : +AJ.gfx); }
+function gfxTick(dt, rawDt) {
+  if (AJ.gfx !== 'auto' || navigator.webdriver || !started || G.paused || document.hidden) { GFX.acc = GFX.n = 0; return; }
+  GFX.acc += rawDt; GFX.n++;
+  if (GFX.acc < 3) return;
+  const fps = GFX.n / GFX.acc; GFX.acc = GFX.n = 0;
+  if (fps < 38 && GFX.tier < 3) { GFX.good = 0; setGfx(GFX.tier + 1); }
+  else if (fps > 57 && GFX.tier > 0) { if (++GFX.good >= 4) { GFX.good = 0; setGfx(GFX.tier - 1); } } // 12 s fluido: sube un nivel
+  else GFX.good = 0;
+}
+function saveAJ() { try { localStorage.setItem('zopilote_aj', JSON.stringify(AJ)); } catch (e) { } if (SFX) SFX.gain.value = .9 * AJ.sfx; if (GFX.tier >= 0) { if (AJ.gfx !== 'auto') setGfx(+AJ.gfx); } }
 const keys = {};
 addEventListener('keydown', e => { keys[e.code] = 1; if (!started || G.lock) return; if (e.code === 'KeyC') toggleCam(); if (e.code === 'KeyH' && G.free) nextPreset(); if (e.code === 'KeyR' && G.free) resetPlane(); });
 addEventListener('keyup', e => keys[e.code] = 0);
@@ -1540,6 +1569,7 @@ function startAudio() {
     const wg = AC.createGain(); wg.gain.value = 0; ns.connect(bp); bp.connect(wg); wg.connect(comp);
     src.start(); ns.start();
     eng = { src, lp, g, wg, bp, body };
+    startAmbience(comp);
   } catch (e) { }
 }
 function audioTick() {
@@ -1554,6 +1584,63 @@ function audioTick() {
   eng.bp.frequency.setTargetAtTime(350 + S.V * 9, t, .4);
 }
 
+/* ---------- Ambiente: lluvia, olas, grillos, fuego y fiesta (todo sintetizado) ---------- */
+const AMB = { party: null, fire: 0, coast: 0, chk: 0, cricketT: 0, beatT: 0, beat: 0 };
+let amb = null;
+function startAmbience(dest) {
+  const sr = AC.sampleRate, buf = (sec, fn) => { const b = AC.createBuffer(1, sr * sec, sr), d = b.getChannelData(0); fn(d); return b; };
+  const loop = (b, ...nodes) => { const s0 = AC.createBufferSource(); s0.buffer = b; s0.loop = true; let n = s0; for (const x of nodes) { n.connect(x); n = x; } const g = AC.createGain(); g.gain.value = 0; n.connect(g); g.connect(dest); s0.start(); return g; };
+  const filt = (type, f, q = .7) => { const x = AC.createBiquadFilter(); x.type = type; x.frequency.value = f; x.Q.value = q; return x; };
+  const white = buf(3, d => { for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; });
+  const brown = buf(4, d => { let w = 0; for (let i = 0; i < d.length; i++) { w = (w + .02 * (Math.random() * 2 - 1)) / 1.02; d[i] = w * 3.5; } });
+  // lluvia: siseo alto + golpeteo grave
+  const rain = loop(white, filt('highpass', 1400), filt('lowpass', 7000));
+  const rainLo = loop(brown, filt('lowpass', 420));
+  // olas: ruido grave que sube y baja cada ~7 s
+  const waveF = filt('lowpass', 600), waves = loop(brown, waveF);
+  const lfo = AC.createOscillator(), lg = AC.createGain(); lfo.frequency.value = .14; lg.gain.value = 380; lfo.connect(lg); lg.connect(waveF.frequency); lfo.start();
+  const waveAmp = AC.createGain(); waveAmp.gain.value = 0; // la amplitud también respira
+  // fuego: rugido grave
+  const fire = loop(brown, filt('bandpass', 260, .6));
+  // fiesta: murmullo de gente
+  const crowdF = filt('bandpass', 650, 1.2), crowd = loop(brown, crowdF);
+  const clfo = AC.createOscillator(), cg = AC.createGain(); clfo.frequency.value = .9; cg.gain.value = 180; clfo.connect(cg); cg.connect(crowdF.frequency); clfo.start();
+  const party = AC.createGain(); party.gain.value = 0; const partyLP = filt('lowpass', 700); party.connect(partyLP); partyLP.connect(dest); // música lejana, apagada por las paredes
+  const ins = AC.createGain(); ins.gain.value = 0; ins.connect(dest); // grillos y chasquidos
+  amb = { rain, rainLo, waves, fire, crowd, party, ins, white };
+}
+function chirp(f, t0, gain) { // un grillo: tres pulsitos rápidos
+  const o = AC.createOscillator(), g = AC.createGain(); o.type = 'sine'; o.frequency.value = f; g.gain.value = 0; o.connect(g); g.connect(amb.ins);
+  for (let k = 0; k < 3; k++) { const t = t0 + k * .045; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(gain, t + .008); g.gain.linearRampToValueAtTime(0, t + .03); }
+  o.start(t0); o.stop(t0 + .2);
+}
+function crackle(t0, gain) { const s0 = AC.createBufferSource(); s0.buffer = amb.white; const g = AC.createGain(), hp = AC.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 1800 + Math.random() * 2500; g.gain.setValueAtTime(gain, t0); g.gain.exponentialRampToValueAtTime(.0001, t0 + .03 + Math.random() * .05); s0.connect(hp); hp.connect(g); g.connect(amb.ins); s0.start(t0, Math.random() * 2, .1); }
+function partyNote(f, t0, dur, gain, type = 'sawtooth') { const o = AC.createOscillator(), g = AC.createGain(); o.type = type; o.frequency.value = f; g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(gain, t0 + .01); g.gain.exponentialRampToValueAtTime(.0001, t0 + dur); o.connect(g); g.connect(amb.party); o.start(t0); o.stop(t0 + dur + .05); }
+function ambTick(dt) {
+  if (!amb) return;
+  const t = AC.currentTime, cp = camera.position, h = Math.max(0, cp.y - groundH(cp.x, cp.z)), cock = S.cam === 1, on = started ? 1 : 0, low = 1 - Math.min(1, h / 220);
+  const muff = cock ? .45 : 1, duck = 1 - .5 * G.duck;
+  // ¿hay mar cerca? (se revisa dos veces por segundo)
+  if ((AMB.chk -= dt) < 0) { AMB.chk = .5; let c = 0; for (const r of [0, 180, 420]) for (let a = 0; a < 6; a++) { if (seaAt(cp.x + Math.cos(a * 1.047) * r, cp.z + Math.sin(a * 1.047) * r)) { c = Math.max(c, 1 - r / 600); } } AMB.coast = c; }
+  amb.rain.gain.setTargetAtTime(on * (stormOn ? .2 : 0) * muff * duck, t, .8); amb.rainLo.gain.setTargetAtTime(on * (stormOn ? .3 : 0) * duck, t, .8);
+  amb.waves.gain.setTargetAtTime(on * AMB.coast * (.12 + .5 * low) * muff * duck * (.75 + .25 * Math.sin(t * .88)), t, .5);
+  // fuego
+  let fd = 1e9; for (const sp of FIRE.spots) fd = Math.min(fd, cp.distanceTo(sp[0]));
+  const fv = FIRE.spots.length ? Math.max(0, 1 - fd / 260) : 0;
+  amb.fire.gain.setTargetAtTime(on * fv * .7 * duck, t, .4);
+  // fiesta
+  const pd = AMB.party ? cp.distanceTo(AMB.party) : 1e9, pv = Math.max(0, 1 - pd / 700);
+  amb.crowd.gain.setTargetAtTime(on * pv * pv * .22 * duck, t, .5); amb.party.gain.setTargetAtTime(on * pv * .5 * duck, t, .5);
+  if (pv > 0 && on) { // una polka lejana: bajo en 1, acorde en 2
+    AMB.beatT -= dt; if (AMB.beatT < 0) { const bpm = 116, q = 60 / bpm; AMB.beatT += q; const b = AMB.beat++ % 8, roots = [98, 98, 147, 147, 131, 131, 147, 98], r = roots[b];
+      if (b % 2 === 0) partyNote(r * .5, t + .02, q * .8, .25, 'triangle'); else for (const m of [1, 1.26, 1.5]) partyNote(r * 2 * m, t + .02, q * .5, .05); }
+  }
+  // grillos de noche, cerca del suelo; chasquidos del fuego
+  amb.ins.gain.setTargetAtTime(on * duck * muff, t, .3);
+  const night = preset.night && !stormOn;
+  if (night && on && h < 260 && (AMB.cricketT -= dt) < 0) { AMB.cricketT = .12 + Math.random() * .5; chirp(4200 + Math.random() * 900, t + .02, .012 * low * (S.ground ? 1 : .6)); }
+  if (fv > 0 && on && Math.random() < dt * 9 * fv) crackle(t + .01, .18 * fv);
+}
 function noiseBurst(dur, f0, f1, gain, delay = 0) {
   if (!AC) return; const n = Math.floor(AC.sampleRate * dur), b = AC.createBuffer(1, n, AC.sampleRate), d = b.getChannelData(0);
   let w = 0; for (let i = 0; i < n; i++) { w += ((Math.random() * 2 - 1) - w) * .2; d[i] = w * Math.pow(1 - i / n, 2) * (i < 400 ? i / 400 : 1); }
@@ -1763,9 +1850,9 @@ TICKERS.push((dt, t) => {
 });
 
 const G = { THREE, S, IN, HOOK, UP, paintPlane: (stripe, trim) => { PAINT.stripe = stripe; PAINT.trim = trim; if (repaint) repaint(); }, SHOT, scene, camera, renderer, STRIP, STRIP2, STRIPS, PLAYA, STRIP3, SEA_Y, coastX, seaAt, HAC, FARO, makeHeli, makeBoat, makePolice, POLICE, setFire, stripYaw, lightCone, planeLights, FIELDS, groundH, roadZ, riverZ, canyonZ, stripAt, stripLocal, fieldDone, resetFields,
-  makeFigure, animFigure, makeTruck, makeCar, carLight, plane, say, puff, radioBlip, resetPlane, syncPlane, setNight, cones, keys,
+  makeFigure, animFigure, makeRivalPlane, makeTruck, makeCar, carLight, plane, say, puff, radioBlip, resetPlane, syncPlane, setNight, cones, keys,
   PRESETS, PRESET_BY_NAME, applyPreset: p => applyPreset(p), get preset() { return preset; }, drive: null, tick: null, lock: false, paused: false, muteEngine: false, duck: 0, get ac() { return AC; }, rival: null,
-  AJ, saveAJ, mapTarget: null, setRadioText,
+  AJ, saveAJ, GFX, setGfx, AMB, ambLevels: () => amb && Object.fromEntries(["rain", "waves", "fire", "crowd", "party", "ins"].map(k => [k, +amb[k].gain.value.toFixed(3)])), mapTarget: null, setRadioText,
   snapCam: () => { camPos.set(S.pos.x + Math.sin(S.yaw) * 16, S.pos.y + 4.5, S.pos.z + Math.cos(S.yaw) * 16); }, free: false,
   get started() { return started; }, set started(v) { started = v; }, startAudio: () => { if (!AC) startAudio(); }, smooth, lerp, clamp };
 window.G = G;
@@ -1773,7 +1860,7 @@ let started = false, last = performance.now(), T = 0;
 const sunScr = new THREE.Vector3();
 function frame(now) {
   requestAnimationFrame(frame);
-  const dt = Math.min(.05, (now - last) / 1000); last = now; T += dt;
+  const raw = (now - last) / 1000, dt = Math.min(.05, raw); last = now; T += dt; gfxTick(dt, Math.min(raw, .5));
   if (started && !G.paused) {
     if (G.drive) G.drive(dt);
     else { if (G.lock) { IN.kp = IN.kr = IN.tp = IN.tr = 0; IN.tActive = false; IN.brake = 0; } else keyTick(dt); flight(dt); }
@@ -1784,6 +1871,7 @@ function frame(now) {
   stormTick(dt);
   dustTick(dt); updateCamera(dt); hud(dt); audioTick(); birdTick(dt);
   if (window.__camO) { camera.position.fromArray(__camO[0]); camera.lookAt(...__camO[1]); }
+  ambTick(dt);
   vegLOD(); updateCasters(S.pos);
   FU.uTime.value = T; waterNrm.offset.set(T * .011, T * .004);
   sky.position.copy(camera.position); skyU.uCam.value.copy(camera.position);
@@ -1797,18 +1885,20 @@ function frame(now) {
   renderer.setRenderTarget(rt); renderer.render(scene, camera);
   const pass = (mat, target) => { fsq.material = mat; renderer.setRenderTarget(target); renderer.render(fsScene, postCam); };
   const [A, B, Cq] = rtQ, tx = 1 / A.width, ty = 1 / A.height;
+  if (GFX.bloom) {
   pass(brightMat, A);
   if (pu.uSunScr.value.z > .01) { raysMat.uniforms.tSrc.value = A.texture; raysMat.uniforms.uSunScr.value.copy(pu.uSunScr.value); pass(raysMat, Cq); }
   for (const k of [1, 2.2]) {
     blurMat.uniforms.tSrc.value = A.texture; blurMat.uniforms.uDir.value.set(tx * k, 0); pass(blurMat, B);
     blurMat.uniforms.tSrc.value = B.texture; blurMat.uniforms.uDir.value.set(0, ty * k); pass(blurMat, A);
   }
+  }
   renderer.setRenderTarget(null); renderer.render(postScene, postCam);
 }
 
 
 function boot() {
-  resize();
+  gfxStart();
   applyPreset(preset, false);
   bakeVis(); buildTerrain(); buildRiver(); buildVegetation(); buildStrip(STRIP, true); buildStrip(STRIP2, false); buildStrip(STRIP3, 'plain'); buildSea(); buildPlaya(); buildHacienda(); buildRoad(); buildFields(); buildVillage(); buildPlane(); buildBirds();
   buildRival(); renderer.compile(scene, camera);
@@ -1817,6 +1907,6 @@ function boot() {
   requestAnimationFrame(frame);
   G.isTouch = isTouch;
   import('./historia.js').then(m => m.init(G));
-  window.__Z = { engineBuffer, keys, sim: sec => { for (let t = 0; t < sec; t += 1 / 60) { keyTick(1 / 60); flight(1 / 60); } }, snap: () => { camPos.set(S.pos.x + Math.sin(S.yaw) * 16, S.pos.y + 4.5, S.pos.z + Math.cos(S.yaw) * 16); }, cam: c => { S.cam = c; }, S, H, groundH, riverZ, STRIP, scene, post, applyPreset, PRESETS, resetPlane, camera, renderer };
+  window.__Z = { engineBuffer, keys, sim: sec => { for (let t = 0; t < sec; t += 1 / 60) { keyTick(1 / 60); flight(1 / 60); } }, snap: () => { camPos.set(S.pos.x + Math.sin(S.yaw) * 16, S.pos.y + 4.5, S.pos.z + Math.cos(S.yaw) * 16); }, cam: c => { S.cam = c; }, S, H, groundH, riverZ, STRIP, scene, post, applyPreset, PRESETS, resetPlane, camera, renderer, GFX, setGfx };
 }
 setTimeout(boot, 30);

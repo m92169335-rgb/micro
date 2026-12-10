@@ -106,6 +106,7 @@ export function init(G) {
     flareTick();
     if (camFn) { camT += dt; const [p, l, fov] = camFn(camT); SHOT.pos.copy(p); SHOT.look.copy(l); SHOT.fov = fov || 42; }
     if (G.free && !run && G.started && !G.paused) freeTick(dt);
+    if (G.free && G.started && !G.paused) vidaTick(dt * (window.__dtS || 1));
     const r = run; if (!r) return;
     dt *= window.__dtS || 1; // solo para pruebas automáticas
     for (const t of [...r.ticks]) {
@@ -250,6 +251,13 @@ export function init(G) {
 
   // Objetivo, marcador y radar.
   const mk = { pos: null, label: '' };
+  const EK = () => G.AJ.dif === 'facil' ? 1.8 : 1; // modo fácil: más tiempo, radar y balas más lentos
+  let coachTok = 0;
+  function coach(step, text, hide = 0) { // tutorial: un paso grande en pantalla
+    const c = $('#coach'), tok = ++coachTok; if (!text) { c.classList.remove('on'); return; }
+    c.innerHTML = `<small>${step}</small>${text}`; c.classList.remove('on'); void c.offsetWidth; c.classList.add('on');
+    if (hide) setTimeout(() => { if (tok === coachTok) c.classList.remove('on'); }, hide * 1000);
+  }
   function obj(text, prog = '') { $('#objT').textContent = text; $('#objP').textContent = prog; $('#obj').classList.toggle('on', !!text); }
   const prog = t => { $('#objP').textContent = t; };
   function target(pos, label = '') { mk.pos = pos; mk.label = label; G.mapTarget = pos; }
@@ -290,7 +298,7 @@ export function init(G) {
 
   /* ============================ ESTADOS DEL JUEGO ============================ */
   let trucks = [], car = null, rings = [];
-  function cleanup() { faceLight.intensity = 0; $('#jobBtn').classList.remove('on'); jobAt = null;
+  function cleanup() { coach(); G.AMB.party = null; faceLight.intensity = 0; $('#jobBtn').classList.remove('on'); jobAt = null;
     G.drive = null; G.HOOK.crash = null; camOff(); cine(false); obj(''); target(null); radarSet(false);
     $('#dlg').classList.remove('on'); $('#radio').style.opacity = 0; $('#letter').classList.remove('on'); body.classList.remove('reading');
     hideAll(); for (const t of trucks) t.g.visible = false; trucks = []; if (car) car.visible = false; G.carLight.intensity = 0;
@@ -301,7 +309,7 @@ export function init(G) {
     S.eFail = 0; S.load = 0; S.turb = 0; S.spray = 0; G.muteEngine = false;
   }
   function begin(ch) {
-    kill(); current = ch; G.free = false; G.paused = false; if (document.activeElement) document.activeElement.blur();
+    kill(); vidaOff(); current = ch; G.free = false; G.paused = false; if (document.activeElement) document.activeElement.blur();
     body.classList.add('playing', 'story'); $('#title').classList.add('hidden'); $('#panel').classList.remove('on');
     G.startAudio(); if (G.ac) G.ac.resume(); G.started = true; full(); $('#msg').style.opacity = 0;
     run = { dead: false, ticks: new Set() };
@@ -343,7 +351,8 @@ export function init(G) {
     const skip = n >= 2 && !ch.auto;
     panel(`<h3>MISIÓN FALLIDA</h3><div class="sub">${ch.t.toUpperCase()}</div><p class="quote">${why}</p><div class="tip"><b>CONSEJO</b>${tipFor(ch, why)}</div>
       ${skip ? `<div class="tip skip"><b>¿SE TE COMPLICÓ?</b>Ya van ${n} intentos. Puedes saltarte esta misión y seguir con la historia.</div>` : ''}
-      <div class="row">${skip ? '<button class="main" data-a="skip">SALTAR MISIÓN</button><button data-a="retry">REINTENTAR</button>' : '<button class="main" data-a="retry">REINTENTAR</button>'}<button data-a="menu">CAPÍTULOS</button></div>`, 'menu');
+      <div class="row">${skip ? '<button class="main" data-a="skip">SALTAR MISIÓN</button><button data-a="retry">REINTENTAR</button>' : '<button class="main" data-a="retry">REINTENTAR</button>'}<button data-a="menu">CAPÍTULOS</button></div>
+      ${G.AJ.dif !== 'facil' ? '<div class="row"><button data-a="easy">REINTENTAR EN MODO FÁCIL</button></div>' : ''}`, 'menu');
   }
   function complete(ch) {
     if (save.fails && save.fails[ch.id]) { delete save.fails[ch.id]; store(); }
@@ -490,9 +499,10 @@ export function init(G) {
     else if (a === 'jobRetry') { const j = job; kill(); toStrip(j.from); beginJob(j); }
     else if (a === 'jobQuit') { const j = job; kill(); job = null; if (j && S.crashed) toStrip(j.from); $('#panel').classList.remove('on'); G.paused = false; G.muteEngine = false; if (G.ac) G.ac.resume(); }
     else if (a === 'ch') begin(CHAPTERS.find(c => c.id === +b.dataset.id));
-    else if (a === 'aj') { const k = b.dataset.k, v = b.dataset.v; G.AJ[k] = v === 'true' ? true : v === 'false' ? false : +v; G.saveAJ(); ajustes(b.closest('#panel').querySelector('.row button').dataset.a); }
+    else if (a === 'aj') { const k = b.dataset.k, v = b.dataset.v; G.AJ[k] = v === 'true' ? true : v === 'false' ? false : v === 'auto' || isNaN(+v) ? v : +v; G.saveAJ(); ajustes(b.closest('#panel').querySelector('.row button').dataset.a); }
     else if (a === 'close') $('#panel').classList.remove('on');
     else if (a === 'ajP') ajustes('pause');
+    else if (a === 'easy') { G.AJ.dif = 'facil'; G.saveAJ(); G.say('MODO FÁCIL ACTIVADO', 2.5); b.closest('#panel').querySelector('[data-a=retry]').click(); }
     else if (a === 'pause') $('#bPause').onclick();
     else if (a === 'fmP') openRadio('pause');
     else if (a === 'fmplay') fmToggle();
@@ -555,6 +565,8 @@ export function init(G) {
       <div class="opt">Motor y sonidos${seg('sfx', [[0, 'NO'], [.5, 'BAJO'], [1, 'ALTO']])}</div>
       <div class="opt">Voces${seg('voz', [[0, 'NO'], [.6, 'BAJO'], [1, 'ALTO']])}</div>
       <div class="opt">Música${seg('mus', [[0, 'NO'], [.4, 'BAJO'], [.7, 'ALTO']])}</div>
+      <div class="opt">Dificultad${seg('dif', [['normal', 'NORMAL'], ['facil', 'FÁCIL']])}</div>
+      <div class="opt">Gráficos${seg('gfx', [['auto', 'AUTO'], [0, 'ALTO'], [1, 'MEDIO'], [2, 'BAJO']])}</div>
       <div class="opt">Sensibilidad del dedo${seg('sens', [[.7, 'SUAVE'], [1, 'NORMAL'], [1.4, 'RÁPIDA']])}</div>
       <div class="opt">Arriba / abajo${seg('inv', [[false, 'NORMAL'], [true, 'INVERTIDO']])}</div>
       <div class="row"><button class="main" data-a="${back}">LISTO</button></div>`);
@@ -594,9 +606,16 @@ export function init(G) {
     await talk([['ITZEL', 'La Golondrina anda tosiendo, Nicanor. Fumigas las cuatro parcelas de don Chema y te bajas, ¿eh? Mañana le abro el motor.'],
       ['N', 'Tranquila. Esta avioneta era de mi papá: aguanta más que tú y yo juntos.'], ['ITZEL', 'Por eso mismo. Ya está viejita.']]);
     F.N.visible = false; F.GUERO.userData.wave = 0; cine(false); camOff();
-    obj('Despega: sube el motor y, pasando 90 km/h, jala hacia ti.');
+    obj('Despega desde la pista de Tepalcate.');
     target(V3(...xyz(ST, 200, 0, 20)), 'PISTA');
+    const tq = G.isTouch, up = G.AJ.inv ? 'ABAJO' : 'ARRIBA';
+    coach('APRENDE A VOLAR · 1 DE 3', tq ? 'Sube el <b>MOTOR</b>: arrastra la barra de la derecha hasta arriba.' : 'Sube el <b>MOTOR</b>: mantén <b>↑</b> o <b>Shift</b>.');
+    await until(() => S.thr > .85 || !S.ground);
+    coach('APRENDE A VOLAR · 2 DE 3', 'Agarra vuelo por la pista… espera a <b>90 km/h</b>.');
+    await until(() => S.V * 3.6 > 85 || !S.ground);
+    coach('APRENDE A VOLAR · 3 DE 3', tq ? `¡Ahora! Desliza el dedo izquierdo hacia <b>${up}</b> para despegar.` : '¡Ahora! Mantén <b>W</b> para despegar.');
     await until(() => !S.ground && agl() > 12);
+    coach('¡ESTÁS VOLANDO!', tq ? 'Para girar, mueve el dedo a los <b>lados</b>.' : 'Para girar usa <b>A</b> y <b>D</b>.', 6);
     S.spray = 1; let hinted = false, warned = 0; const listo = [0, 0, 0, 0];
     obj('Fumiga las 4 parcelas: una pasada bajita (menos de 20 m) a lo largo de las cuatro.');
     radio('ITZEL', 'Las parcelas están junto a la pista, del lado del río. Haz pasadas largas y bajitas: cada pasada riega las cuatro.', 7);
@@ -613,8 +632,12 @@ export function init(G) {
     radio('ITZEL', '¡Nicanor! ¡Desde aquí oigo cómo truena ese motor! ¡Regrésate ya!', 5);
     obj('¡El motor está fallando! Aterriza en la pista de Tepalcate.'); target(stripCenter(ST), 'TEPALCATE');
     await sleep(5); radio('N', 'Ya voy, ya voy… aguanta, Golondrina.', 3.5);
-    await until(() => landedOn(ST, 1.5));
-    S.eFail = 0; S.thr = 0; cine(true); target(null);
+    let lc = 0;
+    await until(() => {
+      if (!lc && Math.hypot(S.pos.x - ST.x, S.pos.z - ST.z) < 1900) { lc = 1; coach('CÓMO ATERRIZAR', 'Motor a la <b>mitad</b>, alinéate con la pista y baja <b>suave</b>. Al tocar tierra: <b>FRENO</b>.', 9); }
+      return landedOn(ST, 1.5);
+    });
+    S.eFail = 0; S.thr = 0; coach(); cine(true); target(null);
     put(F.N, S.pos.x + Math.cos(S.yaw) * 2.6, S.pos.z - Math.sin(S.yaw) * 2.6, S.pos.x + Math.cos(S.yaw) * 8, S.pos.z - Math.sin(S.yaw) * 8);
     put(F.GUERO, S.pos.x + Math.cos(S.yaw) * 6, S.pos.z - Math.sin(S.yaw) * 6.5, F.N.position.x, F.N.position.z); F.GUERO.userData.wave = 1;
     put(F.ITZEL, S.pos.x + Math.cos(S.yaw) * 7.5, S.pos.z - Math.sin(S.yaw) * 3, F.N.position.x, F.N.position.z);
@@ -769,7 +792,7 @@ export function init(G) {
     obj('Pasa por los aros a menos de 60 m del suelo.'); radarSet(true);
     await every(dt => {
       pass(); for (let k = 0; k < rings.length; k++) rings[k].material.color.setHex(k === i ? 0xffffff : 0xffb062).multiplyScalar(k === i ? 2.4 : 2.2);
-      const a = agl(); radarV = G.clamp(radarV + (a > 60 ? dt / 3 : -dt / 5), 0, 1); $('#radar b i').style.width = radarV * 100 + '%'; $('#radar').classList.toggle('hot', a > 60);
+      const a = agl(); radarV = G.clamp(radarV + (a > 60 ? dt / 3 / EK() : -dt / 5), 0, 1); $('#radar b i').style.width = radarV * 100 + '%'; $('#radar').classList.toggle('hot', a > 60);
       if (a > 60 && radarV > .2) G.say('¡Baja! El radar te está viendo', .5);
       if (radarV >= 1) { fail('El radar te detectó. En la Garganta se vuela pegado al suelo.'); return false; }
       if (i < pts.length) { target(pts[i], 'ARO ' + (i + 1)); prog(`ARO ${i + 1} DE 7`); }
@@ -852,7 +875,7 @@ export function init(G) {
           const dd = h.g.position.distanceTo(S.pos); minD = Math.min(minD, dd);
           if (!o.noShoot && dd < 280 && agl() > 38 && los(h.g.position, S.pos)) shoot = true;
         }
-        if (shoot) { dmg = Math.min(1, dmg + dt / 7.5); tr -= dt; if (tr < 0) { tr = .07; const p = S.pos; G.puff(p.x + (Math.random() - .5) * 16, p.y + (Math.random() - .3) * 7, p.z + (Math.random() - .5) * 16, 0, 0, 0, .5, TRACER); } G.say('¡Te están disparando! Baja al fondo del cañón', .4); }
+        if (shoot) { dmg = Math.min(1, dmg + dt / 7.5 / EK()); tr -= dt; if (tr < 0) { tr = .07; const p = S.pos; G.puff(p.x + (Math.random() - .5) * 16, p.y + (Math.random() - .3) * 7, p.z + (Math.random() - .5) * 16, 0, 0, 0, .5, TRACER); } G.say('¡Te están disparando! Baja al fondo del cañón', .4); }
         return minD;
       },
       hide() { for (const h of hs) h.g.visible = false; },
@@ -905,7 +928,7 @@ export function init(G) {
       U.pool.position.set(hp.x + dir.x * 120, G.SEA_Y + .12, hp.z + dir.z * 120);
       const to = S.pos.clone().sub(hp), dist = to.length(); to.setY(0).normalize();
       const lit = dist < 340 && to.dot(dir) > Math.cos(.15) && agl() < 160;
-      seen = G.clamp(seen + (lit ? dt / 1.1 : -dt / 2), 0, 1); meter(seen, lit);
+      seen = G.clamp(seen + (lit ? dt / 1.1 / EK() : -dt / 2), 0, 1); meter(seen, lit);
       if (lit) G.say('¡El reflector! Sal de la luz', .5);
       if (seen >= 1) { fail('La Marina te vio. Esquiva el reflector y vuela pegado al agua.'); return false; }
       if (agl() > 70 && !S.ground) G.say('Muy alto: desde la costa te ven. Baja', .5);
@@ -1003,7 +1026,7 @@ export function init(G) {
   /* ============================ 10 · LA FIESTA ============================ */
   async function laFiesta() {
     await cardOn('CAPÍTULO 10', 'LA FIESTA', '', 'first'); await preset('NOCHE');
-    const S3 = G.STRIP3, HAC = G.HAC; G.planeLights(true);
+    const S3 = G.STRIP3, HAC = G.HAC; G.planeLights(true); G.AMB.party = HAC.W(0, 4).setY(S3.h + 2); // se oye la fiesta desde el aire
     const [sx, sz] = at(S3, -1400, 0); inAir(sx, sz, 120, Math.atan2(-S3.dx, -S3.dz) + Math.PI, 44);
     cine(true); cam(sideCam(26, 4, 14)); autopilot(42, -.4); await cardOff(); await sleep(2.2); G.drive = null; cine(false); camOff();
     radio('POETA', 'Lo esperamos, Nicanor. Esta noche la fiesta es para usted.', 4);
@@ -1075,7 +1098,7 @@ export function init(G) {
     cine(true); cam(sideCam(22, 3, 8)); autopilot(46, 0); await cardOff(); G.radioBlip();
     await talk([['GUERO', '¡Zopilote! ¡Están quemando el hangar! ¡Itzel está adentro!', 'r'], ['N', '¡Aguanta, Güero! ¡Ya voy!', 'r']]);
     G.drive = null; cine(false); camOff();
-    let left = 110; obj('¡Aterriza en Tepalcate antes de que se caiga el hangar!'); target(stripCenter(ST), 'TEPALCATE');
+    let left = 110 * (EK() > 1 ? 1.4 : 1); obj('¡Aterriza en Tepalcate antes de que se caiga el hangar!'); target(stripCenter(ST), 'TEPALCATE');
     await every(dt => { left -= dt; prog(`QUEDAN ${Math.max(0, Math.ceil(left))} SEGUNDOS`); if (left <= 0) { fail('Llegaste tarde: el hangar se vino abajo.'); return false; } return landedOn(ST, 3); });
     S.thr = 0; target(null); prog(''); cine(true); G.muteEngine = true;
     const toShed = V3(sh.x - S.pos.x, 0, sh.z - S.pos.z).normalize(), sd = V3(-toShed.z, 0, toShed.x);
@@ -1295,7 +1318,7 @@ export function init(G) {
   function freeTick(dt) {
     const k = stripHere();
     if (k !== jobAt) { jobAt = k; if (k && save.lastStrip !== k) { save.lastStrip = k; store(); } $('#jobBtn').textContent = k ? 'TRABAJOS · ' + STRIPK[k].toUpperCase() : ''; $('#jobBtn').classList.toggle('on', !!k); }
-    hintT -= dt; if (hintT < 0) { hintT = .5; obj(k ? 'Toca TRABAJOS para ver qué hay en esta pista.' : 'Aterriza y frena en cualquier pista para ver trabajos.', 'DINERO ' + pesos(save.money)); }
+    hintT -= dt; if (hintT < 0 && VIDA.ev) { hintT = .5; obj(VIDA.ev.obj, 'DINERO ' + pesos(save.money)); } else if (hintT < 0) { hintT = .5; obj(k ? 'Toca TRABAJOS para ver qué hay en esta pista.' : 'Aterriza y frena en cualquier pista para ver trabajos.', 'DINERO ' + pesos(save.money)); }
     marker();
   }
   const jobsFor = k => JOBS.filter(j => j.from === k && save.done >= j.need && (j.max == null || save.done <= j.max));
@@ -1325,13 +1348,13 @@ export function init(G) {
     UPS.paint = k; store(); applyUpgrades(); G.radioBlip(); hangar();
   }
   function beginJob(j) {
-    kill(); job = j; $('#panel').classList.remove('on'); G.paused = false; G.muteEngine = false; if (G.ac) G.ac.resume();
+    kill(); evEnd(); job = j; $('#panel').classList.remove('on'); G.paused = false; G.muteEngine = false; if (G.ac) G.ac.resume();
     run = { dead: false, ticks: new Set() }; const r = run;
     G.HOOK.crash = k => jobFail(k === 'sea' ? 'Caíste al mar.' : 'Te estrellaste.');
     G.say(j.t.toUpperCase() + '  ·  ' + pesos(j.pay), 3);
     j.run().then(() => { if (run === r) jobDone(j); }).catch(e => { if (!(e instanceof Abort)) { console.error(e); jobFail('Algo salió mal.'); } });
   }
-  function jobDone(j) { kill(); job = null; save.money += j.pay; save.jobs = (save.jobs || 0) + 1; store(); G.radioBlip(); G.say(`¡TRABAJO TERMINADO!   +${pesos(j.pay)}`, 4); hintT = 4; }
+  function jobDone(j) { kill(); job = null; save.money += j.pay; save.jobs = (save.jobs || 0) + 1; store(); G.radioBlip(); G.say(`¡TRABAJO TERMINADO!   +${pesos(j.pay)}`, 4); hintT = 4; passTime(); }
   function jobFail(why) {
     if (!run) return; const j = job; kill(); G.paused = true; G.muteEngine = true; $('#msg').style.opacity = 0;
     panel(`<h3>TRABAJO FALLIDO</h3><div class="sub">${j.t.toUpperCase()}</div><p class="quote">${why}</p>
@@ -1340,7 +1363,7 @@ export function init(G) {
   function toStrip(k) { const S0 = G[k]; onStrip(S0, -(S0.L / 2 - 30)); }
   const jobTime = dest => Math.round(Math.hypot(S.pos.x - dest.x, S.pos.z - dest.z) / 42 * 1.4 + 50);
   async function jobDeliver(dest, label, k = 1) {
-    let left = jobTime(dest) * k;
+    let left = jobTime(dest) * k * (EK() > 1 ? 1.4 : 1);
     obj(`Lleva la entrega a ${label} y aterriza ahí.`); target(stripCenter(dest), label.toUpperCase());
     await every(dt => { left -= dt; prog('QUEDAN ' + Math.max(0, Math.ceil(left)) + ' SEGUNDOS'); if (left <= 0) { jobFail('Se acabó el tiempo. Vuela directo, con el motor arriba de 80 %.'); return false; } return landedOn(dest, 2.5); });
   }
@@ -1349,7 +1372,7 @@ export function init(G) {
     obj(`Lleva las cajas a ${label}. Abajo de 60 m: arriba te ve el radar.`); target(stripCenter(dest), label.toUpperCase()); setRadar(true, 'RADAR');
     await every(dt => {
       t += dt; const hot = t > 14 && !S.ground && agl() > 60; // unos segundos para despegar y bajar
-      seen = G.clamp(seen + (hot ? dt / 5 : -dt / 8), 0, 1); meter(seen, hot);
+      seen = G.clamp(seen + (hot ? dt / 5 / EK() : -dt / 8), 0, 1); meter(seen, hot);
       if (hot) G.say('¡Te ve el radar! Baja de 60 m', .5);
       if (seen >= 1) { jobFail('El radar te vio. Vuela pegado al suelo, abajo de 60 m.'); return false; }
       return landedOn(dest, 2.5);
@@ -1384,8 +1407,103 @@ export function init(G) {
     prog(''); await landOn(G.STRIP, 'Tepalcate', '¡Les encantó! Regresa a Tepalcate y aterriza suavecito.');
   }
 
+  /* ============================ MUNDO VIVO (solo en mundo abierto) ============================ */
+  // Otras avionetas que van de pista en pista, gente en las pistas, el día que avanza y sorpresas.
+  const VIDA = { on: false, planes: [], locals: [], ev: null, evT: 150 + Math.random() * 120, dayI: 0 };
+  const DAY = ['MAÑANA', 'NUBLADO', 'ATARDECER', 'NOCHE'];
+  function vidaBuild() {
+    if (VIDA.planes.length) return;
+    const route = ['STRIP', 'STRIP2', 'PLAYA', 'STRIP3'];
+    [['#d8c79a', '#2f4d6b', 0], ['#e9e4d8', '#3a6b3a', 2]].forEach(([b, t, w0]) => {
+      const g = G.makeRivalPlane(b, t, .5), S0 = G[route[w0]];
+      VIDA.planes.push({ g, w: (w0 + 1) % 4, route, pos: V3(S0.x, S0.h + 260, S0.z), yaw: Math.random() * 6.28, roll: 0, v: 46 + Math.random() * 6 });
+    });
+    const fig = o => G.makeFigure(o);
+    const L = (k, u, w, o, act) => VIDA.locals.push({ f: fig(o), k, u, w, act });
+    L('STRIP', 30, -16, { shirt: '#3a5f86', pants: '#2c3440', hat: '#b33a2a', skin: '#a77a58' }, 'wave');                   // mecánico de gorra
+    L('STRIP', 34, -18.5, { shirt: '#c9a13b', pants: '#3b4f6b', hair: '#e2c48a', skin: '#c9a080', scale: .62 }, 'run');      // niño que corre
+    L('STRIP2', 28, 15, { shirt: '#6f6a4c', pants: '#4a4238', hat: '#cdb889', brim: .33, mustache: 1, skin: '#8f6448' }, 'wave');
+    L('STRIP2', 32, 17.5, { shirt: '#7c4b36', pants: '#3a3430', hat: '#cdb889', brim: .3, skin: '#7f5840' }, 'idle');
+    L('PLAYA', 26, -15, { shirt: '#e6ddc8', pants: '#5a6a72', hat: '#e1cf9c', brim: .36, mustache: 1, skin: '#8a5e42' }, 'wave'); // pescadores
+    L('PLAYA', 30, -17, { shirt: '#4f7f8a', pants: '#3a3a3a', hat: '#e1cf9c', brim: .34, skin: '#946a4c' }, 'idle');
+    for (const l of VIDA.locals) { l.f.visible = false; G.scene.add(l.f); Object.assign(l.f.userData, { wave: 0, walk: 0, talk: 0, look: null }); }
+  }
+  function vidaOn() {
+    vidaBuild(); VIDA.on = true;
+    for (const p of VIDA.planes) p.g.visible = true;
+    for (const l of VIDA.locals) { const S0 = G[l.k], [x, z] = at(S0, -(S0.L / 2) + l.u, l.w); put(l.f, x, z, ...at(S0, -(S0.L / 2) + l.u + 30, 0)); l.f.userData.home = V3(x, 0, z); }
+    const i = DAY.indexOf(G.preset.name); VIDA.dayI = i < 0 ? 0 : i;
+  }
+  function vidaOff() {
+    VIDA.on = false; evEnd(); for (const p of VIDA.planes) p.g.visible = false; for (const l of VIDA.locals) l.f.visible = false;
+  }
+  function vidaTick(dt) {
+    if (!VIDA.on) vidaOn();
+    // avionetas: van a la siguiente pista, a 220 m sobre el cerro
+    for (const p of VIDA.planes) {
+      const S0 = G[p.route[p.w]], dx = S0.x - p.pos.x, dz = S0.z - p.pos.z, d = Math.hypot(dx, dz);
+      if (d < 350) p.w = (p.w + 1) % p.route.length;
+      const want = Math.atan2(-dx, -dz), dy = Math.atan2(Math.sin(want - p.yaw), Math.cos(want - p.yaw)), turn = G.clamp(dy, -.22, .22);
+      p.yaw += turn * dt; p.roll = G.lerp(p.roll, turn * 2.4, 1 - Math.exp(-dt * 1.5));
+      const fx = -Math.sin(p.yaw), fz = -Math.cos(p.yaw); p.pos.x += fx * p.v * dt; p.pos.z += fz * p.v * dt;
+      const gy = Math.max(G.groundH(p.pos.x, p.pos.z), G.groundH(p.pos.x + fx * 500, p.pos.z + fz * 500), G.groundH(p.pos.x + fx * 1100, p.pos.z + fz * 1100), 0) + 220;
+      const vy = G.clamp((gy - p.pos.y) * .4, -5, 9); p.pos.y += vy * dt;
+      p.g.position.copy(p.pos); p.g.rotation.set(Math.atan2(vy, p.v), p.yaw, -p.roll, 'YXZ'); if (p.g.userData.prop) p.g.userData.prop.rotation.z += 50 * dt;
+    }
+    // gente: saluda cuando llegas, el niño corre hacia la avioneta
+    for (const l of VIDA.locals) {
+      const f = l.f, u = f.userData, d = Math.hypot(S.pos.x - f.position.x, S.pos.z - f.position.z), close = d < 140 && S.ground;
+      f.visible = d < 1600;
+      if (!f.visible) continue;
+      u.wave = close && l.act !== 'idle' && l.act !== 'run' ? 1 : 0;
+      if (l.act === 'run') {
+        const to = close && d > 9 ? V3(S.pos.x, 0, S.pos.z) : u.home, ex = to.x - f.position.x, ez = to.z - f.position.z, e = Math.hypot(ex, ez);
+        u.walk = e > 1.5 ? 1.8 : 0; u.wave = close && e <= 1.5 ? 1 : 0;
+        if (e > 1.5) { const sp = Math.min(e, 3.4 * dt); f.position.x += ex / e * sp; f.position.z += ez / e * sp; f.position.y = G.groundH(f.position.x, f.position.z); f.rotation.y = Math.atan2(ex, ez); }
+        else if (close) f.rotation.y = Math.atan2(S.pos.x - f.position.x, S.pos.z - f.position.z);
+      } else if (close) f.rotation.y = G.lerp(f.rotation.y, Math.atan2(S.pos.x - f.position.x, S.pos.z - f.position.z), 1 - Math.exp(-dt * 3));
+      u.look = close ? S.pos.clone().setY(S.pos.y + 1) : null;
+      G.animFigure(f, T, dt);
+    }
+    // sorpresas (solo volando libre, sin trabajo)
+    if (VIDA.ev) VIDA.ev.tick(dt);
+    else if (!run && !S.ground && save.done >= 3) { VIDA.evT -= dt; if (VIDA.evT < 0) { VIDA.evT = 200 + Math.random() * 160; startEvent(save.done >= 6 && Math.random() < .6 ? 'patrulla' : 'tormenta'); } }
+  }
+  function startEvent(kind) {
+    evEnd();
+    if (kind === 'patrulla') {
+      const back = V3(Math.sin(S.yaw), 0, Math.cos(S.yaw)).multiplyScalar(500), H = hunters(1, S.pos.clone().add(back).setY(S.pos.y + 60));
+      let lost = 0, t = 0; setRadar(true, 'PERDIENDO A LA PATRULLA'); G.radioBlip();
+      VIDA.ev = {
+        obj: '¡Te sigue una patrulla federal! Vuela bajito (menos de 60 m) para perderla.',
+        tick(dt) {
+          t += dt; H.tick(dt, { noShoot: true }); lost = agl() < 60 ? lost + dt : Math.max(0, lost - dt * .5); meter(lost / 12, agl() >= 60);
+          if (lost >= 12) { save.money += 4000; store(); G.say('¡LA PERDISTE!   +$4,000', 3.5); evEnd(); }
+          else if (t > 90) { G.say('LA PATRULLA SE CANSÓ DE SEGUIRTE', 3); evEnd(); }
+        },
+        end() { setRadar(false); for (const h of H.hs) h.g.visible = false; },
+      };
+      G.say('¡PATRULLA!', 2.5);
+    } else {
+      const prev = G.preset; G.applyPreset(G.PRESET_BY_NAME.TORMENTA); S.turb = .5; let t = 0; G.radioBlip();
+      VIDA.ev = {
+        obj: 'Se soltó una tormenta: aguanta el viento o aterriza en una pista.',
+        tick(dt) { t += dt; if (t > 110) { G.say('YA PASÓ LA TORMENTA', 3); evEnd(); } },
+        end() { S.turb = 0; G.applyPreset(prev.storm ? G.PRESETS[1] : prev); },
+      };
+      G.say('¡SE VIENE UNA TORMENTA!', 3);
+    }
+    obj(VIDA.ev.obj, 'DINERO ' + pesos(save.money)); hintT = 3;
+  }
+  function evEnd() { if (!VIDA.ev) return; const e = VIDA.ev; VIDA.ev = null; e.end(); hintT = 0; }
+  function passTime() { // al terminar un trabajo, avanza la hora del día
+    VIDA.dayI = (VIDA.dayI + 1) % DAY.length; const n = DAY[VIDA.dayI];
+    G.applyPreset(G.PRESET_BY_NAME[n]);
+    setTimeout(() => G.say('PASA EL TIEMPO  ·  ' + n, 3), 4200);
+  }
+
   // Para pruebas automáticas.
   $('#jobBtn').onclick = () => { if (G.free && !run && jobAt) jobsPanel(); };
   applyUpgrades(); cloudInit();
-  window.__H = { MUS, setClose: v => closeOn = v, begin: id => begin(CHAPTERS.find(c => c.id === id)), save, chapters, JOBS, beginJob, hangar, get job() { return job; }, get run() { return run; }, get rings() { return rings; }, VO, cam, F };
+  window.__H = { VIDA, startEvent, evEnd, fail, get current() { return current; }, MUS, setClose: v => closeOn = v, begin: id => begin(CHAPTERS.find(c => c.id === id)), save, chapters, JOBS, beginJob, hangar, get job() { return job; }, get run() { return run; }, get rings() { return rings; }, VO, cam, F };
 }

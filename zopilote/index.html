@@ -115,6 +115,11 @@ body.cine #jobBtn,body:not(.playing) #jobBtn{display:none}
 #fmNow.on{display:flex}#fmNow i{font-style:normal;color:#5cff7a}#fmNow span{overflow:hidden;text-overflow:ellipsis}
 body.cine #fmNow,body.meter #fmNow{opacity:0;pointer-events:none}
 #flash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:40;transition:opacity .35s}#flash.on{opacity:.85;transition:none}
+#coach{position:fixed;left:50%;bottom:19vh;transform:translateX(-50%) translateY(-8px);max-width:min(78vw,520px);padding:12px 20px 14px;background:rgba(14,10,6,.72);border:1px solid rgba(232,190,120,.45);border-radius:14px;text-align:center;font-size:17px;line-height:1.35;color:#f6ead6;opacity:0;pointer-events:none;transition:opacity .35s,transform .35s;z-index:6;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+#coach.on{opacity:1;transform:translateX(-50%) translateY(0)}
+#coach small{display:block;font-size:10px;letter-spacing:.2em;color:#e8be78;margin-bottom:6px}
+#coach b{color:#ffd28a}
+body.cine #coach{opacity:0}
 #panel .cred2{font-size:10px;letter-spacing:.12em;opacity:.5;text-align:center;margin:14px 0 4px;line-height:1.7}
 #panel .fmnow{text-align:center;font-size:15px;letter-spacing:.06em;color:#9dffb0;margin:4px 0 2px;min-height:1.4em}
 #panel .fmctl button{letter-spacing:.1em;padding:12px 18px;font-size:14px}
@@ -146,6 +151,7 @@ body.cine #fmNow,body.meter #fmNow{opacity:0;pointer-events:none}
 <canvas id="map" class="hud"></canvas>
 <div id="warn" class="hud">PÉRDIDA</div>
 <div id="msg" class="hud"></div>
+<div id="coach"></div>
 <div id="tl"><div id="obj" class="hud"><small>OBJETIVO</small><span id="objT"></span><em id="objP"></em></div>
 <div id="radio" class="hud"><small id="radW"></small><span id="radT"></span></div></div>
 <div id="mk" class="hud"><i></i><span id="mkT"></span></div>
@@ -169,7 +175,7 @@ body.cine #fmNow,body.meter #fmNow{opacity:0;pointer-events:none}
   <div id="load">CARGANDO LA SIERRA…</div>
   <div id="menu" class="hidden"><button id="bCont" class="main" style="display:none">CONTINUAR</button><button id="bStory">HISTORIA</button><button id="bFree">MUNDO ABIERTO</button><button id="bAj">AJUSTES</button></div>
   <div id="help"></div>
-  <div id="cred">Música: "Del Rio Bravo" y "Sancho Panza gets a Latte" · Kevin MacLeod (incompetech.com) · CC BY 4.0</div>
+  <div id="cred">Música: "Del Rio Bravo", "Sancho Panza gets a Latte" y "Smoking Gun" · Kevin MacLeod (incompetech.com) · CC BY 4.0</div>
 </div>
 <script type="module" src="./main.js"></script>
 </body>
