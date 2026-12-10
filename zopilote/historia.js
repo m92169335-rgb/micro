@@ -306,7 +306,7 @@ export function init(G) {
   }
 
   /* ============================ MÚSICA ============================ */
-  // Tema (guitarra ochentera) en el título, tarjetas, escenas y menús; tensión en las misiones duras.
+  // Del Rio Bravo (Kevin MacLeod, CC BY 4.0) en título y menús; tema de guitarra en tarjetas y escenas; tensión en las misiones duras.
   // En vuelo normal se deja solo el motor. Baja sola cuando alguien habla.
   const MUS = { bufs: {}, loading: {}, cur: null, src: null, g: null };
   function musBuf(n) {
@@ -314,12 +314,13 @@ export function init(G) {
     MUS.loading[n] = fetch('musica/' + n + '.mp3').then(r => r.arrayBuffer()).then(b => G.ac.decodeAudioData(b)).then(b => MUS.bufs[n] = b).catch(() => { });
   }
   function musWant() {
-    if (!G.started || $('#panel').classList.contains('on') || $('#card').classList.contains('on') || body.classList.contains('cine')) return 'tema';
+    if (!G.started || $('#panel').classList.contains('on')) return 'rio'; // título y menús: Del Rio Bravo
+    if ($('#card').classList.contains('on') || body.classList.contains('cine')) return 'tema';
     if (current && current.tense) return 'tension';
     return null;
   }
   setInterval(() => {
-    const ac = G.ac; if (!ac) return; musBuf('tema'); musBuf('tension'); // se cargan desde el principio
+    const ac = G.ac; if (!ac) return; musBuf('rio'); musBuf('tema'); musBuf('tension'); // se cargan desde el principio
     const want = musWant(), t = ac.currentTime;
     if (want !== MUS.cur) {
       const buf = want && musBuf(want); if (want && !buf) return; // espera a que cargue
@@ -327,7 +328,7 @@ export function init(G) {
       MUS.cur = want; MUS.src = MUS.g = null;
       if (want) { const s = ac.createBufferSource(); s.buffer = buf; s.loop = true; const g = ac.createGain(); g.gain.value = 0; s.connect(g); g.connect(ac.destination); s.start(); MUS.src = s; MUS.g = g; }
     }
-    if (MUS.g) { const base = MUS.cur === 'tension' ? .38 : .5, talking = VO.src || VO.lvl > .05; MUS.g.gain.setTargetAtTime(base * G.AJ.mus * (talking ? .35 : 1) * (G.paused && !$('#panel').classList.contains('on') ? 0 : 1), t, .6); }
+    if (MUS.g) { const base = MUS.cur === 'tension' ? .38 : MUS.cur === 'rio' ? .55 : .5, talking = VO.src || VO.lvl > .05; MUS.g.gain.setTargetAtTime(base * G.AJ.mus * (talking ? .35 : 1) * (G.paused && !$('#panel').classList.contains('on') ? 0 : 1), t, .6); }
   }, 120);
 
   /* ============================ MENÚS ============================ */

@@ -39,6 +39,7 @@ body.touch .touch-only{display:block}
 #title:before,#title:after{content:"";position:absolute;left:0;right:0;height:7vh;background:#000}
 #title:before{top:0}#title:after{bottom:0}
 #title h1{font-weight:200;font-size:clamp(34px,min(11vw,17vh),120px);letter-spacing:.42em;margin-right:-.42em;color:#f6efe2}
+#cred{position:absolute;bottom:calc(7vh + 6px);left:0;right:0;text-align:center;font-size:9px;letter-spacing:.12em;opacity:.45;z-index:1}
 #title p{margin-top:1.6vh;font-size:12px;letter-spacing:.45em;opacity:.75;text-align:center;line-height:2}
 #go{margin-top:4.5vh;font:inherit;font-size:13px;letter-spacing:.5em;padding:15px 34px 15px 40px;color:#f6efe2;background:transparent;border:1px solid rgba(246,239,226,.6);border-radius:2px}
 #load{margin-top:4.5vh;font-size:11px;letter-spacing:.4em;opacity:.7}
@@ -138,6 +139,7 @@ body.reading #dlg p{display:none}
   <div id="load">CARGANDO LA SIERRA…</div>
   <div id="menu" class="hidden"><button id="bCont" class="main" style="display:none">CONTINUAR</button><button id="bStory">HISTORIA</button><button id="bFree">VUELO LIBRE</button><button id="bAj">AJUSTES</button></div>
   <div id="help"></div>
+  <div id="cred">Música: "Del Rio Bravo" · Kevin MacLeod (incompetech.com) · CC BY 4.0</div>
 </div>
 <script type="module" src="./main.js"></script>
 </body>
