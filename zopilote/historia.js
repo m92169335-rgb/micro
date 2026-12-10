@@ -306,7 +306,7 @@ export function init(G) {
   }
 
   /* ============================ MÚSICA ============================ */
-  // Del Rio Bravo (Kevin MacLeod, CC BY 4.0) en título y menús; tema de guitarra en tarjetas y escenas; tensión en las misiones duras.
+  // Del Rio Bravo (Kevin MacLeod, CC BY 4.0) en título y menús; Sancho Panza gets a Latte (Kevin MacLeod, CC BY 4.0) en tarjetas y escenas; tensión en las misiones duras.
   // En vuelo normal se deja solo el motor. Baja sola cuando alguien habla.
   const MUS = { bufs: {}, loading: {}, cur: null, src: null, g: null };
   function musBuf(n) {
@@ -315,12 +315,12 @@ export function init(G) {
   }
   function musWant() {
     if (!G.started || $('#panel').classList.contains('on')) return 'rio'; // título y menús: Del Rio Bravo
-    if ($('#card').classList.contains('on') || body.classList.contains('cine')) return 'tema';
+    if ($('#card').classList.contains('on') || body.classList.contains('cine')) return 'sancho';
     if (current && current.tense) return 'tension';
     return null;
   }
   setInterval(() => {
-    const ac = G.ac; if (!ac) return; musBuf('rio'); musBuf('tema'); musBuf('tension'); // se cargan desde el principio
+    const ac = G.ac; if (!ac) return; musBuf('rio'); musBuf('sancho'); musBuf('tension'); // se cargan desde el principio
     const want = musWant(), t = ac.currentTime;
     if (want !== MUS.cur) {
       const buf = want && musBuf(want); if (want && !buf) return; // espera a que cargue
