@@ -1295,6 +1295,29 @@ const S = { pos: new THREE.Vector3(), yaw: 0, pitch: 0, roll: 0, V: 0, vs: 0, th
 const HOOK = {}; // la historia se cuelga aquí (choque, etc.)
 const SMOKE = C('#2a2622'), MIST = C('#e8eef0');
 const IN = { p: 0, r: 0, brake: 0, kp: 0, kr: 0, tp: 0, tr: 0, tActive: false };
+/* ---------- Volar inclinando el celular (gravedad del acelerómetro, relativa a cómo lo tenías al empezar) ---------- */
+const TILT = { g: null, g0: null };
+function tiltScreen(a) { // pasa del eje del teléfono al eje de la pantalla (vertical u horizontal)
+  const ang = ((screen.orientation && screen.orientation.angle) ?? window.orientation ?? 0) | 0;
+  return ang === 90 ? [-a.y, a.x, a.z] : ang === -90 || ang === 270 ? [a.y, -a.x, a.z] : ang === 180 ? [-a.x, -a.y, a.z] : [a.x, a.y, a.z];
+}
+addEventListener('devicemotion', e => {
+  const a = e.accelerationIncludingGravity; if (!a || a.x == null) return; const v = tiltScreen(a);
+  if (!TILT.g) TILT.g = v; else for (let i = 0; i < 3; i++) TILT.g[i] += (v[i] - TILT.g[i]) * .22;
+  if (!TILT.g0) TILT.g0 = TILT.g.slice();
+});
+function tiltCenter() { TILT.g0 = TILT.g ? TILT.g.slice() : null; }
+async function enableTilt() {
+  try { if (typeof DeviceMotionEvent !== 'undefined' && DeviceMotionEvent.requestPermission) { if (await DeviceMotionEvent.requestPermission() !== 'granted') return false; } } catch (e) { return false; }
+  tiltCenter(); return true;
+}
+function tiltInput() {
+  if (!AJ.tilt || !TILT.g || !TILT.g0) return null;
+  const [r, u, z] = TILT.g, [r0, u0, z0] = TILT.g0, dead = (x, d) => Math.sign(x) * Math.max(0, Math.abs(x) - d);
+  const roll = Math.atan2(r0 * u - u0 * r, r0 * r + u0 * u) * 57.3;   // girar como volante (a la derecha = positivo)
+  const pitch = Math.atan2(u0 * z - z0 * u, u0 * u + z0 * z) * 57.3;  // inclinar la parte de arriba hacia afuera = positivo
+  return [clamp(-dead(pitch, 3) / 22, -1, 1) * (AJ.inv ? -1 : 1), clamp(dead(roll, 3) / 28, -1, 1)];
+}
 function resetPlane() {
   const u = -STRIP.L / 2 + 25;
   S.pos.set(STRIP.x + u * STRIP.dx, STRIP.h, STRIP.z + u * STRIP.dz);
@@ -1306,7 +1329,8 @@ const fwd = new THREE.Vector3(), upv = new THREE.Vector3(), tmpQ = new THREE.Qua
 function flight(dt) {
   if (S.crashed > 0) { S.crashed -= dt; if (S.crashed <= 0) resetPlane(); return; }
   const kb = 1 - Math.exp(-dt * 6);
-  IN.p = lerp(IN.p, IN.tActive ? IN.tp : IN.kp, kb); IN.r = lerp(IN.r, IN.tActive ? IN.tr : IN.kr, kb);
+  const ti = !IN.tActive && !G.lock ? tiltInput() : null;
+  IN.p = lerp(IN.p, IN.tActive ? IN.tp : ti ? ti[0] : IN.kp, kb); IN.r = lerp(IN.r, IN.tActive ? IN.tr : ti ? ti[1] : IN.kr, kb);
   const V = S.V, eff = clamp((V - 6) / 22, 0, 1);
   const lift = Math.min(1, (V / (25 + 5 * S.load)) ** 2);
   // motor fallando: tose y se apaga a ratos
@@ -1339,9 +1363,10 @@ function flight(dt) {
     const ez = AJ.dif === 'facil'; // modo fácil: aguanta aterrizajes más duros
     if (!S.ground && (sink > (8.5 + 3.5 * UP.tren) * (ez ? 1.6 : 1) || Math.abs(S.roll) > (ez ? .62 : .45) || S.pitch < (ez ? -.3 : -.22) || n.y < .92)) return crash();
     if (S.ground && S.V > 12 && n.y < .9) return crash();
-    if (!S.ground) { for (let k = 0; k < 16; k++) puff(S.pos.x + (Math.random() - .5) * 4, gh + .3, S.pos.z + (Math.random() - .5) * 4, (Math.random() - .5) * 5, 1 + Math.random() * 2, (Math.random() - .5) * 5, 2.2); say(sink < 2.5 ? 'Aterrizaje de seda' : 'Aterrizaste', 2.5); }
+    if (!S.ground) { for (let k = 0; k < 16; k++) puff(S.pos.x + (Math.random() - .5) * 4, gh + .3, S.pos.z + (Math.random() - .5) * 4, (Math.random() - .5) * 5, 1 + Math.random() * 2, (Math.random() - .5) * 5, 2.2); rateLanding(sink, fwd); }
     S.pos.y = gh; S.ground = true;
   } else if (S.pos.y > gh + .4) S.ground = false;
+  if (!S.ground) S.airT = (S.airT || 0) + dt;
   if (Math.abs(S.pos.x) > HALF - 600 || Math.abs(S.pos.z) > HALF - 600) say('Regresa a la sierra', 1);
   // Polvo al rodar
   if (S.ground && S.V > 3) {
@@ -1415,6 +1440,26 @@ function updateCamera(dt) {
 
 /* ============================ HUD Y MENSAJES ============================ */
 let msgT = 0;
+// Calificación de aterrizajes: suave + centrado + derecho = 3 estrellas
+function rateLanding(sink, fwd) {
+  const air = S.airT; S.airT = 0;
+  let S0 = null, uv = null;
+  for (const s0 of STRIPS) { const p = stripLocal(S.pos.x, S.pos.z, s0); if (Math.abs(p[0]) < s0.L / 2 + 10 && Math.abs(p[1]) < s0.W / 2 + 4) { S0 = s0; uv = p; } }
+  if (!S0 || air < 5) { say(sink < 2.5 ? 'Aterrizaje de seda' : 'Aterrizaste', 2.5); return; }
+  const fl = Math.hypot(fwd.x, fwd.z) || 1, ang = Math.acos(Math.min(1, Math.abs(fwd.x * S0.dx + fwd.z * S0.dz) / fl)) * 57.3;
+  const suave = sink < 2.2, centrado = Math.abs(uv[1]) < S0.W * .2, derecho = ang < 7 && Math.abs(S.roll) < .1;
+  const n = Math.max(1, suave + centrado + derecho);
+  const tip = n === 3 ? '' : !suave ? 'Baja más suave' : !centrado ? 'Toca en el centro de la pista' : 'Llega derechito con la pista';
+  showStars(n, tip);
+  if (HOOK.land) HOOK.land(n, S0);
+}
+function showStars(n, tip) {
+  const el = $('#land'); if (!el) return;
+  el.innerHTML = `<b>${'<i>★</i>'.repeat(n)}${'<i class="off">★</i>'.repeat(3 - n)}</b><span>${['', 'ATERRIZASTE', 'BUEN ATERRIZAJE', 'ATERRIZAJE PERFECTO'][n]}</span>${tip ? `<small>${tip}</small>` : ''}`;
+  el.classList.remove('on'); void el.offsetWidth; el.classList.add('on');
+  clearTimeout(showStars.t); showStars.t = setTimeout(() => el.classList.remove('on'), 3200);
+  if (AC && SFX) { const t = AC.currentTime; for (let i = 0; i < n; i++) { const o = AC.createOscillator(), g = AC.createGain(); o.type = 'triangle'; o.frequency.value = [660, 880, 1320][i]; g.gain.setValueAtTime(0, t + i * .14); g.gain.linearRampToValueAtTime(.18, t + i * .14 + .02); g.gain.exponentialRampToValueAtTime(.001, t + i * .14 + .35); o.connect(g).connect(SFX); o.start(t + i * .14); o.stop(t + i * .14 + .4); } }
+}
 function say(t, s) { const m = $('#msg'); if (m.textContent !== t) m.textContent = t; m.style.opacity = 1; msgT = s; }
 const CARD = ['N', 'NE', 'E', 'SE', 'S', 'SO', 'O', 'NO'];
 function hud(dt) {
@@ -1482,7 +1527,7 @@ function minimap() {
 
 /* ============================ CONTROLES ============================ */
 // Ajustes del jugador (se guardan en el celular)
-const AJ = Object.assign({ sfx: 1, voz: 1, mus: .7, radio: .8, sens: 1, inv: false, gfx: 'auto', dif: 'normal' }, (() => { try { return JSON.parse(localStorage.getItem('zopilote_aj')) || {}; } catch (e) { return {}; } })());
+const AJ = Object.assign({ sfx: 1, voz: 1, mus: .7, radio: .8, sens: 1, inv: false, gfx: 'auto', dif: 'normal', tilt: false }, (() => { try { return JSON.parse(localStorage.getItem('zopilote_aj')) || {}; } catch (e) { return {}; } })());
 /* ---------- Calidad gráfica: AUTO mide los cuadros por segundo y baja detalle si el celular se traba ---------- */
 const GFX_T = [ // 0 ALTO · 1 MEDIO · 2 BAJO · 3 MÍNIMO
   { pr: Math.min(devicePixelRatio || 1, isTouch ? 1.5 : 1.75), sh: 2048, bloom: true, near: 240, far: 1 },
@@ -1878,7 +1923,7 @@ const G = { THREE, S, IN, HOOK, UP, paintPlane: (stripe, trim) => { PAINT.stripe
   PRESETS, PRESET_BY_NAME, applyPreset: p => applyPreset(p), get preset() { return preset; }, drive: null, tick: null, lock: false, paused: false, muteEngine: false, duck: 0, get ac() { return AC; }, rival: null,
   AJ, saveAJ, GFX, setGfx, AMB, ambLevels: () => amb && Object.fromEntries(["rain", "waves", "fire", "crowd", "party", "ins"].map(k => [k, +amb[k].gain.value.toFixed(3)])), mapTarget: null, setRadioText,
   snapCam: () => { camPos.set(S.pos.x + Math.sin(S.yaw) * 16, S.pos.y + 4.5, S.pos.z + Math.cos(S.yaw) * 16); }, free: false,
-  get started() { return started; }, set started(v) { started = v; }, startAudio: () => { if (!AC) startAudio(); }, smooth, lerp, clamp };
+  get started() { return started; }, set started(v) { if (v && !started) tiltCenter(); started = v; }, startAudio: () => { if (!AC) startAudio(); if (AJ.tilt) enableTilt(); }, enableTilt, tiltCenter, get tiltOk() { return !!TILT.g; }, smooth, lerp, clamp };
 window.G = G;
 let started = false, last = performance.now(), T = 0;
 const sunScr = new THREE.Vector3();

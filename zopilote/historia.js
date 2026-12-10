@@ -139,7 +139,7 @@ export function init(G) {
   function cam(pos, look, fov = 42) { camT = 0; SHOT.on = true; camFn = typeof pos === 'function' ? pos : () => [pos, look, fov]; G.tick(0); }
   function camOff() { camFn = null; SHOT.on = false; G.snapCam(); }
   const chase = (back, up, side, fov = 46) => () => { const fx = -Math.sin(S.yaw), fz = -Math.cos(S.yaw), rx = Math.cos(S.yaw), rz = -Math.sin(S.yaw); return [V3(S.pos.x - fx * back + rx * side, S.pos.y + up, S.pos.z - fz * back + rz * side), V3(S.pos.x + fx * 8, S.pos.y + 1.2, S.pos.z + fz * 8), fov]; };
-  function cine(on) { body.classList.toggle('cine', on); G.lock = on; if (on) { $('#obj').classList.remove('on'); $('#mk').style.opacity = 0; } }
+  function cine(on) { if (!on && G.lock) G.tiltCenter(); body.classList.toggle('cine', on); G.lock = on; if (on) { $('#obj').classList.remove('on'); $('#mk').style.opacity = 0; } }
 
   /* ============================ VOCES (ElevenLabs) ============================ */
   // voces/voces.json dice qué dice cada audio y cuáles existen. Cada línea suena sola si su audio está.
@@ -504,7 +504,7 @@ export function init(G) {
     else if (a === 'next') begin(CHAPTERS.find(c => c.id === current.id + 1 && !c.fin));
     else if (a === 'menu') chapters();
     else if (a === 'free') startFree();
-    else if (a === 'resume') { $('#panel').classList.remove('on'); G.paused = false; G.muteEngine = false; if (G.ac) G.ac.resume(); }
+    else if (a === 'resume') { $('#panel').classList.remove('on'); G.paused = false; G.tiltCenter(); G.muteEngine = false; if (G.ac) G.ac.resume(); }
     else if (a === 'title') toTitle();
     else if (a === 'reset') { kill(); job = null; $('#panel').classList.remove('on'); G.paused = false; G.muteEngine = false; G.resetPlane(); }
     else if (a === 'skip') { if (current) complete(current); }
@@ -516,9 +516,11 @@ export function init(G) {
     else if (a === 'jobRetry') { const j = job; kill(); toStrip(j.from); beginJob(j); }
     else if (a === 'jobQuit') { const j = job; kill(); job = null; if (j && S.crashed) toStrip(j.from); $('#panel').classList.remove('on'); G.paused = false; G.muteEngine = false; if (G.ac) G.ac.resume(); }
     else if (a === 'ch') begin(CHAPTERS.find(c => c.id === +b.dataset.id));
-    else if (a === 'aj') { const k = b.dataset.k, v = b.dataset.v; G.AJ[k] = v === 'true' ? true : v === 'false' ? false : v === 'auto' || isNaN(+v) ? v : +v; G.saveAJ(); ajustes(b.closest('#panel').querySelector('.row button').dataset.a); }
+    else if (a === 'aj') { const k = b.dataset.k, v = b.dataset.v;
+      if (k === 'tilt' && v === 'true') G.enableTilt().then(ok => { setTimeout(() => { if (!ok || !G.tiltOk) { G.AJ.tilt = false; G.saveAJ(); G.say(ok ? 'ESTE APARATO NO TIENE SENSOR DE MOVIMIENTO' : 'EL CELULAR NO DIO PERMISO AL SENSOR', 3.5); } }, 1200); }); G.AJ[k] = v === 'true' ? true : v === 'false' ? false : v === 'auto' || isNaN(+v) ? v : +v; G.saveAJ(); ajustes(b.closest('#panel').querySelector('.row button').dataset.a); }
     else if (a === 'close') $('#panel').classList.remove('on');
     else if (a === 'ajP') ajustes('pause');
+    else if (a === 'tiltC') { G.tiltCenter(); G.say('CELULAR CENTRADO', 1.8); }
     else if (a === 'easy') { G.AJ.dif = 'facil'; G.saveAJ(); G.say('MODO FÁCIL ACTIVADO', 2.5); b.closest('#panel').querySelector('[data-a=retry]').click(); }
     else if (a === 'pause') $('#bPause').onclick();
     else if (a === 'fmP') openRadio('pause');
@@ -582,6 +584,7 @@ export function init(G) {
       <div class="opt">Motor y sonidos${seg('sfx', [[0, 'NO'], [.5, 'BAJO'], [1, 'ALTO']])}</div>
       <div class="opt">Voces${seg('voz', [[0, 'NO'], [.6, 'BAJO'], [1, 'ALTO']])}</div>
       <div class="opt">Música${seg('mus', [[0, 'NO'], [.4, 'BAJO'], [.7, 'ALTO']])}</div>
+      ${G.isTouch ? `<div class="opt">Control${seg('tilt', [[false, 'DEDO'], [true, 'INCLINAR CELULAR']])}</div>${A.tilt ? '<div class="opt">Si la avioneta se va sola de lado<div class="seg"><button data-a="tiltC">CENTRAR AQUÍ</button></div></div>' : ''}` : ''}
       <div class="opt">Dificultad${seg('dif', [['normal', 'NORMAL'], ['facil', 'FÁCIL']])}</div>
       <div class="opt">Gráficos${seg('gfx', [['auto', 'AUTO'], [0, 'ALTO'], [1, 'MEDIO'], [2, 'BAJO']])}</div>
       <div class="opt">Sensibilidad del dedo${seg('sens', [[.7, 'SUAVE'], [1, 'NORMAL'], [1.4, 'RÁPIDA']])}</div>
@@ -625,14 +628,14 @@ export function init(G) {
     F.N.visible = false; F.GUERO.userData.wave = 0; cine(false); camOff();
     obj('Despega desde la pista de Tepalcate.');
     target(V3(...xyz(ST, 200, 0, 20)), 'PISTA');
-    const tq = G.isTouch, up = G.AJ.inv ? 'ABAJO' : 'ARRIBA';
+    const tq = G.isTouch, tl = tq && G.AJ.tilt, up = G.AJ.inv ? 'ABAJO' : 'ARRIBA';
     coach('APRENDE A VOLAR · 1 DE 3', tq ? 'Sube el <b>MOTOR</b>: arrastra la barra de la derecha hasta arriba.' : 'Sube el <b>MOTOR</b>: mantén <b>↑</b> o <b>Shift</b>.');
     await until(() => S.thr > .85 || !S.ground);
     coach('APRENDE A VOLAR · 2 DE 3', 'Agarra vuelo por la pista… espera a <b>90 km/h</b>.');
     await until(() => S.V * 3.6 > 85 || !S.ground);
-    coach('APRENDE A VOLAR · 3 DE 3', tq ? `¡Ahora! Desliza el dedo izquierdo hacia <b>${up}</b> para despegar.` : '¡Ahora! Mantén <b>W</b> para despegar.');
+    coach('APRENDE A VOLAR · 3 DE 3', tl ? `¡Ahora! Inclina el celular <b>${G.AJ.inv ? 'hacia el frente' : 'hacia ti'}</b> para despegar.` : tq ? `¡Ahora! Desliza el dedo izquierdo hacia <b>${up}</b> para despegar.` : '¡Ahora! Mantén <b>W</b> para despegar.');
     await until(() => !S.ground && agl() > 12);
-    coach('¡ESTÁS VOLANDO!', tq ? 'Para girar, mueve el dedo a los <b>lados</b>.' : 'Para girar usa <b>A</b> y <b>D</b>.', 6);
+    coach('¡ESTÁS VOLANDO!', tl ? 'Para girar, gira el celular como <b>volante</b>.' : tq ? 'Para girar, mueve el dedo a los <b>lados</b>.' : 'Para girar usa <b>A</b> y <b>D</b>.', 6);
     S.spray = 1; let hinted = false, warned = 0; const listo = [0, 0, 0, 0];
     obj('Fumiga las 4 parcelas: una pasada bajita (menos de 20 m) a lo largo de las cuatro.');
     radio('ITZEL', 'Las parcelas están junto a la pista, del lado del río. Haz pasadas largas y bajitas: cada pasada riega las cuatro.', 7);
@@ -1531,6 +1534,12 @@ export function init(G) {
     setTimeout(() => G.say('PASA EL TIEMPO  ·  ' + n, 3), 4200);
   }
 
+  // Estrellas al aterrizar: en mundo abierto pagan bono
+  G.HOOK.land = n => {
+    if (!G.free || n < 2) return;
+    const bono = n === 3 ? 2000 : 800; save.money += bono; store();
+    G.say(`BONO DE ATERRIZAJE   +${pesos(bono)}`, 3);
+  };
   // Para pruebas automáticas.
   $('#jobBtn').onclick = () => { if (G.free && !run && jobAt) jobsPanel(); };
   applyUpgrades(); cloudInit();
