@@ -36,12 +36,29 @@ export function init(G) {
     GUEST2: G.makeFigure({ shirt: '#efe9dc', pants: '#3a3a40', hat: '#d9cfb4', brim: .2, mustache: 1, skin: '#a8775a', boots: '#3a2a1e' }),
   };
   for (const f of Object.values(F)) { f.visible = false; G.scene.add(f); }
-  function put(f, x, z, faceX, faceZ) { f.position.set(x, G.groundH(x, z), z); if (faceX !== undefined) f.rotation.y = Math.atan2(faceX - x, faceZ - z); f.visible = true; Object.assign(f.userData, { wave: 0, walk: 0, talk: 0, look: null }); return f; }
+  // Caminar o correr hasta un punto (speed m/s). Devuelve una promesa que se cumple al llegar.
+  function walkTo(f, x, z, speed = 1.4) {
+    const u = f.userData, tok = u.tok; u.walk = speed > 2.5 ? 2 : 1;
+    return every(dt => {
+      if (u.tok !== tok) return true; // alguien la volvió a colocar: se cancela
+      const ex = x - f.position.x, ez = z - f.position.z, e = Math.hypot(ex, ez);
+      if (e < .15) { u.walk = 0; return true; }
+      const st = Math.min(e, speed * dt); f.position.x += ex / e * st; f.position.z += ez / e * st; f.position.y = G.groundH(f.position.x, f.position.z);
+      f.rotation.y = G.lerp(f.rotation.y, Math.atan2(ex, ez), Math.min(1, dt * 8));
+    });
+  }
+  // Ir y venir cargando cajas (en segundo plano hasta que termine la escena).
+  function shuttle(f, A, B, speed = 1.3) {
+    let leg = 0; const tok = f.userData.tok; const loop = async () => { while (f.userData.tok === tok) { f.userData.carry = leg % 2 === 0; const [x, z] = leg % 2 === 0 ? B : A; await walkTo(f, x, z, speed); await sleep(.5); leg++; } };
+    loop().catch(() => { }); 
+  }
+  const bg = p => p.catch(() => { }); // tarea de fondo: se cancela sola al terminar el capítulo
+  function put(f, x, z, faceX, faceZ) { f.position.set(x, G.groundH(x, z), z); if (faceX !== undefined) f.rotation.y = Math.atan2(faceX - x, faceZ - z); f.visible = true; f.userData.tok = (f.userData.tok || 0) + 1; Object.assign(f.userData, { carry: 0, hug: 0, wave: 0, walk: 0, talk: 0, look: null }); return f; }
   // Quién de los muñecos dice cada línea.
   const FIG = { N: 'N', ITZEL: 'ITZEL', CUCA: 'CUCA', POETA: 'POETA', GUERO: 'GUERO', PEON: 'PEON1', GARZA: 'GARZA', WHITLOCK: 'WHITLOCK', CUERVO: 'CUERVO' };
   let speaker = null, spRadio = false; // quién habla ahora (para boca, mirada y retrato)
   const at = (S0, u, v) => G.stripAt(S0, u, v);
-  const hideAll = () => { for (const f of Object.values(F)) f.visible = false; };
+  const hideAll = () => { for (const f of Object.values(F)) { f.visible = false; f.userData.tok = (f.userData.tok || 0) + 1; } };
   const flare = { light: new THREE.PointLight('#ff3a1e', 0, 220, 1.25), ball: new THREE.Mesh(new THREE.SphereGeometry(.35, 10, 8), new THREE.MeshBasicMaterial({ color: new THREE.Color('#ff4a2a').multiplyScalar(9) })), on: false };
   flare.ball.visible = false; G.scene.add(flare.light, flare.ball);
   function flareAt(p) { flare.on = !!p; flare.ball.visible = !!p; flare.light.intensity = p ? 60 : 0; if (p) { flare.ball.position.copy(p).add(V3(0, 1.2, 0)); flare.light.position.copy(p).add(V3(0, 6, 0)); } }
@@ -639,7 +656,8 @@ export function init(G) {
     });
     S.eFail = 0; S.thr = 0; coach(); cine(true); target(null);
     put(F.N, S.pos.x + Math.cos(S.yaw) * 2.6, S.pos.z - Math.sin(S.yaw) * 2.6, S.pos.x + Math.cos(S.yaw) * 8, S.pos.z - Math.sin(S.yaw) * 8);
-    put(F.GUERO, S.pos.x + Math.cos(S.yaw) * 6, S.pos.z - Math.sin(S.yaw) * 6.5, F.N.position.x, F.N.position.z); F.GUERO.userData.wave = 1;
+    put(F.GUERO, S.pos.x + Math.cos(S.yaw) * 16, S.pos.z - Math.sin(S.yaw) * 14, F.N.position.x, F.N.position.z);
+    bg(walkTo(F.GUERO, S.pos.x + Math.cos(S.yaw) * 6, S.pos.z - Math.sin(S.yaw) * 6.5, 3.8).then(() => { F.GUERO.rotation.y = Math.atan2(F.N.position.x - F.GUERO.position.x, F.N.position.z - F.GUERO.position.z); F.GUERO.userData.wave = 1; })); // el Güero llega corriendo
     put(F.ITZEL, S.pos.x + Math.cos(S.yaw) * 7.5, S.pos.z - Math.sin(S.yaw) * 3, F.N.position.x, F.N.position.z);
     const c0 = F.N.position.clone();
     cam(t => [V3(c0.x + Math.cos(S.yaw) * 9 - Math.sin(S.yaw) * 6 + t * .2, c0.y + 1.6, c0.z - Math.sin(S.yaw) * 9 - Math.cos(S.yaw) * 6), V3(c0.x + Math.cos(S.yaw) * 2, c0.y + 1.1, c0.z - Math.sin(S.yaw) * 2), 40]);
@@ -734,7 +752,8 @@ export function init(G) {
     const ST = G.STRIP, S2 = G.STRIP2; onStrip(ST, -335); S.load = 1;
     car = car || G.makeCar(); car.visible = true; const [cx, cz] = at(ST, -318, -16); car.position.set(cx, G.groundH(cx, cz), cz); car.rotation.y = -ST.a - Math.PI / 2;
     put(F.POETA, ...at(ST, -326, -10), S.pos.x, S.pos.z); put(F.N, ...at(ST, -331, -6), ...at(ST, -326, -10));
-    put(F.PEON1, ...at(ST, -338, -4), S.pos.x, S.pos.z); put(F.PEON2, ...at(ST, -342, -7), S.pos.x, S.pos.z); F.PEON2.userData.walk = 1;
+    put(F.PEON1, ...at(ST, -320, -14), S.pos.x, S.pos.z); put(F.PEON2, ...at(ST, -336, -4), S.pos.x, S.pos.z);
+    shuttle(F.PEON1, at(ST, -320, -14), at(ST, -334, -3.2), 1.5); bg((async () => { await sleep(1.8); shuttle(F.PEON2, at(ST, -319, -15.5), at(ST, -336, -2.6), 1.3); })());
     cine(true);
     cam(t => [V3(...xyz(ST, -312 + t * .3, 3, 2.2)), V3(...xyz(ST, -330, -7, 1.4)), 40]);
     await cardOff();
@@ -1179,6 +1198,16 @@ export function init(G) {
     put(F.N, ...rel(3.2, -2.6), ...rel(6.5, -5)); put(F.ITZEL, ...rel(5.8, -2.2), ...rel(3.2, -2.6)); put(F.CUCA, ...rel(7, -5), ...rel(3.2, -2.6)); put(F.GUERO, ...rel(1.8, -5.4), ...rel(3.2, -2.6));
     cine(true); cam(P2(rel(10, 4), S.pos.y + 1.8), P2(rel(5, -3.4), S.pos.y + 1.2), 40); await cardOff();
     await talk([['ITZEL', 'La Golondrina es la única que nadie anda buscando. Está vieja… pero yo la arreglé.'], ['CUCA', 'Yo me quedo, mijo. Esta es mi casa. Llévatelos a ellos.'], ['N', 'Amá, no la voy a dejar aquí.'], ['CUCA', 'Tú vuela. Yo te espero con la radio prendida… como esperaba a tu papá.']]);
+    { // la despedida: Cuca abraza a su hijo mientras Itzel y el Güero corren a la avioneta
+      const nP = F.N.position.clone(), cP = F.CUCA.position, d = V3(cP.x - nP.x, 0, cP.z - nP.z).normalize(), side = V3(-d.z, 0, d.x);
+      put(F.CUCA, nP.x + d.x * .3, nP.z + d.z * .3, nP.x, nP.z); F.N.rotation.y = Math.atan2(d.x, d.z);
+      F.N.userData.hug = F.CUCA.userData.hug = 1;
+      const mid = nP.clone().addScaledVector(d, .15);
+      cam(t => [V3(mid.x + side.x * (3.1 - t * .1) - d.x * .6, nP.y + 1.62, mid.z + side.z * (3.1 - t * .1) - d.z * .6), V3(mid.x, nP.y + 1.42, mid.z), 34]);
+      bg(walkTo(F.ITZEL, ...rel(1.3, -1.1), 3.3).then(() => { F.ITZEL.visible = false; }));
+      bg(walkTo(F.GUERO, ...rel(.9, -1.2), 3.8).then(() => { F.GUERO.visible = false; }));
+      await sleep(3.4);
+    }
     await cardOn('', 'ESA NOCHE', ''); hideAll(); G.setFire([]); await preset('NOCHE');
     inAir(-2200, G.canyonZ(-2200), 75, yawAlongX(-2200, -1), 44); S.load = 1; G.muteEngine = false; G.planeLights(false);
     cine(false); camOff(); await cardOff();
