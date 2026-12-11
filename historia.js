@@ -320,7 +320,8 @@ export function init(G) {
   }
 
   /* ============================ ESTADOS DEL JUEGO ============================ */
-  let trucks = [], car = null, rings = [];
+  let trucks = [], car = null, rings = [], jobObjs = [], jobPreset = null;
+  const DROP = { on: false, req: 0 };
   function cleanup() { coach(); G.AMB.party = null; faceLight.intensity = 0; $('#jobBtn').classList.remove('on'); jobAt = null;
     G.drive = null; G.HOOK.crash = null; camOff(); cine(false); obj(''); target(null); radarSet(false);
     $('#dlg').classList.remove('on'); $('#radio').style.opacity = 0; $('#letter').classList.remove('on'); body.classList.remove('reading');
@@ -330,6 +331,7 @@ export function init(G) {
     for (const p of POL) p.visible = false; for (const h of HP) h.visible = false; if (boat) { boat.visible = false; boat.userData.pool.visible = false; }
     flareAt(null); G.setFire([]); G.planeLights(true); setRadar(false);
     S.eFail = 0; S.load = 0; S.turb = 0; S.spray = 0; G.muteEngine = false;
+    for (const o of jobObjs) G.scene.remove(o); jobObjs = []; DROP.on = false; $('#dropBtn').classList.remove('on'); if (jobPreset) { G.applyPreset(jobPreset); jobPreset = null; }
   }
   function begin(ch) {
     kill(); vidaOff(); current = ch; G.free = false; G.setPlaneModel('golondrina'); G.WIND.k = .5; G.paused = false; if (document.activeElement) document.activeElement.blur();
@@ -420,6 +422,7 @@ export function init(G) {
     MUS.loading[n] = fetch('musica/' + n + '.mp3').then(r => r.arrayBuffer()).then(b => G.ac.decodeAudioData(b)).then(b => MUS.bufs[n] = b).catch(() => { });
   }
   function musWant() {
+    if (window.__intro) return null; // mientras corre la intro del estudio, silencio
     if (FM.playing && G.started) return null; // suena tu radio: la música del juego se calla
     if (!G.started || ($('#panel').classList.contains('on') && $('#panel').dataset.k === 'menu')) return 'rio'; // título y menús de capítulos: Del Rio Bravo
     if ($('#panel').classList.contains('on')) return null; // pausa, ajustes y radio: en silencio
@@ -1384,6 +1387,10 @@ export function init(G) {
     { id: 'fle', cargo: 1, from: 'STRIP2', need: 6, t: 'Flete: cajas a la Playa del Faro', d: 'Abajo de 60 m todo el camino: arriba te ve el radar.', pay: 45000, run: () => jobFlete(G.PLAYA, 'Playa del Faro') },
     { id: 'pes', cargo: 1, from: 'PLAYA', need: 6, t: 'Pescado fresco a Tepalcate', d: 'Llega antes de que se eche a perder.', pay: 10000, run: () => jobDeliver(G.STRIP, 'Tepalcate', .85) },
     { id: 'fle2', cargo: 1, from: 'PLAYA', need: 6, t: 'Flete: cajas a la Selva Muda', d: 'Pegado al cañón, abajo de 60 m.', pay: 45000, run: () => jobFlete(G.STRIP2, 'Selva Muda') },
+    { id: 'mot', from: 'STRIP', need: 2, t: 'Vuelo de prueba del mecánico', d: 'Sube a 150 m para probar el motor arreglado… y regresa como puedas.', pay: 8000, run: jobMotor },
+    { id: 'par', from: 'STRIP2', need: 4, t: 'Víveres en paracaídas', d: 'Suelta 3 cajas sobre el humo del rancho. Paga según qué tan cerca caigan.', pay: 18000, run: jobParacaidas },
+    { id: 'hui', cargo: 1, from: 'STRIP', need: 7, t: 'Carga caliente a la Playa del Faro', d: 'Te va a seguir un helicóptero federal: piérdelo antes de aterrizar.', pay: 40000, run: () => jobHuida(G.PLAYA, 'Playa del Faro') },
+    { id: 'noc', cargo: 1, from: 'PLAYA', need: 8, t: 'Medicinas de noche a El Silencio', d: 'Ya oscureció. Solo hay fogatas para marcar la pista.', pay: 30000, run: () => jobNoche(G.STRIP3, 'El Silencio') },
     { id: 'poe', cargo: 1, from: 'STRIP3', need: 10, max: 11, t: 'Encargo del Poeta', d: 'Cajas a la Playa del Faro. Bajo el radar y sin preguntar.', pay: 60000, run: () => jobFlete(G.PLAYA, 'Playa del Faro') },
   ];
   let job = null, jobAt = null, hintT = 0;
@@ -1436,7 +1443,7 @@ export function init(G) {
     G.say(j.t.toUpperCase() + '  ·  ' + pesos(payOf(j)), 3);
     j.run().then(() => { if (run === r) jobDone(j); }).catch(e => { if (!(e instanceof Abort)) { console.error(e); jobFail('Algo salió mal.'); } });
   }
-  function jobDone(j) { kill(); job = null; const pay = payOf(j); save.money += pay; save.jobs = (save.jobs || 0) + 1; store(); G.radioBlip(); G.say(`¡TRABAJO TERMINADO!   +${pesos(pay)}`, 4); hintT = 4; passTime(); }
+  function jobDone(j) { kill(); job = null; const pay = Math.round(payOf(j) * (j.got == null ? 1 : j.got) / 100) * 100; j.got = null; save.money += pay; save.jobs = (save.jobs || 0) + 1; store(); G.radioBlip(); G.say(`¡TRABAJO TERMINADO!   +${pesos(pay)}`, 4); hintT = 4; passTime(); }
   function jobFail(why) {
     if (!run) return; const j = job; kill(); G.paused = true; G.muteEngine = true; $('#msg').style.opacity = 0;
     panel(`<h3>TRABAJO FALLIDO</h3><div class="sub">${j.t.toUpperCase()}</div><p class="quote">${why}</p>
@@ -1487,6 +1494,118 @@ export function init(G) {
       rings.forEach((r, k) => { r.visible = k >= i - 1 && k < i + 3; r.material.color.setHex(k === i ? 0xffffff : 0xffb062).multiplyScalar(k === i ? 2.4 : 2.2); });
     });
     prog(''); await landOn(G.STRIP, 'Tepalcate', '¡Les encantó! Regresa a Tepalcate y aterriza suavecito.');
+  }
+
+  // Motor recién arreglado que falla en el aire: regresa planeando a cualquier pista.
+  async function jobMotor() {
+    obj('Despega y sube a 150 m sobre el suelo para probar el motor.'); target(null);
+    await every(() => { prog('ALTURA ' + Math.max(0, Math.round(agl())) + ' DE 150 M'); return !S.ground && agl() > 150; });
+    S.eFail = 1; G.radioBlip(); G.say('¡EL MOTOR TOSE!', 3); prog('');
+    obj('¡Falla el motor! Baja la nariz para no perder velocidad y aterriza en la pista más cercana.');
+    const ks = Object.keys(STRIPK); let near = null, nd = 1e9;
+    for (const k of ks) { const S0 = G[k], d = Math.hypot(S.pos.x - S0.x, S.pos.z - S0.z); if (d < nd) { nd = d; near = k; } }
+    target(stripCenter(G[near]), STRIPK[near].toUpperCase());
+    await every(() => ks.some(k => landedOn(G[k], 2.5)));
+    S.eFail = 0;
+  }
+  // Claro del rancho: el lugar más plano en un anillo de 1.2–2.2 km alrededor de la Selva Muda (siempre el mismo).
+  let dropSpot = null;
+  function findDropSpot() {
+    if (dropSpot) return dropSpot;
+    const S0 = G.STRIP2; let best = null, bs = 1e9, sd = 11; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+    for (let i = 0; i < 300; i++) {
+      const a = rnd() * 6.283, r = 1200 + rnd() * 1000, x = S0.x + Math.cos(a) * r, z = S0.z + Math.sin(a) * r;
+      if ([[0, 0], [300, 0], [-300, 0], [0, 300], [0, -300]].some(([dx, dz]) => G.seaAt(x + dx, z + dz)) || Math.abs(z - G.riverZ(x)) < 70 || G.STRIPS.some(T0 => Math.hypot(T0.x - x, T0.z - z) < 500)) continue;
+      const h = G.groundH(x, z); let sl = 0; for (const [dx, dz] of [[30, 0], [-30, 0], [0, 30], [0, -30], [60, 0], [-60, 0], [0, 60], [0, -60]]) sl += Math.abs(G.groundH(x + dx, z + dz) - h);
+      if (sl < bs) { bs = sl; best = V3(x, h, z); }
+    }
+    return dropSpot = best;
+  }
+  function crateMesh() {
+    const g = new THREE.Group();
+    const box = new THREE.Mesh(new THREE.BoxGeometry(1.1, .8, .8), new THREE.MeshStandardMaterial({ color: '#8a6a44', roughness: .95 })); box.castShadow = true; g.add(box);
+    const band = new THREE.Mesh(new THREE.BoxGeometry(1.12, .1, .82), new THREE.MeshStandardMaterial({ color: '#3b2f25', roughness: .9 })); g.add(band);
+    const ch = new THREE.Group(); ch.position.y = .4; g.add(ch);
+    const cv = document.createElement('canvas'); cv.width = 128; cv.height = 8; const cx = cv.getContext('2d');
+    for (let i = 0; i < 8; i++) { cx.fillStyle = i % 2 ? '#e9e2d2' : '#d0612b'; cx.fillRect(i * 16, 0, 16, 8); }
+    const tx = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.SRGBColorSpace;
+    const canopy = new THREE.Mesh(new THREE.SphereGeometry(3, 16, 6, 0, 6.283, 0, 1.15), new THREE.MeshStandardMaterial({ map: tx, roughness: .85, side: THREE.DoubleSide }));
+    canopy.position.y = 4.4; canopy.scale.y = .7; canopy.castShadow = true; ch.add(canopy);
+    const lp = []; for (let i = 0; i < 8; i++) { const a = i / 8 * 6.283; lp.push(Math.cos(a) * .3, 0, Math.sin(a) * .3, Math.cos(a) * 2.75, 4.4 + Math.cos(1.15) * 3 * .7, Math.sin(a) * 2.75); }
+    const lg = new THREE.BufferGeometry(); lg.setAttribute('position', new THREE.Float32BufferAttribute(lp, 3));
+    ch.add(new THREE.LineSegments(lg, new THREE.LineBasicMaterial({ color: '#cfc8b8', transparent: true, opacity: .7 })));
+    ch.scale.setScalar(.05); g.userData.ch = ch; return g;
+  }
+  async function jobParacaidas() {
+    const P = findDropSpot(), crates = []; let left = 3, landed = 0, score = 0, cool = 0, last = '';
+    // marca en el suelo (una X de tela) y humo rojo que enseña el viento
+    const X = new THREE.Group(); const cm = new THREE.MeshBasicMaterial({ color: new THREE.Color('#e0602c'), polygonOffset: true, polygonOffsetFactor: -2 });
+    for (const r of [.785, -.785]) { const p = new THREE.Mesh(new THREE.PlaneGeometry(18, 2.2), cm); p.rotation.set(-Math.PI / 2, 0, r); X.add(p); }
+    const ring = new THREE.Mesh(new THREE.RingGeometry(11.4, 12.6, 48), new THREE.MeshBasicMaterial({ color: '#efe6d2', polygonOffset: true, polygonOffsetFactor: -2 })); ring.rotation.x = -Math.PI / 2; X.add(ring);
+    X.position.copy(P).setY(P.y + .25); G.scene.add(X); jobObjs.push(X); flareAt(P.clone().add(V3(16, 0, 0)).setY(G.groundH(P.x + 16, P.z)));
+    obj('Vuela al humo del rancho y suelta las 3 cajas: botón SOLTAR CAJA (o la barra espaciadora). Bajito y despacio caen más cerca. El humo te dice para dónde las lleva el viento.');
+    target(P.clone().setY(P.y + 6), 'RANCHO'); DROP.on = true; DROP.req = 0;
+    await every(dt => {
+      cool -= dt; const btn = $('#dropBtn'), canDrop = left > 0 && !S.ground && Math.hypot(S.pos.x - P.x, S.pos.z - P.z) < 900;
+      btn.classList.toggle('on', canDrop); btn.textContent = 'SOLTAR CAJA · ' + left;
+      if (DROP.req && canDrop && cool < 0) {
+        cool = .45; left--; DROP.req = 0; const c = crateMesh(), cp = Math.cos(S.pitch);
+        c.position.copy(S.pos).add(V3(0, -.6, 0)); G.scene.add(c); jobObjs.push(c);
+        crates.push({ g: c, t: 0, v: V3(-Math.sin(S.yaw) * cp * S.V + G.WIND.x, Math.sin(S.pitch) * S.V, -Math.cos(S.yaw) * cp * S.V + G.WIND.z), done: false, ph: Math.random() * 6 });
+        G.radioBlip();
+      }
+      if (!canDrop) DROP.req = 0; // un toque durante la espera se guarda y suelta la siguiente
+      for (const c of crates) {
+        if (c.done) continue; c.t += dt; const open = c.t > .9, k = open ? Math.min(1, (c.t - .9) * 1.8) : 0, g = c.g;
+        g.userData.ch.scale.setScalar(.05 + .95 * k);
+        const kh = 1 - Math.exp(-dt * (open ? 1.3 : .12)); c.v.x += (G.WIND.x - c.v.x) * kh; c.v.z += (G.WIND.z - c.v.z) * kh;
+        if (open) c.v.y += (-5.5 - c.v.y) * (1 - Math.exp(-dt * 2.2)); else c.v.y -= 9.8 * dt;
+        g.position.addScaledVector(c.v, dt); g.rotation.set(Math.sin(T * 1.3 + c.ph) * .12 * k, c.ph + T * .2 * k, Math.cos(T * 1.1 + c.ph) * .1 * k);
+        const wet = G.seaAt(g.position.x, g.position.z), gy = wet ? G.SEA_Y + .2 : G.groundH(g.position.x, g.position.z) + .4;
+        if (g.position.y <= gy) {
+          g.position.y = gy; g.rotation.set(0, c.ph, 0); g.userData.ch.visible = false; c.done = true; landed++;
+          const d = wet ? 1e9 : Math.hypot(g.position.x - P.x, g.position.z - P.z), pts = d < 12 ? 1 : d < 30 ? .7 : d < 60 ? .4 : 0; score += pts;
+          last = wet ? 'EN EL MAR' : Math.round(d) + ' M'; G.say(`CAJA ${landed}:  ${wet ? 'AL MAR' : Math.round(d) + ' m'}  ·  ${pts === 1 ? '¡EN EL BLANCO!' : pts >= .7 ? '¡CERCA!' : pts > 0 ? 'SE ALCANZA' : 'SE PERDIÓ'}`, 2.6);
+          for (let i = 0; i < 14; i++) G.puff(g.position.x, gy - .2, g.position.z, (Math.random() - .5) * 4, .5 + Math.random(), (Math.random() - .5) * 4, 1.2);
+        }
+      }
+      prog(`CAJAS POR SOLTAR ${left}  ·  EN EL SUELO ${landed} DE 3${last ? '  ·  ÚLTIMA A ' + last : ''}`);
+      if (landed >= 3) {
+        if (score <= 0) { jobFail('Ninguna caja cayó cerca. Suéltala un poquito ANTES de pasar sobre la X: la caja sigue avanzando al caer.'); return false; }
+        job.got = score / 3; return true;
+      }
+    });
+    flareAt(null);
+  }
+  // Un helicóptero federal te sigue: piérdelo (bajito o lejos) antes de aterrizar.
+  async function jobHuida(dest, label) {
+    S.load = 1; let t = 0, lost = 0, H = null, gone = false;
+    obj(`Lleva la carga a ${label}. Si te sigue la patrulla, piérdela antes de aterrizar.`); target(stripCenter(dest), label.toUpperCase());
+    await every(dt => {
+      t += dt;
+      if (!H && !S.ground && t > 10) {
+        const back = V3(Math.sin(S.yaw), 0, Math.cos(S.yaw)).multiplyScalar(420); H = hunters(1, S.pos.clone().add(back).setY(S.pos.y + 70));
+        setRadar(true, 'PERDIENDO AL HELICÓPTERO'); G.radioBlip(); G.say('¡UN HELICÓPTERO FEDERAL TE SIGUE!', 3);
+        obj('¡Te sigue un helicóptero! Vuela bajito (menos de 40 m) o aléjate para perderlo. No aterrices con él encima.');
+      }
+      if (H && !gone) {
+        const d = H.tick(dt, { noShoot: true }), low = agl() < 40;
+        lost = low || d > 700 ? lost + dt / EK() * (EK() > 1 ? 1.6 : 1) : Math.max(0, lost - dt * .6); meter(Math.min(1, lost / 10), !low && d < 700);
+        if (lost >= 10) { gone = true; setRadar(false); H.hide(); G.radioBlip(); G.say('¡LO PERDISTE!', 3); obj(`Ya no te ven. Aterriza en ${label}.`); }
+        else if (landedOn(dest, 2.5)) { jobFail('Aterrizaste con el helicóptero encima. Piérdelo primero: vuela bajito o métete al cañón.'); return false; }
+        return false;
+      }
+      return gone && landedOn(dest, 2.5);
+    });
+  }
+  // Aterrizaje de noche: la pista solo se ve por las fogatas.
+  async function jobNoche(dest, label) {
+    S.load = 1; jobPreset = G.preset; G.applyPreset(G.PRESET_BY_NAME.NOCHE); G.planeLights(true);
+    const spots = []; for (const u of [-.5, -.25, 0, .25, .5]) for (const sd of [-1, 1]) { const [x, z] = at(dest, u * dest.L, sd * (dest.W / 2 + 4)); spots.push([V3(x, G.groundH(x, z), z), 1.1]); }
+    G.setFire(spots);
+    obj(`Ya es de noche. Lleva las medicinas a ${label}: busca las fogatas y aterriza entre ellas.`); target(stripCenter(dest), label.toUpperCase());
+    await every(() => landedOn(dest, 2.5));
+    G.setFire([]);
   }
 
   /* ============================ MUNDO VIVO (solo en mundo abierto) ============================ */
@@ -1653,7 +1772,15 @@ export function init(G) {
     G.say(`BONO DE ATERRIZAJE   +${pesos(bono)}`, 3);
   };
   // Para pruebas automáticas.
+  // Premio por vuelo rasante (main.js lo mide). Solo da dinero volando libre; el récord se guarda siempre.
+  G.HOOK.skim = (t, pay, can) => {
+    const rec = t > (save.bestSkim || 0) + .05 && t >= 5; if (rec) save.bestSkim = Math.round(t * 10) / 10;
+    if (G.free) save.money += pay; if (G.free || rec) store();
+    return rec;
+  };
+  $('#dropBtn').onclick = e => { e.stopPropagation(); if (DROP.on) DROP.req = 1; };
+  addEventListener('keydown', e => { if (DROP.on && (e.code === 'Space' || e.code === 'KeyB')) DROP.req = 1; });
   $('#jobBtn').onclick = () => { if (G.free && !run && jobAt) jobsPanel(); };
   applyUpgrades(); cloudInit();
-  window.__H = { complete: (c, sk) => complete(c, sk), GOLD, goldTick, VIDA, startEvent, evEnd, fail, get current() { return current; }, MUS, setClose: v => closeOn = v, begin: id => begin(CHAPTERS.find(c => c.id === id)), save, chapters, JOBS, beginJob, hangar, get job() { return job; }, get run() { return run; }, get rings() { return rings; }, VO, cam, F };
+  window.__H = { DROP, get jobObjs() { return jobObjs; }, complete: (c, sk) => complete(c, sk), GOLD, goldTick, VIDA, startEvent, evEnd, fail, get current() { return current; }, MUS, setClose: v => closeOn = v, begin: id => begin(CHAPTERS.find(c => c.id === id)), save, chapters, JOBS, beginJob, hangar, get job() { return job; }, get run() { return run; }, get rings() { return rings; }, VO, cam, F };
 }

@@ -311,6 +311,11 @@ function phSky(p) {
   if (use) PH.skyMat.uniforms.uRot.value = PH.sunU - (Math.atan2(sunDir.z, sunDir.x) * 0.1591549 + 0.5);
 }
 function phLoad() {
+  Promise.all([phTex('roca.jpg', true), phTex('roca_n.jpg'), phTex('monte.jpg', true), phTex('monte_n.jpg')]).then(([rd, rn, gd, gn]) => {
+    if (!rd || !rn || !gd || !gn) return;
+    TU.tRock.value = rd; TU.tRockN.value = rn; TU.tGrass.value = gd; TU.tGrassN.value = gn;
+    TU.uRockAvg.value = avgColor(rd); TU.uGrassAvg.value = avgColor(gd); TU.ok = true; TU.uPhoto.value = GFX.tier <= 1 ? 1 : 0;
+  });
   Promise.all([phTex('pista.jpg'), phTex('pista_n.jpg'), phTex('cielo.jpg', true)]).then(([sd, sn, sk]) => {
     if (sd && sn) for (const m of PH.strips) { // pista: grava y tierra de foto encima de las huellas de llanta
       const kx = (m.userData.W / 3.5).toFixed(2), prev = m.onBeforeCompile, key = m.customProgramCacheKey;
@@ -362,15 +367,15 @@ function bakeVis() {
 function visAt(x, z) { const gx = clamp(Math.round((x + HALF) / CS), 0, N), gz = clamp(Math.round((z + HALF) / CS), 0, N); return VIS[gz * (N + 1) + gx]; }
 
 /* ---------- Colores del terreno ---------- */
-const COL = { grass: C('#b09763'), dry: C('#c9ad78'), forest: C('#475a31'), forest2: C('#62703d'), rock: C('#9c8b75'), rock2: C('#bba98f'), dirt: C('#bb9b72'), river: C('#7b845c'), pale: C('#cbbfa5'), riparian: C('#4d5e2e'), gravel: C('#a9a08e'), soil: C('#8a6f4e'), sand: C('#d6c19a'), wet: C('#6f6452') };
+const COL = { grass: C('#84894c'), dry: C('#a3925a'), forest: C('#3f5229'), forest2: C('#56683a'), rock: C('#8c8374'), rock2: C('#a59b88'), dirt: C('#bb9b72'), river: C('#7b845c'), pale: C('#aaa58e'), riparian: C('#4d5e2e'), gravel: C('#a9a08e'), soil: C('#8a6f4e'), sand: C('#d6c19a'), wet: C('#6f6452') };
 const tmpC = new THREE.Color(), tmpC2 = new THREE.Color();
 function terrainColor(x, z, h, ny, out) {
   const slope = 1 - ny;
   const f = fbm(x / 650, z / 650, 4), f2 = fbm(x / 160 + 9, z / 160, 3);
   out.copy(COL.grass).lerp(COL.dry, smooth(.35, .7, fbm(x / 1800 + 4, z / 1800, 3)));
-  const forest = smooth(.47, .6, f + (f2 - .5) * .25) * (1 - smooth(.28, .5, slope)) * (1 - smooth(900, 1250, h));
+  const forest = smooth(.43, .56, f + (f2 - .5) * .25) * (1 - smooth(.3, .55, slope)) * (1 - smooth(900, 1250, h));
   out.lerp(tmpC.copy(COL.forest).lerp(COL.forest2, f2), forest * .92);
-  const rock = smooth(.3, .56, slope + (f2 - .5) * .2);
+  const rock = smooth(.16, .4, slope + (f2 - .5) * .2);
   tmpC.copy(COL.rock).lerp(COL.rock2, .5 + .5 * Math.sin(h * .09 + f2 * 6)).multiplyScalar(.72 + .42 * ridged(x / 70, z / 70, 3));
   out.lerp(tmpC, rock);
   out.lerp(COL.pale, smooth(1000, 1350, h) * .6);
@@ -390,6 +395,54 @@ function terrainColor(x, z, h, ny, out) {
 
 /* ---------- Mallas del terreno ---------- */
 const terrainMat = patch(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 0, map: groundTex, normalMap: groundNrm, normalScale: new THREE.Vector2(.85, .85), envMapIntensity: .6 }), true, { macro: true, matte: true });
+// Fotos reales encima del terreno: roca de acantilado (proyectada por los 3 lados para que no se estire en las paredes)
+// en lo empinado, y monte con pasto y piedras en lo demás. Se usan como detalle: el color de cada zona lo sigue poniendo terrainColor.
+const TU = { tRock: { value: null }, tRockN: { value: null }, tGrass: { value: null }, tGrassN: { value: null }, uPhoto: { value: 0 }, uRockAvg: { value: new THREE.Vector3(1, 1, 1) }, uGrassAvg: { value: new THREE.Vector3(1, 1, 1) } };
+{
+  const prev = terrainMat.onBeforeCompile;
+  terrainMat.onBeforeCompile = sh => {
+    prev(sh); Object.assign(sh.uniforms, TU);
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', '#include <common>\nuniform sampler2D tRock, tRockN, tGrass, tGrassN; uniform float uPhoto; uniform vec3 uRockAvg, uGrassAvg;')
+      .replace(/vec4 sampledDiffuseColor = texture2D\(map, vMapUv\);[\s\S]*?diffuseColor\.rgb \*= sampledDiffuseColor\.rgb \* \(0\.5 \+ 0\.6 \* mac1\) \* \(0\.72 \+ 0\.36 \* mac2\);/, `
+      vec4 sampledDiffuseColor = texture2D(map, vMapUv);
+      float mac1 = texture2D(map, vMapUv * 0.067 + 0.37).r, mac2 = texture2D(map, vMapUv * 0.0091 + 0.61).r;
+      float zpRk = 0.0, zpFar = 1.0; vec3 zpDet = sampledDiffuseColor.rgb * (0.5 + 0.6 * mac1);
+      if (uPhoto > 0.5) { // solo con gráficos medios o altos
+        vec3 zpN = normalize(inverseTransformDirection(vNormal, viewMatrix));
+        zpFar = smoothstep(150.0, 700.0, length(vFogW - cameraPosition));
+        zpRk = smoothstep(0.13, 0.33, 1.0 - zpN.y + (mac1 - 0.5) * 0.22);
+        vec3 zpGr = mix(texture2D(tGrass, vFogW.xz / 17.0).rgb, texture2D(tGrass, vFogW.xz / 140.0 + 0.3).rgb, 0.45) / uGrassAvg;
+        vec3 zpFine = mix(vec3(1.0), mix(vec3(dot(zpGr, vec3(0.3333))), zpGr, 0.3) * vec3(1.02, 1.01, 0.94), 1.0 - zpFar * 0.5) * (0.5 + 0.6 * mac1);
+        if (zpRk > 0.001) {
+          // biplanar: la vista de arriba y la del lado que más mira la pared (4 lecturas en vez de 6)
+          bool zpX = abs(zpN.x) > abs(zpN.z); float zpS = zpX ? abs(zpN.x) : abs(zpN.z), zpT = abs(zpN.y);
+          float zpW = pow(zpS, 4.0) / (pow(zpS, 4.0) + pow(zpT, 4.0));
+          vec2 zpSide = zpX ? vFogW.zy : vFogW.xy;
+          vec3 zpR1 = mix(texture2D(tRock, vFogW.xz / 110.0).rgb, texture2D(tRock, zpSide / 110.0).rgb, zpW) / uRockAvg;
+          vec3 zpR2 = mix(texture2D(tRock, vFogW.xz / 29.0 + 0.37).rgb, texture2D(tRock, zpSide / 29.0 + 0.37).rgb, zpW) / uRockAvg;
+          vec3 zpRock = mix(zpR1 * mix(zpR2, vec3(1.0), zpFar * 0.8), zpR1, 0.3);
+          zpFine = mix(zpFine, mix(vec3(dot(zpRock, vec3(0.3333))), zpRock, 0.75) * vec3(1.0, 0.97, 0.9), zpRk);
+        }
+        zpDet = zpFine;
+      }
+      diffuseColor.rgb *= zpDet * (0.72 + 0.36 * mac2);`)
+      .replace('vec3 mapN = texture2D( normalMap, vNormalMapUv ).xyz * 2.0 - 1.0;', `vec3 mapN = texture2D( normalMap, vNormalMapUv ).xyz * 2.0 - 1.0;
+      if (uPhoto > 0.5) {
+        vec3 zpRN = zpRk > 0.001 ? texture2D(tRockN, vNormalMapUv * 0.2368).xyz * 2.0 - 1.0 : vec3(0.0, 0.0, 1.0); zpRN.xy *= 1.5;
+        vec3 zpGN = texture2D(tGrassN, vNormalMapUv * 0.529).xyz * 2.0 - 1.0;
+        mapN = mix(mix(mapN, zpGN, 0.7), zpRN, zpRk); mapN.xy *= 1.0 - zpFar * 0.75;
+      }`);
+    if (!sh.fragmentShader.includes('zpRk') || !sh.fragmentShader.includes('zpRN')) console.warn('terreno: no se aplicaron las fotos');
+  };
+  const key = terrainMat.customProgramCacheKey; terrainMat.customProgramCacheKey = () => key() + 'photo';
+}
+function avgColor(tex) { // color promedio de una foto (para usarla como detalle sin cambiar el tono de la zona)
+  const c = document.createElement('canvas'); c.width = c.height = 8; const g = c.getContext('2d'); g.drawImage(tex.image, 0, 0, 8, 8);
+  const d = g.getImageData(0, 0, 8, 8).data; let r = 0, gg = 0, b = 0; const lin = v => Math.pow(v / 255, 2.2);
+  for (let i = 0; i < d.length; i += 4) { r += lin(d[i]); gg += lin(d[i + 1]); b += lin(d[i + 2]); }
+  return new THREE.Vector3(r / 64, gg / 64, b / 64);
+}
 let terrain, outer;
 function buildTerrain() {
   const g = new THREE.PlaneGeometry(SIZE, SIZE, N, N); g.rotateX(-Math.PI / 2);
@@ -584,15 +637,18 @@ function buildVegetation() {
     const dr = Math.abs(z - riverZ(x)), rw = riverW(x);
     if (dr < rw + 6) continue;
     const h = groundH(x, z), ny = groundN(x, z).y, slope = 1 - ny;
-    if (slope > .45) continue;
+    if (slope > .45) { // paredes: pinos sueltos agarrados de las repisas, como en las barrancas de verdad
+      if (slope < .72 && h < 1300 && rnd() < .2 * (1 - smooth(.6, .72, slope))) add('p', x, z, 4 + rnd() * 5, rnd() * 6.3, tintCol(x, z, .85, .3));
+      continue;
+    }
     // Como en la sierra de verdad: bosque cerrado en barrancas y laderas que miran al norte (más húmedas),
     // claros y pastizal en las lomas secas. Así no queda "piel de leopardo".
     const f = fbm(x / 650, z / 650, 4) + (fbm(x / 160 + 9, z / 160, 3) - .5) * .3, rip = smooth(rw + 90, rw + 12, dr);
     const cav = (groundH(x - 70, z) + groundH(x + 70, z) + groundH(x, z - 70) + groundH(x, z + 70)) / 4 - h; // >0: barranca
     const nz = groundN(x, z).z, dens = f + clamp(cav, -40, 40) * .007 + clamp(-nz, -.4, .4) * .2;
     const col = tintCol(x, z, .9, .32);
-    if ((dens > .48 || rnd() < rip * .55) && h < 1250) {
-      const pine = h > 650 || (rnd() < .18 && !rip), big = 1 + clamp((dens - .48) * 2.2, 0, .55); // bosque cerrado: copas grandes que se tocan
+    if ((dens > .445 || rnd() < rip * .55) && h < 1250) {
+      const pine = h > 650 || (rnd() < .18 && !rip), big = 1 + clamp((dens - .46) * 2.2, 0, .55); // bosque cerrado: copas grandes que se tocan
       add(pine ? 'p' : 'o', x, z, (pine ? 6 + rnd() * 6 : 3.6 + rnd() * 3) * big, rnd() * 6.3, col);
     } else if (dens > .4 && rnd() < .28) add(rnd() < .5 ? 'm' : 'b', x, z, 1.6 + rnd() * 2.6, rnd() * 6.3, col); // orilla del bosque
     else if (dens > .22 && rnd() < .1) add('b', x, z, .9 + rnd() * 1.6, rnd() * 6.3, tintCol(x, z, .85, .3)); // matorral seco
@@ -1816,7 +1872,7 @@ function flight(dt) {
   // Polvo al rodar
   if (S.ground && S.V > 3) {
     const n = Math.min(3, S.V / 8); for (let k = 0; k < n; k++) { const s = Math.random() < .5 ? -1 : 1; const ox = Math.cos(S.yaw) * s * 1.27, oz = -Math.sin(S.yaw) * s * 1.27; puff(S.pos.x + ox - fwd.x * .3, S.pos.y + .15, S.pos.z + oz - fwd.z * .3, -fwd.x * S.V * .15 + (Math.random() - .5) * 2, .6 + Math.random(), -fwd.z * S.V * .15 + (Math.random() - .5) * 2, .9 + S.V * .03); }
-  } else if (S.pos.y - gh < 8 && S.thr > .4) { if (Math.random() < .5) puff(S.pos.x, gh + .2, S.pos.z, (Math.random() - .5) * 6, .5, (Math.random() - .5) * 6, 1.6); }
+  }
   // fumigación: neblina blanca detrás de las alas cuando vuelas bajito sobre una parcela
   S.spraying = 0;
   if (S.spray && !S.ground && S.pos.y - gh < 24) {
@@ -1826,6 +1882,38 @@ function flight(dt) {
   if (S.eFail && Math.random() < (S.sput < .5 ? .9 : .35)) puff(S.pos.x - fwd.x * -3.2, S.pos.y + AX - .2, S.pos.z - fwd.z * -3.2, (Math.random() - .5) * 2, 1, (Math.random() - .5) * 2, 1.8, SMOKE);
   syncPlane(dt);
 }
+// Vuelo rasante: pegadito al suelo o entre las paredes del cañón da emoción (cámara, viento, polvo) y dinero.
+const SKIM = { t: 0, can: 0, off: 0, k: 0, best: 0 };
+function skimTick(dt) {
+  const gh = groundH(S.pos.x, S.pos.z), agl = S.pos.y - gh, rx = Math.cos(S.yaw), rz = -Math.sin(S.yaw);
+  const hl = groundH(S.pos.x - rx * 38, S.pos.z - rz * 38), hr = groundH(S.pos.x + rx * 38, S.pos.z + rz * 38);
+  const gorge = Math.min(hl, hr) > S.pos.y + 4, wall = Math.max(hl, hr) > S.pos.y + 6; // entre dos paredes / pegado a una
+  let on = !S.ground && !S.autoLand && !(S.crashed > 0) && !G.lock && (S.airT || 0) > 4 && S.V > 28 && !seaAt(S.pos.x, S.pos.z) && (agl < 14 || (gorge && agl < 45));
+  if (on) for (const S0 of STRIPS) { const [u, w] = stripLocal(S.pos.x, S.pos.z, S0); if (Math.abs(u) < S0.L / 2 + 260 && Math.abs(w) < 140) { on = false; break; } }
+  SKIM.k = lerp(SKIM.k, on ? 1 : 0, 1 - Math.exp(-dt * (on ? 2.5 : 1.5)));
+  if (on) {
+    SKIM.off = 0; SKIM.t += dt; if (gorge || wall) SKIM.can += dt;
+    if (SKIM.t > 1.5) { const can = SKIM.can > SKIM.t * .4; say((can ? '¡EN EL CAÑÓN!' : '¡RASANTE!') + '   ' + Math.floor(SKIM.t) + ' s' + (G.free ? '   +' + skimPay().toLocaleString('es-MX', { style: 'currency', currency: 'MXN', maximumFractionDigits: 0 }) : ''), .4); }
+  } else if (SKIM.t > 0) {
+    SKIM.off += dt;
+    if (SKIM.off > .9 || S.crashed > 0 || S.ground) {
+      const t = SKIM.t, pay = skimPay(), can = SKIM.can > t * .4; SKIM.t = SKIM.can = SKIM.off = 0;
+      if (t >= 3 && !(S.crashed > 0)) {
+        const rec = HOOK.skim ? HOOK.skim(t, pay, can) : false;
+        say((can ? '¡RASPASTE EL CAÑÓN!' : '¡VUELO RASANTE!') + '   ' + t.toFixed(1) + ' s' + (G.free ? '   +' + pay.toLocaleString('es-MX', { style: 'currency', currency: 'MXN', maximumFractionDigits: 0 }) : '') + (rec ? '   · ¡RÉCORD!' : ''), 3.2);
+        radioBlip();
+      }
+    }
+  }
+  // polvo (o agua) que levanta la avioneta al pasar bajito
+  if (!S.ground && agl < 16 && S.V > 20) {
+    const k = (1 - agl / 16) * Math.min(1, S.V / 50), n = k * 1.6;
+    const wet = Math.abs(S.pos.z - riverZ(S.pos.x)) < 30 || seaAt(S.pos.x, S.pos.z), wy = wet ? Math.max(gh, SEA_Y) : gh;
+    for (let i = 0; i < n; i++) if (Math.random() < n - i) puff(S.pos.x + fwd.x * 6 + (Math.random() - .5) * 8, wy + .2, S.pos.z + fwd.z * 6 + (Math.random() - .5) * 8, (Math.random() - .5) * 8 - fwd.x * 6, 1 + Math.random() * 2.5, (Math.random() - .5) * 8 - fwd.z * 6, .8 + k * .9, wet ? MIST : undefined);
+  }
+}
+// $80 por segundo bajito y $150 más por cada segundo pegado a las paredes; hasta $6,000.
+function skimPay() { return Math.min(6000, Math.round((SKIM.t * 80 + SKIM.can * 150) / 50) * 50); }
 function syncPlane(dt) {
   plane.position.copy(S.pos); plane.rotation.set(S.pitch, S.yaw, -S.roll, 'YXZ');
   S.prop += (S.thr * (S.eFail ? S.sput : 1) * 55 + 8) * dt; plane.userData.prop.rotation.z = S.prop;
@@ -1862,7 +1950,7 @@ function updateCamera(dt) {
   const cock = S.cam === 1;
   cockpit.visible = cock; plane.userData.hideInCockpit.forEach(m => m.visible = !cock);
   if (cock) {
-    camera.near = .05; camera.fov = 68;
+    camera.near = .05; camera.fov = 68 + SKIM.k * 5;
     // Cabeza del piloto (asiento izquierdo): vibra con el motor, la mueve el aire, se queda tantito atrás en las maniobras y mira hacia la vuelta.
     const tt = performance.now() / 1000, air = S.ground ? 0 : 1, rpm = .2 + S.thr * .8;
     const yawRate = dt > 0 ? ((S.yaw - lastYaw + Math.PI * 3) % (Math.PI * 2) - Math.PI) / dt : 0; lastYaw = S.yaw;
@@ -1874,8 +1962,8 @@ function updateCamera(dt) {
     camera.quaternion.copy(headQ).multiply(tmpQ.setFromAxisAngle(tmpV.set(0, 1, 0), lookYaw)).multiply(tmpQ.setFromAxisAngle(tmpV.set(1, 0, 0), -.13 + by * .4));
     if (plane.userData.glass) plane.userData.glass.opacity = .3 + .6 * Math.max(0, camera.getWorldDirection(tmpV).dot(sunDir)) ** 2;
   } else {
-    camera.near = .3; camera.fov = 58;
-    const back = 15 + S.V * .05, hgt = 4.2;
+    camera.near = .3; camera.fov = 58 + clamp((S.V - 35) / 40, 0, 1) * 5 + SKIM.k * 6;
+    const back = 15 + S.V * .05 - SKIM.k * 3, hgt = 4.2 - SKIM.k * 1.2;
     const dx = Math.sin(S.yaw), dz = Math.cos(S.yaw);
     const want = tmpV.set(S.pos.x + dx * back, S.pos.y + hgt + Math.sin(S.pitch) * -6, S.pos.z + dz * back);
     camPos.lerp(want, 1 - Math.exp(-dt * (S.ground ? 5 : 3.2)));
@@ -1885,7 +1973,7 @@ function updateCamera(dt) {
     camera.lookAt(look);
     camera.rotateZ(-S.roll * .25);
   }
-  const rumble = (S.ground ? Math.min(1, S.V / 30) * .03 : 0) + shake * .4; shake = Math.max(0, shake - dt);
+  const rumble = (S.ground ? Math.min(1, S.V / 30) * .03 : 0) + shake * .4 + SKIM.k * Math.min(1, S.V / 60) * .05; shake = Math.max(0, shake - dt);
   if (rumble > 0) { camera.rotateX((Math.random() - .5) * rumble * .3); camera.rotateY((Math.random() - .5) * rumble * .3); }
   camera.updateProjectionMatrix();
 }
@@ -1998,6 +2086,7 @@ function setGfx(t) {
   sun.castShadow = q.sh > 0; renderer.shadowMap.enabled = q.sh > 0;
   if (hadSh !== q.sh > 0) scene.traverse(o => { if (o.material) for (const m of [].concat(o.material)) m.needsUpdate = true; });
   post.material.uniforms.uBloomK.value = q.bloom ? 1 : 0;
+  TU.uPhoto.value = TU.ok && t <= 1 ? 1 : 0; // fotos del terreno: solo con gráficos medios o altos
   try { localStorage.setItem('zopilote_gfx_auto', String(t)); } catch (e) { }
   resize();
 }
@@ -2105,8 +2194,8 @@ function audioTick() {
   eng.lp.frequency.setTargetAtTime((cock ? 420 : 750) + S.thr * (cock ? 700 : 1900), t, .3);
   eng.body.gain.setTargetAtTime(cock ? 9 : 4, t, .3);
   eng.g.gain.setTargetAtTime(S.crashed > 0 || G.muteEngine || !started ? 0 : (1 - .55 * G.duck) * (.28 + S.thr * .42) * (cock ? 1.15 : .8) * (S.eFail ? (S.sput > .5 ? 1 : .25) : 1), t, S.crashed > 0 ? .05 : S.eFail ? .04 : .25);
-  eng.wg.gain.setTargetAtTime((started ? 1 : 0) * Math.min(.22, S.V / 260) * (cock ? .5 : 1) * (1 - .6 * G.duck), t, .4);
-  eng.bp.frequency.setTargetAtTime(350 + S.V * 9, t, .4);
+  eng.wg.gain.setTargetAtTime((started ? 1 : 0) * (Math.min(.22, S.V / 260) + SKIM.k * .2) * (cock ? .6 : 1) * (1 - .6 * G.duck), t, .25);
+  eng.bp.frequency.setTargetAtTime(350 + S.V * 9 + SKIM.k * 700, t, .3);
 }
 
 /* ---------- Ambiente: lluvia, olas, grillos, fuego y fiesta (todo sintetizado) ---------- */
@@ -2374,7 +2463,7 @@ TICKERS.push((dt, t) => {
   fireGeo.attributes.position.needsUpdate = fireGeo.attributes.aAge.needsUpdate = fireGeo.attributes.aSize.needsUpdate = true;
 });
 
-const G = { THREE, S, IN, HOOK, UP, PLANES, setPlaneModel, paintPlane: (stripe, trim) => { PAINT.stripe = stripe; PAINT.trim = trim; if (repaint) repaint(); }, SHOT, scene, camera, renderer, STRIP, STRIP2, STRIPS, PLAYA, STRIP3, SEA_Y, coastX, seaAt, HAC, FARO, makeHeli, makeBoat, makePolice, POLICE, setFire, stripYaw, lightCone, planeLights, FIELDS, groundH, roadZ, riverZ, canyonZ, stripAt, stripLocal, fieldDone, resetFields,
+const G = { THREE, S, IN, HOOK, SKIM, UP, PLANES, setPlaneModel, paintPlane: (stripe, trim) => { PAINT.stripe = stripe; PAINT.trim = trim; if (repaint) repaint(); }, SHOT, scene, camera, renderer, STRIP, STRIP2, STRIPS, PLAYA, STRIP3, SEA_Y, coastX, seaAt, HAC, FARO, makeHeli, makeBoat, makePolice, POLICE, setFire, stripYaw, lightCone, planeLights, FIELDS, groundH, roadZ, riverZ, canyonZ, stripAt, stripLocal, fieldDone, resetFields,
   makeFigure, animFigure, makeRivalPlane, makeTruck, makeCar, carLight, plane, say, puff, radioBlip, resetPlane, syncPlane, setNight, cones, keys,
   PRESETS, PRESET_BY_NAME, applyPreset: p => applyPreset(p), get preset() { return preset; }, drive: null, tick: null, lock: false, paused: false, muteEngine: false, duck: 0, get ac() { return AC; }, rival: null,
   PHOTO, WIND, AJ, saveAJ, GFX, setGfx, AMB, ambLevels: () => amb && Object.fromEntries(["rain", "waves", "fire", "crowd", "party", "ins"].map(k => [k, +amb[k].gain.value.toFixed(3)])), mapTarget: null, mapGold: null, setRadioText,
@@ -2412,7 +2501,7 @@ function frame(now) {
   const raw = (now - last) / 1000, dt = Math.min(.05, raw); last = now; T += dt; gfxTick(dt, Math.min(raw, .5));
   if (started && !G.paused) {
     if (G.drive) G.drive(dt);
-    else { if (G.lock) { IN.kp = IN.kr = IN.tp = IN.tr = 0; IN.tActive = false; IN.brake = 0; } else keyTick(dt); windTick(dt); flight(dt); }
+    else { if (G.lock) { IN.kp = IN.kr = IN.tp = IN.tr = 0; IN.tActive = false; IN.brake = 0; } else keyTick(dt); windTick(dt); flight(dt); skimTick(dt); }
   }
   if (G.tick && !G.paused) G.tick(dt);
   beaconTick();
