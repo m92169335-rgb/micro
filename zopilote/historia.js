@@ -422,6 +422,7 @@ export function init(G) {
     MUS.loading[n] = fetch('musica/' + n + '.mp3').then(r => r.arrayBuffer()).then(b => G.ac.decodeAudioData(b)).then(b => MUS.bufs[n] = b).catch(() => { });
   }
   function musWant() {
+    if (window.__intro) return null; // mientras corre la intro del estudio, silencio
     if (FM.playing && G.started) return null; // suena tu radio: la música del juego se calla
     if (!G.started || ($('#panel').classList.contains('on') && $('#panel').dataset.k === 'menu')) return 'rio'; // título y menús de capítulos: Del Rio Bravo
     if ($('#panel').classList.contains('on')) return null; // pausa, ajustes y radio: en silencio

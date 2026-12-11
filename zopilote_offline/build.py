@@ -2,7 +2,7 @@
 import os, sys, json, hashlib, shutil
 SRC = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'zopilote'); OUT = sys.argv[1]; HERE = os.path.dirname(os.path.abspath(__file__))
 shutil.rmtree(OUT, ignore_errors=True); os.makedirs(OUT + '/voces')
-for f in ['index.html', 'main.js', 'historia.js', 'three.module.min.js']: shutil.copy(f'{SRC}/{f}', OUT)
+for f in ['index.html', 'intro.js', 'main.js', 'historia.js', 'three.module.min.js']: shutil.copy(f'{SRC}/{f}', OUT)
 for d in ['musica', 'fotos', 'tex']: shutil.copytree(f'{SRC}/{d}', f'{OUT}/{d}')
 for f in os.listdir(f'{SRC}/voces'):
     if f.endswith('.mp3') or f == 'voces.json': shutil.copy(f'{SRC}/voces/{f}', f'{OUT}/voces/')
