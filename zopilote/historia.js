@@ -1514,7 +1514,7 @@ export function init(G) {
     const S0 = G.STRIP2; let best = null, bs = 1e9, sd = 11; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
     for (let i = 0; i < 300; i++) {
       const a = rnd() * 6.283, r = 1200 + rnd() * 1000, x = S0.x + Math.cos(a) * r, z = S0.z + Math.sin(a) * r;
-      if (G.seaAt(x, z) || Math.abs(z - G.riverZ(x)) < 70 || G.STRIPS.some(T0 => Math.hypot(T0.x - x, T0.z - z) < 500)) continue;
+      if ([[0, 0], [300, 0], [-300, 0], [0, 300], [0, -300]].some(([dx, dz]) => G.seaAt(x + dx, z + dz)) || Math.abs(z - G.riverZ(x)) < 70 || G.STRIPS.some(T0 => Math.hypot(T0.x - x, T0.z - z) < 500)) continue;
       const h = G.groundH(x, z); let sl = 0; for (const [dx, dz] of [[30, 0], [-30, 0], [0, 30], [0, -30], [60, 0], [-60, 0], [0, 60], [0, -60]]) sl += Math.abs(G.groundH(x + dx, z + dz) - h);
       if (sl < bs) { bs = sl; best = V3(x, h, z); }
     }
@@ -1560,11 +1560,11 @@ export function init(G) {
         const kh = 1 - Math.exp(-dt * (open ? 1.3 : .12)); c.v.x += (G.WIND.x - c.v.x) * kh; c.v.z += (G.WIND.z - c.v.z) * kh;
         if (open) c.v.y += (-5.5 - c.v.y) * (1 - Math.exp(-dt * 2.2)); else c.v.y -= 9.8 * dt;
         g.position.addScaledVector(c.v, dt); g.rotation.set(Math.sin(T * 1.3 + c.ph) * .12 * k, c.ph + T * .2 * k, Math.cos(T * 1.1 + c.ph) * .1 * k);
-        const gy = G.groundH(g.position.x, g.position.z) + .4;
+        const wet = G.seaAt(g.position.x, g.position.z), gy = wet ? G.SEA_Y + .2 : G.groundH(g.position.x, g.position.z) + .4;
         if (g.position.y <= gy) {
           g.position.y = gy; g.rotation.set(0, c.ph, 0); g.userData.ch.visible = false; c.done = true; landed++;
-          const d = Math.hypot(g.position.x - P.x, g.position.z - P.z), pts = d < 12 ? 1 : d < 30 ? .7 : d < 60 ? .4 : 0; score += pts;
-          last = Math.round(d) + ' M'; G.say(`CAJA ${landed}:  ${Math.round(d)} m  ·  ${pts === 1 ? '¡EN EL BLANCO!' : pts >= .7 ? '¡CERCA!' : pts > 0 ? 'SE ALCANZA' : 'SE PERDIÓ'}`, 2.6);
+          const d = wet ? 1e9 : Math.hypot(g.position.x - P.x, g.position.z - P.z), pts = d < 12 ? 1 : d < 30 ? .7 : d < 60 ? .4 : 0; score += pts;
+          last = wet ? 'EN EL MAR' : Math.round(d) + ' M'; G.say(`CAJA ${landed}:  ${wet ? 'AL MAR' : Math.round(d) + ' m'}  ·  ${pts === 1 ? '¡EN EL BLANCO!' : pts >= .7 ? '¡CERCA!' : pts > 0 ? 'SE ALCANZA' : 'SE PERDIÓ'}`, 2.6);
           for (let i = 0; i < 14; i++) G.puff(g.position.x, gy - .2, g.position.z, (Math.random() - .5) * 4, .5 + Math.random(), (Math.random() - .5) * 4, 1.2);
         }
       }

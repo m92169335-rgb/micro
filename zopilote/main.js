@@ -311,6 +311,11 @@ function phSky(p) {
   if (use) PH.skyMat.uniforms.uRot.value = PH.sunU - (Math.atan2(sunDir.z, sunDir.x) * 0.1591549 + 0.5);
 }
 function phLoad() {
+  Promise.all([phTex('roca.jpg', true), phTex('roca_n.jpg'), phTex('monte.jpg', true), phTex('monte_n.jpg')]).then(([rd, rn, gd, gn]) => {
+    if (!rd || !rn || !gd || !gn) return;
+    TU.tRock.value = rd; TU.tRockN.value = rn; TU.tGrass.value = gd; TU.tGrassN.value = gn;
+    TU.uRockAvg.value = avgColor(rd); TU.uGrassAvg.value = avgColor(gd); TU.uPhoto.value = 1;
+  });
   Promise.all([phTex('pista.jpg'), phTex('pista_n.jpg'), phTex('cielo.jpg', true)]).then(([sd, sn, sk]) => {
     if (sd && sn) for (const m of PH.strips) { // pista: grava y tierra de foto encima de las huellas de llanta
       const kx = (m.userData.W / 3.5).toFixed(2), prev = m.onBeforeCompile, key = m.customProgramCacheKey;
@@ -362,15 +367,15 @@ function bakeVis() {
 function visAt(x, z) { const gx = clamp(Math.round((x + HALF) / CS), 0, N), gz = clamp(Math.round((z + HALF) / CS), 0, N); return VIS[gz * (N + 1) + gx]; }
 
 /* ---------- Colores del terreno ---------- */
-const COL = { grass: C('#b09763'), dry: C('#c9ad78'), forest: C('#475a31'), forest2: C('#62703d'), rock: C('#9c8b75'), rock2: C('#bba98f'), dirt: C('#bb9b72'), river: C('#7b845c'), pale: C('#cbbfa5'), riparian: C('#4d5e2e'), gravel: C('#a9a08e'), soil: C('#8a6f4e'), sand: C('#d6c19a'), wet: C('#6f6452') };
+const COL = { grass: C('#84894c'), dry: C('#a3925a'), forest: C('#3f5229'), forest2: C('#56683a'), rock: C('#8c8374'), rock2: C('#a59b88'), dirt: C('#bb9b72'), river: C('#7b845c'), pale: C('#aaa58e'), riparian: C('#4d5e2e'), gravel: C('#a9a08e'), soil: C('#8a6f4e'), sand: C('#d6c19a'), wet: C('#6f6452') };
 const tmpC = new THREE.Color(), tmpC2 = new THREE.Color();
 function terrainColor(x, z, h, ny, out) {
   const slope = 1 - ny;
   const f = fbm(x / 650, z / 650, 4), f2 = fbm(x / 160 + 9, z / 160, 3);
   out.copy(COL.grass).lerp(COL.dry, smooth(.35, .7, fbm(x / 1800 + 4, z / 1800, 3)));
-  const forest = smooth(.47, .6, f + (f2 - .5) * .25) * (1 - smooth(.28, .5, slope)) * (1 - smooth(900, 1250, h));
+  const forest = smooth(.43, .56, f + (f2 - .5) * .25) * (1 - smooth(.3, .55, slope)) * (1 - smooth(900, 1250, h));
   out.lerp(tmpC.copy(COL.forest).lerp(COL.forest2, f2), forest * .92);
-  const rock = smooth(.3, .56, slope + (f2 - .5) * .2);
+  const rock = smooth(.16, .4, slope + (f2 - .5) * .2);
   tmpC.copy(COL.rock).lerp(COL.rock2, .5 + .5 * Math.sin(h * .09 + f2 * 6)).multiplyScalar(.72 + .42 * ridged(x / 70, z / 70, 3));
   out.lerp(tmpC, rock);
   out.lerp(COL.pale, smooth(1000, 1350, h) * .6);
@@ -390,6 +395,46 @@ function terrainColor(x, z, h, ny, out) {
 
 /* ---------- Mallas del terreno ---------- */
 const terrainMat = patch(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 0, map: groundTex, normalMap: groundNrm, normalScale: new THREE.Vector2(.85, .85), envMapIntensity: .6 }), true, { macro: true, matte: true });
+// Fotos reales encima del terreno: roca de acantilado (proyectada por los 3 lados para que no se estire en las paredes)
+// en lo empinado, y monte con pasto y piedras en lo demás. Se usan como detalle: el color de cada zona lo sigue poniendo terrainColor.
+const TU = { tRock: { value: null }, tRockN: { value: null }, tGrass: { value: null }, tGrassN: { value: null }, uPhoto: { value: 0 }, uRockAvg: { value: new THREE.Vector3(1, 1, 1) }, uGrassAvg: { value: new THREE.Vector3(1, 1, 1) } };
+{
+  const prev = terrainMat.onBeforeCompile;
+  terrainMat.onBeforeCompile = sh => {
+    prev(sh); Object.assign(sh.uniforms, TU);
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', '#include <common>\nuniform sampler2D tRock, tRockN, tGrass, tGrassN; uniform float uPhoto; uniform vec3 uRockAvg, uGrassAvg;')
+      .replace(/vec4 sampledDiffuseColor = texture2D\(map, vMapUv\);[\s\S]*?diffuseColor\.rgb \*= sampledDiffuseColor\.rgb \* \(0\.5 \+ 0\.6 \* mac1\) \* \(0\.72 \+ 0\.36 \* mac2\);/, `
+      vec4 sampledDiffuseColor = texture2D(map, vMapUv);
+      float mac1 = texture2D(map, vMapUv * 0.067 + 0.37).r, mac2 = texture2D(map, vMapUv * 0.0091 + 0.61).r;
+      vec3 zpN = normalize(inverseTransformDirection(vNormal, viewMatrix));
+      vec3 zpBw = pow(abs(zpN), vec3(4.0)); zpBw /= (zpBw.x + zpBw.y + zpBw.z);
+      vec3 zpP = vFogW / 110.0, zpQ = vFogW / 29.0 + 0.37;
+      vec3 zpRock = (texture2D(tRock, zpP.zy).rgb * zpBw.x + texture2D(tRock, zpP.xz).rgb * zpBw.y + texture2D(tRock, zpP.xy).rgb * zpBw.z) / uRockAvg;
+      vec3 zpRock2 = (texture2D(tRock, zpQ.zy).rgb * zpBw.x + texture2D(tRock, zpQ.xz).rgb * zpBw.y + texture2D(tRock, zpQ.xy).rgb * zpBw.z) / uRockAvg;
+      float zpFar = smoothstep(150.0, 700.0, length(vFogW - cameraPosition));
+      zpRock = mix(zpRock * mix(zpRock2, vec3(1.0), zpFar * 0.8), zpRock, 0.3);
+      vec3 zpGr = mix(texture2D(tGrass, vFogW.xz / 17.0).rgb, texture2D(tGrass, vFogW.xz / 140.0 + 0.3).rgb, 0.45) / uGrassAvg;
+      float zpRk = smoothstep(0.13, 0.33, 1.0 - zpN.y + (mac1 - 0.5) * 0.22) * uPhoto;
+      vec3 zpFine = mix(sampledDiffuseColor.rgb, mix(vec3(1.0), mix(vec3(dot(zpGr, vec3(0.3333))), zpGr, 0.3) * vec3(1.02, 1.01, 0.94), 1.0 - zpFar * 0.5), uPhoto);
+      vec3 zpRockD = mix(vec3(dot(zpRock, vec3(0.3333))), zpRock, 0.75);
+      diffuseColor.rgb *= mix(zpFine * (0.5 + 0.6 * mac1), zpRockD * vec3(1.0, 0.97, 0.9), zpRk) * (0.72 + 0.36 * mac2);`)
+      .replace('vec3 mapN = texture2D( normalMap, vNormalMapUv ).xyz * 2.0 - 1.0;', `vec3 mapN = texture2D( normalMap, vNormalMapUv ).xyz * 2.0 - 1.0;
+      if (uPhoto > 0.5) {
+        vec3 zpRN = texture2D(tRockN, vNormalMapUv * 0.2368).xyz * 2.0 - 1.0; zpRN.xy *= 1.5;
+        vec3 zpGN = texture2D(tGrassN, vNormalMapUv * 0.529).xyz * 2.0 - 1.0;
+        mapN = mix(mix(mapN, zpGN, 0.7), zpRN, zpRk); mapN.xy *= 1.0 - zpFar * 0.75;
+      }`);
+    if (!sh.fragmentShader.includes('zpRk') || !sh.fragmentShader.includes('zpRN')) console.warn('terreno: no se aplicaron las fotos');
+  };
+  const key = terrainMat.customProgramCacheKey; terrainMat.customProgramCacheKey = () => key() + 'photo';
+}
+function avgColor(tex) { // color promedio de una foto (para usarla como detalle sin cambiar el tono de la zona)
+  const c = document.createElement('canvas'); c.width = c.height = 8; const g = c.getContext('2d'); g.drawImage(tex.image, 0, 0, 8, 8);
+  const d = g.getImageData(0, 0, 8, 8).data; let r = 0, gg = 0, b = 0; const lin = v => Math.pow(v / 255, 2.2);
+  for (let i = 0; i < d.length; i += 4) { r += lin(d[i]); gg += lin(d[i + 1]); b += lin(d[i + 2]); }
+  return new THREE.Vector3(r / 64, gg / 64, b / 64);
+}
 let terrain, outer;
 function buildTerrain() {
   const g = new THREE.PlaneGeometry(SIZE, SIZE, N, N); g.rotateX(-Math.PI / 2);
@@ -584,15 +629,18 @@ function buildVegetation() {
     const dr = Math.abs(z - riverZ(x)), rw = riverW(x);
     if (dr < rw + 6) continue;
     const h = groundH(x, z), ny = groundN(x, z).y, slope = 1 - ny;
-    if (slope > .45) continue;
+    if (slope > .45) { // paredes: pinos sueltos agarrados de las repisas, como en las barrancas de verdad
+      if (slope < .72 && h < 1300 && rnd() < .2 * (1 - smooth(.6, .72, slope))) add('p', x, z, 4 + rnd() * 5, rnd() * 6.3, tintCol(x, z, .85, .3));
+      continue;
+    }
     // Como en la sierra de verdad: bosque cerrado en barrancas y laderas que miran al norte (más húmedas),
     // claros y pastizal en las lomas secas. Así no queda "piel de leopardo".
     const f = fbm(x / 650, z / 650, 4) + (fbm(x / 160 + 9, z / 160, 3) - .5) * .3, rip = smooth(rw + 90, rw + 12, dr);
     const cav = (groundH(x - 70, z) + groundH(x + 70, z) + groundH(x, z - 70) + groundH(x, z + 70)) / 4 - h; // >0: barranca
     const nz = groundN(x, z).z, dens = f + clamp(cav, -40, 40) * .007 + clamp(-nz, -.4, .4) * .2;
     const col = tintCol(x, z, .9, .32);
-    if ((dens > .48 || rnd() < rip * .55) && h < 1250) {
-      const pine = h > 650 || (rnd() < .18 && !rip), big = 1 + clamp((dens - .48) * 2.2, 0, .55); // bosque cerrado: copas grandes que se tocan
+    if ((dens > .445 || rnd() < rip * .55) && h < 1250) {
+      const pine = h > 650 || (rnd() < .18 && !rip), big = 1 + clamp((dens - .46) * 2.2, 0, .55); // bosque cerrado: copas grandes que se tocan
       add(pine ? 'p' : 'o', x, z, (pine ? 6 + rnd() * 6 : 3.6 + rnd() * 3) * big, rnd() * 6.3, col);
     } else if (dens > .4 && rnd() < .28) add(rnd() < .5 ? 'm' : 'b', x, z, 1.6 + rnd() * 2.6, rnd() * 6.3, col); // orilla del bosque
     else if (dens > .22 && rnd() < .1) add('b', x, z, .9 + rnd() * 1.6, rnd() * 6.3, tintCol(x, z, .85, .3)); // matorral seco
@@ -1851,8 +1899,9 @@ function skimTick(dt) {
   }
   // polvo (o agua) que levanta la avioneta al pasar bajito
   if (!S.ground && agl < 16 && S.V > 20) {
-    const k = (1 - agl / 16) * Math.min(1, S.V / 50), n = k * 3;
-    for (let i = 0; i < n; i++) if (Math.random() < n - i) puff(S.pos.x + fwd.x * 6 + (Math.random() - .5) * 8, gh + .2, S.pos.z + fwd.z * 6 + (Math.random() - .5) * 8, (Math.random() - .5) * 8 - fwd.x * 6, 1 + Math.random() * 2.5, (Math.random() - .5) * 8 - fwd.z * 6, 1.4 + k * 1.8);
+    const k = (1 - agl / 16) * Math.min(1, S.V / 50), n = k * 1.6;
+    const wet = Math.abs(S.pos.z - riverZ(S.pos.x)) < 30 || seaAt(S.pos.x, S.pos.z), wy = wet ? Math.max(gh, SEA_Y) : gh;
+    for (let i = 0; i < n; i++) if (Math.random() < n - i) puff(S.pos.x + fwd.x * 6 + (Math.random() - .5) * 8, wy + .2, S.pos.z + fwd.z * 6 + (Math.random() - .5) * 8, (Math.random() - .5) * 8 - fwd.x * 6, 1 + Math.random() * 2.5, (Math.random() - .5) * 8 - fwd.z * 6, .8 + k * .9, wet ? MIST : undefined);
   }
 }
 // $80 por segundo bajito y $150 más por cada segundo pegado a las paredes; hasta $6,000.
