@@ -136,7 +136,10 @@ body.reading #dlg p{display:none}
 #jobBtn{pointer-events:auto;position:fixed;left:50%;bottom:calc(72px + env(safe-area-inset-bottom));transform:translateX(-50%);display:none;font:inherit;font-size:12px;font-weight:600;letter-spacing:.22em;color:#1a140d;background:#f2c48d;border:0;border-radius:2px;padding:13px 20px;box-shadow:0 6px 24px rgba(0,0,0,.45);z-index:6}
 #jobBtn.on{display:block;animation:jobIn .35s ease-out}
 @keyframes jobIn{from{opacity:0;transform:translate(-50%,8px)}to{opacity:1;transform:translate(-50%,0)}}
-body.cine #jobBtn,body:not(.playing) #jobBtn{display:none}
+#dropBtn{pointer-events:auto;position:fixed;left:50%;bottom:calc(72px + env(safe-area-inset-bottom));transform:translateX(-50%);display:none;font:inherit;font-size:13px;font-weight:700;letter-spacing:.22em;color:#1a140d;background:#f2c48d;border:0;border-radius:2px;padding:15px 24px;box-shadow:0 6px 24px rgba(0,0,0,.45);z-index:6;touch-action:manipulation}
+#dropBtn.on{display:block}
+#dropBtn:active{background:#fff0d6}
+body.cine #jobBtn,body:not(.playing) #jobBtn,body.cine #dropBtn,body:not(.playing) #dropBtn,body.photo #dropBtn{display:none}
 #saved{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 40px);transform:translateX(-50%);font-size:10px;font-weight:600;letter-spacing:.24em;color:#f2c48d;opacity:0;transition:opacity .5s;pointer-events:none;z-index:40;text-shadow:0 1px 6px rgba(0,0,0,.7)}
 #saved.on{opacity:.9}
 #panel .tip.skip{border-color:rgba(242,196,141,.55)}
@@ -199,6 +202,7 @@ body.cine #coach{opacity:0}
 <div id="radar" class="hud"><small>RADAR</small><b><i></i></b></div>
 <div class="btns"><button id="bCam">CÁMARA</button><button id="bHora">HORA</button><button id="bFm">RADIO</button><button id="bPause">PAUSA</button></div>
 <button id="jobBtn" class="hud"></button>
+<button id="dropBtn" class="hud"></button>
 <div id="saved">✓ PARTIDA GUARDADA</div>
 <button id="fmNow" class="hud"><i>♪</i><span id="fmT"></span></button>
 <div id="thr"><span>MOTOR</span><b id="thrP">0%</b><i></i></div>

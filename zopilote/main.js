@@ -1816,7 +1816,7 @@ function flight(dt) {
   // Polvo al rodar
   if (S.ground && S.V > 3) {
     const n = Math.min(3, S.V / 8); for (let k = 0; k < n; k++) { const s = Math.random() < .5 ? -1 : 1; const ox = Math.cos(S.yaw) * s * 1.27, oz = -Math.sin(S.yaw) * s * 1.27; puff(S.pos.x + ox - fwd.x * .3, S.pos.y + .15, S.pos.z + oz - fwd.z * .3, -fwd.x * S.V * .15 + (Math.random() - .5) * 2, .6 + Math.random(), -fwd.z * S.V * .15 + (Math.random() - .5) * 2, .9 + S.V * .03); }
-  } else if (S.pos.y - gh < 8 && S.thr > .4) { if (Math.random() < .5) puff(S.pos.x, gh + .2, S.pos.z, (Math.random() - .5) * 6, .5, (Math.random() - .5) * 6, 1.6); }
+  }
   // fumigación: neblina blanca detrás de las alas cuando vuelas bajito sobre una parcela
   S.spraying = 0;
   if (S.spray && !S.ground && S.pos.y - gh < 24) {
@@ -1826,6 +1826,37 @@ function flight(dt) {
   if (S.eFail && Math.random() < (S.sput < .5 ? .9 : .35)) puff(S.pos.x - fwd.x * -3.2, S.pos.y + AX - .2, S.pos.z - fwd.z * -3.2, (Math.random() - .5) * 2, 1, (Math.random() - .5) * 2, 1.8, SMOKE);
   syncPlane(dt);
 }
+// Vuelo rasante: pegadito al suelo o entre las paredes del cañón da emoción (cámara, viento, polvo) y dinero.
+const SKIM = { t: 0, can: 0, off: 0, k: 0, best: 0 };
+function skimTick(dt) {
+  const gh = groundH(S.pos.x, S.pos.z), agl = S.pos.y - gh, rx = Math.cos(S.yaw), rz = -Math.sin(S.yaw);
+  const hl = groundH(S.pos.x - rx * 38, S.pos.z - rz * 38), hr = groundH(S.pos.x + rx * 38, S.pos.z + rz * 38);
+  const gorge = Math.min(hl, hr) > S.pos.y + 4, wall = Math.max(hl, hr) > S.pos.y + 6; // entre dos paredes / pegado a una
+  let on = !S.ground && !S.autoLand && !(S.crashed > 0) && !G.lock && (S.airT || 0) > 4 && S.V > 28 && !seaAt(S.pos.x, S.pos.z) && (agl < 14 || (gorge && agl < 45));
+  if (on) for (const S0 of STRIPS) { const [u, w] = stripLocal(S.pos.x, S.pos.z, S0); if (Math.abs(u) < S0.L / 2 + 260 && Math.abs(w) < 140) { on = false; break; } }
+  SKIM.k = lerp(SKIM.k, on ? 1 : 0, 1 - Math.exp(-dt * (on ? 2.5 : 1.5)));
+  if (on) {
+    SKIM.off = 0; SKIM.t += dt; if (gorge || wall) SKIM.can += dt;
+    if (SKIM.t > 1.5) { const can = SKIM.can > SKIM.t * .4; say((can ? '¡EN EL CAÑÓN!' : '¡RASANTE!') + '   ' + Math.floor(SKIM.t) + ' s' + (G.free ? '   +' + skimPay().toLocaleString('es-MX', { style: 'currency', currency: 'MXN', maximumFractionDigits: 0 }) : ''), .4); }
+  } else if (SKIM.t > 0) {
+    SKIM.off += dt;
+    if (SKIM.off > .9 || S.crashed > 0 || S.ground) {
+      const t = SKIM.t, pay = skimPay(), can = SKIM.can > t * .4; SKIM.t = SKIM.can = SKIM.off = 0;
+      if (t >= 3 && !(S.crashed > 0)) {
+        const rec = HOOK.skim ? HOOK.skim(t, pay, can) : false;
+        say((can ? '¡RASPASTE EL CAÑÓN!' : '¡VUELO RASANTE!') + '   ' + t.toFixed(1) + ' s' + (G.free ? '   +' + pay.toLocaleString('es-MX', { style: 'currency', currency: 'MXN', maximumFractionDigits: 0 }) : '') + (rec ? '   · ¡RÉCORD!' : ''), 3.2);
+        radioBlip();
+      }
+    }
+  }
+  // polvo (o agua) que levanta la avioneta al pasar bajito
+  if (!S.ground && agl < 16 && S.V > 20) {
+    const k = (1 - agl / 16) * Math.min(1, S.V / 50), n = k * 3;
+    for (let i = 0; i < n; i++) if (Math.random() < n - i) puff(S.pos.x + fwd.x * 6 + (Math.random() - .5) * 8, gh + .2, S.pos.z + fwd.z * 6 + (Math.random() - .5) * 8, (Math.random() - .5) * 8 - fwd.x * 6, 1 + Math.random() * 2.5, (Math.random() - .5) * 8 - fwd.z * 6, 1.4 + k * 1.8);
+  }
+}
+// $80 por segundo bajito y $150 más por cada segundo pegado a las paredes; hasta $6,000.
+function skimPay() { return Math.min(6000, Math.round((SKIM.t * 80 + SKIM.can * 150) / 50) * 50); }
 function syncPlane(dt) {
   plane.position.copy(S.pos); plane.rotation.set(S.pitch, S.yaw, -S.roll, 'YXZ');
   S.prop += (S.thr * (S.eFail ? S.sput : 1) * 55 + 8) * dt; plane.userData.prop.rotation.z = S.prop;
@@ -1862,7 +1893,7 @@ function updateCamera(dt) {
   const cock = S.cam === 1;
   cockpit.visible = cock; plane.userData.hideInCockpit.forEach(m => m.visible = !cock);
   if (cock) {
-    camera.near = .05; camera.fov = 68;
+    camera.near = .05; camera.fov = 68 + SKIM.k * 5;
     // Cabeza del piloto (asiento izquierdo): vibra con el motor, la mueve el aire, se queda tantito atrás en las maniobras y mira hacia la vuelta.
     const tt = performance.now() / 1000, air = S.ground ? 0 : 1, rpm = .2 + S.thr * .8;
     const yawRate = dt > 0 ? ((S.yaw - lastYaw + Math.PI * 3) % (Math.PI * 2) - Math.PI) / dt : 0; lastYaw = S.yaw;
@@ -1874,8 +1905,8 @@ function updateCamera(dt) {
     camera.quaternion.copy(headQ).multiply(tmpQ.setFromAxisAngle(tmpV.set(0, 1, 0), lookYaw)).multiply(tmpQ.setFromAxisAngle(tmpV.set(1, 0, 0), -.13 + by * .4));
     if (plane.userData.glass) plane.userData.glass.opacity = .3 + .6 * Math.max(0, camera.getWorldDirection(tmpV).dot(sunDir)) ** 2;
   } else {
-    camera.near = .3; camera.fov = 58;
-    const back = 15 + S.V * .05, hgt = 4.2;
+    camera.near = .3; camera.fov = 58 + clamp((S.V - 35) / 40, 0, 1) * 5 + SKIM.k * 6;
+    const back = 15 + S.V * .05 - SKIM.k * 3, hgt = 4.2 - SKIM.k * 1.2;
     const dx = Math.sin(S.yaw), dz = Math.cos(S.yaw);
     const want = tmpV.set(S.pos.x + dx * back, S.pos.y + hgt + Math.sin(S.pitch) * -6, S.pos.z + dz * back);
     camPos.lerp(want, 1 - Math.exp(-dt * (S.ground ? 5 : 3.2)));
@@ -1885,7 +1916,7 @@ function updateCamera(dt) {
     camera.lookAt(look);
     camera.rotateZ(-S.roll * .25);
   }
-  const rumble = (S.ground ? Math.min(1, S.V / 30) * .03 : 0) + shake * .4; shake = Math.max(0, shake - dt);
+  const rumble = (S.ground ? Math.min(1, S.V / 30) * .03 : 0) + shake * .4 + SKIM.k * Math.min(1, S.V / 60) * .05; shake = Math.max(0, shake - dt);
   if (rumble > 0) { camera.rotateX((Math.random() - .5) * rumble * .3); camera.rotateY((Math.random() - .5) * rumble * .3); }
   camera.updateProjectionMatrix();
 }
@@ -2105,8 +2136,8 @@ function audioTick() {
   eng.lp.frequency.setTargetAtTime((cock ? 420 : 750) + S.thr * (cock ? 700 : 1900), t, .3);
   eng.body.gain.setTargetAtTime(cock ? 9 : 4, t, .3);
   eng.g.gain.setTargetAtTime(S.crashed > 0 || G.muteEngine || !started ? 0 : (1 - .55 * G.duck) * (.28 + S.thr * .42) * (cock ? 1.15 : .8) * (S.eFail ? (S.sput > .5 ? 1 : .25) : 1), t, S.crashed > 0 ? .05 : S.eFail ? .04 : .25);
-  eng.wg.gain.setTargetAtTime((started ? 1 : 0) * Math.min(.22, S.V / 260) * (cock ? .5 : 1) * (1 - .6 * G.duck), t, .4);
-  eng.bp.frequency.setTargetAtTime(350 + S.V * 9, t, .4);
+  eng.wg.gain.setTargetAtTime((started ? 1 : 0) * (Math.min(.22, S.V / 260) + SKIM.k * .2) * (cock ? .6 : 1) * (1 - .6 * G.duck), t, .25);
+  eng.bp.frequency.setTargetAtTime(350 + S.V * 9 + SKIM.k * 700, t, .3);
 }
 
 /* ---------- Ambiente: lluvia, olas, grillos, fuego y fiesta (todo sintetizado) ---------- */
@@ -2374,7 +2405,7 @@ TICKERS.push((dt, t) => {
   fireGeo.attributes.position.needsUpdate = fireGeo.attributes.aAge.needsUpdate = fireGeo.attributes.aSize.needsUpdate = true;
 });
 
-const G = { THREE, S, IN, HOOK, UP, PLANES, setPlaneModel, paintPlane: (stripe, trim) => { PAINT.stripe = stripe; PAINT.trim = trim; if (repaint) repaint(); }, SHOT, scene, camera, renderer, STRIP, STRIP2, STRIPS, PLAYA, STRIP3, SEA_Y, coastX, seaAt, HAC, FARO, makeHeli, makeBoat, makePolice, POLICE, setFire, stripYaw, lightCone, planeLights, FIELDS, groundH, roadZ, riverZ, canyonZ, stripAt, stripLocal, fieldDone, resetFields,
+const G = { THREE, S, IN, HOOK, SKIM, UP, PLANES, setPlaneModel, paintPlane: (stripe, trim) => { PAINT.stripe = stripe; PAINT.trim = trim; if (repaint) repaint(); }, SHOT, scene, camera, renderer, STRIP, STRIP2, STRIPS, PLAYA, STRIP3, SEA_Y, coastX, seaAt, HAC, FARO, makeHeli, makeBoat, makePolice, POLICE, setFire, stripYaw, lightCone, planeLights, FIELDS, groundH, roadZ, riverZ, canyonZ, stripAt, stripLocal, fieldDone, resetFields,
   makeFigure, animFigure, makeRivalPlane, makeTruck, makeCar, carLight, plane, say, puff, radioBlip, resetPlane, syncPlane, setNight, cones, keys,
   PRESETS, PRESET_BY_NAME, applyPreset: p => applyPreset(p), get preset() { return preset; }, drive: null, tick: null, lock: false, paused: false, muteEngine: false, duck: 0, get ac() { return AC; }, rival: null,
   PHOTO, WIND, AJ, saveAJ, GFX, setGfx, AMB, ambLevels: () => amb && Object.fromEntries(["rain", "waves", "fire", "crowd", "party", "ins"].map(k => [k, +amb[k].gain.value.toFixed(3)])), mapTarget: null, mapGold: null, setRadioText,
@@ -2412,7 +2443,7 @@ function frame(now) {
   const raw = (now - last) / 1000, dt = Math.min(.05, raw); last = now; T += dt; gfxTick(dt, Math.min(raw, .5));
   if (started && !G.paused) {
     if (G.drive) G.drive(dt);
-    else { if (G.lock) { IN.kp = IN.kr = IN.tp = IN.tr = 0; IN.tActive = false; IN.brake = 0; } else keyTick(dt); windTick(dt); flight(dt); }
+    else { if (G.lock) { IN.kp = IN.kr = IN.tp = IN.tr = 0; IN.tActive = false; IN.brake = 0; } else keyTick(dt); windTick(dt); flight(dt); skimTick(dt); }
   }
   if (G.tick && !G.paused) G.tick(dt);
   beaconTick();
