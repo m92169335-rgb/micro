@@ -952,14 +952,247 @@ function buildFonda(hs, w, d, h) {
 }
 
 /* ---------- Personajes (figuras sencillas, de lejos se leen bien) ---------- */
-const clothNrm = normalTex(128, 26, 3, 2.6); clothNrm.repeat.set(3, 3);
+const clothNrm = (() => { // tela: tejido fino + pliegues suaves que se repiten
+  const S = 256, hh = new Float32Array(S * S), cr = [];
+  for (let i = 0; i < 6; i++) cr.push({ y: Math.random(), a: .25 + Math.random() * .5, w: .012 + Math.random() * .03, k: 1 + (i % 3), p: Math.random() * 6.3, q: Math.random() * 6.3 });
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+    let h = (Math.random() - .5) * .025 + tileNoise(x, y, S, S, 9, 2) * .12;
+    for (const c of cr) { let dy = (y / S - c.y - .025 * Math.sin(x / S * 6.283 * c.k + c.p)) % 1; if (dy > .5) dy -= 1; if (dy < -.5) dy += 1; h -= c.a * Math.exp(-((dy / c.w) ** 2)) * (.45 + .55 * Math.sin(x / S * 6.283 + c.q)); }
+    hh[y * S + x] = h;
+  }
+  return canvasTex(S, S, g => {
+    const im = g.createImageData(S, S), at = (x, y) => hh[((y + S) % S) * S + ((x + S) % S)];
+    for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+      const dx = (at(x + 1, y) - at(x - 1, y)) * 2.4, dy = (at(x, y + 1) - at(x, y - 1)) * 2.4, l = Math.hypot(dx, dy, 1), k = (y * S + x) * 4;
+      im.data[k] = (-dx / l * .5 + .5) * 255; im.data[k + 1] = (dy / l * .5 + .5) * 255; im.data[k + 2] = (1 / l * .5 + .5) * 255; im.data[k + 3] = 255;
+    }
+    g.putImageData(im, 0, 0);
+  }, false);
+})(); clothNrm.repeat.set(1.5, 1.5);
 const CLOTH = {};
-function MC(hex, rough = .88, extra = {}) { const k = hex + rough + JSON.stringify(extra); return CLOTH[k] || (CLOTH[k] = patch(new THREE.MeshStandardMaterial({ color: hex, roughness: rough, normalMap: clothNrm, normalScale: new THREE.Vector2(.55, .55), ...extra }), false)); }
+function MC(hex, rough = .88, extra = {}) { const k = hex + rough + JSON.stringify(extra); return CLOTH[k] || (CLOTH[k] = patch(new THREE.MeshStandardMaterial({ color: hex, roughness: rough, normalMap: clothNrm, normalScale: new THREE.Vector2(.5, .5), ...extra }), false)); }
 const shade = (hex, k) => '#' + new THREE.Color(hex).multiplyScalar(k).getHexString();
+/* ---------- Cabeza esculpida: cráneo, cuencas, nariz, labios y barbilla en una sola pieza ---------- */
+// La cara se pinta en una textura propia de cada personaje (cejas, labios, barba, ojeras, arrugas) y
+// los ojos tienen párpados que parpadean. La boca abre la quijada con la voz.
+const HEAD_C = 1.672, MOUTH_Y = -.063, EYE_Y = .009, EYE_X = .031, HSEG = [88, 66];
+const sstep = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+const e2 = (a, s) => Math.exp(-(a / s) * (a / s));
+const _hp = { x: 0, y: 0, z: 0, fx: 0, fy: 0, nx: 0, ny: 0, nz: 0, wf: 0 };
+// Dirección unitaria -> punto del cráneo (sin rasgos). Quijada más angosta abajo, nuca más llena.
+function headBase(x, y, z, F) {
+  const rx = .077 * (1 - F.jaw * sstep(-.3, -.95, y)), ry = .11, rz = z > 0 ? .095 : .104;
+  let px = rx * x, py = ry * y, pz = rz * z;
+  pz += .016 * sstep(-.55, -.9, y) * Math.max(z, 0);                                  // barbilla al frente
+  const nl = Math.hypot(px / (rx * rx), py / (ry * ry), pz / (rz * rz)) || 1;
+  _hp.x = px; _hp.y = py; _hp.z = pz; _hp.fx = px; _hp.fy = py;
+  _hp.nx = px / (rx * rx) / nl; _hp.ny = py / (ry * ry) / nl; _hp.nz = pz / (rz * rz) / nl; _hp.wf = sstep(.22, .62, z);
+  return _hp;
+}
+const lipQ = (a, w) => Math.exp(-Math.pow(a / w, 4));
+function faceH(ax, fy, F) {
+  let h = 0;
+  h += .0055 * e2(fy - .031, .011) * e2(ax - .03, .03);                                // arco de las cejas
+  if (!F.noSock) h -= .012 * e2(ax - EYE_X, .02) * e2(fy - EYE_Y, .0125);               // cuencas de los ojos
+  h += .0048 * e2(ax - .049, .017) * e2(fy + .012, .017);                               // pómulos
+  const n0 = .013, n1 = -.037, k = clamp((n0 - fy) / (n0 - n1), 0, 1);
+  h += (.003 + .0175 * Math.pow(k, 1.6)) * F.nose * (fy < n1 ? e2(fy - n1, .0065) : 1) * (fy > n0 ? e2(fy - n0, .01) : 1) * e2(ax, .0066 + .0056 * k); // nariz
+  h += .0052 * F.nose * e2(ax - .0128, .0056) * e2(fy - n1 + .0025, .0055);             // aletas de la nariz
+  const lw = F.fem ? .0235 : .0225, my = MOUTH_Y;
+  h += (F.fem ? .0056 : .0042) * e2(fy - my - .0066, .0052) * lipQ(ax, lw);             // labio de arriba
+  h += (F.fem ? .0066 : .0052) * e2(fy - my + .0076, .006) * lipQ(ax * 1.1, lw);         // labio de abajo
+  h -= .0028 * e2(fy - my, .0022) * lipQ(ax, lw);                                        // línea de la boca
+  h -= .0024 * e2(fy - my + .0195, .005) * e2(ax, .02);                                  // hoyito bajo el labio
+  h += .0065 * e2(fy + .098, .012) * e2(ax, .027) * F.chin;                              // barbilla
+  h -= .0018 * e2(ax - .031, .009) * e2(fy - my - .014, .014);                           // surco de la nariz a la boca
+  if (F.mus) h += .0024 * e2(fy - my - .0125, .0055) * e2(ax, .025);                    // bigote
+  return h;
+}
+function headPt(x, y, z, F, off = 0) {
+  const p = headBase(x, y, z, F), h = faceH(Math.abs(p.fx), p.fy, F) * p.wf + off;
+  p.x += p.nx * h; p.y += p.ny * h; p.z += p.nz * h; return p;
+}
+// Punto de la superficie que queda frente a (fx, fy): para poner ojos, boca y lentes justo encima.
+function surfAt(fx, fy, F) {
+  let x = fx / .077, y = fy / .11;
+  for (let i = 0; i < 6; i++) {
+    const z = Math.sqrt(Math.max(.02, 1 - x * x - y * y)), p = headPt(x, y, z, F);
+    x += (fx - p.x) / .073; y += (fy - p.y) / .11;
+  }
+  const z = Math.sqrt(Math.max(.02, 1 - x * x - y * y)); return headPt(x, y, z, F).z;
+}
+function hairThr(z, F) {
+  const t = z >= 0 ? lerp(F.side, F.front, sstep(.25, .7, z)) : lerp(F.side, F.back, sstep(-.05, -.5, z));
+  return t - (F.fem ? 0 : .036 * e2(z - .3, .1));                                         // patillas
+}
+// Malla de la cabeza (o del pelo / la gorra si se da keep y off).
+function headGeo(F, off = 0, keep = null, offFn = null) {
+  const gq = new THREE.SphereGeometry(1, HSEG[0], HSEG[1]), p = gq.attributes.position, n = p.count, ok = new Uint8Array(n);
+  const jaw = keep ? null : new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) {
+    const x = p.getX(i), y = p.getY(i), z = p.getZ(i), b = headBase(x, y, z, F), fy = b.fy;
+    ok[i] = !keep || keep(z, fy) ? 1 : 0;
+    const q = headPt(x, y, z, F, offFn ? offFn(z, fy) : off);
+    p.setXYZ(i, q.x, q.y + HEAD_C, q.z);
+    if (jaw) { // la quijada baja (y un poco hacia atrás) cuando habla
+      const w = sstep(MOUTH_Y + .0005, MOUTH_Y - .003, fy) * sstep(-.35, .25, z) * (1 - sstep(-.115, -.135, fy) * .5);
+      jaw[i * 3 + 1] = -.0115 * w; jaw[i * 3 + 2] = -.003 * w;
+    }
+  }
+  if (keep) { // solo los triángulos que caen dentro de la zona (pelo, gorra)
+    const ix = gq.index.array, out = [];
+    for (let i = 0; i < ix.length; i += 3) if (ok[ix[i]] && ok[ix[i + 1]] && ok[ix[i + 2]]) out.push(ix[i], ix[i + 1], ix[i + 2]);
+    gq.setIndex(out);
+  }
+  if (jaw) { gq.morphAttributes.position = [new THREE.Float32BufferAttribute(jaw, 3)]; gq.morphTargetsRelative = true; }
+  gq.computeVertexNormals();
+  // La costura de la esfera y los polos: promediar normales para que no se vea una raya.
+  const nr = gq.attributes.normal, W = HSEG[0] + 1, v = new THREE.Vector3();
+  for (let r = 0; r <= HSEG[1]; r++) { const a = r * W, b = a + HSEG[0]; v.set(nr.getX(a) + nr.getX(b), nr.getY(a) + nr.getY(b), nr.getZ(a) + nr.getZ(b)).normalize(); nr.setXYZ(a, v.x, v.y, v.z); nr.setXYZ(b, v.x, v.y, v.z); }
+  for (const r of [0, HSEG[1]]) { v.set(0, 0, 0); for (let c = 0; c < W; c++) v.x += nr.getX(r * W + c), v.y += nr.getY(r * W + c), v.z += nr.getZ(r * W + c); v.normalize(); for (let c = 0; c < W; c++) nr.setXYZ(r * W + c, v.x, v.y, v.z); }
+  return gq;
+}
+const skinNrm = normalTex(128, 5, 3, 1.4); skinNrm.repeat.set(26, 13);
+const hairNrm = canvasTex(256, 256, (g, w, h) => { // mechones: rayas finas a lo largo (de la coronilla hacia abajo)
+  const im = g.createImageData(w, h), hh = new Float32Array(w);
+  for (let x = 0; x < w; x++) hh[x] = .5 + .3 * Math.sin(x * .9) * Math.sin(x * .23 + 1) + .2 * (Math.random() - .5);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const dx = (hh[(x + 1) % w] - hh[(x + w - 1) % w]) * 2.2, l = Math.hypot(dx, 1), k = (y * w + x) * 4;
+    im.data[k] = (-dx / l * .5 + .5) * 255; im.data[k + 1] = 128; im.data[k + 2] = (1 / l * .5 + .5) * 255; im.data[k + 3] = 255;
+  }
+  g.putImageData(im, 0, 0);
+}, false); hairNrm.repeat.set(30, 3);
+// Textura de la cara pintada pixel por pixel sobre la misma forma de la cabeza.
+function faceTex(F, skinHex, hairHex, browHex) {
+  const W = 768, H = 384, sk = new THREE.Color(skinHex).convertLinearToSRGB(), hc = new THREE.Color(hairHex).convertLinearToSRGB(), bc = new THREE.Color(browHex).convertLinearToSRGB();
+  return canvasTex(W, H, g => {
+    const im = g.createImageData(W, H), d = im.data, lip = F.fem ? [sk.r * .84, sk.g * .56, sk.b * .56] : [sk.r * .88, sk.g * .68, sk.b * .66];
+    for (let r = 0; r < H; r++) {
+      const th = (r + .5) / H * Math.PI, sy = Math.cos(th), st = Math.sin(th);
+      for (let c = 0; c < W; c++) {
+        const ph = (c + .5) / W * Math.PI * 2, x = -Math.cos(ph) * st, z = Math.sin(ph) * st, b = headBase(x, sy, z, F);
+        const fx = b.fx, fy = b.fy, ax = Math.abs(fx), front = b.wf;
+        const nz = front > 0 ? vn(fx * 900 + 50, fy * 900) - .5 : (Math.random() - .5) * .6, nz2 = vn(fx * 180, fy * 180 + 9) - .5;
+        let R = sk.r * (1 + nz2 * .12 + nz * .05), G = sk.g * (1 + nz2 * .1 + nz * .05), B = sk.b * (1 + nz2 * .1 + nz * .05);
+        if (front > 0) {
+          const blush = (e2(ax - .047, .02) * e2(fy + .02, .02) * .7 + e2(ax, .009) * e2(fy + .035, .008) * .6) * front * F.blush;
+          R *= 1 + .1 * blush; G *= 1 - .06 * blush; B *= 1 - .05 * blush;
+          const sock = e2(ax - EYE_X, .02) * e2(fy - EYE_Y - .002, .013) * front;                // ojeras / sombra de la cuenca
+          R *= 1 - .2 * sock; G *= 1 - .24 * sock; B *= 1 - .2 * sock;
+          const lm = clamp((e2(fy - MOUTH_Y - .0058, .0038) * lipQ(ax, F.fem ? .0225 : .021) + e2(fy - MOUTH_Y + .007, .0045) * lipQ(ax * 1.1, F.fem ? .0225 : .021)) * 1.25, 0, F.fem ? .95 : .75) * front;
+          R = lerp(R, lip[0], lm); G = lerp(G, lip[1], lm); B = lerp(B, lip[2], lm);
+          if (F.stub) { // barba de tres días: puntitos oscuros en quijada, barbilla y bigote
+            const m = (fy < -.03 ? 1 : 0) * sstep(-.032, -.046, fy - (ax > .05 ? -.012 : 0)) * (1 - sstep(.062, .072, ax)) * (1 - .9 * lm) * (1 - e2(ax, .012) * e2(fy + .043, .006));
+            const sp = Math.random() < .55 ? 1 : .35, k = m * .4 * sp * F.stub;
+            R = lerp(R, hc.r, k); G = lerp(G, hc.g, k); B = lerp(B, hc.b, k);
+          }
+          if (F.mus) { const m = sstep(.004, 0, Math.abs(fy - MOUTH_Y - .0125) - .0055 + ax * ax * 4) * (1 - sstep(.025, .03, ax)) * (.75 + .25 * (vn(fx * 3000, fy * 300) > .45 ? 1 : 0)); R = lerp(R, bc.r, m); G = lerp(G, bc.g, m); B = lerp(B, bc.b, m); }
+          // cejas: arco con pelitos
+          const bx = ax - .012, bt = bx / .04;
+          if (bt > -.1 && bt < 1.1) {
+            const cy = .028 + .006 * Math.sin(Math.PI * clamp(bt * .9 + .05, 0, 1)), th2 = lerp(.0042, .0022, clamp(bt, 0, 1)) * (F.fem ? .8 : 1);
+            const m = sstep(th2, th2 * .45, Math.abs(fy - cy)) * sstep(-.1, .08, bt) * sstep(1.1, .9, bt) * (.65 + .35 * (vn(ax * 2500 + fy * 900, fy * 400) > .4 ? 1 : 0)) * front;
+            R = lerp(R, bc.r, m * .92); G = lerp(G, bc.g, m * .92); B = lerp(B, bc.b, m * .92);
+          }
+          if (F.age) { // arrugas: frente y patas de gallo
+            const fr = sstep(.04, .05, fy) * (1 - sstep(.085, .095, fy)) * e2(ax, .05) * (Math.sin(fy * 520) > .82 ? 1 : 0) * .1;
+            const cf = e2(ax - .06, .007) * e2(fy - EYE_Y, .012) * (Math.sin(Math.atan2(fy - EYE_Y, ax - .05) * 14) > .7 ? 1 : 0) * .12;
+            const nl = e2(ax - .033 + (fy - MOUTH_Y) * .25, .0025) * sstep(-.075, -.06, fy) * (1 - sstep(-.03, -.02, fy)) * .12;
+            const k = (fr + cf + nl) * F.age; R *= 1 - k; G *= 1 - k * 1.1; B *= 1 - k * 1.1;
+          }
+        }
+        if (F.hair) { // el nacimiento del pelo, difuminado, para que no se vea una orilla dura
+          const k = sstep(F.hthr(z) - .008, F.hthr(z) + .004, fy) * .9;
+          R = lerp(R, hc.r * .9, k); G = lerp(G, hc.g * .9, k); B = lerp(B, hc.b * .9, k);
+        }
+        const i = (r * W + c) * 4; d[i] = clamp(R * 255, 0, 255); d[i + 1] = clamp(G * 255, 0, 255); d[i + 2] = clamp(B * 255, 0, 255); d[i + 3] = 255;
+      }
+    }
+    g.putImageData(im, 0, 0);
+  });
+}
+const mouthTex = canvasTex(64, 32, (g, w, h) => {
+  const gr = g.createRadialGradient(w / 2, h / 2, 1, w / 2, h / 2, w / 2);
+  gr.addColorStop(0, 'rgba(32,8,7,1)'); gr.addColorStop(.7, 'rgba(46,14,12,.95)'); gr.addColorStop(1, 'rgba(60,20,18,0)');
+  g.setTransform(1, 0, 0, h / w, 0, 0); g.fillStyle = gr; g.fillRect(0, 0, w, w);
+  g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = 'rgba(214,204,186,.7)'; g.fillRect(w * .22, h * .1, w * .56, h * .16);
+});
+const EYE_MAT = {}, FACE_Q = [];
+// Pintar las caras poco a poco cuando el juego está quieto (y al momento si alguien sale antes).
+function paintNextFace() { const p = FACE_Q.shift(); if (p) { p.done || p(); p.done = 1; } if (FACE_Q.length) setTimeout(paintNextFace, 250); }
+setTimeout(paintNextFace, 4000);
+function buildHead(g, o, skMat, mesh, ball) {
+  const fem = !!(o.ponytail || o.bun || o.braid || o.dress || o.fem), kid = (o.scale || 1) < .75, short = !(o.longHair || o.ponytail || o.bun || o.braid);
+  const old = !!o.age, hairHex = o.hair || '#1e1814', browHex = o.brow || (old ? shade(hairHex, .9) : hairHex);
+  const F = { fem, jaw: fem ? .22 : .17, nose: fem ? .85 : (kid ? .75 : 1), chin: fem ? .7 : 1, mus: !!o.mustache, stub: o.stubble ? 1 : 0, age: old ? 1 : 0, blush: fem ? 1.2 : .8,
+    front: fem ? .078 : .083, side: fem ? .016 : .024, back: o.longHair ? -.12 : (fem ? -.1 : -.085), hair: !o.bald };
+  F.hthr = z => hairThr(z, F);
+  const skinHex = '#' + skMat.color.getHexString();
+  const tex = canvasTex(4, 4, gg => { gg.fillStyle = skinHex; gg.fillRect(0, 0, 4, 4); });
+  const headMat = patch(new THREE.MeshStandardMaterial({ map: tex, roughness: .56, normalMap: skinNrm, normalScale: new THREE.Vector2(.22, .22) }), false);
+  const head = new THREE.Mesh(headGeo(F), headMat); head.morphTargetInfluences = [0]; g.add(head);
+  // Orejas
+  for (const s of [-1, 1]) {
+    const e = ball(.03, skMat, s * .0738, HEAD_C - .006, -.006, g, .3, 1, .62); e.rotation.y = s * .3;
+    ball(.017, M(shade(skinHex, .82), { roughness: .6 }), s * .0765, HEAD_C - .006, -.003, g, .2, .75, .5).rotation.y = s * .3;
+  }
+  // Ojos: blanco, iris y pupila, metidos en la cuenca; párpados que parpadean con pestañas.
+  const FN = Object.assign({}, F, { noSock: true });
+  const ez = surfAt(EYE_X, EYE_Y, FN) - .0122, R = .0115, irisHex = o.eyes || '#3b2618';
+  const scl = EYE_MAT.s || (EYE_MAT.s = M('#c4b9ab', { roughness: .18 })), pup = EYE_MAT.p || (EYE_MAT.p = M('#060505', { roughness: .1 }));
+  const iris = M(irisHex, { roughness: .2 }), lidM = M(shade(skinHex, .93), { roughness: .6 }), lash = EYE_MAT.l || (EYE_MAT.l = M('#0d0a08', { roughness: .8 }));
+  const lids = [];
+  for (const s of [-1, 1]) {
+    const ex = s * EYE_X, ey = HEAD_C + EYE_Y;
+    ball(R, scl, ex, ey, ez, g);
+    ball(.0058, iris, ex, ey, ez + R - .0016, g, 1, 1, .32);
+    ball(.0027, pup, ex, ey, ez + R + .0001, g, 1, 1, .3);
+    const lg = new THREE.Group(); lg.position.set(ex, ey, ez); g.add(lg);
+    const up = new THREE.Mesh(new THREE.SphereGeometry(R + .0007, 18, 8, 0, Math.PI, 0, 1.3), lidM); lg.add(up);
+    const lt = new THREE.Mesh(new THREE.TorusGeometry((R + .0008) * Math.sin(1.3), .0007, 4, 14, Math.PI), lash); lt.rotation.x = Math.PI / 2; lt.position.y = (R + .0007) * Math.cos(1.3); lg.add(lt);
+    lg.rotation.x = -.06; lids.push(lg);
+    const lo = new THREE.Mesh(new THREE.SphereGeometry(R + .0006, 18, 6, 0, Math.PI, Math.PI - 1.19, 1.19), lidM); lo.position.set(ex, ey, ez); g.add(lo);
+  }
+  // Boca: una franja curva oscura sobre la línea de los labios; la quijada (morph) baja con la voz.
+  const mg = new THREE.PlaneGeometry(.04, 1, 12, 1), mp = mg.attributes.position;
+  for (let i = 0; i < mp.count; i++) mp.setZ(i, surfAt(mp.getX(i), MOUTH_Y, F) + .0009);
+  const mouth = new THREE.Mesh(mg, new THREE.MeshStandardMaterial({ map: mouthTex, transparent: true, depthWrite: false, roughness: .7, polygonOffset: true, polygonOffsetFactor: -2 }));
+  mouth.position.set(0, HEAD_C + MOUTH_Y - .0004, 0); mouth.scale.y = .0016; mouth.renderOrder = 2; g.add(mouth);
+  // Pelo con mechones (sigue la forma del cráneo y se mete bajo la piel en la orilla)
+  const hairMat = M(hairHex, { roughness: .52, normalMap: hairNrm, normalScale: new THREE.Vector2(.9, .9) });
+  if (F.hair) {
+    const vol = o.cap || o.hat ? .003 : short ? .007 : .009, crown = o.cap || o.hat ? 0 : .004;
+    g.add(new THREE.Mesh(headGeo(F, 0, (z, fy) => fy > F.hthr(z) - .006, (z, fy) => .0005 + vol * sstep(F.hthr(z) - .004, F.hthr(z) + .014, fy) + crown * sstep(.05, .11, fy)), hairMat));
+  }
+  if (o.longHair) mesh(new THREE.CapsuleGeometry(.06, .2, 4, 12), hairMat, 0, HEAD_C - .14, -.06, g, 1.25, 1, .55);
+  if (o.bun) ball(.042, hairMat, 0, HEAD_C - .045, -.112, g, 1, .9, .9);
+  if (o.ponytail) { const p = mesh(new THREE.CapsuleGeometry(.026, .2, 4, 10), hairMat, 0, HEAD_C - .13, -.122, g, 1, 1, .9); p.rotation.x = .28; ball(.012, M(o.bandana || '#3a2a20', { roughness: .7 }), 0, HEAD_C - .035, -.108, g, 1.6, 1, 1.2); }
+  if (o.braid) { const cv = new THREE.CatmullRomCurve3([[.05, -.02, -.06], [.07, -.08, -.03], [.085, -.16, .03], [.09, -.27, .07], [.088, -.38, .085]].map(([x, y, z]) => new THREE.Vector3(x, HEAD_C + y, z))), tg = new THREE.TubeGeometry(cv, 40, .018, 10), tp = tg.attributes.position, tn = tg.attributes.normal, uv = tg.attributes.uv;
+    for (let i = 0; i < tp.count; i++) { const t = uv.getX(i), k = (.75 + .25 * Math.abs(Math.sin(t * 60 + uv.getY(i) * 6.28))) * (1 - t * .45); tp.setXYZ(i, tp.getX(i) + tn.getX(i) * .018 * (k - 1), tp.getY(i) + tn.getY(i) * .018 * (k - 1), tp.getZ(i) + tn.getZ(i) * .018 * (k - 1)); } tg.computeVertexNormals(); g.add(new THREE.Mesh(tg, hairMat)); }
+  if (o.hat) { // sombrero de ala ancha: copa a la medida de la cabeza
+    const hm = M(o.hat, { roughness: .85 }); hm.side = THREE.DoubleSide; const Rb = o.brim || .29;
+    const prof = [[Rb, .034], [Rb * .9, .008], [.1, 0], [.097, .02], [.09, .12], [.066, .143], [0, .134]].map(([x, y]) => new THREE.Vector2(x, y));
+    mesh(new THREE.LatheGeometry(prof, 28), hm, 0, HEAD_C + .043, -.004, g, .9, 1, 1);
+    mesh(new THREE.CylinderGeometry(.0975, .0975, .026, 28, 1, true), M(o.band || '#3a2a20', { roughness: .7, side: THREE.DoubleSide }), 0, HEAD_C + .056, -.004, g, .9, 1, 1);
+  }
+  if (o.cap) { // gorra: copa que abraza el cráneo + visera curva + botón
+    const cm = M(o.cap, { roughness: .78, normalMap: clothNrm, normalScale: new THREE.Vector2(.5, .5) });
+    const ct = z => z > 0 ? lerp(.022, .032, sstep(.2, .7, z)) : lerp(.022, -.008, sstep(-.1, -.6, z));
+    g.add(new THREE.Mesh(headGeo(F, 0, (z, fy) => fy > ct(z), (z, fy) => .0025 + .007 * sstep(ct(z), ct(z) + .012, fy) + .0015 * sstep(.06, .11, fy)), cm));
+    const vz = surfAt(0, .042, F);
+    const vg = new THREE.CylinderGeometry(.08, .08, .005, 24, 1, false, -1.1, 2.2), vp = vg.attributes.position; for (let i = 0; i < vp.count; i++) vp.setY(i, vp.getY(i) - 1.3 * vp.getX(i) * vp.getX(i)); vg.computeVertexNormals();
+    const v = mesh(vg, cm, 0, HEAD_C + .045, vz - .05, g, 1, 1, 1.35); v.rotation.x = .12;
+    ball(.008, cm, 0, HEAD_C + .124, -.004, g, 1, .5, 1);
+  }
+  if (o.shades) { const sm = M('#0b0b0b', { roughness: .08, metalness: .5 }), lz = surfAt(EYE_X, EYE_Y + .004, F) + .0105; for (const s of [-1, 1]) ball(.0215, sm, s * .033, HEAD_C + EYE_Y + .002, lz, g, 1.25, .88, .25); mesh(new THREE.BoxGeometry(.024, .004, .004), sm, 0, HEAD_C + EYE_Y + .009, lz + .001, g); for (const s of [-1, 1]) mesh(new THREE.BoxGeometry(.003, .003, .09), sm, s * .073, HEAD_C + EYE_Y + .006, lz - .045, g); }
+  const paint = () => { const t = faceTex(F, skinHex, hairHex, browHex); headMat.map = t; tex.dispose(); };
+  FACE_Q.push(paint);
+  return { head, mouth, lids, kid, paint };
+}
 function makeFigure(o = {}) {
   // Persona de la época (1983): cuerpo con hombros y cintura, cara con mandíbula, cejas y orejas,
   // y ropa que se reconoce de lejos (chamarra, traje, overol, rebozo, sombrero, botas, cinturón).
-  const g = new THREE.Group(), DS = THREE.DoubleSide;
+  const g = new THREE.Group(), DS = THREE.DoubleSide, fem0 = !!(o.ponytail || o.bun || o.braid || o.dress || o.fem);
   const sk = M(o.skin || '#a8775a', { roughness: .58 }), skD = M(shade(o.skin || '#a8775a', .78), { roughness: .6 }), sh = MC(o.shirt || '#d8d2c4', .88), pa = MC(o.pants || '#3b4a5e', .92);
   const hr = M(o.hair || '#1e1814', { roughness: .75 }), shoe = M(o.boots || '#3a2a1e', { roughness: .62 });
   const jk = o.jacket ? MC(o.jacket, o.leather ? .45 : .85, { metalness: o.leather ? .05 : 0 }) : null, sleeve = jk || sh;
@@ -972,86 +1205,59 @@ function makeFigure(o = {}) {
   const legL = new THREE.Group(), legR = new THREE.Group();
   for (const [lg, x] of [[legL, -.092], [legR, .092]]) {
     lg.position.set(x, .93, 0); g.add(lg);
-    cap(.079, .3, pa, 0, -.21, 0, lg, 1, 1, .95);                   // muslo
-    cap(.064, .3, pa, 0, -.55, -.005, lg, 1, 1, .95);               // pantorrilla
-    cyl(.07, .074, .05, pa, 0, -.7, -.002, lg);                     // bastilla sobre la bota
+    lathe([[0, -.73], [.071, -.725], [.066, -.69], [.06, -.62], [.064, -.52], [.06, -.42], [.064, -.36], [.074, -.24], [.081, -.12], [.084, -.03], [.07, .03], [0, .05]], pa, 0, lg, .95); // pierna entera (muslo, rodilla, pantorrilla y bastilla)
     cyl(.058, .062, .16, shoe, 0, -.78, .005, lg);                 // caña de la bota
     ball(.064, shoe, 0, -.875, .045, lg, .95, .62, 1.75);           // pie
   }
   if (o.dress) cyl(.17, .3, .66, sh, 0, .56, 0, g, 1, 1, .9).material = Object.assign(sh.clone(), { side: DS });
   cyl(.165, .15, .18, pa, 0, 1.0, 0, g, 1, 1, .74);                 // cadera
   // Torso: ancho de hombros, angosto de cintura.
-  lathe([[0, 0], [.155, .005], [.16, .06], [.15, .14], [.162, .22], [.19, .31], [.2, .37], [.192, .42], [.15, .47], [.075, .505], [0, .51]], sh, 1.03, g, .64); // cintura, pecho y hombros
-  for (const x of [-.188, .188]) ball(.056, sleeve, x, 1.452, 0, g, 1, .9, .95);
-  if (!jk && !o.rebozo && !o.dress) { // cuello de camisa, botones
-    for (const sx of [-1, 1]) mesh(new THREE.BoxGeometry(.06, .05, .014), sh, sx * .036, 1.515, .062, g).rotation.set(-.5, sx * .35, sx * .7);
-    mesh(new THREE.BoxGeometry(.018, .36, .006), MC(shade(o.shirt || '#d8d2c4', .9), .85), 0, 1.3, .118, g).rotation.x = -.06;
-    for (let i = 0; i < 4; i++) ball(.006, M('#d8d0c0', { roughness: .4 }), 0, 1.44 - i * .095, .123 + i * .002, g);
+  const TORSO = [[0, 0], [.153, .005], [.156, .06], [.148, .14], [.158, .22], [.176, .3], [.186, .36], [.184, .41], [.16, .445], [.115, .475], [.075, .5], [.058, .52], [0, .525]];
+  lathe(TORSO, sh, 1.03, g, .66); // cintura, pecho y hombros
+  const torsoZ = y => { const h = y - 1.03; for (let i = 1; i < TORSO.length; i++) if (TORSO[i][1] >= h) { const [r0, h0] = TORSO[i - 1], [r1, h1] = TORSO[i]; return lerp(r0, r1, (h - h0) / (h1 - h0)) * .66; } return 0; }; // cintura, pecho y hombros
+    if (!jk && !o.rebozo && !o.dress) { // cuello de camisa, botones
+    cyl(fem0 ? .058 : .066, fem0 ? .063 : .072, .032, Object.assign(sh.clone(), { side: DS }), 0, 1.512, -.006, g, 1, 1, 1, true, .18, Math.PI * 2 - .36); // cuello de la camisa
+    for (let i = 0; i < 4; i++) ball(.0055, M('#d8d0c0', { roughness: .4 }), 0, 1.43 - i * .09, torsoZ(1.43 - i * .09) + .002, g, 1, 1, .5);
   }
   if (o.belt !== false && !o.dress) { const bm = M('#2b1d14', { roughness: .5 }); cyl(.163, .163, .045, bm, 0, 1.08, 0, g, 1, 1, .76); mesh(new THREE.BoxGeometry(.055, .038, .012), M('#c9a24a', { roughness: .25, metalness: .8 }), 0, 1.08, .125); }
   if (jk) { // chamarra o saco abierto al frente
-    cyl(.222, .172, .52, jk, 0, 1.265, 0, g, 1, 1, .66, true, .42, Math.PI * 2 - .84).material.side = DS;
-    for (const sx of [-1, 1]) mesh(new THREE.BoxGeometry(.07, .12, .02), jk, sx * .07, 1.47, .095, g).rotation.set(-.35, 0, sx * .5); // cuello
+    mesh(new THREE.LatheGeometry([[.168, -.07], ...TORSO.slice(1, -1)].map(([r, h]) => new THREE.Vector2(r * 1.07 + .004, h)), 28, .24, Math.PI * 2 - .48), Object.assign(jk.clone(), { side: DS }), 0, 1.03, 0, g, 1, 1, .66);
+    for (const sx of [-1, 1]) mesh(new THREE.BoxGeometry(.045, .16, .006), jk, sx * .052, 1.4, torsoZ(1.4) * 1.07 + .006, g).rotation.set(-.22, sx * .12, sx * .42); // solapas
     if (o.tie) mesh(new THREE.BoxGeometry(.035, .28, .01), M(o.tie, { roughness: .6 }), 0, 1.33, .102);
   }
   if (o.rebozo) { const rm = M(o.rebozo, { roughness: .95 }); rm.side = DS; cyl(.215, .26, .3, rm, 0, 1.36, 0, g, 1, 1, .72, true, .25, Math.PI * 2 - .5); ball(.16, rm, 0, 1.48, -.01, g, 1.4, .35, .85); }
   if (o.bandana) { const bm = M(o.bandana, { roughness: .8 }); mesh(new THREE.TorusGeometry(.06, .022, 8, 18), bm, 0, 1.5, .005, g).rotation.x = Math.PI / 2; mesh(new THREE.ConeGeometry(.05, .09, 3), bm, 0, 1.44, .07, g, 1, 1, .4).rotation.x = Math.PI; }
   // Brazos: manga (o piel si es manga corta) y mano.
   const armL = new THREE.Group(), armR = new THREE.Group();
-  for (const [ar, x] of [[armL, -.214], [armR, .214]]) {
+  for (const [ar, x] of [[armL, -.206], [armR, .206]]) {
     ar.position.set(x, 1.45, 0); g.add(ar);
-    cap(.05, .22, sleeve, 0, -.15, 0, ar);                         // brazo
+    lathe([[0, -.3], [.044, -.29], [.045, -.25], [.048, -.16], [.053, -.07], [.056, -.02], [.054, .005], [.045, .022], [.028, .032], [0, .036]], sleeve, 0, ar, 1); // hombro y brazo
     const fa = new THREE.Group(); fa.position.set(0, -.3, 0); ar.add(fa); ar.userData.fore = fa; // codo: el antebrazo dobla aquí
     if (o.short) { cyl(.062, .06, .1, sleeve, 0, -.2, 0, ar); ball(.045, sk, 0, 0, 0, fa); cap(.044, .26, sk, 0, -.15, .005, fa); } // manga corta
     else { ball(.047, sleeve, 0, 0, 0, fa); cap(.044, .24, sleeve, 0, -.14, .005, fa); } // antebrazo
     ball(.04, sk, 0, -.32, .012, fa, .62, 1.25, 1.05);              // mano
     ball(.017, sk, 0, -.30, .042, fa, .9, 1.6, .9);                 // pulgar
   }
-  cyl(.047, .052, .1, sk, 0, 1.54, .005, g);                        // cuello
+  cyl(fem0 ? .05 : .058, fem0 ? .058 : .068, .13, sk, 0, 1.545, -.006, g);   // cuello
   const n0 = g.children.length;                                     // de aquí en adelante todo es cabeza
-  const head = ball(.105, sk, 0, 1.675, 0, g, .9, 1.12, 1);
-  ball(.074, sk, 0, 1.605, .024, g, 1.02, .8, 1);                   // mandíbula y barbilla
-  for (const x of [-.094, .094]) ball(.022, sk, x, 1.665, -.005, g, .45, .85, .7);  // orejas
-  ball(.015, sk, 0, 1.652, .103, g, .8, 1.3, 1.2);                   // nariz
-  ball(.011, sk, 0, 1.677, .099, g, .9, 2.1, 1);                     // puente de la nariz
-  ball(.05, sk, 0, 1.707, .074, g, 1.65, .34, .52);                  // arco de las cejas
-  for (const x of [-.048, .048]) ball(.024, sk, x, 1.652, .066, g, 1, .6, .45); // pómulos (suaves)
-  ball(.022, skD, 0, 1.628, .1, g, 1.25, .3, .5);                    // labio de arriba
-  const white = M('#e9e2d6', { roughness: .4 }), eye = M('#17110d', { roughness: .25 });
-  for (const x of [-.036, .036]) { ball(.016, white, x, 1.688, .086, g, 1.15, .72, .55); ball(.0082, eye, x, 1.688, .095, g); ball(.019, sk, x, 1.697, .086, g, 1.2, .42, .62); mesh(new THREE.BoxGeometry(.034, .008, .01), hr, x, 1.712, .094, g).rotation.z = x > 0 ? -.12 : .12; }
-  // Pelo: casco que no tapa la frente + nuca + patillas.
-  mesh(new THREE.SphereGeometry(.112, 16, 10, 0, Math.PI * 2, 0, Math.PI * .5), hr, 0, 1.692, -.012, g, .93, .95, 1.03);
-  ball(.1, hr, 0, 1.66, -.035, g, .92, 1.02, .85);
-  if (o.longHair) cyl(.085, .075, .3, hr, 0, 1.53, -.055, g, 1.15, 1, .6);
-  if (o.bun) ball(.058, hr, 0, 1.6, -.112, g, 1, .85, 1);
-  if (o.ponytail) { const p = cyl(.032, .018, .24, hr, 0, 1.56, -.13, g); p.rotation.x = .35; }
-  if (o.braid) for (let i = 0; i < 6; i++) ball(.028 - i * .002, hr, .09 + i * .006, 1.55 - i * .055, .07 + i * .004, g, 1, 1.2, 1);
-  if (o.mustache) ball(.032, hr, 0, 1.632, .1, g, 1.3, .28, .5);
-  if (o.stubble) ball(.074, M('#1b1512', { roughness: .9, transparent: true, opacity: .12, depthWrite: false }), 0, 1.598, .026, g, 1.04, .76, 1.02);
-  // Boca: un disco oscuro que se abre con el volumen de la voz.
-  const mouth = new THREE.Mesh(new THREE.CircleGeometry(.026, 18), M('#2a0e0b', { roughness: .7 })); mouth.position.set(0, 1.615, .101); mouth.rotation.x = -.12; mouth.scale.set(1.2, .14, 1); g.add(mouth);
-  if (o.hat) { // sombrero de ala ancha (paja o panamá) con cinta
-    const hm = M(o.hat, { roughness: .85 }); hm.side = DS; const R = o.brim || .29;
-    const prof = [[R, .04], [R * .9, .008], [.13, 0], [.118, .02], [.108, .13], [.08, .155], [0, .145]].map(([x, y]) => new THREE.Vector2(x, y));
-    mesh(new THREE.LatheGeometry(prof, 24), hm, 0, 1.755, 0, g);
-    cyl(.117, .113, .03, M(o.band || '#3a2a20', { roughness: .7 }), 0, 1.79, 0, g);
-  }
-  if (o.cap) { const cm = M(o.cap, { roughness: .8 }); mesh(new THREE.SphereGeometry(.117, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), cm, 0, 1.705, -.005, g, .97, .85, 1.04); const v = mesh(new THREE.CylinderGeometry(.09, .09, .012, 16, 1, false, -1.1, 2.2), cm, 0, 1.712, .07, g, 1, 1, 1.3); }
-  if (o.shades) { const sm = M('#0b0b0b', { roughness: .1, metalness: .5 }); for (const x of [-.037, .037]) ball(.026, sm, x, 1.69, .099, g, 1.25, .85, .3); mesh(new THREE.BoxGeometry(.03, .006, .006), sm, 0, 1.698, .103, g); }
+  const HD = buildHead(g, o, sk, mesh, ball), head = HD.head, mouth = HD.mouth;
   // La cabeza gira sobre el cuello: se mueven juntas cara, pelo, sombrero y boca.
   const NECK = 1.53, headG = new THREE.Group(); headG.position.y = NECK;
   for (const m of g.children.slice(n0)) { m.position.y -= NECK; headG.add(m); }
-  g.add(headG);
+  g.add(headG); if (HD.kid) headG.scale.setScalar(1.22);
   g.scale.setScalar(o.scale || 1);
-  g.userData = { armL, armR, legL, legR, head, headG, mouth, wave: 0, walk: 0, talk: 0, open: 0, yaw: 0, pitch: 0, look: null, ph: Math.random() * 9 };
+  g.userData = { armL, armR, legL, legR, head, headG, mouth, lids: HD.lids, paint: HD.paint, mouthY0: mouth.position.y, bk: 1 + Math.random() * 3, wave: 0, walk: 0, talk: 0, open: 0, yaw: 0, pitch: 0, look: null, ph: Math.random() * 9 };
   g.traverse(m => { if (m.isMesh) m.castShadow = true; });
   return g;
 }
 const _lk = new THREE.Vector3();
 function animFigure(f, t, dt = 1 / 60) {
   const u = f.userData, k = Math.min(1, dt * 12);
+  if (u.paint) { if (!u.paint.done) { u.paint(); u.paint.done = 1; } u.paint = null; }
   // Boca: sigue el volumen de la voz (u.talk 0..1), con un poco de inercia para que no tiemble.
-  u.open += ((u.talk || 0) - u.open) * k; u.mouth.scale.y = .14 + u.open * 1.1;
+  u.open += ((u.talk || 0) - u.open) * k; u.mouth.scale.y = .0016 + u.open * .011; u.mouth.position.y = u.mouthY0 - u.open * .0055; u.head.morphTargetInfluences[0] = u.open;
+  // Parpadeo cada pocos segundos.
+  u.bk -= dt; if (u.bk < 0) u.bk = 2.2 + Math.random() * 4.5; const bp = u.bk < .16 ? Math.sin(u.bk / .16 * Math.PI) : 0; for (const l of u.lids) l.rotation.x = -.04 + .72 * bp;
   // Gestos al hablar: manos que acompañan las frases, cabeza que asiente.
   const tk = u.open, g1 = Math.sin(t * 2.3 + u.ph), g2 = Math.sin(t * 1.7 + u.ph * 2);
   u.armR.rotation.z = u.wave ? 2.6 + Math.sin(t * 9 + u.ph) * .35 : .06 + Math.sin(t * 1.3 + u.ph) * .03 + tk * (.25 + .2 * g1);
