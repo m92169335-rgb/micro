@@ -473,6 +473,80 @@ const TREES = {
       shadeTree(merge([[blob(1, 0, .5, 3, 0, .35, 0, .6), C('#77703f')]]), .55)],
 };
 const vegMat = patch(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .95, map: leafTex, envMapIntensity: .7 }), false);
+/* ---------- Árboles de cerca con hojas de verdad (fotos de Poly Haven, CC0) ----------
+   Tronco + centro oscuro + racimos de hojas planos alrededor (como en los juegos grandes). De lejos siguen los bultos de siempre. */
+const leafAtlas = new THREE.TextureLoader().load('tex/hojas.png', () => { cardMat.visible = true; });
+leafAtlas.colorSpace = THREE.SRGBColorSpace; leafAtlas.anisotropy = 4;
+const cardMat = patch(new THREE.MeshStandardMaterial({ vertexColors: true, map: leafAtlas, alphaTest: .5, side: THREE.DoubleSide, roughness: .9, envMapIntensity: .7 }), false);
+cardMat.visible = false;
+{ const prev = cardMat.onBeforeCompile;
+  cardMat.onBeforeCompile = sh => { prev(sh);
+    sh.fragmentShader = sh.fragmentShader
+      // sin voltear la normal por detrás: la copa se ilumina pareja como un volumen
+      .replace('#include <normal_fragment_begin>', THREE.ShaderChunk.normal_fragment_begin.replaceAll('normal *= faceDirection;', ''))
+      // de lejos la textura se achica y las hojas "desaparecían": se compensa la transparencia
+      .replace('#include <map_fragment>', `#include <map_fragment>
+        vec2 tuv = vMapUv * vec2(2048.0, 512.0); float lodA = max(0.0, 0.5 * log2(max(dot(dFdx(tuv), dFdx(tuv)), dot(dFdy(tuv), dFdy(tuv)))));
+        diffuseColor.a *= 1.0 + lodA * 0.3;`); };
+  cardMat.customProgramCacheKey = () => 'zpcard'; }
+function leafCards(lobes, slot, n, seed, size, pine) {
+  let sd = seed * 7919 + 13; const r = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+  const P = [], Nn = [], U = [], V3 = THREE.Vector3, up = new V3(), rt = new V3(), c = new V3(), tmp = new V3(), nn = new V3();
+  let cx = 0, cy = 0, cz = 0, ws = 0; for (const [rad, x, y, z] of lobes) { const w = rad * rad; cx += x * w; cy += y * w; cz += z * w; ws += w; } cx /= ws; cy /= ws; cz /= ws;
+  const quad = (h, w) => {
+    const corners = [[-1, -1], [1, -1], [1, 1], [-1, -1], [1, 1], [-1, 1]];
+    for (const [a, b] of corners) {
+      const px = c.x + rt.x * a * w / 2 + up.x * b * h / 2, py = c.y + rt.y * a * w / 2 + up.y * b * h / 2, pz = c.z + rt.z * a * w / 2 + up.z * b * h / 2;
+      P.push(px, py, pz); U.push((slot + (a + 1) / 2) / 4, (b + 1) / 2);
+      if (pine) nn.set(px, .45, pz); else nn.set(px - cx, (py - cy) * 1.2 + .35, pz - cz);
+      nn.normalize(); Nn.push(nn.x, nn.y, nn.z);
+    }
+  };
+  if (pine) { // pino: ramas que salen del tronco por pisos, un poco caídas
+    const tiers = 7;
+    for (let t = 0; t < tiers; t++) {
+      const y = .5 + t * .31, len = 1.0 * (1 - t / (tiers + .5)) + .22, k = 8 - (t >> 1);
+      for (let j = 0; j < k; j++) {
+        const a = (j + r() * .6) / k * 6.283 + t;
+        up.set(Math.cos(a), -.25 + r() * .3, Math.sin(a)).normalize();
+        rt.crossVectors(up, tmp.set(0, 1, 0)).normalize().applyAxisAngle(up, (r() - .5) * 1.6);
+        c.set(up.x * len * .5, y + up.y * len * .5, up.z * len * .5); quad(len * 1.15, len * 1.05);
+      }
+    }
+    up.set(0, 1, 0); rt.set(1, 0, 0); c.set(0, 2.7, 0); quad(.6, .45); rt.set(0, 0, 1); quad(.6, .45); // punta
+  } else for (let i = 0; i < n; i++) {
+    let t = r() * ws, L = lobes[0]; for (const lb of lobes) { t -= lb[0] * lb[0]; if (t <= 0) { L = lb; break; } }
+    const [rad, x, y, z, sy = .8] = L, k = .5 + r() * .45;
+    up.set(r() * 2 - 1, r() * 1.5 - .4, r() * 2 - 1).normalize();
+    c.set(x + up.x * rad * k, y + up.y * rad * sy * k, z + up.z * rad * k);
+    rt.crossVectors(up, tmp.set(r() - .5, r() - .5, r() - .5)).normalize();
+    const h = rad * size * (.8 + r() * .45); quad(h, h);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(Nn, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2));
+  return g;
+}
+// junta el tronco/centro (material de siempre) con las hojas (material con transparencia) en una sola geometría con dos grupos
+function withCards(solid, cards) {
+  const g = new THREE.BufferGeometry(), na = solid.attributes.position.count, nb = cards.attributes.position.count;
+  for (const k of ['position', 'normal', 'uv', 'color']) {
+    const a = solid.attributes[k], b = cards.attributes[k], arr = new Float32Array((na + nb) * a.itemSize); arr.set(a.array, 0); arr.set(b.array, na * a.itemSize);
+    g.setAttribute(k, new THREE.BufferAttribute(arr, a.itemSize));
+  }
+  g.addGroup(0, na, 0); g.addGroup(na, nb, 1); return g;
+}
+const leafWhite = C('#d4d9c2');
+const OAK_L = [[1, 0, 1.65, 0], [.68, .62, 2.0, .25], [.62, -.58, 1.85, -.3], [.5, .1, 2.35, -.45], [.5, -.25, 1.5, .62]];
+const MEZ_L = [[.85, 0, 1.3, 0, .58], [.62, .7, 1.42, .25, .6], [.58, -.68, 1.25, -.25, .6], [.45, .1, 1.6, -.5, .6]];
+const BUSH_L = [[1, 0, .38, 0, .62], [.6, .55, .3, .2, .6]];
+TREES.o[2] = withCards(shadeTree(merge([[blob(.7, 0, .35, 1, 0, 1.65, 0), C('#3c4a2a')], [blob(.45, 0, .35, 4, .55, 1.95, .2), C('#3f4c2b')], [blob(.42, 0, .35, 6, -.5, 1.8, -.25), C('#38462a')], [trunk(.12, .07, 1.6), trunkCol], [trunk(.05, .03, .95, .2, 0, .7, 0), trunkCol], [trunk(.05, .03, .9, -.15, .1, -.6, .4), trunkCol]]), .42),
+  shadeTree(merge([[leafCards(OAK_L, 0, 34, 1, 1.4), leafWhite]]), .55));
+TREES.m[2] = withCards(shadeTree(merge([[blob(.5, 0, .35, 11, 0, 1.3, 0, .5), C('#4a4d2c')], [trunk(.09, .05, 1.15, 0, 0, .18, .08), trunkCol], [trunk(.05, .03, .9, .1, 0, .75, .1), trunkCol], [trunk(.05, .03, .85, -.05, 0, -.7, -.2), trunkCol]]), .42),
+  shadeTree(merge([[leafCards(MEZ_L, 1, 26, 2, 1.45), leafWhite]]), .6));
+TREES.p[2] = withCards(shadeTree(merge([[new THREE.ConeGeometry(.46, 2.2, 7).translate(0, 1.45, 0), C('#223019')], [trunk(.08, .03, 2.7), trunkCol]]), .4),
+  shadeTree(merge([[leafCards([[1, 0, 1.5, 0]], 2, 0, 3, 1, true), leafWhite]]), .5));
+TREES.b[2] = withCards(shadeTree(merge([[blob(.6, 0, .4, 3, 0, .32, 0, .6), C('#4f4a2e')]]), .5),
+  shadeTree(merge([[leafCards(BUSH_L, 3, 20, 4, 1.25), leafWhite]]), .6));
 const grassMat = patch(new THREE.MeshStandardMaterial({ map: grassTex, alphaTest: .42, side: THREE.DoubleSide, roughness: 1, envMapIntensity: .6 }), false, { wind: true });
 const rockMat = patch(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .92, map: groundTex, normalMap: groundNrm, envMapIntensity: .6 }), false);
 const grassGeo = (() => { // tres planos cruzados, con la normal hacia arriba para que se iluminen como el suelo
@@ -484,7 +558,7 @@ const vegGroup = new THREE.Group(); scene.add(vegGroup);
 let vegChunks = [];
 // Sombras de árboles solo cerca de la avioneta: copias que existen nada más en el pase de sombra (capa 1).
 const SHG = 100, treeGrid = new Map(), casters = {};
-for (const k of ['o', 'p', 'm']) { const m = new THREE.InstancedMesh(TREES[k][0], vegMat, 700); m.count = 0; m.castShadow = true; m.frustumCulled = false; m.layers.set(1); scene.add(m); casters[k] = m; }
+for (const k of ['o', 'p', 'm']) { const m = new THREE.InstancedMesh(TREES[k][1], vegMat, 700); m.count = 0; m.castShadow = true; m.frustumCulled = false; m.layers.set(1); scene.add(m); casters[k] = m; }
 sun.shadow.camera.layers.enable(1);
 const casterAt = new THREE.Vector3(1e9, 0, 0);
 function updateCasters(p) {
@@ -526,15 +600,15 @@ function buildVegetation() {
   }
   window.__vegCount = {}; for (const c of chunks.values()) window.__vegCount[c.kind] = (window.__vegCount[c.kind] || 0) + c.list.length;
   for (const c of chunks.values()) {
-    const [hi, lo] = TREES[c.kind], meshes = [hi, lo].map(g => new THREE.InstancedMesh(g, vegMat, c.list.length));
+    const [old, lo, hi] = TREES[c.kind], meshes = [hi, lo, old].map(g => new THREE.InstancedMesh(g, g.groups.length ? [vegMat, cardMat] : vegMat, c.list.length));
     c.list.forEach(([x, z, s, ry, col], i) => {
       dummy.position.set(x, groundH(x, z) - .15, z); dummy.rotation.set((rnd() - .5) * .08, ry, (rnd() - .5) * .08); dummy.scale.set(s, s * (.85 + rnd() * .3), s); dummy.updateMatrix();
       for (const m of meshes) { m.setMatrixAt(i, dummy.matrix); m.setColorAt(i, col); }
       if (c.kind !== 'b') { const key = Math.floor(x / SHG) + ',' + Math.floor(z / SHG); let a = treeGrid.get(key); if (!a) treeGrid.set(key, a = []); a.push([c.kind, dummy.matrix.toArray()]); }
     });
     meshes.forEach(m => { m.computeBoundingSphere(); m.receiveShadow = true; vegGroup.add(m); });
-    meshes[1].visible = false;
-    vegChunks.push({ hi: meshes[0], lo: meshes[1], cx: c.cx, cz: c.cz, bush: c.kind === 'b' });
+    meshes[1].visible = meshes[2].visible = false;
+    vegChunks.push({ hi: meshes[0], lo: meshes[1], old: meshes[2], cx: c.cx, cz: c.cz, bush: c.kind === 'b' });
   }
   // Pasto que se mueve con el viento y piedras, alrededor de la pista y en el fondo del cañón.
   const grass = [], rocks = [];
@@ -572,7 +646,8 @@ function vegLOD() {
   const cx = camera.position.x, cz = camera.position.z, cy = Math.max(0, camera.position.y - groundH(cx, cz));
   for (const c of vegChunks) {
     const d = Math.hypot(Math.max(Math.abs(cx - c.cx) - 500, 0), Math.max(Math.abs(cz - c.cz) - 500, 0));
-    const near = Math.hypot(d, cy) < GFX.near; c.hi.visible = near; c.lo.visible = !near && d < (c.bush ? 900 : 3200) * GFX.far;
+    // de cerca: árboles con hojas de foto en celulares potentes (ALTO/MEDIO); en los lentos, los de antes (más ligeros)
+    const near = Math.hypot(d, cy) < GFX.near, cards = GFX.tier <= 1; c.hi.visible = near && cards; c.old.visible = near && !cards; c.lo.visible = !near && d < (c.bush ? 900 : 3200) * GFX.far;
   }
 }
 
