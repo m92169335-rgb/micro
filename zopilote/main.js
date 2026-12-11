@@ -314,7 +314,7 @@ function phLoad() {
   Promise.all([phTex('roca.jpg', true), phTex('roca_n.jpg'), phTex('monte.jpg', true), phTex('monte_n.jpg')]).then(([rd, rn, gd, gn]) => {
     if (!rd || !rn || !gd || !gn) return;
     TU.tRock.value = rd; TU.tRockN.value = rn; TU.tGrass.value = gd; TU.tGrassN.value = gn;
-    TU.uRockAvg.value = avgColor(rd); TU.uGrassAvg.value = avgColor(gd); TU.uPhoto.value = 1;
+    TU.uRockAvg.value = avgColor(rd); TU.uGrassAvg.value = avgColor(gd); TU.ok = true; TU.uPhoto.value = GFX.tier <= 1 ? 1 : 0;
   });
   Promise.all([phTex('pista.jpg'), phTex('pista_n.jpg'), phTex('cielo.jpg', true)]).then(([sd, sn, sk]) => {
     if (sd && sn) for (const m of PH.strips) { // pista: grava y tierra de foto encima de las huellas de llanta
@@ -407,21 +407,29 @@ const TU = { tRock: { value: null }, tRockN: { value: null }, tGrass: { value: n
       .replace(/vec4 sampledDiffuseColor = texture2D\(map, vMapUv\);[\s\S]*?diffuseColor\.rgb \*= sampledDiffuseColor\.rgb \* \(0\.5 \+ 0\.6 \* mac1\) \* \(0\.72 \+ 0\.36 \* mac2\);/, `
       vec4 sampledDiffuseColor = texture2D(map, vMapUv);
       float mac1 = texture2D(map, vMapUv * 0.067 + 0.37).r, mac2 = texture2D(map, vMapUv * 0.0091 + 0.61).r;
-      vec3 zpN = normalize(inverseTransformDirection(vNormal, viewMatrix));
-      vec3 zpBw = pow(abs(zpN), vec3(4.0)); zpBw /= (zpBw.x + zpBw.y + zpBw.z);
-      vec3 zpP = vFogW / 110.0, zpQ = vFogW / 29.0 + 0.37;
-      vec3 zpRock = (texture2D(tRock, zpP.zy).rgb * zpBw.x + texture2D(tRock, zpP.xz).rgb * zpBw.y + texture2D(tRock, zpP.xy).rgb * zpBw.z) / uRockAvg;
-      vec3 zpRock2 = (texture2D(tRock, zpQ.zy).rgb * zpBw.x + texture2D(tRock, zpQ.xz).rgb * zpBw.y + texture2D(tRock, zpQ.xy).rgb * zpBw.z) / uRockAvg;
-      float zpFar = smoothstep(150.0, 700.0, length(vFogW - cameraPosition));
-      zpRock = mix(zpRock * mix(zpRock2, vec3(1.0), zpFar * 0.8), zpRock, 0.3);
-      vec3 zpGr = mix(texture2D(tGrass, vFogW.xz / 17.0).rgb, texture2D(tGrass, vFogW.xz / 140.0 + 0.3).rgb, 0.45) / uGrassAvg;
-      float zpRk = smoothstep(0.13, 0.33, 1.0 - zpN.y + (mac1 - 0.5) * 0.22) * uPhoto;
-      vec3 zpFine = mix(sampledDiffuseColor.rgb, mix(vec3(1.0), mix(vec3(dot(zpGr, vec3(0.3333))), zpGr, 0.3) * vec3(1.02, 1.01, 0.94), 1.0 - zpFar * 0.5), uPhoto);
-      vec3 zpRockD = mix(vec3(dot(zpRock, vec3(0.3333))), zpRock, 0.75);
-      diffuseColor.rgb *= mix(zpFine * (0.5 + 0.6 * mac1), zpRockD * vec3(1.0, 0.97, 0.9), zpRk) * (0.72 + 0.36 * mac2);`)
+      float zpRk = 0.0, zpFar = 1.0; vec3 zpDet = sampledDiffuseColor.rgb * (0.5 + 0.6 * mac1);
+      if (uPhoto > 0.5) { // solo con gráficos medios o altos
+        vec3 zpN = normalize(inverseTransformDirection(vNormal, viewMatrix));
+        zpFar = smoothstep(150.0, 700.0, length(vFogW - cameraPosition));
+        zpRk = smoothstep(0.13, 0.33, 1.0 - zpN.y + (mac1 - 0.5) * 0.22);
+        vec3 zpGr = mix(texture2D(tGrass, vFogW.xz / 17.0).rgb, texture2D(tGrass, vFogW.xz / 140.0 + 0.3).rgb, 0.45) / uGrassAvg;
+        vec3 zpFine = mix(vec3(1.0), mix(vec3(dot(zpGr, vec3(0.3333))), zpGr, 0.3) * vec3(1.02, 1.01, 0.94), 1.0 - zpFar * 0.5) * (0.5 + 0.6 * mac1);
+        if (zpRk > 0.001) {
+          // biplanar: la vista de arriba y la del lado que más mira la pared (4 lecturas en vez de 6)
+          bool zpX = abs(zpN.x) > abs(zpN.z); float zpS = zpX ? abs(zpN.x) : abs(zpN.z), zpT = abs(zpN.y);
+          float zpW = pow(zpS, 4.0) / (pow(zpS, 4.0) + pow(zpT, 4.0));
+          vec2 zpSide = zpX ? vFogW.zy : vFogW.xy;
+          vec3 zpR1 = mix(texture2D(tRock, vFogW.xz / 110.0).rgb, texture2D(tRock, zpSide / 110.0).rgb, zpW) / uRockAvg;
+          vec3 zpR2 = mix(texture2D(tRock, vFogW.xz / 29.0 + 0.37).rgb, texture2D(tRock, zpSide / 29.0 + 0.37).rgb, zpW) / uRockAvg;
+          vec3 zpRock = mix(zpR1 * mix(zpR2, vec3(1.0), zpFar * 0.8), zpR1, 0.3);
+          zpFine = mix(zpFine, mix(vec3(dot(zpRock, vec3(0.3333))), zpRock, 0.75) * vec3(1.0, 0.97, 0.9), zpRk);
+        }
+        zpDet = zpFine;
+      }
+      diffuseColor.rgb *= zpDet * (0.72 + 0.36 * mac2);`)
       .replace('vec3 mapN = texture2D( normalMap, vNormalMapUv ).xyz * 2.0 - 1.0;', `vec3 mapN = texture2D( normalMap, vNormalMapUv ).xyz * 2.0 - 1.0;
       if (uPhoto > 0.5) {
-        vec3 zpRN = texture2D(tRockN, vNormalMapUv * 0.2368).xyz * 2.0 - 1.0; zpRN.xy *= 1.5;
+        vec3 zpRN = zpRk > 0.001 ? texture2D(tRockN, vNormalMapUv * 0.2368).xyz * 2.0 - 1.0 : vec3(0.0, 0.0, 1.0); zpRN.xy *= 1.5;
         vec3 zpGN = texture2D(tGrassN, vNormalMapUv * 0.529).xyz * 2.0 - 1.0;
         mapN = mix(mix(mapN, zpGN, 0.7), zpRN, zpRk); mapN.xy *= 1.0 - zpFar * 0.75;
       }`);
@@ -2078,6 +2086,7 @@ function setGfx(t) {
   sun.castShadow = q.sh > 0; renderer.shadowMap.enabled = q.sh > 0;
   if (hadSh !== q.sh > 0) scene.traverse(o => { if (o.material) for (const m of [].concat(o.material)) m.needsUpdate = true; });
   post.material.uniforms.uBloomK.value = q.bloom ? 1 : 0;
+  TU.uPhoto.value = TU.ok && t <= 1 ? 1 : 0; // fotos del terreno: solo con gráficos medios o altos
   try { localStorage.setItem('zopilote_gfx_auto', String(t)); } catch (e) { }
   resize();
 }
