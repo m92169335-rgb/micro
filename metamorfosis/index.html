@@ -80,6 +80,16 @@ canvas{display:block;position:fixed;inset:0;width:100%;height:100%}
 .menu .boton.sec{background:#cdbb98;color:#3a2a1e;font-size:clamp(14px,2vw,18px);padding:.55em 1.6em}
 #negro{position:fixed;inset:0;background:#000;opacity:1;transition:opacity 1.2s;pointer-events:none;z-index:4}
 #cargando{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;font-family:Georgia,serif;font-style:italic;color:#a89478;z-index:7;background:#0d0b0c;transition:opacity .6s}
+#eleccion{position:fixed;inset:0;display:none;align-items:flex-end;justify-content:center;padding-bottom:max(6vh,calc(env(safe-area-inset-bottom) + 24px));background:linear-gradient(transparent 35%,rgba(8,6,6,.75));pointer-events:auto;z-index:5;opacity:0;transition:opacity .4s}
+#eleccion.ver{display:flex}
+#eleccion.sube{opacity:1}
+#eleccion .papel{padding:1.4em 1.8em 1.5em;width:min(92vw,620px);display:flex;flex-direction:column;gap:.7em;transform:rotate(-.5deg)}
+#eleccion small{font-family:Georgia,serif;letter-spacing:.3em;text-transform:uppercase;color:#8c6a46;font-size:clamp(11px,1.5vw,13px);text-align:center}
+#eleccion h3{font-family:Georgia,serif;font-size:clamp(19px,2.8vw,26px);text-align:center;margin-bottom:.2em}
+.opcion{display:flex;gap:.7em;align-items:center;width:100%;text-align:left;font-family:Georgia,serif;font-size:clamp(16px,2.2vw,20px);color:#3a2a1e;background:#e2d3b5;border:2px solid transparent;border-radius:10px;padding:.65em .9em;cursor:pointer;transition:background .15s,border-color .15s,transform .15s}
+.opcion b{flex:none;width:1.7em;height:1.7em;border-radius:50%;background:#3a2a1e;color:#efe3cc;display:grid;place-items:center;font-size:.85em}
+.opcion.sel,.opcion:hover{background:#f7eedd;border-color:#8c6a46;transform:translateX(4px)}
+#finTrato{font-size:.88em;color:#8c6a46!important}
 </style>
 </head>
 <body>
@@ -115,6 +125,13 @@ canvas{display:block;position:fixed;inset:0;width:100%;height:100%}
   <button class="boton" id="btnTarjeta">Continuar</button>
 </div></div>
 
+<div id="eleccion"><div class="papel">
+  <small>¿Qué haces?</small>
+  <h3 id="elePregunta"></h3>
+  <button class="opcion" data-i="0"><b>1</b><span></span></button>
+  <button class="opcion" data-i="1"><b>2</b><span></span></button>
+</div></div>
+
 <div class="menu" id="menuPausa"><div class="papel">
   <h2>Pausa</h2>
   <button class="boton" id="btnSeguir">Continuar</button>
@@ -123,9 +140,10 @@ canvas{display:block;position:fixed;inset:0;width:100%;height:100%}
 </div></div>
 
 <div class="menu" id="menuFin"><div class="papel">
-  <h2>Fin</h2>
-  <p>Esa mañana, Gregorio ya no despertó.</p>
-  <p>Ese mismo día, por primera vez en meses, su familia salió de paseo en tranvía. Afuera brillaba el sol de primavera.</p>
+  <h2 id="finTitulo">Fin</h2>
+  <p id="finP1">Esa mañana, Gregorio ya no despertó.</p>
+  <p id="finP2">Ese mismo día, por primera vez en meses, su familia salió de paseo en tranvía. Afuera brillaba el sol de primavera.</p>
+  <p id="finTrato"></p>
   <p style="font-style:italic;font-size:.88em">Basado en «La metamorfosis», de Franz Kafka (1915)</p>
   <button class="boton" id="btnOtraVez">Jugar de nuevo</button>
 </div></div>
@@ -851,6 +869,7 @@ const audio = (() => {
     const ls = ctx.createBufferSource(); ls.buffer = lb; ls.loop = true;
     const hp = ctx.createBiquadFilter(); hp.type = 'bandpass'; hp.frequency.value = 2400; hp.Q.value = .5;
     lluviaG = ctx.createGain(); lluviaG.gain.value = lluviaOn ? .09 : 0; ls.connect(hp); hp.connect(lluviaG); lluviaG.connect(master); ls.start();
+    cargarVoces();
   }
   const ok = () => ctx && sonido;
   function ruido(dur) { const b = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * dur), ctx.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; const s = ctx.createBufferSource(); s.buffer = b; return s; }
@@ -973,26 +992,48 @@ const audio = (() => {
   function violin(vol = .5, pan = .8, notas = MELODIA) {
     if (!ok()) return 0;
     const t0 = ctx.currentTime + .05; let t = t0;
+    // dos cuerdas un poco desafinadas entre sí + el roce del arco = suena más a violín de verdad
     const o = ctx.createOscillator(); o.type = 'sawtooth';
-    const vib = ctx.createOscillator(); vib.frequency.value = 5.4; const vg = ctx.createGain(); vg.gain.value = 4; vib.connect(vg); vg.connect(o.frequency);
-    const f1 = ctx.createBiquadFilter(); f1.type = 'lowpass'; f1.frequency.value = 2600;
-    const f2 = ctx.createBiquadFilter(); f2.type = 'peaking'; f2.frequency.value = 1100; f2.gain.value = 8; f2.Q.value = 1.2;
+    const o2 = ctx.createOscillator(); o2.type = 'sawtooth'; o2.detune.value = 7;
+    const vib = ctx.createOscillator(); vib.frequency.value = 5.2; const vg = ctx.createGain(); vg.gain.value = 0;
+    vib.connect(vg); vg.connect(o.frequency); vg.connect(o2.frequency);
+    const mezcla = ctx.createGain(); mezcla.gain.value = .6; o.connect(mezcla); o2.connect(mezcla);
+    const arco = ruido(1); arco.loop = true; const fa = ctx.createBiquadFilter(); fa.type = 'bandpass'; fa.frequency.value = 3200; fa.Q.value = .9;
+    const ga = ctx.createGain(); ga.gain.value = .05; arco.connect(fa); fa.connect(ga); ga.connect(mezcla);
+    const f1 = ctx.createBiquadFilter(); f1.type = 'lowpass'; f1.frequency.value = 3200;
+    const f2 = ctx.createBiquadFilter(); f2.type = 'peaking'; f2.frequency.value = 1100; f2.gain.value = 7; f2.Q.value = 1.2;
+    const f3 = ctx.createBiquadFilter(); f3.type = 'peaking'; f3.frequency.value = 2800; f3.gain.value = 4; f3.Q.value = 2;
     const env = ctx.createGain(); env.gain.value = 0;
-    o.connect(f1); f1.connect(f2); f2.connect(env); env.connect(salida(pan, vol, .9));
+    mezcla.connect(f1); f1.connect(f2); f2.connect(f3); f3.connect(env); env.connect(salida(pan, vol, .9));
     for (const [n, d] of notas) {
-      o.frequency.setTargetAtTime(293.66 * Math.pow(2, n / 12), t, .03);
-      env.gain.setTargetAtTime(.1, t, .08); env.gain.setTargetAtTime(.065, t + d * .6, .2);
+      const fr = 293.66 * Math.pow(2, n / 12);
+      o.frequency.setTargetAtTime(fr, t, .035); o2.frequency.setTargetAtTime(fr, t, .035);
+      // cada nota: el arco ataca, luego el vibrato llega poco a poco
+      env.gain.setTargetAtTime(.1, t, .07); env.gain.setTargetAtTime(.068, t + d * .55, .25);
+      vg.gain.setTargetAtTime(0, t, .02); vg.gain.setTargetAtTime(fr * .012, t + Math.min(.25, d * .3), .15);
       t += d;
     }
     env.gain.setTargetAtTime(0, t, .3);
-    o.start(t0); vib.start(t0); o.stop(t + 1.5); vib.stop(t + 1.5);
+    for (const x of [o, o2, vib, arco]) { x.start(t0); x.stop(t + 1.5); }
     violinActual = env;
     return t - t0;
   }
   let violinActual = null;
   function pararViolin() { if (violinActual && ctx) { violinActual.gain.cancelScheduledValues(ctx.currentTime); violinActual.gain.setTargetAtTime(0, ctx.currentTime, .25); violinActual = null; } }
+  // Voces grabadas (opcional): { 'texto exacto': 'audio/archivo.mp3' }. Si una frase no está aquí, se usa la voz de muñeco.
+  const VOCES = {};
+  const clips = {};
+  function cargarVoces() {
+    for (const [txt, url] of Object.entries(VOCES))
+      fetch(url).then(r => r.ok ? r.arrayBuffer() : null).then(b => b && ctx.decodeAudioData(b)).then(buf => { if (buf) clips[txt] = buf; }).catch(() => { });
+  }
+  function clip(texto, pan = 0) {
+    const buf = clips[texto]; if (!buf || !ok()) return 0;
+    const s = ctx.createBufferSource(); s.buffer = buf; s.connect(salida(pan, 1, .25)); s.start();
+    return buf.duration;
+  }
   function setSonido(v) { sonido = v; if (master) master.gain.setTargetAtTime(v ? .9 : 0, ctx.currentTime, .05); }
-  return { init, lluvia, golpe, toc, portazo, timbre, patitas, pasos, crujido, arrastre, clac, llave, cerrojo, comer, campanita, zumbido, voz, chillido, grito, violin, pararViolin, setSonido, get sonido() { return sonido; } };
+  return { init, clip, lluvia, golpe, toc, portazo, timbre, patitas, pasos, crujido, arrastre, clac, llave, cerrojo, comer, campanita, zumbido, voz, chillido, grito, violin, pararViolin, setSonido, get sonido() { return sonido; } };
 })();
 
 /* ---------------- Interfaz ---------------- */
@@ -1015,7 +1056,8 @@ function decir(texto, quien = 'piensa', dur) {
     if (quien === 'piensa') s.classList.add('piensa');
     else if (quien === 'narra') s.classList.add('narra');
     else if (quien === 'voz') { pre = '<span class="quien" style="color:#e8c48a">Gregorio</span>'; audio.chillido(texto.length / 22); goyo.masticar = 1.2; }
-    else { pre = `<span class="quien" style="color:${quien.color}">${quien.nombre}</span>`; audio.voz(texto, quien.tono, quien.root.visible ? .5 : .85); quien.hablando = Math.min(dur * .7, .3 + texto.length * .045); }
+    else { pre = `<span class="quien" style="color:${quien.color}">${quien.nombre}</span>`; const pan = quien.root.visible ? .5 : .85, largo = audio.clip(texto, pan);
+    if (largo) { dur = Math.max(dur, largo + .6); quien.hablando = largo; } else { audio.voz(texto, quien.tono, pan); quien.hablando = Math.min(dur * .7, .3 + texto.length * .045); } }
     dialogo = { texto, t: 0, dur, res, pre };
     s.classList.add('ver');
   });
@@ -1030,6 +1072,28 @@ function tarjeta(acto, titulo, texto) {
   });
 }
 $('btnTarjeta').addEventListener('click', () => estado.tarjeta && estado.tarjeta());
+
+/* ---------------- Elecciones: cómo tratas a tu familia ---------------- */
+// Cada acto tiene una decisión. Si eliges con cariño 2 o 3 veces, el final cambia.
+const trato = {
+  leer() { try { return JSON.parse(localStorage.getItem('metamorfosis_trato')) || {}; } catch { return {}; } },
+  poner(acto, carino) { const t = this.leer(); t[acto] = carino ? 1 : 0; try { localStorage.setItem('metamorfosis_trato', JSON.stringify(t)); } catch { } },
+  total() { const t = this.leer(); return (t[1] || 0) + (t[2] || 0) + (t[3] || 0); }
+};
+const eleBox = $('eleccion'), eleOps = [...eleBox.querySelectorAll('.opcion')];
+function elegir(pregunta, opciones) {
+  return new Promise(res => {
+    $('elePregunta').textContent = pregunta;
+    opciones.forEach((o, i) => eleOps[i].querySelector('span').textContent = o);
+    let sel = 0;
+    const marcar = i => { sel = i; eleOps.forEach((b, j) => b.classList.toggle('sel', j === i)); };
+    marcar(TOUCH ? -1 : 0);
+    const fin = i => { estado.eleccion = null; eleBox.classList.remove('sube'); setTimeout(() => eleBox.classList.remove('ver'), 400); audio.campanita(); res(i); };
+    estado.eleccion = { ok: () => sel >= 0 && fin(sel), mover: d => marcar(((sel < 0 ? 0 : sel) + d + 2) % 2), elegir: i => fin(i), t: 0 };
+    eleBox.classList.add('ver'); void eleBox.offsetWidth; eleBox.classList.add('sube');
+  });
+}
+eleOps.forEach((b, i) => b.addEventListener('click', () => estado.eleccion && estado.eleccion.t > .4 && estado.eleccion.elegir(i)));
 
 /* ---------------- Tiempo, estado y escenas ---------------- */
 const esperas = [], condiciones = [];
@@ -1048,6 +1112,12 @@ addEventListener('keydown', e => {
   if (['Space', 'Enter', 'KeyE'].includes(e.code)) { e.preventDefault(); estado.sostener = true; if (!e.repeat) accion(); }
   if (e.repeat) return;
   if (e.code === 'Escape' || e.code === 'KeyP') pausar(!estado.pausa);
+  if (estado.eleccion && !estado.pausa) {
+    const listo = estado.eleccion.t > .4;
+    if (listo && (e.code === 'Digit1' || e.code === 'Numpad1')) estado.eleccion.elegir(0);
+    else if (listo && (e.code === 'Digit2' || e.code === 'Numpad2')) estado.eleccion.elegir(1);
+    else if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'KeyW', 'KeyS', 'KeyA', 'KeyD'].includes(e.code)) estado.eleccion.mover(1);
+  }
 });
 addEventListener('keyup', e => { teclas[e.code] = false; if (['Space', 'Enter', 'KeyE'].includes(e.code)) estado.sostener = false; });
 addEventListener('blur', () => { for (const k in teclas) teclas[k] = false; estado.sostener = false; if (estado.fase === 'juego') pausar(true); });
@@ -1100,6 +1170,7 @@ function accion() {
   if (estado.pausa) return;
   if (estado.tarjeta) { if (estado.tarjetaT > .6) estado.tarjeta(); return; }
   if (estado.fase === 'titulo') return;
+  if (estado.eleccion) { if (estado.eleccion.t > .4) estado.eleccion.ok(); return; }
   if (estado.mash) { estado.mash(); return; }
   if (estado.holdActivo) return;
   if (dialogo && dialogo.t < dialogo.texto.length / 38) { dialogo.t = dialogo.texto.length / 38; return; }
@@ -1163,7 +1234,7 @@ async function subirseSilla() {
 
 /* ---------------- Preparar el cuarto para cada acto ---------------- */
 function preparar(acto) {
-  estado.acto = acto; estado.f = {}; estado.vel = 1.5; estado.especial = null; estado.mash = null; estado.holdActivo = false;
+  estado.acto = acto; estado.f = {}; estado.vel = 1.25; estado.especial = null; estado.mash = null; estado.holdActivo = false;
   limpiarManzanas(); familia.forEach(p => { p.root.visible = false; p.gesto = null; p.cae.rotation.set(0, 0, 0); });
   grete.violin.visible = grete.arco.visible = false;
   mesa.visible = comoda.visible = true; silla.g.visible = true; sabana.visible = false;
@@ -1219,7 +1290,12 @@ async function acto1() {
   ui.obj('Contesta a mamá');
   estado.especial = { txt: 'Contestar', fn: () => estado.f.contesto = true };
   await hasta(() => estado.f.contesto);
-  await decir('¡Sí, mamá! ¡Ya me levanto!', 'voz');
+  estado.control = false;
+  ui.obj(null); ui.aviso(null);
+  const r1 = await elegir('¿Qué le contestas a mamá?', ['«¡Ya voy, mamá! No te preocupes.»', '«¡Déjenme dormir!»']);
+  trato.poner(1, r1 === 0);
+  await decir(r1 === 0 ? '¡Ya voy, mamá! No te preocupes.' : '¡Déjenme dormir!', 'voz');
+  estado.control = true;
   await decir('Pero su voz sonó rara, como un chillido de insecto.', 'narra');
   await decir('…¿Gregorio?', mama);
   audio.toc(.85, 4, .7); await esperar(1);
@@ -1348,7 +1424,19 @@ async function acto2() {
   ui.obj('Encuentra algo que te guste comer');
   await hasta(() => estado.f.comio);
   audio.campanita();
-  await decir('Grete se fijó en lo que me gusta. Ella sí me entiende.');
+  estado.control = false;
+  ui.obj(null); ui.aviso(null);
+  const r2 = await elegir('Grete volverá por los platos.', ['Los junto cerca de la puerta, para ayudarla', 'Los dejo tirados donde están']);
+  trato.poner(2, r2 === 0);
+  if (r2 === 0) {
+    await decir('Con mucho cuidado, empujó los platos con la cabeza hasta la puerta.', 'narra', 2.8);
+    const ps = Object.values(platos), desde = ps.map(p => p.g.position.clone());
+    for (let i = 0; i <= 12; i++) { ps.forEach((p, j) => p.g.position.lerpVectors(desde[j], tmp.set(W / 2 - .55, desde[j].y, PUERTA_ZC - .5 + j * .3), ease(i / 12))); if (i % 4 === 0) audio.arrastre(.6); await esperar(FRAME); }
+    await decir('Grete se fijó en lo que me gusta. Ella sí me entiende.');
+  } else {
+    await decir('Que los recoja ella. Para eso viene, ¿no?');
+  }
+  estado.control = true;
   await decir('Y ahora me siento ligero… como si pudiera subir por las paredes.');
   estado.f.trepar = true;
   ui.obj('Trepa por la pared hasta el cuadro');
@@ -1425,13 +1513,27 @@ async function acto3() {
   await decir('¡Ay, Dios mío! ¡Ay, Dios mío!', mama);
   for (let i = 0; i <= 8; i++) { mama.cae.rotation.x = -1.35 * ease(i / 8); await esperar(FRAME); }
   audio.golpe(.9, .5, 90);
+  ui.obj(null); ui.aviso(null);
+  const r3 = await elegir('Mamá se desmayó.', ['Bajo a ver si está bien', 'Me quedo abrazado a mi cuadro']);
+  trato.poner(3, r3 === 0);
+  if (r3 === 0) {
+    camShot = null;
+    await bajar(); estado.control = false; goyo.modo = 'escena';
+    const a = goyo.root.position.clone(), b = new THREE.Vector3(1.4, 0, PUERTA_ZC - .2);
+    for (let i = 0; i <= 10; i++) { goyo.root.position.lerpVectors(a, b, ease(i / 10)); goyo.root.rotation.y = lerp(goyo.root.rotation.y, Math.PI / 2, .4); goyo.fase += .9; if (i % 2) audio.patitas(.5); await esperar(FRAME); }
+    goyo.yaw = Math.PI / 2; goyo.modo = 'parado';
+    await decir('¡Mamá! ¿Estás bien?', 'voz');
+    camShot = CAM_PUERTA;
+  } else {
+    await decir('No me voy a mover de aquí.');
+  }
   await decir('¡Gregorio! ¡Mira lo que hiciste!', grete);
   grete.root.visible = false;
   camShot = CAM_PUERTA_LEJOS;
-  await decir('Yo solo quería salvar mi cuadro…');
+  await decir(r3 === 0 ? 'Yo solo quería ayudarla…' : 'Yo solo quería salvar mi cuadro…');
   audio.portazo(1); await esperar(.6); audio.pasos(.9, 5, .3); await esperar(1.6);
   await decir('¿Qué pasó aquí?', papa);
-  await decir('Mamá se desmayó. Gregorio se salió.', grete);
+  await decir('¡Mamá se desmayó! ¡Gregorio se salió!', grete);
   ponPersona(papa, W / 2 + .75, PUERTA_ZC + .1); mama.root.visible = false;
   papa.gesto = 'furia'; camShot = CAM_PUERTA;
   await decir('¡Ya verás!', papa);
@@ -1476,10 +1578,17 @@ async function acto3() {
   await esperar(4);
   grete.gesto = null; sigV = 1e9; audio.pararViolin();
   await esperar(1);
+  const tierno = trato.total() >= 2;
   await decir('Papá, mamá: así no podemos seguir.', grete);
-  await decir('Ese bicho no es Gregorio. Si fuera él, entendería… y se iría.', grete);
-  await decir('Tienes razón, hija.', papa);
-  await decir('Mi hermana tiene razón. No quiero ser una carga para ellos.');
+  if (tierno) {
+    await decir('Pero a veces pienso que Gregorio sigue ahí… y que nos escucha.', grete);
+    await decir('Tal vez, hija. Tal vez.', papa);
+    await decir('Me escuchan. Todavía se acuerdan de mí.');
+  } else {
+    await decir('Ese bicho no es Gregorio. Si fuera él, entendería… y se iría.', grete);
+    await decir('Tienes razón, hija.', papa);
+    await decir('Mi hermana tiene razón. No quiero ser una carga para ellos.');
+  }
   for (let i = 0; i <= 6; i++) { puerta.rotation.y = 1.45 * (1 - i / 6); await esperar(FRAME); }
   audio.cerrojo(); familia.forEach(p => p.root.visible = false); luzSala.intensity = 0; rendija.material.opacity = .2;
   camShot = null; estado.control = true;
@@ -1492,11 +1601,27 @@ async function acto3() {
   await esperar(2);
   await decir('Afuera empezaba a amanecer.', 'narra');
   await decir('Pensó en su familia con cariño.', 'narra');
+  if (tierno) {
+    // Grete se asoma un momento antes de dormir
+    ponPersona(grete, W / 2 + .7, PUERTA_ZC); luzSala.intensity = 1.6;
+    audio.cerrojo(); audio.crujido(.9, .1, .8);
+    for (let i = 0; i <= 6; i++) { puerta.rotation.y = .9 * ease(i / 6); await esperar(FRAME); }
+    await decir('Buenas noches, hermano.', grete);
+    for (let i = 0; i <= 6; i++) { puerta.rotation.y = .9 * (1 - i / 6); await esperar(FRAME); }
+    grete.root.visible = false; luzSala.intensity = 0;
+  }
   await esperar(1.5);
   goyo.ojosAbiertos = false;
   await esperar(1.5);
   for (let i = 0; i <= 24; i++) { post.uniforms.fade.value = i / 24; await esperar(FRAME); }
   audio.violin(.35, 0, [[0, 1], [3, 1], [7, 1.6], [5, 1], [3, 1], [2, 1], [0, 3]]);
+  if (!tierno) { await esperar(1.2); await decir('Gracias a Dios.', papa); }
+  const n = trato.total();
+  $('finTitulo').textContent = tierno ? 'Fin · Buenas noches, hermano' : 'Fin';
+  $('finP2').textContent = tierno
+    ? 'Grete guardó el cuadro de la dama. Ese día, la familia salió de paseo en tranvía, y Grete pensó en su hermano todo el camino.'
+    : 'Ese mismo día, por primera vez en meses, su familia salió de paseo en tranvía. Afuera brillaba el sol de primavera.';
+  $('finTrato').textContent = `Trataste a tu familia con cariño ${n} de 3 veces.` + (tierno ? '' : ' Con 2 o más, el final cambia.');
   progreso.set(3);
   estado.fase = 'fin'; $('pausaBtn').style.display = 'none';
   $('menuFin').classList.add('ver');
@@ -1589,14 +1714,22 @@ const CAM_PUERTA = { pos: new THREE.Vector3(1.05, 1.4, .45), mira: new THREE.Vec
 const CAM_PUERTA_LEJOS = { pos: new THREE.Vector3(.2, 1.5, 1.4), mira: new THREE.Vector3(-.8, 1.2, -2.4) };
 const CAM_SALA = { pos: new THREE.Vector3(1.5, 1.3, .4), mira: new THREE.Vector3(W / 2 + 1.5, 1.05, PUERTA_ZC) };
 const CAM_VENTANA = { pos: new THREE.Vector3(VX + 1.35, .95, .3), mira: new THREE.Vector3(VX - .25, .75, -2.3) };
-let camShot = null, zoomK = 0;
+let camShot = null, zoomK = 0, altoK = 0;
 const tmp3 = new THREE.Vector3(), tmp4 = new THREE.Vector3();
 const camPos = new THREE.Vector3(), camMira = new THREE.Vector3();
 function camJuego(outPos, outMira) {
   const p = goyo.root.position, asp = camera.aspect;
   const lejos = asp < 1 ? 1.25 : 1;
-  outPos.set(p.x * .45, 3.3 * lejos, 6.7 * lejos + p.z * .25);
-  outMira.set(p.x * (asp < 1 ? .9 : .6), .65 + p.y * .5, p.z * .45 - .6);
+  // cámara baja, casi a ras del piso: el cuarto se ve enorme desde los ojos de un insecto
+  // (en celular vertical sube un poco y mira hacia abajo, para no ver el techo vacío)
+  outPos.set(p.x * .7, (asp < 1 ? 2 : 1.35) + p.y * .4, 5.2 * lejos + p.z * .5);
+  outMira.set(p.x * (asp < 1 ? .95 : .85), (asp < 1 ? .25 : .9) + p.y * .5, p.z * .5 - 1.4);
+  // con las manzanas, la cámara sube para ver dónde van a caer
+  altoK = lerp(altoK, estado.esquivando ? 1 : 0, .05);
+  if (altoK > .001) {
+    outPos.lerp(tmp3.set(p.x * .45, 3.3 * lejos, 6.7 * lejos + p.z * .25), altoK);
+    outMira.lerp(tmp4.set(p.x * (asp < 1 ? .9 : .6), .65, p.z * .45 - .6), altoK);
+  }
   if (zoomK > .001) {
     outPos.lerp(tmp3.set(p.x * .75, 1.7 * lejos + p.y * .5, p.z + 3.2 * lejos), zoomK * .5);
     outMira.lerp(tmp4.set(p.x, .45 + p.y, p.z - .4), zoomK * .5);
@@ -1625,15 +1758,20 @@ function animarGoyo(dt, l, T) {
     } else if (g.modo === 'erguido' || g.modo === 'pared') {
       pt.g.rotation.y = Math.sin(T * 3 + pt.fase) * .12; pt.g.rotation.z = pt.s * -.1;
     } else {
-      const s = Math.sin(g.fase * 1.6 + pt.fase);
-      pt.g.rotation.y = moviendo ? s * .38 : 0; pt.g.rotation.z = moviendo ? pt.s * Math.max(0, Math.cos(g.fase * 1.6 + pt.fase)) * .3 : 0;
+      const a = g.fase * 1.6 + pt.fase, s = Math.sin(a);
+      // quieto: las patitas no paran del todo, tantean el piso
+      const quieto = Math.sin(T * 2.2 + pt.fase * 3 + pt.s) * .05;
+      pt.g.rotation.y = moviendo ? s * .55 : quieto; pt.g.rotation.z = moviendo ? pt.s * Math.max(0, Math.cos(a)) * .45 : 0;
     }
   }
   // balanceo para darse la vuelta
   if (g.modo === 'patas') { const b = g.balanceo || 0; g.pose.rotation.z = Math.PI + Math.sin(T * 7) * (.1 + b * .55); }
   // cuerpo: respira y se mece al caminar
-  g.cuerpo.position.y = -.22 + (moviendo && g.modo === 'parado' ? Math.abs(Math.sin(g.fase * 1.6)) * .012 : Math.sin(T * 1.8) * .005);
-  g.cuerpo.rotation.z = g.modo === 'parado' && moviendo ? Math.sin(g.fase * 1.6) * .03 : 0;
+  const anda = moviendo && g.modo === 'parado';
+  g.cuerpo.position.y = -.22 + (anda ? Math.abs(Math.sin(g.fase * 1.6)) * .022 : Math.sin(T * 1.8) * .005);
+  g.cuerpo.rotation.z = anda ? Math.sin(g.fase * 1.6) * .07 : 0;            // se tambalea de lado a lado
+  g.cuerpo.rotation.y = anda ? Math.sin(g.fase * .8) * .06 : 0;             // y culea al avanzar
+  g.cuerpo.rotation.x = anda ? -.03 + Math.sin(g.fase * 3.2) * .02 : 0;
   // antenas que tiemblan
   g.antenas.forEach((a, i) => { a.rotation.x = Math.sin(T * 3.1 + i) * .15 + (moviendo ? -.2 : 0); a.rotation.z = Math.sin(T * 2.3 + i * 2) * .12; });
   // mandíbulas
@@ -1687,16 +1825,20 @@ function moverGoyo(dt) {
   estado.aturdido -= dt;
   const l = Math.hypot(mx, mz), p = goyo.root.position;
   goyo.velX = 0; goyo.velZ = 0;
+  if (l <= .15) goyo.impulso = Math.max(0, (goyo.impulso || 0) - dt * 5);
   if (l > .15) {
     mx /= Math.max(1, l); mz /= Math.max(1, l);
-    const v = estado.vel * Math.min(1, l);
+    // a tirones: las patitas empujan por oleadas, como un insecto grande y torpe
+    goyo.impulso = Math.min(1, (goyo.impulso || 0) + dt * 2.2);
+    const tiron = .45 + .8 * Math.pow(Math.abs(Math.sin(goyo.fase * .55)), .8);
+    const v = estado.vel * Math.min(1, l) * goyo.impulso * tiron;
     // gira primero, luego avanza (un insecto grande es torpe)
     goyo.yaw = Math.atan2(mx, mz); goyo.mirar = null;
     let dy = goyo.yaw - goyo.root.rotation.y; dy = Math.atan2(Math.sin(dy), Math.cos(dy));
-    const k = Math.max(0, Math.cos(dy));
+    const k = Math.pow(Math.max(0, Math.cos(dy)), 2);
     p.x += mx * v * dt * k; p.z += mz * v * dt * k;
     goyo.velX = mx * v * k; goyo.velZ = mz * v * k;
-    goyo.fase += dt * 11 * Math.min(1, l);
+    goyo.fase += dt * 12 * Math.min(1, l) * (.5 + .5 * goyo.impulso);
     const R = .36;
     p.x = clamp(p.x, -W / 2 + R + .05, W / 2 - R - .05); p.z = clamp(p.z, -D / 2 + R + .05, D / 2 - .2);
     for (const c of colisiones) {
@@ -1707,12 +1849,12 @@ function moverGoyo(dt) {
     // durante las manzanas el sofá no sirve de escondite
     if (estado.esquivando && bajoSofa(p)) p.x = Math.max(p.x, SOFA.x + .45 + R * .3);
     empujarSilla(p, R);
-    if (goyo.fase > sigPaso) { sigPaso = goyo.fase + 1.4; audio.patitas(p.x / 5); }
+    if (goyo.fase > sigPaso) { sigPaso = goyo.fase + 1.1; audio.patitas(p.x / 5); }
   }
   // girar suave
   let objetivoYaw = goyo.yaw;
   if (goyo.mirar && goyo.modo === 'parado' && l <= .15) objetivoYaw = Math.atan2(goyo.mirar.x - p.x, goyo.mirar.z - p.z);
-  if (goyo.modo === 'parado') { let dy = objetivoYaw - goyo.root.rotation.y; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); goyo.root.rotation.y += dy * Math.min(1, dt * 7); }
+  if (goyo.modo === 'parado') { let dy = objetivoYaw - goyo.root.rotation.y; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); goyo.root.rotation.y += dy * Math.min(1, dt * 3.2); }
   return l;
 }
 let sigArrastre = 0;
@@ -1733,6 +1875,7 @@ function actualizar(dt) {
   for (let i = esperas.length - 1; i >= 0; i--) { esperas[i].t -= dt; if (esperas[i].t <= 0) { const r = esperas[i].r; esperas.splice(i, 1); r(); } }
   for (let i = condiciones.length - 1; i >= 0; i--) { if (condiciones[i].cond(dt)) { const r = condiciones[i].r; condiciones.splice(i, 1); r(); } }
   if (estado.tarjeta) estado.tarjetaT += dt;
+  if (estado.eleccion) estado.eleccion.t += dt;
   if (dialogo) {
     dialogo.t += dt;
     const n = Math.floor(dialogo.t * 38), s = $('subtitulo');
@@ -1768,6 +1911,7 @@ function cuadroStop() {
   camera.lookAt(camMira);
   const foco = estado.fase === 'titulo' ? tmp.set(-2.55, .6, -1.35) : camShot && camShot.foco ? camShot.foco : camShot && camShot.mira && !camShot.cerca ? (camShot === CAM_SALA || camShot === CAM_PUERTA ? tmp.copy(camShot.mira) : tmp.copy(goyo.root.position).setY(.4 + goyo.root.position.y)) : tmp.copy(goyo.root.position).setY(.35 + goyo.root.position.y);
   post.uniforms.focus.value = camera.position.distanceTo(foco);
+  post.uniforms.blur.value = lerp(post.uniforms.blur.value, camShot || estado.fase !== 'juego' ? 9 : 5, .2);   // al jugar, el cuarto se ve más claro
   post.uniforms.expo.value = (ambiente.expo || 1.25) * rnd(.985, 1.015);
   luzSala.intensity *= luzSala.intensity > 0 ? rnd(.97, 1.03) : 1;
   // familia: bocas de reemplazo
