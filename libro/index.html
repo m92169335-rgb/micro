@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#1c120c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Historias de plastilina</title>
+<meta name="claude:search" content="Libro de capítulos con dos videojuegos cortos de stop motion de plastilina: El Silbido (un misterio en una casa vieja) y La Metamorfosis (inspirada en Kafka, en una maqueta de Tokio pintada a plumilla). Se elige un capítulo y se juega en computadora o celular.">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{width:100%;height:100%;overflow:hidden;background:#140c08;color:#efe3cc;font-family:Georgia,"Times New Roman",serif;user-select:none;-webkit-user-select:none}
+/* Tapa de cuero */
+#tapa{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(14px,3.2vh,30px);padding:max(18px,env(safe-area-inset-top)) 5vw max(18px,env(safe-area-inset-bottom));
+ background:
+  radial-gradient(ellipse at 50% 38%,rgba(255,190,120,.10),transparent 60%),
+  radial-gradient(ellipse at 50% 120%,rgba(0,0,0,.7),transparent 60%),
+  repeating-radial-gradient(circle at 30% 20%,rgba(255,255,255,.012) 0 2px,rgba(0,0,0,.02) 2px 5px),
+  linear-gradient(160deg,#3b2417,#24150d 55%,#1a0f09);
+ transition:opacity .6s,transform .6s}
+#tapa::before{content:"";position:absolute;inset:clamp(10px,2.2vmin,22px);border:2px solid rgba(201,163,92,.55);border-radius:6px;box-shadow:inset 0 0 0 6px rgba(0,0,0,.15),inset 0 0 0 8px rgba(201,163,92,.25);pointer-events:none}
+#tapa.fuera{opacity:0;transform:scale(1.04);pointer-events:none}
+.orla{color:#c9a35c;letter-spacing:.5em;font-size:clamp(11px,1.6vw,14px);text-transform:uppercase;opacity:.9}
+h1{font-size:clamp(34px,7.4vw,84px);line-height:1;text-align:center;font-weight:700;letter-spacing:.02em;
+ color:#e2c07e;text-shadow:0 -1px 0 rgba(0,0,0,.55),0 1px 0 rgba(255,236,190,.25),0 4px 14px rgba(0,0,0,.6)}
+.sub{font-style:italic;color:#c8b18c;font-size:clamp(14px,2.1vw,19px);text-align:center}
+.filete{width:min(320px,60vw);height:14px;background:
+  radial-gradient(circle,#c9a35c 0 3px,transparent 3.5px) center/14px 14px no-repeat,
+  linear-gradient(#c9a35c,#c9a35c) left center/42% 1px no-repeat,
+  linear-gradient(#c9a35c,#c9a35c) right center/42% 1px no-repeat;opacity:.8}
+/* Capítulos */
+#caps{display:flex;gap:clamp(14px,3vw,34px);flex-wrap:wrap;justify-content:center;width:100%;max-width:900px}
+.cap{position:relative;flex:1 1 260px;max-width:400px;display:flex;gap:16px;align-items:center;text-align:left;cursor:pointer;border:0;font:inherit;color:#3a2a1e;
+ background:#efe3cc;padding:18px 20px 18px 18px;box-shadow:0 10px 24px rgba(0,0,0,.55),inset 0 0 26px rgba(120,80,40,.28);
+ clip-path:polygon(0 4%,3% 0,22% 3%,41% 0,63% 2%,82% 0,100% 3%,99% 30%,100% 58%,98% 82%,100% 100%,77% 97%,55% 100%,33% 97%,12% 100%,0 96%,2% 70%,0 44%,1% 20%);
+ transition:transform .2s,filter .2s}
+.cap:nth-child(1){transform:rotate(-1.2deg)}
+.cap:nth-child(2){transform:rotate(.9deg)}
+.cap:hover,.cap:focus-visible{transform:rotate(0) translateY(-4px) scale(1.02);filter:brightness(1.05);outline:none}
+.cap svg{flex:none;width:clamp(64px,11vw,92px);height:auto}
+.cap small{display:block;letter-spacing:.28em;text-transform:uppercase;color:#8c6a46;font-size:12px;margin-bottom:4px}
+.cap h2{font-size:clamp(22px,3vw,30px);line-height:1.05;margin-bottom:6px}
+.cap p{font-style:italic;font-size:clamp(14px,1.8vw,16px);line-height:1.4;color:#5a4330}
+.cap .num{position:absolute;top:8px;right:14px;font-size:12px;color:#a48562;letter-spacing:.1em}
+.pie{font-size:12px;color:#8f7a5c;letter-spacing:.08em;text-align:center}
+/* Juego abierto */
+#juego{position:fixed;inset:0;border:0;width:100%;height:100%;display:none;background:#0d0b0c}
+#volver{position:fixed;top:max(12px,env(safe-area-inset-top));right:calc(max(12px,env(safe-area-inset-right)) + 56px);height:46px;padding:0 16px 0 12px;border-radius:23px;border:0;display:none;align-items:center;gap:6px;
+ background:rgba(239,227,204,.85);color:#3a2a1e;font:700 15px Georgia,serif;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,.4);z-index:2}
+#volver svg{width:18px;height:18px}
+body.abierto #juego{display:block}
+body.abierto #volver{display:flex}
+@media (max-width:560px){#volver span{display:none}#volver{width:46px;padding:0;justify-content:center}}
+@media (max-height:520px){.cap svg{width:56px}.cap{padding:12px 14px}#tapa{gap:10px}.filete{display:none}}
+</style>
+</head>
+<body>
+<main id="tapa">
+  <p class="orla">Dos historias</p>
+  <h1>Historias de plastilina</h1>
+  <p class="sub">Pequeños juegos hechos cuadro por cuadro</p>
+  <div class="filete"></div>
+  <div id="caps">
+    <button class="cap" data-src="../silbido/index.html" aria-label="Capítulo I: El Silbido">
+      <span class="num">I</span>
+      <svg viewBox="0 0 80 80" aria-hidden="true"><circle cx="40" cy="40" r="36" fill="#3a2a1e"/><path d="M40 20a10 10 0 0 0-5 18.6L31 60h18l-4-21.4A10 10 0 0 0 40 20z" fill="#efe3cc"/><path d="M58 22c4 3 6 8 6 13M62 16c6 5 9 12 9 19" stroke="#c9a35c" stroke-width="2.5" fill="none" stroke-linecap="round"/></svg>
+      <span><small>Capítulo I</small><h2>El Silbido</h2><p>Algo silba dentro de las paredes de la casa vieja.</p></span>
+    </button>
+    <button class="cap" data-src="../metamorfosis/index.html" aria-label="Capítulo II: La Metamorfosis">
+      <span class="num">II</span>
+      <svg viewBox="0 0 80 80" aria-hidden="true"><circle cx="40" cy="40" r="36" fill="#3a2a1e"/><ellipse cx="40" cy="45" rx="13" ry="18" fill="#8a5a34"/><path d="M40 28v34" stroke="#3a2a1e" stroke-width="1.5"/><circle cx="40" cy="25" r="7" fill="#6e4426"/><path d="M36 19c-3-6-8-8-12-8M44 19c3-6 8-8 12-8M28 38l-12-5M28 46H14M28 54l-11 6M52 38l12-5M52 46h14M52 54l11 6" stroke="#efe3cc" stroke-width="2" fill="none" stroke-linecap="round"/></svg>
+      <span><small>Capítulo II</small><h2>La Metamorfosis</h2><p>Un oficinista de Tokio despierta convertido en un bicho enorme.</p></span>
+    </button>
+  </div>
+  <p class="pie">Basado en un cuento original y en Franz Kafka (1915)</p>
+</main>
+<iframe id="juego" title="Juego" allow="autoplay; fullscreen"></iframe>
+<button id="volver" aria-label="Volver a los capítulos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5C4 4.7 4.7 4 5.5 4H11v16H5.5c-.8 0-1.5-.7-1.5-1.5zM20 5.5c0-.8-.7-1.5-1.5-1.5H13v16h5.5c.8 0 1.5-.7 1.5-1.5z"/></svg><span>Capítulos</span></button>
+<script>
+const juego = document.getElementById('juego'), tapa = document.getElementById('tapa');
+function abrir(src) {
+  tapa.classList.add('fuera');
+  juego.src = src;
+  document.body.classList.add('abierto');
+  juego.addEventListener('load', () => juego.focus(), { once: true });
+}
+function cerrar() {
+  document.body.classList.remove('abierto');
+  juego.src = 'about:blank';         // apaga el juego y su sonido
+  tapa.classList.remove('fuera');
+}
+document.querySelectorAll('.cap').forEach(b => b.addEventListener('click', () => abrir(b.dataset.src)));
+document.getElementById('volver').addEventListener('click', cerrar);
+addEventListener('keydown', e => {
+  if (document.body.classList.contains('abierto')) return;
+  if (e.key === '1') abrir('../silbido/index.html');
+  if (e.key === '2') abrir('../metamorfosis/index.html');
+});
+</script>
+</body>
+</html>
