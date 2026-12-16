@@ -575,45 +575,86 @@ let bicho = null;   // se crea más abajo
    PERSONAJES: muñecos de maqueta (cuerpo, piernas con rodilla, brazos)
    ================================================================ */
 function persona(o = {}) {
-  const P = { root: new THREE.Group(), fase: rnd(0, 6), hablando: 0, pose: o.pose || 'parado', vel: 0, yaw: 0, mirar: null, extra: {} };
-  const traje = mat(o.traje ?? 0x2b3140, .8), pant = o.pantalon !== undefined ? mat(o.pantalon, .8) : traje;
-  const piel = mat(o.piel ?? 0xe0b48e, .75), pelo = mat(o.pelo ?? 0x17171b, .55), camisa = mat(o.camisa ?? 0xece6d8, .9), zap = mat(o.zapato ?? 0x1a1410, .45);
+  // Muñeco de stop motion: cabeza grande, ojos de cuentas que parpadean, pelo de fieltro en mechones,
+  // ropa de tela con costuras, manos de alambre forradas y bocas de reemplazo.
+  const P = { root: new THREE.Group(), fase: rnd(0, 6), hablando: 0, pose: o.pose || 'parado', vel: 0, yaw: 0, mirar: null, extra: {}, parpadeo: rnd(1, 4), cierre: 0 };
+  const traje = mat(o.traje ?? 0x2b3140, .85), pant = o.pantalon !== undefined ? mat(o.pantalon, .85) : traje;
+  const piel = mat(o.piel ?? 0xe6bc96, .6, { emissive: 0x0c0705 }), pelo = mat(o.pelo ?? 0x17171b, .9), camisa = mat(o.camisa ?? 0xece6d8, .9), zap = mat(o.zapato ?? 0x1a1410, .35);
+  const costura = mat(0x0c0c10, .9);
   const cuerpo = new THREE.Group(); P.root.add(cuerpo); P.cuerpo = cuerpo;
   P.piernas = [];
   for (const s of [-1, 1]) {
     const cad = new THREE.Group(); cad.position.set(s * .1, .86, 0); cuerpo.add(cad);
-    add(new THREE.CylinderGeometry(.078, .07, .44, 8), o.falda ? piel : pant, 0, -.21, 0, cad);
+    add(new THREE.CylinderGeometry(.085, .072, .44, 10), o.falda ? piel : pant, 0, -.21, 0, cad);
     const rod = new THREE.Group(); rod.position.y = -.43; cad.add(rod);
-    add(new THREE.CylinderGeometry(.068, .056, .4, 8), o.falda ? (o.medias !== undefined ? mat(o.medias, .8) : piel) : pant, 0, -.2, 0, rod);
-    caja(.11, .07, .24, zap, 0, -.42, .05, rod);
+    add(new THREE.SphereGeometry(.07, 10, 8), o.falda ? piel : pant, 0, 0, 0, rod);
+    add(new THREE.CylinderGeometry(.07, .06, .38, 10), o.falda ? (o.medias !== undefined ? mat(o.medias, .8) : piel) : pant, 0, -.19, 0, rod);
+    add(new THREE.SphereGeometry(.075, 12, 8), zap, 0, -.41, .05, rod).scale.set(1.05, .6, 1.75);   // zapato redondo, de muñeco
     P.piernas.push({ cad, rod, s });
   }
   const torso = new THREE.Group(); torso.position.y = .86; cuerpo.add(torso); P.torso = torso;
-  add(new THREE.CapsuleGeometry(.19, .34, 4, 12), traje, 0, .33, 0, torso).scale.set(1, 1, .64);
-  if (o.falda) add(new THREE.CylinderGeometry(.17, .25, .42, 12), mat(o.falda, .85), 0, -.1, 0, torso);
+  add(new THREE.CapsuleGeometry(.2, .32, 6, 14), traje, 0, .33, 0, torso).scale.set(1.02, 1, .66);
+  if (o.falda) add(new THREE.CylinderGeometry(.18, .27, .44, 14), mat(o.falda, .9), 0, -.1, 0, torso);
   if (o.saco !== false) {
-    caja(.1, .2, .02, camisa, 0, .5, .118, torso);
-    if (o.corbata) caja(.04, .22, .02, mat(o.corbata, .6), 0, .44, .128, torso);
+    caja(.11, .22, .02, camisa, 0, .49, .125, torso);
+    if (o.corbata) { caja(.045, .2, .02, mat(o.corbata, .6), 0, .43, .136, torso); add(new THREE.SphereGeometry(.03, 8, 6), mat(o.corbata, .6), 0, .54, .14, torso).scale.set(1, .8, .6); }
+    for (const s of [-1, 1]) { const sol = caja(.075, .3, .018, traje, s * .075, .45, .134, torso); sol.rotation.z = s * .38; }   // solapas del saco
+    for (const y of [.26, .14]) add(new THREE.SphereGeometry(.016, 6, 5), costura, .03, y, .13, torso);
+  } else {
+    caja(.2, .025, .02, camisa, 0, .6, .12, torso);    // cuello redondo
+    for (let k = 0; k < 4; k++) caja(.006, .5, .004, costura, -.12 + k * .08, .32, .127, torso).material.transparent = false;   // tejido del suéter
   }
   P.brazos = [];
   for (const s of [-1, 1]) {
-    const h = new THREE.Group(); h.position.set(s * .245, .6, 0); torso.add(h);
-    add(new THREE.CylinderGeometry(.062, .055, .5, 8), traje, 0, -.25, 0, h);
-    add(new THREE.SphereGeometry(.055, 10, 8), piel, 0, -.53, 0, h);
+    const h = new THREE.Group(); h.position.set(s * .25, .6, 0); torso.add(h);
+    add(new THREE.SphereGeometry(.072, 10, 8), traje, 0, 0, 0, h);
+    add(new THREE.CylinderGeometry(.066, .058, .46, 10), traje, 0, -.24, 0, h);
+    add(new THREE.CylinderGeometry(.052, .052, .04, 10), camisa, 0, -.47, 0, h);       // puño de la camisa
+    const mano = new THREE.Group(); mano.position.y = -.54; h.add(mano);
+    add(new THREE.SphereGeometry(.058, 10, 8), piel, 0, 0, 0, mano).scale.set(.8, 1.15, .6);
+    add(new THREE.SphereGeometry(.024, 8, 6), piel, -s * .04, .02, .03, mano).scale.set(.8, 1.5, .8);   // pulgar
     P.brazos.push(h);
   }
-  const cab = new THREE.Group(); cab.position.y = .76; torso.add(cab); P.cabeza = cab;
-  add(new THREE.CylinderGeometry(.05, .055, .12, 8), piel, 0, -.04, 0, cab);
-  add(new THREE.SphereGeometry(.145, 18, 14), piel, 0, .12, 0, cab).scale.set(1, 1.1, 1);
-  add(new THREE.SphereGeometry(.155, 18, 12, 0, Math.PI * 2, 0, Math.PI * .5), pelo, 0, .145, -.012, cab).scale.set(1, 1.05, 1.03);
-  if (o.peloLargo) caja(.3, .32, .1, pelo, 0, -.02, -.1, cab);
-  if (o.chongo) add(new THREE.SphereGeometry(.07, 10, 8), pelo, 0, .2, -.15, cab);
-  if (o.canas) add(new THREE.SphereGeometry(.157, 16, 10, 0, Math.PI * 2, 0, Math.PI * .22), mat(0xb9b6b0, .7), 0, .148, -.012, cab);
-  const ojoM = mat(0x0b0b0e, .3);
-  for (const s of [-1, 1]) add(new THREE.SphereGeometry(.018, 8, 6), ojoM, s * .052, .14, .132, cab);
-  if (o.lentes) { const lm = mat(0x15151a, .4); for (const s of [-1, 1]) add(new THREE.TorusGeometry(.036, .006, 5, 14), lm, s * .055, .14, .142, cab); caja(.04, .006, .006, lm, 0, .145, .145, cab); }
-  if (o.bigote) caja(.07, .015, .015, pelo, 0, .085, .14, cab);
-  P.boca = caja(.045, .01, .01, mat(0x5a2020, .6), 0, .06, .141, cab);
+  const cab = new THREE.Group(); cab.position.y = .74; torso.add(cab); P.cabeza = cab;
+  add(new THREE.CylinderGeometry(.05, .06, .1, 8), piel, 0, -.02, 0, cab);
+  add(new THREE.SphereGeometry(.19, 22, 16), piel, 0, .17, 0, cab).scale.set(1, 1.08, .96);
+  add(new THREE.SphereGeometry(.032, 10, 8), piel, 0, .14, .185, cab).scale.set(1, .9, 1.1);                 // nariz
+  for (const s of [-1, 1]) add(new THREE.SphereGeometry(.04, 8, 6), piel, s * .188, .16, 0, cab).scale.set(.45, 1, .75);   // orejas
+  // ojos de cuenta: blanco, pupila y un puntito de brillo
+  P.ojos = [];
+  const blanco = new THREE.MeshStandardMaterial({ color: 0xf4efe6, roughness: .3, emissive: 0x141210 }), pupila = new THREE.MeshStandardMaterial({ color: 0x0a0a0c, roughness: .15 });
+  for (const s of [-1, 1]) {
+    const ojo = new THREE.Group(); ojo.position.set(s * .072, .205, .158); cab.add(ojo);
+    add(new THREE.SphereGeometry(.04, 12, 10), blanco, 0, 0, 0, ojo).scale.set(1, 1.15, .55);
+    add(new THREE.SphereGeometry(.021, 10, 8), pupila, 0, -.003, .02, ojo);
+    const br = add(new THREE.SphereGeometry(.006, 6, 4), luzM(0xffffff, 1.2), .008, .007, .038, ojo); br.castShadow = false;
+    P.ojos.push(ojo);
+  }
+  P.cejas = [];
+  for (const s of [-1, 1]) { const c = caja(.075, .018, .02, pelo, s * .072, .262, .165, cab); c.rotation.z = -s * .08; P.cejas.push(c); }
+  // pelo de fieltro: un casco y mechones aplastados
+  add(new THREE.SphereGeometry(.2, 18, 12, 0, Math.PI * 2, 0, Math.PI * .46), pelo, 0, .19, -.012, cab).scale.set(1.02, 1.08, 1.04);
+  add(new THREE.SphereGeometry(.19, 16, 12), pelo, 0, .16, -.035, cab).scale.set(1.04, 1.06, .97);   // nuca
+  const mechones = o.peloLargo ? 9 : 7;
+  for (let k = 0; k < mechones; k++) {
+    const a = -1.1 + k / (mechones - 1) * 2.2, m = add(new THREE.SphereGeometry(.075, 10, 8), pelo, Math.sin(a) * .15, .31 - Math.abs(Math.sin(a)) * .05, Math.cos(a) * .12 - .01, cab);
+    m.scale.set(1, .45, 1.35); m.rotation.set(-.5, a, rnd(-.2, .2));
+  }
+  if (o.peloLargo) for (const s of [-1, 0, 1]) add(new THREE.SphereGeometry(.1, 10, 8), pelo, s * .12, .02, -.1, cab).scale.set(.75, 2.1, .6);
+  if (o.chongo) add(new THREE.SphereGeometry(.085, 12, 10), pelo, 0, .27, -.17, cab);
+  if (o.canas) for (const s of [-1, 1]) add(new THREE.SphereGeometry(.06, 8, 6), mat(0xbab6ae, .9), s * .17, .17, -.04, cab).scale.set(.6, 1, 1.2);
+  if (o.lentes) { const lm = mat(0x15151a, .4); for (const s of [-1, 1]) add(new THREE.TorusGeometry(.05, .008, 6, 16), lm, s * .072, .205, .19, cab); caja(.05, .008, .008, lm, 0, .21, .195, cab); }
+  if (o.bigote) add(new THREE.SphereGeometry(.05, 10, 6), pelo, 0, .105, .18, cab).scale.set(1.3, .35, .5);
+  // bocas de reemplazo (como en el stop motion de verdad: se cambia una pieza por otra)
+  const bocaM = mat(0x5a2222, .5);
+  P.bocas = [
+    caja(.07, .012, .012, bocaM, 0, .085, .178, cab),
+    add(new THREE.SphereGeometry(.03, 10, 8), bocaM, 0, .08, .172, cab),
+    add(new THREE.SphereGeometry(.026, 10, 8), bocaM, 0, .082, .174, cab),
+  ];
+  P.bocas[1].scale.set(1.4, .9, .45); P.bocas[2].scale.set(.8, 1.15, .45);
+  P.bocas.forEach((b, i) => b.visible = i === 0);
+  P.boca = P.bocas[0];
   P.alto = o.alto ?? 1; P.root.scale.setScalar(P.alto);
   return P;
 }
@@ -632,7 +673,7 @@ function animarPersona(P, dt) {
     pi[0].cad.rotation.x = s * .5; pi[1].cad.rotation.x = -s * .5;
     pi[0].rod.rotation.x = Math.max(0, -s) * .6; pi[1].rod.rotation.x = Math.max(0, s) * .6;
     brA = [-s * .35, s * .35];
-    P.cuerpo.position.y = Math.abs(Math.cos(P.fase)) * .025;
+    P.cuerpo.position.y = Math.abs(Math.cos(P.fase)) * .03; P.torso.rotation.y = s * .1; P.torso.rotation.z = Math.cos(P.fase) * .03; P.cabeza.rotation.y = -s * .08;
   } else if (pose === 'sentado' || pose === 'dormido' || pose === 'celular' || pose === 'escritorio' || pose === 'sentadaSuelo') {
     piernaA = pose === 'sentadaSuelo' ? -1.57 : -1.5; rodA = pose === 'sentadaSuelo' ? .2 : 1.5;
     pi.forEach(p => { p.cad.rotation.x = piernaA; p.rod.rotation.x = rodA; });
@@ -646,8 +687,8 @@ function animarPersona(P, dt) {
     brA = [resp, -resp];
     if (pose === 'agarrado') { brA = [-2.95, resp]; brZ = [.12, .06]; }
     if (pose === 'periodico') { brA = [-1.05, -1.05]; brZ = [.45, -.45]; P.cabeza.rotation.x = .2; }
-    if (pose === 'susto') { brA = [-1.9, -1.9]; brZ = [.45, -.45]; P.torso.rotation.x = -.18; P.cabeza.rotation.x = -.15; }
-    if (pose === 'cubreBoca') { brA = [-2.1, resp]; brZ = [.75, .06]; P.cabeza.rotation.x = .1; }
+    if (pose === 'susto') { brA = [-1.25, -1.25]; brZ = [.3, -.3]; P.torso.rotation.x = -.2; P.cabeza.rotation.x = -.15; }
+    if (pose === 'cubreBoca') { brA = [-2.0, resp]; brZ = [.55, .06]; P.cabeza.rotation.x = .05; }
     if (pose === 'manoPuerta') { brA = [-1.4, resp]; brZ = [-.1, .06]; }
     if (pose === 'triste') { P.cabeza.rotation.x = .4; P.torso.rotation.x = .1; }
     if (pose === 'carga') { brA = [-1.3, -1.3]; brZ = [.3, -.3]; }
@@ -657,7 +698,18 @@ function animarPersona(P, dt) {
   b[0].rotation.set(brA[0], 0, brZ[0]); b[1].rotation.set(brA[1], 0, brZ[1]);
   if (pose === 'camina' || pose === 'parado' || pose === 'agarrado' || pose === 'periodico' || pose === 'carga') pi.forEach(p => { if (pose !== 'camina') { p.cad.rotation.x = 0; p.rod.rotation.x = 0; } });
 }
-function bocaStop(P) { P.boca.scale.y = P.hablando > 0 ? [1, 4, 2.5, 5][Math.floor(Math.random() * 4)] : 1; }
+function bocaStop(P) {
+  // al hablar, cada cuadro se pone otra boca; los ojos parpadean de vez en cuando
+  const k = P.hablando > 0 ? [0, 1, 2, 1][Math.floor(Math.random() * 4)] : 0;
+  P.bocas.forEach((b, i) => b.visible = i === k);
+  P.parpadeo -= FRAME;
+  if (P.parpadeo < 0) { P.cierre = 2; P.parpadeo = rnd(2.5, 5); }
+  const cerrado = P.cierre > 0 || P.pose === 'dormido';
+  P.ojos.forEach(o => o.scale.y = cerrado ? .12 : 1);
+  if (P.cierre > 0) P.cierre--;
+  const susto = P.pose === 'susto' || P.pose === 'cubreBoca', triste = P.pose === 'triste' || (P.extra.desgano || 0) > .4;
+  P.cejas.forEach((c, i) => { const s = i ? 1 : -1; c.rotation.z = susto ? s * .3 : triste ? s * .35 : -s * .08; c.position.y = susto ? .28 : .262; });
+}
 
 /* ================================================================
    EL BICHO: escarabajo enorme y alargado (como en el grabado), a color
@@ -1330,7 +1382,7 @@ async function acto2() {
   camShot = CAM.oficinaAncho;
   await tarjeta('Acto II', 'El cuarto de destierro', 'En Japón casi nunca despiden a nadie. Cuando una empresa ya no te quiere, te manda a un cuarto sin trabajo… y espera a que renuncies tú solo.');
   estado.fase = 'juego'; negro(false, .8);
-  camShot = { pos: V(.9, 1.55, 1.9), mira: V(-1.55, 1.15, .05) };
+  camShot = { pos: V(-1.15, 1.95, 3.9), mira: V(-1.4, 1.3, .2) };
   await esperar(.8);
   await decir('Sato-san. A partir de hoy, esta es tu nueva oficina.', TANAKA);
   await decir('¿Y cuál será mi trabajo, señor Tanaka?', KENJI);
@@ -1820,7 +1872,7 @@ setTimeout(() => {
   negro(false, 1.2);
 }, 300);
 requestAnimationFrame(t => { ultimo = t; requestAnimationFrame(bucle); });
-window.__meta = { get dialogo() { return dialogo; }, estado, kenji, bicho, mama, yui, tanaka, metro, oficina, cuarto, cosas, jugar, accion, irA, colocar, camera, trato, J };
+window.__meta = { setCam(p, q) { camShot = { pos: V(...p), mira: V(...q) }; }, get dialogo() { return dialogo; }, estado, kenji, bicho, mama, yui, tanaka, metro, oficina, cuarto, cosas, jugar, accion, irA, colocar, camera, trato, J };
 </script>
 </body>
 </html>
