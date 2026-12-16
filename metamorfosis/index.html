@@ -1642,13 +1642,6 @@ async function jugar(desde) {
   while (acto) acto = await [null, acto1, acto2, acto3, acto4][acto]();
 }
 $('btnJugar').addEventListener('click', () => jugar(1));
-{
-  const max = progreso.get();
-  if (max > 1) {
-    const cont = $('actos'); cont.classList.add('ver');
-    for (let a = 2; a <= max; a++) { const b = document.createElement('button'); b.className = 'boton papel'; b.textContent = ['', '', 'II · El cuarto de destierro', 'III · Una mañana', 'IV · Semanas después'][a]; b.addEventListener('click', () => jugar(a)); cont.appendChild(b); }
-  }
-}
 
 /* ================================================================
    MOVIMIENTO
@@ -1777,7 +1770,7 @@ function actualizar(dt) {
   // cámara
   zoomK = lerp(zoomK, estado.fase === 'juego' && !camShot && dialogo ? 1 : 0, Math.min(1, dt * 1.4));
   camJuego(tmp, tmp2);
-  if (estado.fase === 'titulo') { tmp.copy(CAM.cuartoAncho.pos); tmp2.copy(CAM.cuartoAncho.mira); }
+  if (estado.fase === 'titulo') { tmp.copy(CAM.metroAncho.pos); tmp2.copy(CAM.metroAncho.mira); }
   else if (camShot) { tmp.copy(camShot.pos); tmp2.copy(camShot.mira); }
   const k = Math.min(1, dt * (camShot ? 2.4 : 2.2));
   camPos.lerp(tmp, k); camMira.lerp(tmp2, k);
@@ -1815,12 +1808,12 @@ function bucle(ahora) {
   requestAnimationFrame(bucle);
 }
 
-// Arranque: la portada muestra la maqueta del cuarto, con el bicho en la cama
-irA('cuarto');
-estado.jugador = 'bicho'; kenji.root.visible = false;
-bicho.patasArriba = false; colocar(bicho, (CA.x0 + CA.x1) / 2, (CA.z0 + CA.z1) / 2 + .1, Math.PI + .08, CAMA_Y + .02);
+// Arranque: la portada ya es el metro, donde empieza la historia
+irA('metro');
+estado.jugador = 'kenji'; kenji.root.visible = true; bicho.root.visible = false;
+colocar(kenji, -4.55, .35, Math.PI / 2);
 ajustar();
-camPos.copy(CAM.cuartoAncho.pos); camMira.copy(CAM.cuartoAncho.mira);
+camPos.copy(CAM.metroAncho.pos); camMira.copy(CAM.metroAncho.mira);
 cuadroStop(); dibujar();
 setTimeout(() => {
   $('cargando').style.opacity = 0; setTimeout(() => $('cargando').remove(), 700);
