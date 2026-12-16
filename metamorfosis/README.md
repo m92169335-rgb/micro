@@ -5,25 +5,30 @@ Inspirado en la novela de Franz Kafka (1915, dominio público). La historia y lo
 
 Eres **Kenji Sato**, un oficinista de 34 años en Tokio con una vida muy aburrida… hasta que una mañana despierta convertido en un bicho enorme.
 
-## La historia en 4 escenas
-1. **El tren de las 7:42.** Caminas por el vagón del metro y miras todo: el señor que siempre duerme, la chica del celular, el anuncio de «¡Trabaja más!», el periódico ajeno, tu reflejo en la ventana… Al llegar a Shimbashi, bajas del tren.
-2. **El cuarto de destierro.** El jefe te manda a un cuarto sin trabajo (en Japón casi no despiden a nadie: te dejan sin hacer nada hasta que renuncias). Cada cosa que haces adelanta el reloj; aguanta hasta las 6. A esa hora suena el teléfono: es mamá.
-3. **Una mañana.** Despiertas como bicho, patas arriba. Patalea para voltearte, tira el despertador, lee el mensaje del jefe y empuja la puerta de papel con la cabeza. Mamá y Yui te ven.
-4. **Semanas después.** Yui te deja comida y se sienta del otro lado de la puerta (se ve su sombra en el papel). Al amanecer vas a la ventana y ves pasar el tren de las 7:42… sin ti.
+## La historia en 8 capítulos
+1. **Lunes, 6:50 a.m.** Kenji todavía es Kenji. Apagas el despertador, te arreglas y sales de tu cuarto. Yui te invita a cenar curry.
+2. **El tren de las 7:42.** Caminas por el vagón del metro y miras todo: el señor que siempre duerme, la chica del celular, el anuncio de «¡Trabaja más!», el periódico ajeno… Al llegar a Shimbashi, bajas del tren.
+3. **Piso 9.** Un día normal en Seguros Hoshino: sellas formularios, saludas a Sakura, ves el escritorio vacío de Mori. Al final, el señor Tanaka te manda al piso 14.
+4. **El cuarto de destierro.** Un cuarto sin trabajo (en Japón casi no despiden a nadie: te dejan sin hacer nada hasta que renuncias). Cada cosa que haces adelanta el reloj; aguanta hasta las 6. A esa hora suena el teléfono: es mamá.
+5. **Una mañana.** Despiertas como bicho, patas arriba. Patalea para voltearte, apaga el despertador y empuja la puerta de papel con la cabeza. Mamá y Yui te ven.
+6. **Visita.** El jefe toca el timbre de tu casa. Escuchas detrás de la puerta cómo mamá intenta defenderte.
+7. **Más espacio.** Yui y mamá sacan los muebles de tu cuarto. Mamá también quiere llevarse la caja con la foto de la playa.
+8. **Semanas después.** Yui te deja comida y se sienta del otro lado de la puerta. Al amanecer vas a la ventana y ves pasar el tren de las 7:42… sin ti.
 
 ### Tus decisiones cambian el final
-Tres veces eliges cómo tratar a tu familia (teclas 1 y 2, o tocando la opción):
-1. Decirle a mamá la verdad sobre el trabajo, o mentir.
-2. Acercarte a mamá y a Yui, o darles la espalda.
-3. Tocar la puerta tres veces para darle las buenas noches a Yui, o quedarte callado.
+Seis veces eliges cómo tratar a tu familia (teclas 1 y 2, o tocando la opción):
+1. Prometerle a Yui que llegas a cenar, o decirle que hoy no se puede.
+2. Decirle a mamá la verdad sobre el trabajo, o mentir.
+3. Acercarte a mamá y a Yui, o darles la espalda.
+4. Quedarte callado mientras mamá habla con el jefe, o salir a verlo.
+5. Dejar que mamá se lleve la caja, o lanzarte sobre ella.
+6. Tocar la puerta tres veces para darle las buenas noches a Yui, o quedarte callado.
 
-Con cariño 2 o 3 veces, ves el final **«Buenos días»**. Si no, el final triste, como en la novela. Al terminar, el juego dice cuántas veces fuiste cariñoso.
-
-El juego guarda hasta qué escena llegaste: en la pantalla de inicio aparecen botones para saltar a las que ya abriste.
+Hay **tres finales**: con cariño 4 veces o más, **«Buenos días»**; con 2 o 3, **«La puerta abierta»**; con menos, el final triste, como en la novela. La portada marca los finales que ya viste.
 
 ## Cómo jugar
 - **Computadora:** flechas o WASD para caminar, Espacio para usar cosas y para los minijuegos, Esc pausa.
-- **Celular:** arrastra en la mitad izquierda para caminar, botón ✋ para usar cosas.
+- **Celular:** arrastra en la mitad izquierda para caminar y pícale a la mano para usar cosas.
 
 Minijuegos: voltearte en la cama (pulsa muchas veces) y empujar la puerta (mantén apretado).
 
