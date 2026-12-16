@@ -58,5 +58,11 @@ python3 -m http.server 8000   # en la raíz del repo
   - pasos, toquidos, rieles y caídas: *Impact Sounds* de Kenney (kenney.nl);
   - teléfono, vibración, despertador, puerta corrediza, hoja y campanitas: *SFX Kit* de Wyzowl.
 
-  Lo demás (el retumbar del tren, la ciudad y las voces de muñeco) sigue hecho con código.
+  - **voces:** sílabas de personas reales cortadas en un murmullo sin palabras (como hablan los muñecos en stop motion), una voz para cada personaje:
+    - mamá y Yui: *Voice Clip Packs for Visual Novels and RPGs* de cicifyre (OpenGameArt, CC0), con sus suspiros, risas y sustos;
+    - Kenji, Sakura y el señor Tanaka: *Voiceover Pack* de Kenney (CC0);
+    - el susto de Tanaka: *Voice Clip Pack: Male Adventurer RPG* de wolfwoot (OpenGameArt, CC0).
+  - **el tren del metro:** grabado dentro de un tren eléctrico de verdad, *Northern Trains 323239, Crewe to Manchester* de TheFrog001 (Wikimedia Commons, CC0).
+
+  Solo el aire de la ciudad y el zumbido de la lámpara siguen hechos con código. Si falta un archivo grabado, el juego usa el sonido de código.
 - **Créditos y detrás de cámaras** al terminar el juego.

@@ -195,6 +195,10 @@ canvas{display:block;position:fixed;inset:0;width:100%;height:100%}
     <p>El escritorio vacío de Mori</p>
     <p>Los pasajeros del tren de las 7:42</p>
     <p>Una paloma</p>
+    <h4>Voces y sonidos</h4>
+    <p>cicifyre · Kenney · wolfwoot</p>
+    <p>El tren: TheFrog001</p>
+    <small>Grabaciones libres (CC0) de OpenGameArt, Kenney y Wikimedia Commons</small>
     <h4>En números</h4>
     <p id="rolloCuadros"></p>
     <h4>Gracias</h4>
@@ -454,8 +458,17 @@ const SONIDOS = {
   'paso-duro': tomas('paso-duro', 5), 'paso-madera': tomas('paso-madera', 5), 'paso-suave': tomas('paso-suave', 5),
   toc: tomas('toc', 6), patita: tomas('patita', 5), riel: tomas('riel', 3), caida: tomas('caida', 3),
   puerta: tomas('puerta', 2), telefono: 'audio/telefono.mp3', vibra: 'audio/vibra.mp3', alarma: 'audio/alarma.mp3',
-  hoja: 'audio/hoja.mp3', pin: 'audio/pin.mp3', pon: 'audio/pon.mp3'
+  hoja: 'audio/hoja.mp3', pin: 'audio/pin.mp3', pon: 'audio/pon.mp3',
+  // voces de personas reales (CC0), cortadas en sílabas: una hoja por personaje
+  'voz-kenji': 'audio/voz-kenji.mp3', 'voz-tanaka': 'audio/voz-tanaka.mp3', 'voz-mama': 'audio/voz-mama.mp3',
+  'voz-yui': 'audio/voz-yui.mp3', 'voz-sakura': 'audio/voz-sakura.mp3',
+  'mama-grito': 'audio/mama-grito.mp3', 'mama-suspiro': tomas('mama-suspiro', 2), 'mama-risa': 'audio/mama-risa.mp3',
+  'yui-grito': 'audio/yui-grito.mp3', 'yui-risa': 'audio/yui-risa.mp3', 'tanaka-grito': 'audio/tanaka-grito.mp3',
+  // tren eléctrico grabado por dentro (CC0, Wikimedia Commons)
+  'tren-marcha': 'audio/tren-marcha.mp3'
 };
+// dónde empieza y cuánto dura cada sílaba dentro de cada hoja de voz (segundos)
+const SILABAS = {"kenji":[[0.0,0.09],[0.12,0.15],[0.3,0.12],[0.45,0.13],[0.61,0.18],[0.82,0.16],[1.01,0.22],[1.26,0.2],[1.49,0.21],[1.73,0.19],[1.95,0.21],[2.19,0.21],[2.43,0.21],[2.67,0.18],[2.88,0.11],[3.02,0.18],[3.23,0.2],[3.46,0.19],[3.68,0.12],[3.83,0.21],[4.07,0.16],[4.26,0.09],[4.38,0.09],[4.5,0.09],[4.62,0.21],[4.86,0.21],[5.1,0.09],[5.22,0.18],[5.43,0.09],[5.55,0.13],[5.71,0.17],[5.91,0.2],[6.14,0.19],[6.36,0.13],[6.52,0.16],[6.71,0.15],[6.89,0.21],[7.13,0.1],[7.26,0.17],[7.46,0.21]],"tanaka":[[0.0,0.17],[0.2,0.11],[0.34,0.21],[0.58,0.11],[0.72,0.19],[0.94,0.09],[1.06,0.21],[1.3,0.2],[1.53,0.17],[1.73,0.22],[1.98,0.18],[2.19,0.12],[2.34,0.15],[2.52,0.19],[2.74,0.15],[2.92,0.21],[3.16,0.18],[3.37,0.11],[3.51,0.11],[3.65,0.14],[3.82,0.22],[4.07,0.09],[4.19,0.21],[4.43,0.19],[4.65,0.11],[4.79,0.21]],"mama":[[0.0,0.22],[0.25,0.19],[0.47,0.09],[0.59,0.16],[0.78,0.09],[0.9,0.14],[1.07,0.21],[1.31,0.16],[1.5,0.14],[1.67,0.22],[1.92,0.11],[2.06,0.14],[2.23,0.21],[2.47,0.21],[2.71,0.13],[2.87,0.21],[3.11,0.21],[3.35,0.17],[3.55,0.09],[3.67,0.15],[3.85,0.21],[4.09,0.09],[4.21,0.21],[4.45,0.17],[4.65,0.21],[4.89,0.11],[5.03,0.09],[5.15,0.17],[5.35,0.21],[5.59,0.14],[5.76,0.15],[5.94,0.14],[6.11,0.1],[6.24,0.21],[6.48,0.21],[6.72,0.09],[6.84,0.1],[6.97,0.22],[7.22,0.14],[7.39,0.21],[7.63,0.17],[7.83,0.17],[8.03,0.09],[8.15,0.14],[8.32,0.21]],"yui":[[0.0,0.21],[0.24,0.15],[0.42,0.19],[0.64,0.09],[0.76,0.21],[1.0,0.1],[1.13,0.1],[1.26,0.14],[1.43,0.14],[1.6,0.22],[1.85,0.17],[2.05,0.21],[2.29,0.14],[2.46,0.13],[2.62,0.21],[2.86,0.14],[3.03,0.15],[3.21,0.14],[3.38,0.21],[3.62,0.14],[3.79,0.21],[4.03,0.21],[4.27,0.14],[4.44,0.18],[4.65,0.14],[4.82,0.18],[5.03,0.11],[5.17,0.19],[5.39,0.1],[5.52,0.21],[5.76,0.21],[6.0,0.17],[6.2,0.21],[6.44,0.18],[6.65,0.18],[6.86,0.15],[7.04,0.21],[7.28,0.22],[7.53,0.21],[7.77,0.17],[7.97,0.21],[8.21,0.21],[8.45,0.21],[8.69,0.17],[8.89,0.21]],"sakura":[[0.0,0.18],[0.21,0.21],[0.45,0.2],[0.68,0.14],[0.85,0.22],[1.1,0.13],[1.26,0.21],[1.5,0.22],[1.75,0.13],[1.91,0.17],[2.11,0.2],[2.34,0.09],[2.46,0.1],[2.59,0.09],[2.71,0.22],[2.96,0.13],[3.12,0.09],[3.24,0.21],[3.48,0.13],[3.64,0.1],[3.77,0.18],[3.98,0.16],[4.17,0.13],[4.33,0.13],[4.49,0.11],[4.63,0.18],[4.84,0.09],[4.96,0.12],[5.11,0.12],[5.26,0.11],[5.4,0.09],[5.52,0.21],[5.76,0.16],[5.95,0.2],[6.18,0.18],[6.39,0.21],[6.63,0.1],[6.76,0.16],[6.95,0.19],[7.17,0.09]]};
 const audio = (() => {
   let ctx = null, master, reverb, sonido = true, trenG = null, trenF = null, zumbG = null, alarmaT = null, ciudadG = null;
   function init() {
@@ -490,8 +503,14 @@ const audio = (() => {
       try { const r = await fetch(url); if (!r.ok) throw 0; const b = await r.arrayBuffer(); const buf = await new Promise((ok, mal) => ctx.decodeAudioData(b, ok, mal)); (GRAB[k] = GRAB[k] || []).push(buf); }
       catch { console.warn('Falta el sonido', url); }
     })));
+    if (GRAB['tren-marcha']) {   // el tren de verdad reemplaza al retumbar hecho con código
+      marchaS = ctx.createBufferSource(); marchaS.buffer = GRAB['tren-marcha'][0]; marchaS.loop = true;
+      metroG = ctx.createGain(); metroG.gain.value = trenG.gain.value * 1.3;
+      marchaS.connect(metroG); metroG.connect(master); marchaS.start(0, Math.random() * 15);
+      trenG.gain.setTargetAtTime(trenG.gain.value * .3, ctx.currentTime, .2);
+    }
   }
-  let metroG = null, ciudad2G = null, suelo = 'duro', alarmaS = null;
+  let metroG = null, marchaS = null, ciudad2G = null, suelo = 'duro', alarmaS = null;
   // toca una de las tomas al azar, cada vez un poquito distinta (como en la vida real)
   function grabado(k, pan = 0, vol = .6, rev = .25, vel = [.94, 1.06]) {
     const L = GRAB[k]; if (!L || !L.length || !ok()) return false;
@@ -511,7 +530,7 @@ const audio = (() => {
   }
   function tren(v, tAj = .6) {
     if (!ctx) return;
-    if (metroG) { metroG.gain.setTargetAtTime(v * .7, ctx.currentTime, tAj); trenG.gain.setTargetAtTime(v * .2, ctx.currentTime, tAj); }
+    if (metroG) { metroG.gain.setTargetAtTime(v * .75, ctx.currentTime, tAj); marchaS.playbackRate.setTargetAtTime(.72 + v * .28, ctx.currentTime, tAj); trenG.gain.setTargetAtTime(v * .15, ctx.currentTime, tAj); }
     else trenG.gain.setTargetAtTime(v * .55, ctx.currentTime, tAj);
     trenF.frequency.setTargetAtTime(90 + v * 120, ctx.currentTime, tAj);
   }
@@ -590,9 +609,33 @@ const audio = (() => {
   function hoja() { if (!ok()) return; if (grabado('hoja', 0, .35, .2)) return; const t = ctx.currentTime, s = ruido(.25), f = ctx.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = 3000; const e = ctx.createGain(); e.gain.setValueAtTime(.08, t); e.gain.exponentialRampToValueAtTime(.001, t + .22); s.connect(f); f.connect(e); e.connect(salida(0, 1, .2)); s.start(t); }
   function campanita() { [0, 4, 7, 12].forEach((n, i) => tono(523 * Math.pow(2, n / 12), .8, .09, 'sine', 0, .5, i * .07)); }
   function pajaros() { if (!ok()) return; for (let i = 0; i < 5; i++) { const t0 = rnd(0, 2.5), f = rnd(2600, 3800); for (let k = 0; k < 3; k++) { const o = ctx.createOscillator(), t = ctx.currentTime + t0 + k * .09; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f * 1.35, t + .06); const e = ctx.createGain(); e.gain.setValueAtTime(0, t); e.gain.linearRampToValueAtTime(.035, t + .01); e.gain.exponentialRampToValueAtTime(.001, t + .07); o.connect(e); e.connect(salida(.7, 1, .5)); o.start(t); o.stop(t + .08); } } }
-  // voces de muñeco: murmullo sin palabras, cada quien con su tono
-  function voz(texto, tonoV = [330, 420], pan = 0) {
+  // voces: sílabas de personas reales en un murmullo sin palabras; si no cargan, la voz de muñeco hecha con código
+  function vozGrabada(texto, id, vel = 1, pan = 0) {
+    const hoja = GRAB['voz-' + id], M = SILABAS[id]; if (!hoja || !M) return false;
+    const buf = hoja[0], pregunta = /\?\s*$/.test(texto), grito = /!\s*$/.test(texto);
+    let t = ctx.currentTime + .04, i = 0, ult = -1;
+    const partes = texto.replace(/[…]/g, ',').split(/[,.;:]/).map(p => p.trim()).filter(Boolean);
+    const total = Math.min(14, Math.max(2, Math.round(texto.length / 6)));
+    const letras = partes.reduce((a, p) => a + p.length, 0) || 1;
+    partes.forEach((p, k) => {
+      const n = Math.max(1, Math.round(total * p.length / letras));
+      for (let j = 0; j < n; j++, i++) {
+        let m; do { m = Math.floor(Math.random() * M.length); } while (m === ult && M.length > 1); ult = m;
+        const [ini, dur] = M[m], s = ctx.createBufferSource(); s.buffer = buf;
+        const fin = k === partes.length - 1 && j === n - 1;
+        s.playbackRate.value = vel * rnd(.95, 1.05) * (fin && pregunta ? 1.12 : fin ? .94 : 1);
+        const g = ctx.createGain(), v = (grito ? .95 : .7) * rnd(.8, 1.05), d = dur / s.playbackRate.value;
+        g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + .015); g.gain.setValueAtTime(v, t + Math.max(.02, d - .03)); g.gain.linearRampToValueAtTime(0, t + d);
+        s.connect(g); g.connect(salida(pan, 1, .18)); s.start(t, ini, dur); t += d * rnd(.82, .95);
+      }
+      t += rnd(.16, .26);   // respira en cada coma o punto
+    });
+    return true;
+  }
+  function reaccion(k, pan = 0) { return grabado(k, pan, .75, .2, [.97, 1.03]); }
+  function voz(texto, tonoV = [330, 420], pan = 0, id = null, vel = 1) {
     if (!ok()) return;
+    if (id && vozGrabada(texto, id, vel, pan)) return;
     let t = ctx.currentTime; const sil = Math.min(12, Math.ceil(texto.length / 5));
     for (let i = 0; i < sil; i++) {
       const o = ctx.createOscillator(); o.type = 'triangle'; const f0 = rnd(tonoV[0], tonoV[1]) * (texto.includes('?') && i === sil - 1 ? 1.25 : 1);
@@ -623,8 +666,9 @@ const audio = (() => {
       o.connect(f); f.connect(e); e.connect(salida(0, 1, .3)); o.start(t); o.stop(t + .09);
     }
   }
-  function grito(pan = .3) {
+  function grito(pan = .3, quien = 'mama') {
     if (!ok()) return;
+    if (reaccion(quien + '-grito', pan)) return;
     const t = ctx.currentTime, o = ctx.createOscillator(); o.type = 'sawtooth';
     o.frequency.setValueAtTime(520, t); o.frequency.linearRampToValueAtTime(880, t + .25); o.frequency.linearRampToValueAtTime(600, t + .9);
     const v = ctx.createOscillator(); v.frequency.value = 7; const vg = ctx.createGain(); vg.gain.value = 18; v.connect(vg); vg.connect(o.frequency);
@@ -642,7 +686,7 @@ const audio = (() => {
   }
   function setSonido(v) { sonido = v; if (master) master.gain.setTargetAtTime(v ? .9 : 0, ctx.currentTime, .05); }
   function setSuelo(s) { suelo = s; }
-  return { init, setSuelo, get grabados() { return Object.fromEntries(Object.entries(GRAB).map(([k, v]) => [k, v.length])); }, grab: (...a) => ctx && grabado(...a), tren, zumbido, ciudad, golpe, traqueteo, pinpon, puertasTren, toc, tic, telefono, vibra, alarma, patitas, paso, pasos, crujido, corrediza, clac, comer, hoja, campanita, pajaros, voz, altavoz, chillido, grito, cajita, setSonido, get sonido() { return sonido; } };
+  return { init, setSuelo, get grabados() { return Object.fromEntries(Object.entries(GRAB).map(([k, v]) => [k, v.length])); }, grab: (...a) => ctx && grabado(...a), tren, zumbido, ciudad, golpe, traqueteo, pinpon, puertasTren, toc, tic, telefono, vibra, alarma, patitas, paso, pasos, crujido, corrediza, clac, comer, hoja, campanita, pajaros, voz, reaccion, altavoz, chillido, grito, cajita, setSonido, get sonido() { return sonido; } };
 })();
 
 /* ---------------- Papeles recortados a mano: cada uno con su propio corte ---------------- */
@@ -679,6 +723,16 @@ const ui = {
 };
 let dialogo = null;
 const escapar = s => s.replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+// suspiros, risas y sustos grabados en las líneas que los piden
+function hablaGrabado(texto, quien) {
+  const id = quien.voz, pan = quien.pan ?? 0;
+  if (id === 'mama' && /^¡(Aaah|Ay)/.test(texto)) audio.reaccion('mama-grito', pan);
+  else if (id === 'mama' && /^…/.test(texto)) { audio.reaccion('mama-suspiro', pan); setTimeout(() => audio.voz(texto, quien.tono, pan, id, quien.vel), 650); return; }
+  else if (id === 'mama' && /^Qué bueno/.test(texto)) audio.reaccion('mama-risa', pan);
+  else if (id === 'yui' && /^¡(Kenji|Hermano)!/.test(texto)) audio.reaccion('yui-grito', pan);
+  else if (id === 'yui' && /me como tu parte/.test(texto)) setTimeout(() => audio.reaccion('yui-risa', pan), 1400);
+  audio.voz(texto, quien.tono, pan, id, quien.vel);
+}
 // quien: 'piensa' (Kenji piensa), 'narra', 'bicho' (Kenji intenta hablar) o un personaje {nombre, color, tono, p}
 function decir(texto, quien = 'piensa', dur) {
   dur = dur ?? clamp(1.3 + texto.length * .055, 2, 5.5);
@@ -690,7 +744,7 @@ function decir(texto, quien = 'piensa', dur) {
     else if (quien === 'narra') s.classList.add('narra');
     else if (quien === 'bicho') { pre = '<span class="quien" style="color:#9fc3e8">Kenji</span>'; audio.chillido(texto.length / 22); if (bicho) bicho.chilla = 1.2; }
     else if (quien === 'altavoz') { pre = '<span class="quien" style="color:#e8d08a">Altavoz</span>'; audio.altavoz(texto); }
-    else { pre = `<span class="quien" style="color:${quien.color}">${quien.nombre}</span>`; audio.voz(texto, quien.tono, quien.pan ?? 0); if (quien.p) quien.p.hablando = Math.min(dur * .7, .3 + texto.length * .045); }
+    else { pre = `<span class="quien" style="color:${quien.color}">${quien.nombre}</span>`; hablaGrabado(texto, quien); if (quien.p) quien.p.hablando = Math.min(dur * .7, .3 + texto.length * .045); }
     dialogo = { texto, t: 0, dur, res, pre };
     s.classList.add('ver');
   });
@@ -1296,11 +1350,11 @@ const tanaka = persona({ traje: 0x55585e, corbata: 0x2a2a3a, lentes: true, canas
 const kenji = persona({ traje: 0x2b3140, corbata: 0x7a1f22, lentes: true });
 const portafolio = new THREE.Group(); caja(.08, .3, .4, mat(0x3a2418, .5), 0, -.12, 0, portafolio); caja(.02, .05, .12, mat(0x2a1a10), 0, .05, 0, portafolio);
 enMano(kenji, 1, portafolio, -.55);
-const MAMA = { nombre: 'Mamá', color: '#e8b0c8', tono: [300, 380], p: mama, pan: .3 };
-const YUI = { nombre: 'Yui', color: '#a8d8b0', tono: [420, 520], p: yui, pan: .3 };
-const TANAKA = { nombre: 'Sr. Tanaka', color: '#c8c0a8', tono: [150, 200], p: tanaka, pan: -.3 };
-const KENJI = { nombre: 'Kenji', color: '#9fc3e8', tono: [190, 250], p: kenji };
-const SAKURA = { nombre: 'Sakura', color: '#f0c0a0', tono: [400, 500], p: trabajo.sakura, pan: -.1 };
+const MAMA = { nombre: 'Mamá', color: '#e8b0c8', tono: [300, 380], voz: 'mama', vel: .98, p: mama, pan: .3 };
+const YUI = { nombre: 'Yui', color: '#a8d8b0', tono: [420, 520], voz: 'yui', vel: 1.06, p: yui, pan: .3 };
+const TANAKA = { nombre: 'Sr. Tanaka', color: '#c8c0a8', tono: [150, 200], voz: 'tanaka', vel: .97, p: tanaka, pan: -.3 };
+const KENJI = { nombre: 'Kenji', color: '#9fc3e8', tono: [190, 250], voz: 'kenji', vel: 1, p: kenji };
+const SAKURA = { nombre: 'Sakura', color: '#f0c0a0', tono: [400, 500], voz: 'sakura', vel: 1.03, p: trabajo.sakura, pan: -.1 };
 const personajes = [mama, yui, tanaka, kenji];
 personajes.forEach(p => { scene.add(p.root); p.root.visible = false; });
 
@@ -2145,7 +2199,7 @@ async function acto7() {
     for (let i = 0; i <= 10; i++) { cuarto.hojaPuerta.position.x = CP.x0 + .4 - .82 * ease(i / 10); bicho.fase += .3; await esperar(FRAME); }
     audio.corrediza(.3, .5);
     camShot = { pos: V(CP.x0 + 1.5, 1.75, 1.9), mira: V(CP.x0 + .45, .95, CP.z - .6) };
-    tanaka.pose = 'susto'; audio.grito(-.1); temblor = .5;
+    tanaka.pose = 'susto'; audio.grito(-.1, 'tanaka'); temblor = .5;
     await decir('¡¿Qué es eso?! ¡Señora! ¡¿Qué tiene metido en su casa?!', TANAKA);
     tanaka.pose = 'parado'; await caminarA(tanaka, CP.x0 - .8, CP.z - .85, 2.4); tanaka.root.visible = false; audio.pasos(.3, 5, .22);
     mama.pose = 'cubreBoca';
