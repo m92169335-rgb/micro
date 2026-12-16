@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#101418">
+<title>Boceto: el bicho en pintura</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:100%;height:100%;overflow:hidden;background:#101418;color:#efe3cc;font-family:Georgia,serif;user-select:none;-webkit-user-select:none;touch-action:none}
+canvas{display:block;position:fixed;inset:0;width:100%;height:100%}
+#rotulo{position:fixed;left:50%;bottom:max(18px,env(safe-area-inset-bottom));transform:translateX(-50%) rotate(-.6deg);background:#efe3cc;color:#3a2a1e;padding:.55em 1.3em;font-style:italic;font-size:clamp(14px,2vw,18px);box-shadow:0 6px 18px rgba(0,0,0,.5);text-align:center;max-width:92vw}
+#botones{position:fixed;top:max(14px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);display:flex;gap:8px;flex-wrap:wrap;justify-content:center;width:max-content;max-width:94vw}
+#botones button{font:600 14px Georgia,serif;border:0;border-radius:20px;padding:.5em 1.1em;background:rgba(239,227,204,.88);color:#3a2a1e;cursor:pointer}
+#botones button.on{background:#3a2a1e;color:#efe3cc}
+</style>
+</head>
+<body>
+<div id="botones"><button data-t="0" class="on">En la cama</button><button data-t="1">De cerca</button><button data-t="2">Su cuarto</button></div>
+<div id="rotulo">Boceto · ilustración a plumilla, pero a color</div>
+<script type="module">
+import * as THREE from './three.module.min.js';
+const TOUCH = matchMedia('(pointer:coarse)').matches;
+const lerp = (a, b, t) => a + (b - a) * t;
+
+/* ---------- Render ---------- */
+const renderer = new THREE.WebGLRenderer({ antialias: false });
+const PR = Math.min(devicePixelRatio || 1, TOUCH ? 1.5 : 2);
+renderer.setPixelRatio(PR);
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+document.body.prepend(renderer.domElement);
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x141820);
+const camera = new THREE.PerspectiveCamera(34, 1, .1, 40);
+const rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType });
+
+/* Ilustración a plumilla a color:
+   1) el color se aplana un poco en manchas limpias,
+   2) encima, rayado de tinta: más líneas y más cruzadas donde hay sombra,
+   3) contorno de tinta en los bordes,
+   4) las líneas tiemblan en cada cuadro, como si se redibujaran (stop motion). */
+const post = new THREE.ShaderMaterial({
+  uniforms: { tColor: { value: rt.texture }, res: { value: new THREE.Vector2(1, 1) }, seed: { value: 0 } },
+  vertexShader: `varying vec2 vUv; void main(){ vUv=uv; gl_Position=vec4(position.xy,0.,1.); }`,
+  fragmentShader: `
+  uniform sampler2D tColor; uniform vec2 res; uniform float seed;
+  varying vec2 vUv;
+  float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898,78.233))) * 43758.5453); }
+  float n2(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f);
+    return mix(mix(h(i),h(i+vec2(1,0)),f.x), mix(h(i+vec2(0,1)),h(i+1.),f.x), f.y); }
+  vec3 aces(vec3 x){ return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14), 0., 1.); }
+  vec3 tono(vec3 c){ return pow(aces(c), vec3(1./2.2)); }
+  float lum(vec3 c){ return dot(c, vec3(.3,.59,.11)); }
+  void main(){
+    vec2 px = 1. / res; float esc = max(res.y / 900., 1.);
+    vec2 p = vUv * res / esc;
+    vec2 uv = vUv + (vec2(n2(p / 10. + seed), n2(p / 10. + 7.3 + seed)) - .5) * px * esc * 1.3;   // el trazo tiembla
+    vec3 col = tono(texture2D(tColor, uv).rgb);
+    // contorno de tinta donde cambia la forma
+    vec2 e = px * esc * 1.2;
+    float lx = lum(tono(texture2D(tColor, uv + vec2(e.x, 0.)).rgb)) - lum(tono(texture2D(tColor, uv - vec2(e.x, 0.)).rgb));
+    float ly = lum(tono(texture2D(tColor, uv + vec2(0., e.y)).rgb)) - lum(tono(texture2D(tColor, uv - vec2(0., e.y)).rgb));
+    float borde = smoothstep(.16, .34, length(vec2(lx, ly)));
+    col = mix(col, vec3(.05, .055, .07), borde * .85);
+    // papel: un poco cálido y con grano
+    col = col * .95 + vec3(.035, .03, .02);
+    col *= .965 + n2(p * .8) * .05;
+    vec2 d = vUv - .5; d.x *= res.x / res.y;
+    col *= 1. - smoothstep(.55, 1.2, length(d)) * .5;
+    gl_FragColor = vec4(col, 1.);
+  }`,
+  depthTest: false, depthWrite: false
+});
+const postScene = new THREE.Scene(), postCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+postScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), post));
+
+/* ---------- Rayado de tinta dentro de cada material ----------
+   Las líneas viven sobre la superficie (no en la pantalla), así que siguen la forma:
+   en el bicho se vuelven anillos que rodean el cuerpo, como en el grabado.
+   Mientras más sombra, más líneas, más gruesas y más cruzadas. */
+const SEMILLA = { value: 0 };
+function tinta(m, eje1 = [1, .5, 1], eje2 = [-1, 1, 0], sep = .025, punto = 0) {
+  m.onBeforeCompile = sh => {
+    Object.assign(sh.uniforms, { uSeed: SEMILLA, uE1: { value: new THREE.Vector3(...eje1).normalize() }, uE2: { value: new THREE.Vector3(...eje2).normalize() }, uSep: { value: sep }, uPunto: { value: punto } });
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP;')
+      .replace('#include <project_vertex>', '#include <project_vertex>\nvWP = (modelMatrix * vec4(transformed, 1.)).xyz;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
+      varying vec3 vWP; uniform float uSeed, uSep, uPunto; uniform vec3 uE1, uE2;
+      float hh(vec3 p){ return fract(sin(dot(p, vec3(12.9898,78.233,37.719))) * 43758.5453); }
+      float vn(vec3 p){ vec3 i=floor(p), f=fract(p); f=f*f*(3.-2.*f);
+        return mix(mix(mix(hh(i),hh(i+vec3(1,0,0)),f.x), mix(hh(i+vec3(0,1,0)),hh(i+vec3(1,1,0)),f.x), f.y),
+                   mix(mix(hh(i+vec3(0,0,1)),hh(i+vec3(1,0,1)),f.x), mix(hh(i+vec3(0,1,1)),hh(i+vec3(1,1,1)),f.x), f.y), f.z); }
+      float raya(float c, float ancho){ float d = abs(fract(c + .5) - .5); float fw = fwidth(c) * 1.1; return 1. - smoothstep(ancho - fw, ancho + fw, d); }`)
+      .replace('#include <dithering_fragment>', `#include <dithering_fragment>
+      {
+        vec3 lc = gl_FragColor.rgb; vec3 tc = lc * (2.51 * lc + .03) / (lc * (2.43 * lc + .59) + .14);
+        float l = pow(clamp(dot(tc, vec3(.3,.59,.11)), 0., 1.), 1. / 2.2);
+        vec3 q = vWP / uSep;
+        float tiembla = (vn(vWP * 9. + uSeed) - .5) * .35;            // cada cuadro la línea se redibuja un poquito distinta
+        float corta = step(.22, vn(vWP * 6. + uSeed * .5));            // trazos que se cortan, como a mano
+        float ancho = mix(.035, .15, 1. - l);
+        float t = 0.;
+        t = max(t, raya(dot(q, uE1) + tiembla, ancho) * (1. - smoothstep(.5, .7, l)) * corta);
+        t = max(t, raya(dot(q, uE2) + tiembla, ancho * .9) * (1. - smoothstep(.3, .45, l)));
+        t = max(t, raya(dot(q, normalize(uE1 + uE2)) * 1.4 + tiembla, ancho * .8) * (1. - smoothstep(.14, .24, l)));
+        float pt = step(.9 - uPunto * .25, hh(floor(vWP * 260.) + floor(uSeed))) * uPunto * (1. - smoothstep(.55, .9, l));
+        t = max(t, pt);
+        gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(.0035, .0045, .007), t * .9);
+      }`);
+  };
+  m.userData.tinta = true;
+  return m;
+}
+
+/* ---------- Ayudas ---------- */
+const mat = (c, r = .7, extra = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: r, metalness: 0, ...extra });
+const add = (geo, m, x = 0, y = 0, z = 0, padre = scene) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.castShadow = o.receiveShadow = true; padre.add(o); return o; };
+const V = (x, y, z) => new THREE.Vector3(x, y, z);
+function barra(a, b, r, m, padre = scene) {
+  const d = b.clone().sub(a), o = add(new THREE.CylinderGeometry(r, r, d.length(), 8), m, 0, 0, 0, padre);
+  o.position.copy(a).add(b).multiplyScalar(.5); o.quaternion.setFromUnitVectors(V(0, 1, 0), d.normalize()); return o;
+}
+
+/* ---------- Cuarto: departamento chico en Tokio ---------- */
+add(new THREE.BoxGeometry(6, .1, 5), tinta(mat(0x9a7652, .8), [1, 0, 0], [0, 0, 1], .028), 0, -.05, 0);
+for (let i = -3; i < 3; i += .3) add(new THREE.BoxGeometry(.008, .005, 5), mat(0x4a3424), i, .003, 0);
+const pared = tinta(mat(0xc9c1a8, .95), [1, 0, 1], [0, 1, 0], .022, 1);
+add(new THREE.BoxGeometry(6, 3.2, .1), pared, 0, 1.6, -2.5);
+add(new THREE.BoxGeometry(.1, 3.2, 5), pared, -3, 1.6, 0);
+add(new THREE.BoxGeometry(.1, 3.2, 5), pared, 3, 1.6, 0);
+const vidrio = add(new THREE.BoxGeometry(1.3, 1.5, .04), new THREE.MeshStandardMaterial({ color: 0xcfe2f0, emissive: 0xbfd8ee, emissiveIntensity: 1.3 }), 2.95, 1.7, -.3);
+vidrio.rotation.y = Math.PI / 2;
+for (const z of [-.9, .3]) add(new THREE.BoxGeometry(.06, 2.3, .55), mat(0x4f7480, .95), 2.88, 1.55, z);
+add(new THREE.BoxGeometry(.08, .06, 1.9), mat(0x3a2a1e), 2.9, 2.72, -.3);
+// cama de metal
+const fierro = mat(0x2b2f36, .35, { metalness: .6 });
+const CAMA = { x0: -1.6, x1: .2, z0: -2.35, z1: .45 };
+add(new THREE.BoxGeometry(CAMA.x1 - CAMA.x0, .22, CAMA.z1 - CAMA.z0), mat(0xe6e0d2, .95), (CAMA.x0 + CAMA.x1) / 2, .38, (CAMA.z0 + CAMA.z1) / 2);
+for (const [z, alto] of [[CAMA.z0, 1.15], [CAMA.z1, .8]]) {
+  for (const x of [CAMA.x0, CAMA.x1]) barra(V(x, 0, z), V(x, alto, z), .025, fierro);
+  barra(V(CAMA.x0, alto - .05, z), V(CAMA.x1, alto - .05, z), .02, fierro);
+  barra(V(CAMA.x0, .55, z), V(CAMA.x1, .55, z), .015, fierro);
+  for (let i = 1; i < 8; i++) { const x = lerp(CAMA.x0, CAMA.x1, i / 8); barra(V(x, .55, z), V(x, alto - .05, z), .009, fierro); }
+}
+const cobijaM = mat(0x8a5a4a, .95);
+add(new THREE.BoxGeometry(1.84, .04, .9), cobijaM, -.7, .51, .0);                                    // cobija hecha bola a los pies
+const cuelga = add(new THREE.BoxGeometry(.04, .55, 1.1), cobijaM, .24, .25, .05); cuelga.rotation.z = -.12;  // y colgando al piso
+add(new THREE.BoxGeometry(.6, .12, .4), mat(0xf2ece0, .95), -.7, .55, -2.05);
+// buró, lámpara cálida, despertador
+add(new THREE.BoxGeometry(.6, .7, .5), mat(0x6b4a30, .7), .75, .35, -2.1);
+for (const y of [.18, .45]) add(new THREE.BoxGeometry(.5, .01, .01), mat(0x2a1a10), .75, y, -1.845);
+const lampara = new THREE.Group(); lampara.position.set(.9, .7, -2.15); scene.add(lampara);
+add(new THREE.CylinderGeometry(.06, .08, .04, 12), mat(0x6a5a40, .4), 0, .02, 0, lampara);
+add(new THREE.CylinderGeometry(.012, .012, .3, 6), mat(0x6a5a40, .4), 0, .17, 0, lampara);
+add(new THREE.SphereGeometry(.09, 14, 10), new THREE.MeshStandardMaterial({ color: 0xffe2a8, emissive: 0xffc070, emissiveIntensity: 2.2 }), 0, .36, 0, lampara);
+add(new THREE.CylinderGeometry(.06, .06, .035, 16).rotateX(Math.PI / 2), mat(0xc9c2b0, .4), .55, .76, -2.1);
+// cuadro y traje de oficina
+add(new THREE.BoxGeometry(.45, .55, .03), mat(0x3a2a1e), -.3, 1.95, -2.44);
+add(new THREE.BoxGeometry(.37, .47, .01), mat(0xcdbf9e, .9), -.3, 1.95, -2.425);
+const traje = new THREE.Group(); traje.position.set(-2.92, 1.6, .9); traje.rotation.y = Math.PI / 2; scene.add(traje);
+add(new THREE.BoxGeometry(.52, .8, .06), mat(0x2b3140, .8), 0, 0, 0, traje);
+add(new THREE.BoxGeometry(.08, .45, .065), mat(0x7a1f22, .6), 0, .1, .01, traje);
+
+/* ---------- El bicho: escarabajo enorme y alargado ---------- */
+const bicho = new THREE.Group(); scene.add(bicho);
+const cuerpo = new THREE.Group(); bicho.add(cuerpo);
+const concha = tinta(mat(0x33435f, .3, { metalness: .12 }), [0, 0, 1], [1, 0, 0], .018);
+const conchaOsc = mat(0x07090d, .5);
+const panza = tinta(mat(0x5a8fb8, .45), [0, 0, 1], [1, 0, 0], .018);
+const patasM = tinta(mat(0x2a3140, .35, { metalness: .1 }), [0, 1, 0], [1, 0, 1], .02);
+const LARGO = 2.4;
+const pro = add(new THREE.SphereGeometry(.42, 28, 18), concha, 0, .3, LARGO / 2 - .25, cuerpo); pro.scale.set(1, .68, .72);
+const anillos = [];
+for (let i = 0; i < 9; i++) {
+  const t = i / 8, z = LARGO / 2 - .62 - t * (LARGO - .75);
+  const r = .48 * Math.pow(Math.sin(Math.PI * (.3 + t * .66)), .7) + .05;
+  const a = add(new THREE.SphereGeometry(r, 32, 18), concha, 0, .26 + r * .12, z, cuerpo); a.scale.set(1, .72, .5);
+  if (i < 7) { const paso = (LARGO - .75) / 16, k = Math.sqrt(Math.max(0, 1 - Math.pow(paso / (r * .45), 2)));   // banda justo en la unión con el siguiente anillo
+    add(new THREE.TorusGeometry(r * k * 1.01, .016, 6, 30, Math.PI), conchaOsc, 0, .26 + r * .12, z - paso, cuerpo).scale.set(1, .78, 1); }   // solo el arco de arriba: banda del lomo
+  const pz = add(new THREE.SphereGeometry(r * .86, 20, 10), panza, 0, .16, z, cuerpo); pz.scale.set(1.02, .5, .32);
+  anillos.push(a);
+}
+const cabeza = new THREE.Group(); cabeza.position.set(0, .26, LARGO / 2 + .05); cuerpo.add(cabeza);
+add(new THREE.SphereGeometry(.17, 18, 12), concha, 0, 0, 0, cabeza).scale.set(1.15, .85, 1);
+for (const s of [-1, 1]) {
+  add(new THREE.SphereGeometry(.06, 14, 10), mat(0x05070a, .1, { metalness: .3 }), s * .13, .04, .07, cabeza);
+  const md = add(new THREE.ConeGeometry(.03, .13, 6), conchaOsc, s * .06, -.08, .15, cabeza); md.rotation.x = Math.PI / 2.3; md.rotation.z = s * .5;
+  const ant = new THREE.Group(); ant.position.set(s * .08, .1, .1); cabeza.add(ant); bicho['ant' + s] = ant;
+  const curva = new THREE.CatmullRomCurve3([V(0, 0, 0), V(s * .1, .25, .15), V(s * .28, .42, .4), V(s * .5, .4, .7), V(s * .62, .3, .9)]);
+  add(new THREE.TubeGeometry(curva, 28, .011, 5), patasM, 0, 0, 0, ant);
+  add(new THREE.SphereGeometry(.035, 8, 6), patasM, s * .62, .3, .9, ant).scale.set(1, .6, 1.8);
+}
+const patas = [];
+for (let j = 0; j < 3; j++) for (const s of [-1, 1]) {
+  const cadera = new THREE.Group(); cadera.position.set(s * .32, .14, LARGO / 2 - .35 - j * .42); cuerpo.add(cadera);
+  const dz = [.35, 0, -.4][j];
+  const rod = V(s * .46, .42, dz * .6), tob = V(s * .8, .02, dz * 1.3), pie = V(s * .9, -.1, dz * 1.5 + .05);
+  barra(V(0, 0, 0), rod, .028, patasM, cadera); barra(rod, tob, .017, patasM, cadera); barra(tob, pie, .009, patasM, cadera);
+  add(new THREE.SphereGeometry(.032, 8, 6), patasM, rod.x, rod.y, rod.z, cadera);
+  for (let k = 1; k <= 5; k++) { const pp = rod.clone().lerp(tob, k / 6), es = add(new THREE.ConeGeometry(.01, .07, 4), patasM, pp.x, pp.y, pp.z, cadera); es.rotation.z = s * 2.2; }
+  patas.push({ g: cadera, s, fase: (j % 2 === 0) === (s > 0) ? 0 : Math.PI });
+}
+bicho.position.set(-.7, .5, -.85);
+bicho.rotation.y = Math.PI + .08;   // cabeza hacia la cabecera, como en la ilustración
+
+scene.traverse(o => { if (o.isMesh && !o.material.userData.tinta && !o.material.emissiveMap && o.material.emissiveIntensity !== undefined && o.material.emissive.getHex() === 0) tinta(o.material); });
+
+/* ---------- Luz ---------- */
+scene.add(new THREE.HemisphereLight(0xc6d6ea, 0x3a3028, 1.25));
+const ventana = new THREE.DirectionalLight(0xbcd6f2, 2.6); ventana.position.set(4.5, 3, .2); ventana.castShadow = true;
+ventana.shadow.mapSize.set(1024, 1024); Object.assign(ventana.shadow.camera, { left: -3.5, right: 3.5, top: 3.5, bottom: -3.5, near: .5, far: 12 }); ventana.shadow.bias = -.0005;
+scene.add(ventana);
+const foco = new THREE.PointLight(0xffb866, 5, 5, 1.7); foco.position.set(.9, 1.06, -2.0); scene.add(foco);
+const brillo = new THREE.PointLight(0x8fb4ff, 7, 5, 1.6); brillo.position.set(.3, 2.3, 1.2); scene.add(brillo);
+
+/* ---------- Tomas ---------- */
+const TOMAS = [
+  { pos: [.9, 2.7, 2.9], mira: [-.7, .5, -.9], txt: 'Boceto · ilustración a plumilla, pero a color' },
+  { pos: [1.25, 1.45, .55], mira: [-.75, .6, -1.25], txt: 'El bicho: lomo de anillos, panza azul, patas con espinas' },
+  { pos: [2.4, 1.6, 3.9], mira: [-.5, .9, -1.4], txt: 'Su cuarto en Tokio: luz fría de la ventana, lámpara cálida' }
+];
+let toma = 0;
+const botones = [...document.querySelectorAll('#botones button')];
+botones.forEach(b => b.addEventListener('click', () => { toma = +b.dataset.t; botones.forEach(x => x.classList.toggle('on', x === b)); document.getElementById('rotulo').textContent = TOMAS[toma].txt; }));
+const cPos = V(...TOMAS[0].pos), cMira = V(...TOMAS[0].mira);
+function ajustar() {
+  const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false);
+  rt.setSize(Math.floor(w * PR), Math.floor(h * PR)); post.uniforms.res.value.set(Math.floor(w * PR), Math.floor(h * PR));
+  camera.aspect = w / h; camera.fov = w / h < 1 ? 58 : 34; camera.updateProjectionMatrix();
+}
+addEventListener('resize', ajustar); ajustar();
+
+/* ---------- 12 cuadros por segundo ---------- */
+let T = 0, ultimo = performance.now(), acum = 0;
+const FRAME = 1 / 12;
+function cuadro() {
+  T += FRAME;
+  const tm = TOMAS[toma];
+  cPos.lerp(V(...tm.pos), .3); cMira.lerp(V(...tm.mira), .3);
+  camera.position.copy(cPos); camera.lookAt(cMira);
+  anillos.forEach((a, i) => a.scale.y = .78 + Math.sin(T * 2.2 - i * .6) * .02);
+  for (const p of patas) { const a = T * 2.6 + p.fase; p.g.rotation.y = Math.sin(a) * .1; p.g.rotation.z = p.s * Math.max(0, Math.sin(a)) * .08; }
+  bicho.ant1.rotation.x = Math.sin(T * 2.1) * .12; bicho['ant-1'].rotation.x = Math.sin(T * 2.5 + 1) * .12;
+  cabeza.rotation.y = Math.sin(T * .7) * .12;
+  post.uniforms.seed.value = Math.random() * 100; SEMILLA.value = Math.floor(Math.random() * 50);
+  renderer.setRenderTarget(rt); renderer.render(scene, camera);
+  renderer.setRenderTarget(null); renderer.render(postScene, postCam);
+}
+function loop(now) {
+  requestAnimationFrame(loop);
+  acum += Math.min(.25, (now - ultimo) / 1000); ultimo = now;
+  if (acum >= FRAME) { acum %= FRAME; cuadro(); }
+}
+cuadro(); requestAnimationFrame(loop);
+window.__boceto = { ir: i => botones[i].click(), cuadro };
+</script>
+</body>
+</html>

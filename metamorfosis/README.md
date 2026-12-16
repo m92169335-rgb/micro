@@ -1,47 +1,44 @@
-# La Metamorfosis
+# La Metamorfosis · versión Tokio
 
-Juego corto con look de stop motion de plastilina, hecho 100 % con código (Three.js), con el mismo estilo que **El Silbido**.
-Basado en la novela de Franz Kafka (1915, dominio público). Todos los textos son una adaptación propia.
+Juego corto en stop motion, hecho 100 % con código (Three.js). Se ve como **una maqueta hecha a mano**: base de madera con su rótulo de papel, lápiz y pincel sobre la mesa, y todo **pintado a plumilla y a color** (rayado de tinta que sigue la forma de cada cosa y se redibuja en cada cuadro).
+Inspirado en la novela de Franz Kafka (1915, dominio público). La historia y los textos son propios.
 
-Eres **Gregorio Samsa**, que una mañana despierta convertido en un insecto enorme.
+Eres **Kenji Sato**, un oficinista de 34 años en Tokio con una vida muy aburrida… hasta que una mañana despierta convertido en un bicho enorme.
 
-## La historia en 3 actos
-1. **Una mañana.** Date la vuelta en la cama, mira el despertador (¡perdiste el tren!), contesta a mamá, empuja la silla hasta la puerta y gira la llave con la boca. La familia y el gerente se asustan.
-2. **La hermana.** Escóndete bajo el sofá cuando llega Grete, encuentra la comida que ahora te gusta (queso viejo) y descubre que puedes trepar por las paredes.
-3. **La manzana.** Salva tu cuadro antes de que se lo lleven, esquiva las manzanas que lanza papá y, ya herido, sigue la música del violín de Grete. Final junto a la ventana, al amanecer.
+## La historia en 4 escenas
+1. **El tren de las 7:42.** Caminas por el vagón del metro y miras todo: el señor que siempre duerme, la chica del celular, el anuncio de «¡Trabaja más!», el periódico ajeno, tu reflejo en la ventana… Al llegar a Shimbashi, bajas del tren.
+2. **El cuarto de destierro.** El jefe te manda a un cuarto sin trabajo (en Japón casi no despiden a nadie: te dejan sin hacer nada hasta que renuncias). Cada cosa que haces adelanta el reloj; aguanta hasta las 6. A esa hora suena el teléfono: es mamá.
+3. **Una mañana.** Despiertas como bicho, patas arriba. Patalea para voltearte, tira el despertador, lee el mensaje del jefe y empuja la puerta de papel con la cabeza. Mamá y Yui te ven.
+4. **Semanas después.** Yui te deja comida y se sienta del otro lado de la puerta (se ve su sombra en el papel). Al amanecer vas a la ventana y ves pasar el tren de las 7:42… sin ti.
 
 ### Tus decisiones cambian el final
-En cada acto eliges cómo tratar a tu familia (teclas 1 y 2, o tocando la opción):
-1. Qué le contestas a mamá.
-2. Si juntas los platos para ayudar a Grete.
-3. Si bajas a ver a mamá cuando se desmaya.
+Tres veces eliges cómo tratar a tu familia (teclas 1 y 2, o tocando la opción):
+1. Decirle a mamá la verdad sobre el trabajo, o mentir.
+2. Acercarte a mamá y a Yui, o darles la espalda.
+3. Tocar la puerta tres veces para darle las buenas noches a Yui, o quedarte callado.
 
-Con cariño 2 o 3 veces, ves el final **«Buenas noches, hermano»**. Si no, el final triste de la novela. Al terminar, el juego dice cuántas veces fuiste cariñoso.
+Con cariño 2 o 3 veces, ves el final **«Buenos días»**. Si no, el final triste, como en la novela. Al terminar, el juego dice cuántas veces fuiste cariñoso.
 
-El juego guarda en qué acto vas: en la pantalla de inicio aparecen botones para saltar a los actos que ya abriste.
-
-## Sentirse insecto
-Gregorio camina a tirones: arranca despacio, gira con torpeza y sus 6 patitas marchan en trípode. La cámara va casi a ras del piso, para que el cuarto se vea enorme (sube un poco solo cuando hay que esquivar manzanas).
+El juego guarda hasta qué escena llegaste: en la pantalla de inicio aparecen botones para saltar a las que ya abriste.
 
 ## Cómo jugar
-- **Computadora:** flechas o WASD para caminar, Espacio para usar cosas (y para los minijuegos), Esc pausa.
+- **Computadora:** flechas o WASD para caminar, Espacio para usar cosas y para los minijuegos, Esc pausa.
 - **Celular:** arrastra en la mitad izquierda para caminar, botón ✋ para usar cosas.
 
-Minijuegos:
-- Darse la vuelta: pulsa ✋/Espacio muchas veces seguidas.
-- Girar la llave: mantén apretado ✋/Espacio.
-- Esconderse y salvar el cuadro: llega antes de que se acabe la cuenta.
-- Manzanas: muévete sin parar; el círculo rojo en el piso marca dónde va a caer cada una. Tienes 3 corazones.
+Minijuegos: voltearte en la cama (pulsa muchas veces) y empujar la puerta (mantén apretado).
 
-## Cómo se logra el look stop motion
-Igual que en El Silbido: se dibuja a 12 cuadros por segundo, la plastilina "hierve" (shader en `clay()`), huellas de dedos, desenfoque de maqueta, grano, viñeta y bocas de reemplazo. Todo el sonido también es código (Web Audio): lluvia, toquidos, timbre, patitas de insecto, chillido, violín.
+## Cómo se logra el look
+- 12 cuadros por segundo; la cámara nunca queda exactamente en el mismo lugar.
+- `tinta()` le agrega a cada material un rayado de plumilla en el espacio del mundo: más sombra = más líneas, más gruesas y cruzadas. En el bicho se vuelven anillos que rodean el cuerpo.
+- Un pase final dibuja el contorno de tinta, hace temblar el trazo y le pone grano de papel y viñeta.
+- Todo el sonido también es código (Web Audio): el tren, la campanita del metro, el tubo de luz, el reloj, el teléfono, la alarma, las patitas, el chillido del bicho y una cajita de música para el final.
 
-## Voces grabadas (opcional)
-Las voces de la familia son murmullos de muñeco hechos con código. Si algún día se graban voces reales, basta con poner los .mp3 en `metamorfosis/audio/` y anotarlos en `VOCES` dentro de `index.html` (`'texto exacto': 'audio/archivo.mp3'`). Las frases que no estén ahí siguen con la voz de muñeco.
+`boceto.html` es el boceto del bicho que se aprobó antes de hacer el juego.
 
 ## Probar en local
 ```bash
 python3 -m http.server 8000   # en la raíz del repo
 # abrir http://localhost:8000/metamorfosis/
 # o la portada con los dos capítulos: http://localhost:8000/libro/
+# ?rapido en la URL acelera el juego 4 veces (solo para pruebas)
 ```
