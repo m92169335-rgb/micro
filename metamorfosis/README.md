@@ -42,3 +42,16 @@ python3 -m http.server 8000   # en la raíz del repo
 # o la portada con los dos capítulos: http://localhost:8000/libro/
 # ?rapido en la URL acelera el juego 4 veces (solo para pruebas)
 ```
+
+## Que se vea hecho a mano
+
+- **Ritmo de stop motion irregular:** a veces un cuadro se repite o tarda un poco más. De vez en cuando la cámara recibe un golpecito o la luz baja por un momento. Cada pieza se vuelve a pintar a su propio ritmo.
+- **Muñecos de plastilina:** se deforman un poquito entre cuadros y tienen huellas de dedos. La ropa tiene textura de tela.
+- **Letras a mano** (Caveat y Caveat Brush, licencia OFL, en `fonts/`). Los menús son de cartón con cinta adhesiva y cada papel tiene un corte distinto.
+- **Texturas** en `texturas/` (papel, cartón, tela, plastilina, madera). Para cambiar una, reemplaza la foto con el mismo nombre.
+- **Sonidos grabados** en `audio/`, todos CC0 (uso libre, sin atribución obligatoria):
+  - pasos, toquidos, rieles y caídas: *Impact Sounds* de Kenney (kenney.nl);
+  - teléfono, vibración, despertador, puerta corrediza, hoja y campanitas: *SFX Kit* de Wyzowl.
+
+  Lo demás (el retumbar del tren, la ciudad y las voces de muñeco) sigue hecho con código.
+- **Créditos y detrás de cámaras** al terminar el juego.
