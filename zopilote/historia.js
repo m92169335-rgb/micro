@@ -322,7 +322,7 @@ export function init(G) {
   /* ============================ ESTADOS DEL JUEGO ============================ */
   let trucks = [], car = null, rings = [], jobObjs = [], jobPreset = null;
   const DROP = { on: false, req: 0 };
-  function cleanup() { coach(); G.AMB.party = null; faceLight.intensity = 0; $('#jobBtn').classList.remove('on'); jobAt = null;
+  function cleanup() { credOff(); coach(); G.AMB.party = null; faceLight.intensity = 0; $('#jobBtn').classList.remove('on'); jobAt = null;
     G.drive = null; G.HOOK.crash = null; camOff(); cine(false); obj(''); target(null); radarSet(false);
     $('#dlg').classList.remove('on'); $('#radio').style.opacity = 0; $('#letter').classList.remove('on'); body.classList.remove('reading');
     hideAll(); for (const t of trucks) t.g.visible = false; trucks = []; if (car) car.visible = false; G.carLight.intensity = 0;
@@ -341,7 +341,7 @@ export function init(G) {
     G.HOOK.crash = k => fail(k === 'sea' ? 'Caíste al mar.' : 'Te estrellaste.');
     preload();
     const r = run;
-    ch.run().then(() => { if (run === r) complete(ch); }).catch(e => { if (!(e instanceof Abort)) { console.error(e); fail('Algo salió mal en este capítulo.'); } });
+    ch.run().then(() => ch.fin && run === r ? credits() : 0).then(() => { if (run === r) complete(ch); }).catch(e => { if (!(e instanceof Abort)) { console.error(e); fail('Algo salió mal en este capítulo.'); } });
   }
   function full() { if (G.isTouch && document.documentElement.requestFullscreen && !document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => { }); }
   const TIPS = {
@@ -425,6 +425,7 @@ export function init(G) {
     if (window.__intro) return null; // mientras corre la intro del estudio, silencio
     if (FM.playing && G.started) return null; // suena tu radio: la música del juego se calla
     if (!G.started || ($('#panel').classList.contains('on') && $('#panel').dataset.k === 'menu')) return 'rio'; // título y menús de capítulos: Del Rio Bravo
+    if (body.classList.contains('credits')) return 'rio'; // créditos finales
     if ($('#panel').classList.contains('on')) return null; // pausa, ajustes y radio: en silencio
     if ($('#card').classList.contains('on') || body.classList.contains('cine')) return 'sancho';
     if (current && current.tense) return 'tension';
@@ -1269,6 +1270,51 @@ export function init(G) {
     target(null); obj(''); cine(true); autopilot(42, .5); cam(sideCam(24, 3, 12, 46));
     await sleep(2.5);
     await cardOn('', '', '¿Regresas… o huyes?', 'c16_10_narrador'); await sleep(.8);
+  }
+
+  /* ============================ CRÉDITOS FINALES ============================ */
+  // La Golondrina vuela al atardecer sobre la sierra mientras suben los créditos. Toca SALTAR para terminar.
+  const CREDITS = [
+    ['big', 'ZOPILOTE'], ['sub', 'Una historia de la Sierra de Abajo · 1983'], ['gap'],
+    ['h', 'Un juego de'], ['name', 'BOLA'], ['sub', 'Estudio de videojuegos'], ['gap'],
+    ['h', 'Reparto'], ['pair', 'Nicanor Ledesma', 'el Zopilote'], ['pair', 'Itzel', 'la mecánica'], ['pair', 'Doña Cuca', 'la mamá'],
+    ['pair', 'El Poeta', 'el patrón'], ['pair', 'Güero Chiquito', 'el hermanito'], ['pair', 'El Cuervo', 'el rival'],
+    ['pair', 'Comandante Garza', 'la ley'], ['pair', 'Mr. Whitlock', 'el gringo'], ['gap'],
+    ['h', 'Voces'], ['line', 'Generadas con ElevenLabs'], ['gap'],
+    ['h', 'Música'], ['line', '«Del Rio Bravo»'], ['line', '«Sancho Panza gets a Latte»'], ['line', '«Smoking Gun»'], ['small', 'Kevin MacLeod · incompetech.com'], ['small', 'Licencia Creative Commons: By Attribution 4.0'], ['gap'],
+    ['h', 'Cielo y texturas'], ['line', 'Poly Haven · polyhaven.com (CC0)'], ['gap'],
+    ['h', 'Motor 3D'], ['line', 'three.js (MIT)'], ['gap'],
+    ['h', 'Hecho con la ayuda de'], ['line', 'Claude · Anthropic'], ['gap'], ['gap'],
+    ['quote', 'Para los pilotos de la sierra<br>que salieron al amanecer<br>y no regresaron.'], ['gap'], ['gap'],
+    ['big', 'GRACIAS POR JUGAR'], ['sub', 'Los zopilotes siempre regresan.'],
+  ];
+  let credSkip = false;
+  function credOff() { body.classList.remove('credits'); const c = $('#credits'); if (c) c.remove(); }
+  async function credits() {
+    await cardOn(); await preset('ATARDECER');
+    G.drive = null; G.muteEngine = false;
+    // vuela hacia el sol de la tarde; la cámara va atrás y a un lado, con la avioneta a la izquierda del cuadro
+    const S0 = G.STRIP, sy = Math.atan2(-Math.sin(78 * Math.PI / 180), -Math.cos(78 * Math.PI / 180));
+    inAir(S0.x - 600, S0.z + 300, 150, sy, 44);
+    cine(true); autopilot(44, .25);
+    const t0 = T;
+    cam(() => { const ct = T - t0, fx = -Math.sin(S.yaw), fz = -Math.cos(S.yaw), rx = Math.cos(S.yaw), rz = -Math.sin(S.yaw);
+      const back = 24 + ct * .25, side = 9 + Math.sin(ct * .07) * 4, up = 3.5 + ct * .05;
+      return [V3(S.pos.x - fx * back - rx * side, S.pos.y + up, S.pos.z - fz * back - rz * side),
+        V3(S.pos.x + fx * 26 + rx * 13, S.pos.y + 2.5, S.pos.z + fz * 26 + rz * 13), 42]; });
+    const html = CREDITS.map(([k, a, b]) => k === 'gap' ? '<div class="gap"></div>' : k === 'pair' ? `<div class="pair"><span>${a}</span><i>${b}</i></div>` : `<div class="${k}">${a}</div>`).join('');
+    const box = document.createElement('div'); box.id = 'credits';
+    box.innerHTML = `<div class="roll">${html}</div><button class="skip">SALTAR ›</button>`;
+    document.body.appendChild(box); body.classList.add('credits'); credSkip = false;
+    box.querySelector('.skip').onclick = e => { e.stopPropagation(); credSkip = true; };
+    try {
+      await cardOff();
+      const roll = box.querySelector('.roll'), H = innerHeight, len = H + roll.offsetHeight + 40, sp = Math.max(38, H / 9);
+      let y = 0;
+      await every(dt => { y += dt * sp; roll.style.transform = `translateY(${-y}px)`; return credSkip || y >= len; });
+      if (!credSkip) await sleep(.8);
+      await cardOn();
+    } finally { credOff(); }
   }
 
   /* ============================ FINAL · REGRESAR ============================ */

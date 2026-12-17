@@ -159,6 +159,20 @@ body.cine #fmNow,body.meter #fmNow{opacity:0;pointer-events:none}
 #coach small{display:block;font-size:10px;letter-spacing:.2em;color:#e8be78;margin-bottom:6px}
 #coach b{color:#ffd28a}
 body.cine #coach{opacity:0}
+#credits{position:fixed;inset:0;z-index:19;overflow:hidden;pointer-events:none;color:#f6ead6;text-align:center;font-family:"Helvetica Neue",Helvetica,Arial,sans-serif;
+  background:linear-gradient(90deg,rgba(8,4,10,0) 38%,rgba(8,4,10,.5) 72%,rgba(8,4,10,.6))}
+#credits .roll{position:absolute;left:44%;right:2%;top:100%;padding:0 12px;text-shadow:0 2px 14px rgba(0,0,0,.85)}
+#credits .big{font-weight:200;font-size:clamp(26px,5.2vw,50px);letter-spacing:.32em;margin-right:-.32em}
+#credits .name{font-weight:800;font-size:clamp(26px,4.6vw,44px);letter-spacing:.28em;margin-right:-.28em;color:#ffd27a}
+#credits .sub{font-size:12px;letter-spacing:.3em;opacity:.75;margin-top:8px}
+#credits .h{font-size:10px;letter-spacing:.45em;opacity:.6;margin:0 0 10px;text-transform:uppercase}
+#credits .line{font-size:16px;letter-spacing:.08em;margin:4px 0}
+#credits .small{font-size:11px;letter-spacing:.1em;opacity:.65;margin:3px 0}
+#credits .pair{display:flex;justify-content:center;gap:14px;margin:5px 0;font-size:16px}
+#credits .pair span{flex:1;text-align:right;letter-spacing:.06em}#credits .pair i{flex:1;text-align:left;opacity:.6;font-size:13px;font-style:italic;padding-top:2px}
+#credits .quote{font-style:italic;font-size:15px;line-height:1.7;opacity:.85}
+#credits .gap{height:54px}
+#credits .skip{position:absolute;top:calc(14px + env(safe-area-inset-top));right:calc(16px + env(safe-area-inset-right));pointer-events:auto;background:none;border:1px solid rgba(246,234,214,.35);color:#f6ead6;font:600 10px/1 "Helvetica Neue",Helvetica,Arial,sans-serif;letter-spacing:.3em;padding:9px 12px 9px 14px;border-radius:3px;opacity:.6;cursor:pointer}
 #panel .cred2{font-size:10px;letter-spacing:.12em;opacity:.5;text-align:center;margin:14px 0 4px;line-height:1.7}
 #panel .fmnow{text-align:center;font-size:15px;letter-spacing:.06em;color:#9dffb0;margin:4px 0 2px;min-height:1.4em}
 #panel .fmctl button{letter-spacing:.1em;padding:12px 18px;font-size:14px}
