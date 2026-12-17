@@ -1530,7 +1530,7 @@ function buildCockpit(dark, metal) {
       if (arcs) for (const [a0, a1, c] of arcs) { g.strokeStyle = c; g.lineWidth = 7; g.beginPath(); g.arc(cx, cy, r * .86, -Math.PI * 1.25 + a0 * Math.PI * 1.5 + Math.PI / 2 - Math.PI / 2, -Math.PI * 1.25 + a1 * Math.PI * 1.5); g.stroke(); }
       g.strokeStyle = '#e8e4da';
       for (let i = 0; i < ticks; i++) { const a = -Math.PI * 1.25 + i / (ticks - 1) * Math.PI * 1.5, big = i % 2 === 0; g.lineWidth = big ? 3 : 1.5; g.beginPath(); g.moveTo(cx + Math.cos(a) * r * (big ? .72 : .8), cy + Math.sin(a) * r * (big ? .72 : .8)); g.lineTo(cx + Math.cos(a) * r * .93, cy + Math.sin(a) * r * .93); g.stroke(); }
-      g.fillStyle = '#d9d4c8'; g.font = '600 20px Helvetica,Arial'; g.textAlign = 'center'; g.fillText(label, cx, cy + r * .5);
+      g.fillStyle = '#d9d4c8'; g.font = '600 20px Helvetica,Arial'; g.textAlign = 'center'; g.fillText(L.t(label), cx, cy + r * .5);
       const gl = g.createLinearGradient(cx - r, cy - r, cx + r, cy + r); gl.addColorStop(0, 'rgba(255,255,255,.10)'); gl.addColorStop(.5, 'rgba(255,255,255,0)'); g.fillStyle = gl; g.beginPath(); g.arc(cx, cy, r, 0, 7); g.fill();
     };
     // seis instrumentos de vuelo
@@ -1552,8 +1552,8 @@ function buildCockpit(dark, metal) {
     dial(1900, 235, 60, 'VOLTS', 5);
     // switches y letrero
     for (let i = 0; i < 9; i++) { const x = 760 + i * 44; g.fillStyle = '#15161a'; g.fillRect(x - 12, 452, 24, 34); g.fillStyle = '#c9c6c0'; g.fillRect(x - 4, 444, 8, 22); }
-    g.fillStyle = '#b8b2a5'; g.font = '600 18px Helvetica,Arial'; g.textAlign = 'left'; g.fillText('MASTER   BOMBA   LUCES   NAV   FARO', 1220, 470);
-    g.fillStyle = '#c9b78a'; g.fillRect(1220, 405, 300, 30); g.fillStyle = '#2a2318'; g.font = '700 17px Helvetica,Arial'; g.fillText('XB-ZOP · MANIOBRAS PROHIBIDAS', 1228, 426);
+    g.fillStyle = '#b8b2a5'; g.font = '600 18px Helvetica,Arial'; g.textAlign = 'left'; g.fillText(L.lang === 'en' ? 'MASTER   PUMP   LIGHTS   NAV   BEACON' : 'MASTER   BOMBA   LUCES   NAV   FARO', 1220, 470);
+    g.fillStyle = '#c9b78a'; g.fillRect(1220, 405, 300, 30); g.fillStyle = '#2a2318'; g.font = '700 17px Helvetica,Arial'; g.fillText(L.t('XB-ZOP · MANIOBRAS PROHIBIDAS'), 1228, 426);
   });
   const dash = new THREE.Group(); dash.position.set(0, AX + .2, -1.3); cockpit.add(dash);
   const db = new THREE.Mesh(new THREE.BoxGeometry(1.18, .34, .32), trim); db.position.z = -.12; dash.add(db);

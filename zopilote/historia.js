@@ -226,7 +226,7 @@ export function init(G) {
   async function talk(lines) {
     const d = $('#dlg'); const prev = { fn: camFn, t: camT, on: SHOT.on }; let moved = false;
     for (const [w, raw, flag] of lines) {
-      const [name, col] = WHO[w] || ['', '#fff'], isRadio = flag === 'r' || /^\(radio\)/.test(raw), text = raw.replace(/^\(radio\)\s*/, '');
+      const [name, col] = WHO[w] || ['', '#fff'], isRadio = flag === 'r' || /^\(radio\)/.test(raw), text = L.t(raw.replace(/^\(radio\)\s*/, ''));
       $('#dlgW').textContent = (isRadio ? 'RADIO · ' : '') + name; $('#dlgW').style.color = col; d.classList.add('on'); d.classList.remove('done');
       speaker = w; spRadio = isRadio;
       const cs = isRadio ? null : closeShot(w); if (cs) { camFn = cs; camT = 0; SHOT.on = true; moved = true; }
@@ -534,6 +534,7 @@ export function init(G) {
     else if (a === 'jobRetry') { const j = job; kill(); toStrip(j.from); beginJob(j); }
     else if (a === 'jobQuit') { const j = job; kill(); job = null; if (j && S.crashed) toStrip(j.from); $('#panel').classList.remove('on'); G.paused = false; G.muteEngine = false; if (G.ac) G.ac.resume(); }
     else if (a === 'ch') begin(CHAPTERS.find(c => c.id === +b.dataset.id));
+    else if (a === 'lang') { if (b.dataset.v !== L.lang) { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch (e) { } L.set(b.dataset.v); } }
     else if (a === 'aj') { const k = b.dataset.k, v = b.dataset.v;
       if (k === 'tilt' && v === 'true') G.enableTilt().then(ok => { setTimeout(() => { if (!ok || !G.tiltOk) { G.AJ.tilt = false; G.saveAJ(); G.say(ok ? 'ESTE APARATO NO TIENE SENSOR DE MOVIMIENTO' : 'EL CELULAR NO DIO PERMISO AL SENSOR', 3.5); } }, 1200); }); G.AJ[k] = v === 'true' ? true : v === 'false' ? false : v === 'auto' || isNaN(+v) ? v : +v; G.saveAJ(); ajustes(b.closest('#panel').querySelector('.row button').dataset.a); }
     else if (a === 'close') $('#panel').classList.remove('on');
@@ -624,6 +625,7 @@ export function init(G) {
   function ajustes(back) {
     const A = G.AJ, seg = (k, opts) => `<div class="seg">${opts.map(([v, t]) => `<button data-a="aj" data-k="${k}" data-v="${v}" class="${String(A[k]) === String(v) ? 'on' : ''}">${t}</button>`).join('')}</div>`;
     panel(`<h3>AJUSTES</h3><div class="sub">SE GUARDAN EN TU CELULAR</div>
+      <div class="opt">Idioma / Language<div class="seg"><button data-a="lang" data-v="es" class="${L.lang === 'es' ? 'on' : ''}">ESPAÑOL</button><button data-a="lang" data-v="en" class="${L.lang === 'en' ? 'on' : ''}">ENGLISH</button></div></div>
       <div class="opt">Motor y sonidos${seg('sfx', [[0, 'NO'], [.5, 'BAJO'], [1, 'ALTO']])}</div>
       <div class="opt">Voces${seg('voz', [[0, 'NO'], [.6, 'BAJO'], [1, 'ALTO']])}</div>
       <div class="opt">Música${seg('mus', [[0, 'NO'], [.4, 'BAJO'], [.7, 'ALTO']])}</div>

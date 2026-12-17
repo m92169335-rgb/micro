@@ -358,8 +358,8 @@
     if (st === 'play') {
       const a1 = sstep(T_SUB, T_SUB + .7, t), a2 = sstep(T_PRE, T_PRE + .6, t);
       g.shadowColor = 'rgba(40,10,20,.7)'; g.shadowBlur = 10 * S;
-      if (a1 > 0) spaced('ESTUDIO DE VIDEOJUEGOS', W / 2, LET.bot + LET.fs * .26 + (1 - a1) * 6 * S, LET.fs * .105, LET.fs * .045, `rgba(255,236,210,${a1})`, 700);
-      if (a2 > 0) spaced('PRESENTA', W / 2, LET.bot + LET.fs * .5, LET.fs * .07, LET.fs * .09, `rgba(255,214,160,${a2 * .85})`, 500);
+      if (a1 > 0) spaced(L.t('ESTUDIO DE VIDEOJUEGOS'), W / 2, LET.bot + LET.fs * .26 + (1 - a1) * 6 * S, LET.fs * .105, LET.fs * .045, `rgba(255,236,210,${a1})`, 700);
+      if (a2 > 0) spaced(L.t('PRESENTA'), W / 2, LET.bot + LET.fs * .5, LET.fs * .07, LET.fs * .09, `rgba(255,214,160,${a2 * .85})`, 500);
       g.shadowBlur = 0;
     }
 
