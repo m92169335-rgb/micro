@@ -1,0 +1,4 @@
+Infierno — basado en La Divina Comedia de Dante Alighieri (dominio público).
+Motor 3D: three.js r160 (licencia MIT).
+Letras: Cinzel y Cormorant Garamond (SIL Open Font License), de Google Fonts.
+Modelos, texturas y sonidos: hechos con código para este juego.

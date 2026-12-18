@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0a0f1e">
+<title>Infierno</title>
+<style>
+  @font-face { font-family: 'Cinzel'; src: url('fonts/cinzel.woff2') format('woff2'); font-weight: 400 900; font-display: swap; }
+  @font-face { font-family: 'Cormorant'; src: url('fonts/cormorant-italic.woff2') format('woff2'); font-style: italic; font-weight: 500; font-display: swap; }
+  :root { --gold: #e8c48a; --ember: #ff7a2a; --ink: #0b0710; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; background: #000; overflow: hidden; color: #f1e6d6; font-family: 'Cormorant', Georgia, serif; user-select: none; -webkit-user-select: none; touch-action: none; }
+  #game, #game canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+  .layer { position: fixed; inset: 0; pointer-events: none; }
+  #vignette { background: radial-gradient(ellipse at center, transparent 45%, rgba(0,0,0,.55) 100%); }
+  #fade { background: #000; opacity: 1; transition: opacity .8s; }
+  #flash { opacity: 0; }
+
+  /* ---- Menú ---- */
+  #menu { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; background: radial-gradient(ellipse at 50% 60%, rgba(10,6,16,.15), rgba(6,4,10,.8)); transition: opacity .9s; z-index: 20; }
+  #menu.off { opacity: 0; pointer-events: none; }
+  #menu small { font-family: 'Cinzel', serif; letter-spacing: .45em; font-size: clamp(11px, 1.4vw, 14px); color: #b8a690; text-transform: uppercase; }
+  #menu h1 { margin: 0; font-family: 'Cinzel', serif; font-weight: 800; font-size: clamp(56px, 13vw, 150px); letter-spacing: .12em; line-height: 1; color: #f6dcae;
+    text-shadow: 0 0 30px rgba(255,110,40,.55), 0 0 90px rgba(255,60,20,.35), 0 4px 0 #3a1408; animation: breathe 4s ease-in-out infinite; }
+  @keyframes breathe { 50% { text-shadow: 0 0 40px rgba(255,130,50,.75), 0 0 120px rgba(255,60,20,.45), 0 4px 0 #3a1408; } }
+  #menu p.sub { margin: 0 0 26px; font-size: clamp(17px, 2.2vw, 22px); color: #cdbba4; font-style: italic; }
+  .btn { pointer-events: auto; font-family: 'Cinzel', serif; font-weight: 700; letter-spacing: .25em; font-size: 18px; color: #1b0d06; background: linear-gradient(#ffd48a, #e08a3a); border: 0; border-radius: 999px;
+    padding: 16px 46px; cursor: pointer; box-shadow: 0 0 0 2px rgba(255,220,160,.35), 0 10px 40px rgba(255,100,30,.45); transition: transform .15s, box-shadow .15s; }
+  .btn:hover { transform: translateY(-2px) scale(1.03); box-shadow: 0 0 0 2px rgba(255,230,180,.6), 0 14px 50px rgba(255,110,30,.6); }
+  .btn.ghost { background: rgba(255,255,255,.06); color: #f1e2c8; box-shadow: 0 0 0 1px rgba(255,220,170,.4); padding: 12px 34px; font-size: 14px; }
+  #keys { margin-top: 26px; display: flex; gap: 18px; flex-wrap: wrap; justify-content: center; font-family: 'Cinzel', serif; font-size: 12px; letter-spacing: .12em; color: #a99780; }
+  #keys b { display: inline-block; padding: 3px 8px; margin-right: 6px; border: 1px solid #6a5a48; border-radius: 6px; color: #e8d6bc; }
+  #loading { position: fixed; inset: 0; background: #000; display: flex; align-items: center; justify-content: center; z-index: 50; font-family: 'Cinzel', serif; letter-spacing: .4em; color: #8a7a68; transition: opacity .6s; }
+  #loading.off { opacity: 0; pointer-events: none; }
+
+  /* ---- HUD ---- */
+  #hud { opacity: 0; transition: opacity .6s; z-index: 5; }
+  #hud.on { opacity: 1; }
+  #hearts { position: absolute; top: max(14px, env(safe-area-inset-top)); left: max(16px, env(safe-area-inset-left)); display: flex; gap: 6px; }
+  #hearts i { width: 26px; height: 26px; display: block; background: no-repeat center/contain url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 21s-7.5-4.6-9.6-9.4C.8 7.8 3.3 4 7 4c2.1 0 3.6 1.2 5 3 1.4-1.8 2.9-3 5-3 3.7 0 6.2 3.8 4.6 7.6C19.5 16.4 12 21 12 21z' fill='%23000' fill-opacity='.45' stroke='%23e8c48a' stroke-opacity='.5' stroke-width='1.4'/%3E%3C/svg%3E"); }
+  #hearts i.full { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23ff6a5a'/%3E%3Cstop offset='1' stop-color='%23b0122a'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M12 21s-7.5-4.6-9.6-9.4C.8 7.8 3.3 4 7 4c2.1 0 3.6 1.2 5 3 1.4-1.8 2.9-3 5-3 3.7 0 6.2 3.8 4.6 7.6C19.5 16.4 12 21 12 21z' fill='url(%23g)' stroke='%23ffd8a0' stroke-width='1.2'/%3E%3C/svg%3E"); filter: drop-shadow(0 0 6px rgba(255,60,60,.5)); }
+  #goal { position: absolute; top: max(14px, env(safe-area-inset-top)); left: 50%; transform: translate(-50%, -12px); opacity: 0; transition: opacity .5s, transform .5s;
+    font-family: 'Cinzel', serif; font-weight: 700; font-size: clamp(13px, 1.7vw, 17px); letter-spacing: .08em; color: #ffe7bf; padding: 9px 20px; border-radius: 999px; background: rgba(10,6,14,.55); box-shadow: 0 0 0 1px rgba(255,210,150,.25); white-space: nowrap; max-width: 70vw; overflow: hidden; text-overflow: ellipsis; }
+  #goal.on { opacity: 1; transform: translate(-50%, 0); }
+  #say { position: absolute; left: 50%; bottom: max(110px, calc(env(safe-area-inset-bottom) + 96px)); transform: translate(-50%, 10px); opacity: 0; transition: opacity .4s, transform .4s;
+    max-width: min(760px, 88vw); text-align: center; font-size: clamp(19px, 2.4vw, 26px); line-height: 1.3; text-shadow: 0 2px 6px #000, 0 0 20px #000; }
+  #say.on { opacity: 1; transform: translate(-50%, 0); }
+  #say b { display: block; font-family: 'Cinzel', serif; font-style: normal; font-size: .58em; letter-spacing: .3em; text-transform: uppercase; margin-bottom: 2px; }
+  #card { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; opacity: 0; transition: opacity 1s; }
+  #card.on { opacity: 1; }
+  #card small { font-family: 'Cinzel', serif; letter-spacing: .5em; font-size: clamp(12px, 1.6vw, 16px); color: #d8c2a0; text-transform: uppercase; text-shadow: 0 2px 8px #000; }
+  #card h2 { margin: 6px 0 0; font-family: 'Cinzel', serif; font-weight: 800; font-size: clamp(40px, 8vw, 96px); letter-spacing: .1em; color: #ffe2b4; text-shadow: 0 0 30px rgba(255,120,40,.5), 0 4px 10px #000; }
+  #btnPause { pointer-events: auto; position: absolute; top: max(10px, env(safe-area-inset-top)); right: max(12px, env(safe-area-inset-right)); width: 42px; height: 42px; border-radius: 50%; border: 0; background: rgba(10,6,14,.5); color: #f1e2c8; font-size: 16px; cursor: pointer; box-shadow: 0 0 0 1px rgba(255,210,150,.25); }
+  #gust { position: absolute; right: max(18px, env(safe-area-inset-right)); top: 64px; font-family: 'Cinzel', serif; font-size: 13px; letter-spacing: .2em; color: #e0d0ff; opacity: 0; transition: opacity .3s; text-shadow: 0 0 10px #8a5aff; }
+  #gust.on { opacity: 1; animation: blink .5s infinite alternate; }
+  @keyframes blink { to { opacity: .45; } }
+
+  /* ---- Controles táctiles ---- */
+  #touch { display: none; z-index: 6; }
+  #touch.on { display: block; }
+  #stickZone { position: absolute; left: 0; bottom: 0; width: 55%; height: 60%; pointer-events: auto; }
+  #stickBase { position: absolute; width: 120px; height: 120px; margin: -60px 0 0 -60px; border-radius: 50%; background: rgba(255,255,255,.06); box-shadow: inset 0 0 0 2px rgba(255,220,170,.3); opacity: 0; transition: opacity .2s; pointer-events: none; left: 22%; top: 78%; }
+  #stickBase.on { opacity: 1; }
+  #knob { position: absolute; left: 50%; top: 50%; width: 54px; height: 54px; border-radius: 50%; background: rgba(255,230,190,.35); box-shadow: 0 0 20px rgba(255,180,90,.4); transform: translate(-50%,-50%); }
+  .tbtn { position: absolute; pointer-events: auto; border-radius: 50%; border: 0; display: flex; align-items: center; justify-content: center; flex-direction: column; font-family: 'Cinzel', serif; font-weight: 700; font-size: 11px; letter-spacing: .1em; }
+  .tbtn span { font-size: 30px; line-height: 1; }
+  #btnLight { right: max(22px, env(safe-area-inset-right)); bottom: max(34px, calc(env(safe-area-inset-bottom) + 20px)); width: 92px; height: 92px; color: #2a1406; background: radial-gradient(circle at 40% 35%, #fff2c8, #f0a850 60%, #b05a1a); box-shadow: 0 0 30px rgba(255,170,70,.6); display: none; }
+  #btnLight.show { display: flex; }
+  #btnLight.down, #btnRoll.down { transform: scale(.92); filter: brightness(1.2); }
+  #btnLight.pulse { animation: pulse 0.8s infinite; }
+  @keyframes pulse { 50% { box-shadow: 0 0 0 14px rgba(255,190,90,.25), 0 0 50px rgba(255,170,70,.9); transform: scale(1.06); } }
+  #btnRoll { right: max(124px, calc(env(safe-area-inset-right) + 104px)); bottom: max(26px, calc(env(safe-area-inset-bottom) + 12px)); width: 70px; height: 70px; color: #f1e2c8; background: rgba(20,14,26,.6); box-shadow: inset 0 0 0 2px rgba(255,220,170,.4); }
+  #btnRoll span { font-size: 24px; }
+
+  /* ---- Pausa y final ---- */
+  .panel { position: fixed; inset: 0; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 14px; background: rgba(6,4,10,.78); z-index: 30; text-align: center; padding: 24px; }
+  .panel.on { display: flex; }
+  .panel h2 { margin: 0; font-family: 'Cinzel', serif; font-size: clamp(30px, 6vw, 56px); letter-spacing: .12em; color: #f6dcae; text-shadow: 0 0 30px rgba(255,110,40,.4); }
+  .panel p { margin: 0; font-size: clamp(17px, 2.2vw, 22px); color: #d6c4ac; max-width: 640px; }
+  #end .next { margin-top: 10px; font-family: 'Cinzel', serif; letter-spacing: .2em; font-size: 13px; color: #ffb36a; }
+  #endTime { font-family: 'Cinzel', serif; font-size: 13px; letter-spacing: .15em; color: #a99780; }
+</style>
+</head>
+<body>
+<div id="game"></div>
+<div class="layer" id="vignette"></div>
+
+<div class="layer" id="hud">
+  <div id="hearts"></div>
+  <div id="goal"></div>
+  <div id="gust">≋ RÁFAGA</div>
+  <div id="say"></div>
+  <div id="card"><small></small><h2></h2></div>
+  <button id="btnPause" aria-label="Pausa">❚❚</button>
+</div>
+
+<div class="layer" id="touch">
+  <div id="stickZone"></div>
+  <div id="stickBase"><div id="knob"></div></div>
+  <button class="tbtn" id="btnRoll"><span>↻</span>RODAR</button>
+  <button class="tbtn" id="btnLight"><span>✦</span>LUZ</button>
+</div>
+
+<div class="layer" id="flash"></div>
+<div class="layer" id="fade" style="opacity:0"></div>
+
+<div id="menu">
+  <small>La Divina Comedia</small>
+  <h1>INFIERNO</h1>
+  <p class="sub">Baja al Infierno con la lámpara de Virgilio.</p>
+  <button class="btn" id="btnPlay">JUGAR</button>
+  <button class="btn ghost" id="btnCont" style="display:none">Continuar</button>
+  <div id="keys"><span><b>WASD</b>moverte</span><span><b>J</b>o clic: luz</span><span><b>Espacio</b>rodar</span></div>
+</div>
+
+<div class="panel" id="pause">
+  <h2>Pausa</h2>
+  <button class="btn" id="btnResume">SEGUIR</button>
+  <button class="btn ghost" id="btnRestart">Empezar de nuevo</button>
+</div>
+
+<div class="panel" id="end">
+  <h2>Fin de la prueba</h2>
+  <p>Cruzaste la selva, el Aqueronte, el Limbo y la tormenta del segundo círculo.</p>
+  <div class="next">PRÓXIMAMENTE · CÍRCULO III · LA LLUVIA ETERNA</div>
+  <div id="endTime"></div>
+  <button class="btn" id="btnAgain">JUGAR DE NUEVO</button>
+</div>
+
+<div id="loading">CARGANDO</div>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
