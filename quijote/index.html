@@ -106,9 +106,10 @@ button:focus-visible{outline:3px solid #ffd27a;outline-offset:3px}
 #mapHead h2{font-family:'IM Fell English SC',Georgia,serif;font-weight:400;margin:0;font-size:clamp(22px,4vw,32px)}
 #mapHead button{pointer-events:auto}
 #mapInfo{position:absolute;right:16px;bottom:16px;width:min(330px,calc(100% - 32px));text-align:center;padding:10px 16px;border-radius:6px}
+#mapInfo.left{right:auto;left:16px}
 #mapInfo h3{margin:0;font-family:'IM Fell English SC',Georgia,serif;font-weight:400;font-size:24px}
 #mapInfo p{margin:4px 0 10px;font-size:17px;font-style:italic;color:#4a3020}
-.node{position:absolute;transform:translate(-50%,-50%);width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-size:17px;font-family:'IM Fell English SC',Georgia,serif}
+.node{min-height:0;padding:0;position:absolute;transform:translate(-50%,-50%);width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-size:17px;font-family:'IM Fell English SC',Georgia,serif}
 .node.done{background:#7a5a3a;color:#f6e8cc;box-shadow:0 0 0 3px #efe2c4}
 .node.next{background:var(--red);color:#fff;box-shadow:0 0 0 3px #efe2c4;animation:nudge 1.4s infinite}
 .node.locked{background:rgba(90,60,30,.25);color:rgba(42,26,16,.45);cursor:default}
@@ -137,6 +138,8 @@ button:focus-visible{outline:3px solid #ffd27a;outline-offset:3px}
   #choices{bottom:calc(96px + var(--safeB))}#choices button{padding:9px 14px;font-size:17px}
   #eyeB{width:76px;height:76px}
   #walkPad button{width:62px;height:62px}
+  .node{width:34px;height:34px;font-size:14px}
+  #mapInfo{width:min(270px,calc(100% - 32px));padding:6px 12px}#mapInfo h3{font-size:18px}#mapInfo p{font-size:14px;margin:2px 0 6px}
   #narr{top:calc(54px + var(--safeT));font-size:17px;width:min(560px,calc(100% - 400px))}
   #mini{top:calc(54px + var(--safeT));padding:10px 14px}
 }

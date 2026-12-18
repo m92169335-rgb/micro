@@ -13,6 +13,8 @@ const show = (el, on = true) => (typeof el === 'string' ? $(el) : el).classList.
 /* ---------- guardado ---------- */
 const KEY = 'quijote-gigantes-v1';
 let SAVE = load();
+// el número de la siguiente aventura se calcula por nombre, así las partidas guardadas siguen bien aunque se agreguen aventuras
+if (SAVE) { let n = 0; STORY.forEach((st, i) => { if (SAVE.done?.[st.id]) n = i + 1; }); SAVE.next = n; SAVE.pages = SAVE.pages || {}; SAVE.jars = SAVE.jars || {}; }
 function load() { try { return JSON.parse(localStorage.getItem(KEY)) || null; } catch { return null; } }
 function blank() { return { done: {}, pages: {}, jars: {}, next: 0, started: true }; }
 function persist() { try { localStorage.setItem(KEY, JSON.stringify(SAVE)); } catch {} }
@@ -404,6 +406,7 @@ function nodes() {
     box.appendChild(b);
   });
   const s = STORY[mapSel]; show('mapInfo');
+  $('mapInfo').classList.toggle('left', s.map[0] > .5);
   $('miT').textContent = `${mapSel + 1}. ${s.title}`; $('miS').textContent = s.sub;
   $('miGo').textContent = SAVE.done[s.id] ? 'Jugar otra vez' : 'Jugar';
 }
@@ -428,7 +431,7 @@ function drawMap() {
   STORY.forEach((s, i) => { const px = s.map[0] * w, py = s.map[1] * h; i ? x.lineTo(px, py) : x.moveTo(px, py); }); x.stroke(); x.setLineDash([]);
   // nombres
   x.fillStyle = 'rgba(42,26,16,.75)'; x.font = `italic ${14 * d}px 'IM Fell English',Georgia`;
-  [['Un lugar de La Mancha', .07, .9], ['Campo de Montiel', .3, .45], ['Sierra Morena', .5, .7], ['El Toboso', .6, .14], ['Barcelona', .86, .62]].forEach(([t, a, b]) => x.fillText(t, a * w, b * h));
+  [['Un lugar de La Mancha', .07, .9], ['Campo de Montiel', .3, .45], ['Sierra Morena', .47, .72], ['El Toboso', .44, .12], ['Barcelona', .9, .66]].forEach(([t, a, b]) => x.fillText(t, a * w, b * h));
   // rosa de los vientos
   const cx = w * .9, cy = h * .86, rr = 26 * d; x.strokeStyle = 'rgba(90,60,30,.6)'; x.lineWidth = 1.2 * d;
   for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, l = i % 2 ? rr * .55 : rr; x.beginPath(); x.moveTo(cx, cy); x.lineTo(cx + Math.sin(a) * l, cy - Math.cos(a) * l); x.stroke(); }

@@ -145,6 +145,11 @@ export function setHat(P, hat, color) {
   else if (hat === 'plume') { mk(cyl(.15, .16, .08, 16), cloth(color || '#7a1f2b'), g, 0, .14, 0); woolClump(g, '#f2efe6', 6, .02, .06, .02, .02, .035, .08, .25, -.03); }
   else if (hat === 'helmetFull') { const hm = new THREE.SphereGeometry(hr * 1.2, 20, 14); hm.scale(1, 1.1, 1); mk(carve(hm, .004), M.tin, g, 0, .0, 0); mk(box(.2, .02, .02), M.black, g, 0, .03, .17); woolClump(g, color || '#f4f0e0', 7, .02, .07, .02, .025, .04, 0, .24, -.03); }
   else if (hat === 'blindfold') { mk(cyl(hr * .98, hr * .98, .05, 20), cloth('#2a2a2a'), g, 0, .035, .005); }
+  else if (hat === 'skull') { const k = new THREE.SphereGeometry(hr * 1.06, 20, 14); k.scale(.95, 1.2, 1.02); mk(carve(k, .006), paint('#f1ece0', .8), g, 0, .0, .003); for (const s of [-1, 1]) mk(ell(.034, .03, .02, 10, 8), M.black, g, s * .055, .035, .14); mk(ell(.014, .02, .01, 8, 6), M.black, g, 0, -.02, .16); for (let i = 0; i < 5; i++) mk(box(.008, .025, .01), M.black, g, -.04 + i * .02, -.075, .14); mk(new THREE.ConeGeometry(.21, .5, 14, 1, true), cloth('#1a1616'), g, 0, .1, -.05).material.side = THREE.DoubleSide; }
+  else if (hat === 'horns') { for (const s of [-1, 1]) { const h = mk(new THREE.ConeGeometry(.03, .14, 8), paint('#c8372d', .5), g, s * .08, .14, 0); h.rotation.z = -s * .4; } mk(carve(ell(.15, .06, .15), .006), cloth('#7a1a14'), g, 0, .09, -.01); }
+  else if (hat === 'halo') { const r = mk(new THREE.TorusGeometry(.1, .012, 6, 20), M.gold, g, 0, .24, -.02); r.rotation.x = Math.PI / 2; for (const s of [-1, 1]) { const w = mk(ell(.04, .22, .12, 10, 8), cloth('#f8f4ee'), g, s * .14, -.22, -.18); w.rotation.z = s * .35; } }
+  else if (hat === 'jester') { for (const s of [-1, 0, 1]) { const c = mk(new THREE.ConeGeometry(.05, .26, 8), cloth([ '#c8372d', '#e9c46a', '#2f4a8a'][s + 1]), g, s * .08, .22, -.02); c.rotation.z = -s * .7; mk(ell(.02, .02, .02, 8, 6), M.brass, g, s * .17, s ? .3 : .37, -.02); } mk(carve(ell(.155, .07, .16), .006), cloth('#e9c46a'), g, 0, .1, -.01); }
+  else if (hat === 'wreath') { for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2; mk(ell(.025, .02, .025, 8, 6), paint(i % 2 ? '#f4f1e6' : '#e48f80', .6), g, Math.sin(a) * .13, .1, Math.cos(a) * .13); } }
   else if (hat === 'mask') { mk(box(.2, .09, .04), M.black, g, 0, .03, .14); mk(new THREE.ConeGeometry(.2, .45, 14, 1, true), cloth('#efe9dc'), g, 0, .1, -.03).material.side = THREE.DoubleSide; }
 }
 export function setItem(P, item) {
@@ -484,6 +489,75 @@ export function chair() { const g = new THREE.Group(); mk(box(.45, .05, .45), M.
 export function bed() { const g = new THREE.Group(); mk(box(1, .35, 2), M.woodRaw, g, 0, .3, 0); mk(box(.95, .15, 1.9), cloth('#e6dccb'), g, 0, .54, 0); mk(box(.9, .12, 1.3), cloth('#5a6b8a'), g, 0, .6, .3); mk(box(.6, .12, .35), cloth('#f1ece0'), g, 0, .66, -.7); mk(box(1, 1, .08), M.woodDark, g, 0, .6, -1); return g; }
 export function cart() { const g = new THREE.Group(); mk(box(1.6, .5, 1), M.woodRaw, g, 0, .7, 0); for (const s of [-1, 1]) { const w = mk(cyl(.4, .4, .08, 16), M.woodDark, g, s * .5, .4, .55); w.rotation.x = Math.PI / 2; } return g; }
 export function boat() { const g = new THREE.Group(); const h = mk(carve(ell(.9, .3, .3), .02), M.woodDark, g, 0, .1, 0); mk(cyl(.03, .03, 1.6, 6), M.woodRaw, g, 0, .9, 0); const s = mk(new THREE.PlaneGeometry(.8, 1), cloth('#efe6d0'), g, .3, 1, 0); s.material = s.material.clone(); s.material.side = THREE.DoubleSide; return g; }
+/* ---------- cosas nuevas de la segunda parte ---------- */
+export function pot(s = 1) { // olla grande de las bodas, sobre fuego
+  const g = new THREE.Group();
+  mk(carve(lathe([[.0, 0], [.42, .04], [.5, .3], [.48, .6], [.44, .66], [.46, .7]], 20), .015), paint('#2e2a26', .5), g, 0, .3, 0);
+  mk(cyl(.44, .44, .02, 20), paint('#b98a52', .9), g, 0, .98, 0);
+  for (let i = 0; i < 6; i++) { const l = mk(cyl(.04, .04, .7, 6), M.woodDark, g, Math.sin(i) * .3, .12, Math.cos(i) * .3); l.rotation.z = Math.PI / 2; l.rotation.y = i; }
+  const f = mk(new THREE.ConeGeometry(.22, .4, 8), M.fire, g, 0, .3, .2, false); g.userData.flame = f;
+  g.scale.setScalar(s); return g;
+}
+export function batan() { // batán: mazos de madera que golpean el paño junto al río
+  const g = new THREE.Group();
+  mk(carve(box(2.2, 1.4, 1.1), .03), M.plaster, g, 0, .7, -.6);
+  mk(carve(box(2.5, .12, 1.4), .02), paint('#7a4a2a', .8), g, 0, 1.48, -.6).rotation.x = .1;
+  mk(box(1.6, .1, .6), M.woodDark, g, 0, .25, .3);
+  g.userData.mallets = [];
+  for (const x of [-.45, .45]) {
+    const m = grp(g, x, 1.2, .1); mk(box(.08, .9, .08), M.woodRaw, m, 0, -.45, 0); mk(carve(box(.34, .3, .5), .02), M.woodRaw, m, 0, -.95, .05);
+    g.userData.mallets.push(m);
+  }
+  const wh = grp(g, 1.25, .55, 0); for (let i = 0; i < 8; i++) { const b = mk(box(.06, 1, .2), M.woodDark, wh); b.rotation.z = i * Math.PI / 8; }
+  mk(cyl(.08, .08, .3, 10), M.woodDark, wh).rotation.x = Math.PI / 2; g.userData.spin = wh;
+  return g;
+}
+export function acena() { // aceña: molino de agua en medio del río
+  const g = house({ w: 1.8, h: 1.5, d: 1.3, roof: '#7a4a2a' });
+  const wh = grp(g, 1.15, .4, .2); g.userData.spin = wh;
+  for (let i = 0; i < 10; i++) { const b = mk(box(.05, 1.4, .28), M.woodDark, wh); b.rotation.z = i * Math.PI / 10; }
+  for (const z of [-.14, .14]) { const r = mk(new THREE.TorusGeometry(.6, .03, 6, 20), M.woodDark, wh, 0, 0, z); }
+  return g;
+}
+export function andas(col = '#1c1a1a', live = false) { // andas con una imagen de madera vestida de luto
+  const g = new THREE.Group();
+  mk(box(1.4, .08, .6), M.woodDark, g, 0, 1.25, 0);
+  for (const z of [-.25, .25]) mk(cyl(.025, .025, 2.4, 6), M.woodRaw, g, 0, 1.2, z).rotation.z = Math.PI / 2;
+  const st = person({ s: .75, top: col, skirt: col, cape: col, hat: 'hood', hatColor: col, smile: .2, cheeks: true });
+  pose(st, live ? { ...POSE.stand, ...POSE.scared } : POSE.stand, true); applyPose(st); st.root.position.set(0, 1.28, 0); st.root.rotation.y = .9; g.add(st.root);
+  if (!live) for (let i = 0; i < 4; i++) mk(cyl(.015, .015, .3, 6), paint('#efe6d0', .7), g, -.55 + i * .36, 1.44, .26);
+  return g;
+}
+export function bronzeHead() { // la cabeza encantada, sobre una mesa
+  const g = table(1.1);
+  const h = grp(g, 0, .8, 0);
+  mk(cyl(.16, .2, .18, 14), M.brass, h, 0, .09, 0);
+  mk(carve(ell(.2, .25, .2, 22, 16), .004), M.brass, h, 0, .4, 0);
+  for (const s of [-1, 1]) { mk(ell(.03, .03, .02, 10, 8), M.bead, h, s * .07, .45, .17); mk(box(.08, .015, .02), paint('#7a5a20', .4), h, s * .07, .52, .18).rotation.z = s * -.2; }
+  mk(ell(.035, .05, .05, 10, 8), M.brass, h, 0, .38, .2);
+  mk(new THREE.TorusGeometry(.04, .01, 6, 12, Math.PI), paint('#5a3a10', .5), h, 0, .3, .17).rotation.z = Math.PI;
+  const tube = mk(cyl(.025, .025, .8, 8), M.tin, g, 0, .4, -.05); g.userData.tube = tube;
+  return g;
+}
+export function cat(col = '#4a4038') {
+  const root = new THREE.Group(), body = grp(root);
+  mk(carve(ell(.07, .07, .14), .005), woolM(col), body, 0, .15, 0);
+  const h = grp(body, 0, .23, .13); mk(carve(ell(.065, .06, .06), .004), woolM(col), h);
+  for (const s of [-1, 1]) { mk(new THREE.ConeGeometry(.022, .05, 6), woolM(col), h, s * .035, .06, 0); mk(ell(.01, .012, .008, 6, 4), paint('#e9c46a', .3), h, s * .025, .01, .055, false); }
+  for (const [x, z] of [[-.04, .08], [.04, .08], [-.04, -.08], [.04, -.08]]) mk(cyl(.014, .014, .12, 6), woolM(col), body, x, .06, z);
+  const t = mk(cyl(.012, .008, .18, 6), woolM(col), body, 0, .25, -.15); t.rotation.x = -.5;
+  mk(ell(.022, .022, .022, 8, 6), M.brass, body, 0, .17, .09);
+  return { kind: 'sheep', root, body, J: {} };
+}
+export function pig() {
+  const root = new THREE.Group(), body = grp(root);
+  const pk = paint('#e6a99a', .75);
+  mk(carve(ell(.14, .12, .24), .01), pk, body, 0, .24, 0);
+  mk(cyl(.05, .055, .06, 10), pk, body, 0, .25, .27).rotation.x = Math.PI / 2;
+  for (const s of [-1, 1]) { mk(new THREE.ConeGeometry(.04, .07, 6), pk, body, s * .07, .35, .17).rotation.x = .6; mk(ell(.01, .01, .01, 6, 4), M.bead, body, s * .045, .3, .23, false); }
+  for (const [x, z] of [[-.07, .13], [.07, .13], [-.07, -.13], [.07, -.13]]) mk(cyl(.025, .025, .14, 6), pk, body, x, .07, z);
+  return { kind: 'sheep', root, body, J: {} };
+}
 export function page() { // página perdida del manuscrito
   const g = new THREE.Group(); const p = mk(new THREE.PlaneGeometry(.22, .3), M.paper, g, 0, .2, 0, false); p.rotation.x = -.3; g.userData.sheet = p; return g;
 }

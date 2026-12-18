@@ -1,4 +1,4 @@
-// Las 23 aventuras, en el orden del libro de Cervantes (1605 y 1615).
+// Las aventuras, en el orden del libro de Cervantes (1605 y 1615).
 // Cada aventura es una escena de maqueta: llegar, mirar dos veces, decidir.
 
 export const ACTS = [
@@ -317,6 +317,39 @@ export const STORY = [
 },
 /* ======================= SEGUNDO ACTO ======================= */
 {
+  id: 'escudero', act: 2, title: 'Un escudero para el caballero', sub: 'Todo caballero necesita escudero. Quijote va a buscar a su vecino Sancho Panza, un labrador bonachón.', map: [0.05, 0.62], mood: 'q', wind: .06,
+  async run(G) {
+    const { W, prop } = G;
+    G.scene('campo', [0, 1.4, 9]); field(G);
+    for (let i = 0; i < 3; i++) prop(W.house({ w: G.R(1.6, 2.2), h: G.R(1, 1.3) }), 6.6 + i * 2.8, -3.8);
+    prop(W.fence(6), 7.2, -1.6);
+    const QA = QR(G, -2);
+    const s = G.sancho(9.2, .8, -1); G.W.setItem(s.P, 'staff');
+    const rucio = G.twin('El Rucio', { color: '#efe9dc', mane: '#c9a24a', saddle: '#c8372d', legL: 1.05 }, { donkey: true, color: '#8f8a84', s: .78, legL: .85, mane: '#3a3330', saddle: '#6b4a2f', muzzle: '#d8d0c6' }, 10.6, .1, -1, G.W.horse);
+    G.page(12.6, 1.8, 's');
+    await G.narr('Quijote volvió a casa a curarse los golpes. Pero no se quedó quieto mucho tiempo: le faltaba un escudero.', 3.6);
+    await G.walkSection(QA.q, 6.4);
+    G.cam(8.4, 1.5, 8);
+    await G.say(QA.q, 'Sancho Panza, buen vecino: ven conmigo como escudero. En alguna aventura ganaré una ínsula, y te haré gobernador de ella.');
+    await G.say(s, '¿Gobernador? ¿Yo? ¿Y qué cosa es una ínsula, señor?');
+    const g = await G.quiz('¿Qué es una ínsula?', ['Una isla', 'Un queso muy grande', 'Una silla de montar'], 0);
+    if (g === 0) G.jar('s');
+    await G.say(QA.q, 'Una isla, Sancho, como en los libros de caballerías. ¡Y qué corcel tan noble tienes ahí!');
+    await G.narr('Ahora Quijote tiene escudero. Y tú puedes ver el mundo con los ojos de Sancho.', 3);
+    await G.look('Mantén presionado el sombrero de Sancho para ver lo que ve él');
+    await G.say(s, '¿Corcel? Es mi burro, el Rucio. Y no lo cambio por ningún caballo del mundo.');
+    await G.say(QA.q, 'Hmm… No recuerdo ningún escudero de los libros que anduviera en burro. Lo permitiré, hasta que te consiga un caballo.');
+    const c = await G.choose([{ t: '¡Ir por la ínsula!', sub: 'Sancho sueña con gobernar', k: 'v' }, { t: 'Ir para cuidar a su vecino', sub: 'Alguien tiene que hacerlo', k: 's' }]);
+    G.jar(c ? 's' : 'v');
+    await G.say(s, c ? 'Voy, señor. Pero no por la ínsula… bueno, también por la ínsula. ¡Alguien tiene que cuidarlo!' : '¡Voy! Gobernador Sancho Panza… ¡Qué bien suena!');
+    await G.narr('Una noche, sin despedirse de nadie, salieron del pueblo. Sancho llevaba sus alforjas y su bota de vino.', 3.6);
+    rucio.hidden = true; s.hidden = true;
+    const SA = SR(G, 9.4, 1.1, 1);
+    G.cam(11.4, 1.5, 9);
+    G.walk(QA.r, 16, .1); await G.walk(SA.d, 14.4, .1);
+  },
+},
+{
   id: 'molinos', act: 2, title: 'Los molinos de viento', sub: '«¡Mira, Sancho! Treinta o pocos más desaforados gigantes».', map: [0.27, 0.6], mood: 'q', wind: .25,
   async run(G) {
     const { W, prop, dual } = G;
@@ -417,6 +450,83 @@ export const STORY = [
   },
 },
 {
+  id: 'balsamo', act: 2, title: 'El bálsamo de Fierabrás', sub: 'Molidos a palos, llegan a una venta. Quijote prepara una medicina mágica… y Sancho acaba volando por los aires.', map: [0.36, 0.7], mood: 'q', wind: .04,
+  async run(G) {
+    const { W, prop, dual, THREE } = G;
+    G.scene('interior', [-.2, 1.3, 6.4]); G.light(.5); room(G);
+    const lamp = new THREE.PointLight('#ffb35a', 3, 7, 1.4); lamp.position.set(1.6, 1.6, .4); G.E.world.add(lamp);
+    prop(W.fireplace(), 2, -1.3);
+    prop(W.pot(.45), 2, -1.25, { boil: false });
+    G.page(-3.6, -1.2, 'q');
+    const q = G.quijote(-1, .3, 1, { armor: false, hat: false, item: false, top: '#efe9dc' });
+    const s = G.sancho(-2.2, .8, 1);
+    G.pose(q, 'sad'); G.pose(s, 'sad');
+    await G.narr('Después de una paliza de unos arrieros, Quijote y Sancho llegaron molidos a una venta. Para Quijote, otro castillo.', 4);
+    await G.say(s, 'Ay, señor… tengo más moretones que pelos en la barba.');
+    await G.say(q, 'No te apures, Sancho. Prepararé el bálsamo de Fierabrás: con un solo trago se curan todas las heridas.');
+    const g = await G.quiz('¿Qué echa Quijote en la olla?', ['Aceite, vino, sal y romero', 'Leche, miel y pan', 'Polvo de estrellas'], 0);
+    if (g === 0) G.jar('s');
+    G.SFX.crackle(); G.pose(q, 'hold'); await G.walk(q, 1.1, .1);
+    await G.say(q, '(Rezando sobre la olla) Ochenta padrenuestros, ochenta avemarías… ¡Listo!');
+    const c = await G.choose([{ t: 'Que Quijote lo pruebe', sub: 'Confía en su bálsamo', k: 'v' }, { t: 'Que Sancho no lo pruebe', sub: 'Huele rarísimo', k: 's' }]);
+    G.jar(c ? 's' : 'v');
+    G.W.setItem(q.P, 'cup'); G.pose(q, 'hold');
+    await G.ticks(6); G.SFX.yawn(); G.pose(q, 'sad'); await G.shake(q, 8);
+    await G.narr('El bálsamo le revolvió el estómago. Quijote sudó, durmió tres horas… ¡y despertó como nuevo!', 3.6);
+    G.W.setItem(q.P, false); G.pose(q, 'armsUp'); await G.hop(q, .3); G.pose(q, 'stand');
+    if (c === 0) {
+      await G.say(s, '¡Funciona! Deme a mí también, señor.');
+      G.W.setItem(s.P, 'cup'); G.pose(s, 'hold'); await G.ticks(6); G.pose(s, 'sad'); await G.shake(s, 10); G.W.setItem(s.P, false);
+      await G.say(s, '¡Ay, ay, ay! ¡Que me muero! ¿Por qué a usted lo curó y a mí no?');
+      await G.say(q, 'Creo, Sancho, que este bálsamo solo funciona con los caballeros armados.');
+    } else {
+      await G.say(s, 'Mejor no, señor. Yo me curo con pan y una buena siesta.');
+    }
+    // a la mañana: la cuenta… y el manteo
+    await G.fade(0);
+    G.scene('campo', [6.4, 1.5, 10]); field(G);
+    dual(W.castle(), W.inn(), 8.4, -3.4);
+    const QA = QR(G, 3.4);
+    const s2 = G.sancho(5.2, 1, 1);
+    const vent = G.npc('El ventero', { s: .92, w: 1.6, belly: true, top: '#a07a4a', bottom: '#4a3b2c', apron: '#e9dfc8', hat: 'cap', mustache: '#2a1a10', cheeks: true, pitch: 130 }, 7, .7, -1);
+    const guests = [];
+    for (let i = 0; i < 4; i++) guests.push(G.npc('Un huésped', { s: .85, top: ['#6a7a4a', '#8a5a3a', '#4a5a7a', '#7a4a5a'][i], bottom: '#3a2e24', hat: ['cap', 'wide', 'beret', 'cap'][i], smile: 1.3, pitch: 170 + i * 20 }, 9.6 + i * .7, -.6 + (i % 2) * .5, -1));
+    await G.fade(1);
+    await G.say(vent, 'Señor caballero: son tantos reales por la cena, la cama y la paja de los animales.');
+    await G.say(QA.q, '¿Pagar? ¿En un castillo? Los caballeros andantes nunca pagan. Así lo dicen todos los libros.');
+    await G.look('Mantén presionado el sombrero de Sancho');
+    await G.say(s2, '(Bajito) Señor, es una venta. Y en las ventas se paga.');
+    const p = await G.choose([{ t: 'Irse sin pagar', sub: 'Como en los libros', k: 'v' }, { t: 'Pagarle al ventero', sub: 'Es lo justo', k: 's' }]);
+    G.jar(p ? 's' : 'v');
+    if (p === 0) {
+      G.eyes(false);
+      await G.walk(QA.r, -1.6, .2);
+      await G.say(vent, '¡Ah, sí! ¡Pues que pague el escudero!');
+      const blanket = W.mk(new THREE.BoxGeometry(1.8, .04, 1.1), G.cloth('#d9cdb4'), G.E.world, 7.6, .85, .6);
+      guests.forEach((A, i) => { A.x = 6.6 + (i % 2) * 2; A.z = i < 2 ? .05 : 1.15; A.facing = i % 2 ? -1 : 1; G.pose(A, 'hold'); });
+      s2.x = 7.6; s2.z = .6;
+      G.cam(7.6, 2.4, 9);
+      for (let i = 0; i < 4; i++) {
+        G.SFX.whoosh(); G.SFX.laugh(2);
+        for (let k = 0; k <= 8; k++) { s2.y = .85 + Math.sin(k / 8 * Math.PI) * 2.1; s2.P.body.rotation.x = k / 8 * Math.PI * 2 * (i % 2 ? 1 : -1); await G.ticks(1); }
+        s2.P.body.rotation.x = 0;
+      }
+      blanket.visible = false; s2.y = 0; s2.x = 5.6; s2.z = 1;
+      guests.forEach(A => G.pose(A, 'laugh'));
+      G.cam(4.6, 1.5, 9);
+      await G.walk(QA.r, 3.4, .12);
+      await G.say(s2, '(Mareado) Señor… ¿por qué no vino a salvarme?');
+      await G.say(QA.q, '¡No pude saltar la muralla del castillo, Sancho! Seguro que eran fantasmas encantados.');
+      await G.say(s2, 'Fantasmas no, señor. Eran huéspedes de carne y hueso. ¡Y bien que se reían!');
+    } else {
+      G.SFX.coin(0); G.SFX.coin(2); G.SFX.coin(4);
+      G.pose(vent, 'bow');
+      await G.say(vent, '¡Muchas gracias, señor caballero! Vuelva cuando quiera.');
+      await G.say(s2, 'Bien pagado, señor. Algo me dice que nos salvamos de una buena.');
+    }
+  },
+},
+{
   id: 'ovejas', act: 2, title: 'Los dos ejércitos', sub: 'Dos nubes de polvo se acercan por el camino. ¡Una gran batalla!', map: [0.41, 0.62], mood: 'q', wind: .2,
   async run(G) {
     const { W, prop, dual, THREE } = G;
@@ -467,6 +577,117 @@ export const STORY = [
       await G.say(QA.q, 'Hmm. Qué ejército tan… lanudo. Y qué trompetas tan raras: «beee».');
       await G.say(SA.s, '¡Ja! Por fin lo oye. Vamos a buscar sombra, que aquí hay más polvo que batallas.');
     }
+  },
+},
+{
+  id: 'encamisados', act: 2, title: 'Las luces en la noche', sub: 'De noche, por el camino, se acercan muchas lucecitas. ¿Fantasmas? ¿Almas en pena?', map: [0.42, 0.4], mood: 's', wind: .1,
+  async run(G) {
+    const { W, prop, THREE } = G;
+    G.scene('noche', [0, 1.4, 9]); field(G, { clouds: false });
+    const QA = QR(G, -2), SA = SR(G, -3.6);
+    G.page(13.8, 1.9, 'q');
+    const proc = [];
+    for (let i = 0; i < 6; i++) {
+      const A = G.twin('Una sombra', { s: .95, top: '#f4f1e6', skirt: '#f4f1e6', bottom: '#f4f1e6', hat: 'hood', hatColor: '#f4f1e6', item: 'torch', pitch: 120 }, { s: .92, top: '#efe9dc', bottom: '#3a2e24', hat: 'wide', item: 'torch', beard: i % 2 ? '#3a2a20' : false, pitch: 150 + i * 10 }, 17 + (i % 3) * .9, i < 3 ? .1 : 1.1, -1);
+      A.P.parts[0].root.position.y = .25; proc.push(A);
+    }
+    const lit = new THREE.Group();
+    W.mk(new THREE.BoxGeometry(1.1, .3, .5), G.cloth('#1c1a1a'), lit, 0, 1.15, 0);
+    for (const z of [-.2, .2]) W.mk(W.cyl(.02, .02, 2, 6), G.M.woodRaw, lit, 0, 1, z).rotation.z = Math.PI / 2;
+    prop(lit, 18, .6, { boil: false });
+    const glow = new THREE.PointLight('#ffb35a', 4, 9, 1.2); glow.position.set(18, 1.8, 1.6); G.E.world.add(glow);
+    let live = true;
+    G.E.tickFns.push(() => { lit.position.x = proc[1].x; glow.position.x = proc[1].x; return !live; });
+    G.walk(SA.d, 1.6, .14);
+    await G.walkSection(QA.q, 3.4);
+    G.cam(6.6, 1.5, 11);
+    G.SFX.bell();
+    proc.forEach((A, i) => G.walk(A, 9.4 + (i % 3) * .9, .12));
+    await G.wait(2.2);
+    await G.say(SA.s, '(Temblando) S-señor… ¿qué son esas lucecitas que se acercan? ¡Parecen estrellas que caminan!');
+    await G.say(QA.q, 'Son almas en pena, Sancho. Llevan en esas andas a un caballero malherido. Debo vengarlo.');
+    await G.look('Mantén presionado el sombrero de Sancho (si se atreve a mirar)');
+    await G.say(SA.s, 'Son hombres con camisas blancas y antorchas, señor. Llevan a un difunto a enterrar a su pueblo.');
+    const c = await G.choose([{ t: '¡Detenerlos!', sub: '«¿Quién va en esas andas?»', k: 'v' }, { t: 'Quitarse el sombrero', sub: 'Dejarlos pasar con respeto', k: 's' }]);
+    if (c === 0) {
+      G.jar('v'); G.eyes(false); G.pose(QA.q, 'charge'); QA.r.P.gallop = true;
+      await G.say(QA.q, '¡Deteneos, caballeros, quienquiera que seáis, y decidme quién va en esas andas!');
+      await G.timing({ title: '¡A la carga! Toca en lo dorado', tries: 3, speed: 1.2 });
+      ride(G, QA, 7.6, .25); G.SFX.whoosh();
+      proc.forEach((A, i) => G.walk(A, 24 + i, .3));
+      await G.wait(.8); QA.r.P.gallop = false;
+      const lo = G.npc('Un bachiller', { s: .92, top: '#efe9dc', bottom: '#3a2e24', hat: 'wide', pitch: 170 }, 9.4, .9, -1); G.laydown(lo);
+      await G.say(lo, '¡Ay, señor! Soy un bachiller de Alcobendas. Llevamos a un caballero que murió de fiebre. ¡No somos fantasmas!');
+      await G.say(QA.q, 'Perdonad, buen hombre. Creí deshacer un agravio.');
+      G.laydown(lo, false);
+      await G.say(SA.s, 'Ay, señor, qué triste figura tiene usted esta noche.');
+    } else {
+      G.jar('s'); G.dismount(QA.q, .6); G.dismount(SA.s, .6); G.pose(QA.q, 'bow'); G.pose(SA.s, 'bow');
+      proc.forEach((A, i) => G.walk(A, -9 - i, .06));
+      await G.wait(2.6);
+      G.pose(QA.q, 'stand'); G.pose(SA.s, 'stand');
+      await G.say(QA.q, 'Descanse en paz el caballero, quienquiera que sea.');
+      await G.say(SA.s, 'Amén. Y ahora, señor, ¿podemos buscar dónde cenar?');
+    }
+    live = false;
+  },
+},
+{
+  id: 'batanes', act: 2, title: 'El ruido en la oscuridad', sub: 'Noche cerrada. Se oye un golpe terrible, una y otra vez: ¡PAM! ¡PAM! ¡PAM!', map: [0.5, 0.36], mood: 's', wind: .15,
+  async run(G) {
+    const { W, prop, dual, THREE } = G;
+    G.scene('noche', [0, 1.4, 9]); field(G, { clouds: false });
+    for (let x = 4; x < 17; x += 2.3) prop(W.tree(G.R(1.1, 1.5), '#3f4a2a'), x, G.R(-4.2, -3));
+    const river = W.mk(new THREE.PlaneGeometry(60, 1.3), G.M.water, G.E.world, 10, .02, -1.3, false); river.rotation.x = -Math.PI / 2;
+    const shadow = () => { const g = W.giant(); g.traverse(m => { if (m.isMesh) m.material = G.paint('#120e12', .95); }); g.scale.setScalar(.75); return g; };
+    const night = dual(shadow(), shadow(), 11, -2.4, { boil: false });
+    const bat = W.batan(); const big = W.giant(); big.scale.setScalar(.75);
+    let beat = true;
+    const mal = bat.userData.mallets;
+    G.E.tickFns.push(() => { if (beat && G.E.tick % 8 === 0) { G.SFX.bonk(); G.SFX.chain(); } mal.forEach((m, i) => m.rotation.x = -Math.max(0, Math.sin(G.E.tick * .8 + i * Math.PI)) * .7); return !beat; });
+    G.spin(bat.userData.spin, .05);
+    const QA = QR(G, -2), SA = SR(G, -3.6);
+    G.page(13.4, 1.8, 's');
+    G.walk(SA.d, 1.6, .14);
+    await G.walkSection(QA.q, 3.2);
+    G.cam(6.4, 1.5, 11);
+    await G.say(SA.s, '¡Ay, señor! ¿Oye eso? ¡PAM! ¡PAM! ¡Y ruido de cadenas! ¡Es algo enorme!');
+    await G.say(QA.q, 'Sancho, yo nací para resucitar la edad de oro. Iré a ver qué monstruo hace ese ruido.');
+    await G.look('Mantén presionado el sombrero de Sancho');
+    await G.say(SA.s, '¡No veo nada! Está oscuro como boca de lobo. ¡En la oscuridad, Sancho tampoco ve!');
+    const c = await G.choose([{ t: '¡Ir ahora mismo!', sub: 'Un caballero no espera', k: 'v' }, { t: 'Esperar a que amanezca', sub: 'Sancho tiene mucho miedo', k: 's' }]);
+    if (c === 0) {
+      G.jar('v'); G.pose(QA.q, 'charge'); QA.r.P.gallop = true;
+      await G.say(QA.q, '¡Arre, Rocinante! …¿Rocinante? ¿Por qué no te mueves?');
+      QA.r.P.gallop = false;
+      await G.narr('(Sancho, sin que lo viera, le había atado las patas a Rocinante con el cabestro del Rucio.)', 3.4);
+      await G.say(SA.s, 'Ya ve, señor: hasta el cielo quiere que esperemos a que salga el sol.');
+    } else {
+      G.jar('s');
+      await G.say(SA.s, 'Gracias, señor. Para que se nos pase el miedo le cuento un cuento: había una vez un pastor con trescientas cabras…');
+    }
+    G.dismount(QA.q, .8); G.dismount(SA.s, -.6); G.pose(QA.q, 'lance'); G.pose(SA.s, 'scared');
+    await G.holdGame({ title: 'Esperen juntos a que amanezca', secs: 5, label: 'Mantén presionado sin soltar' });
+    // amanece
+    await G.fade(0); G.env('campo'); G.setMood('q');
+    night.visible = false;
+    dual(big, bat, 11, -2.4, { boil: false });
+    G.pose(SA.s, 'stand');
+    await G.fade(1);
+    await G.narr('Amaneció. Caminaron despacito hacia el ruido, detrás de unos castaños…', 2.8);
+    G.walk(SA.s, 6.2, .08); await G.walk(QA.q, 7.4, .08);
+    G.cam(8.6, 1.6, 9);
+    await G.look('Mantén presionado el sombrero de Sancho');
+    await G.say(SA.s, '¡Son batanes, señor! Mazos de madera que golpean la tela junto al río. ¡Toda la noche temblando por unos martillos!');
+    G.pose(SA.s, 'laugh'); G.SFX.laugh(5);
+    await G.say(SA.s, '¡Jajaja! «Sancho, yo nací para resucitar la edad de oro…»');
+    G.pose(QA.q, 'hipsHands');
+    await G.say(QA.q, '¿Te burlas de mí? ¿Acaso un caballero tiene obligación de conocer todos los ruidos del mundo?');
+    G.pose(SA.s, 'stand');
+    await G.say(SA.s, 'No, señor. Perdón. Pero confiese que fue para reírse… un poquito.');
+    G.pose(QA.q, 'laugh');
+    await G.say(QA.q, '…Un poquito, Sancho. Un poquito.');
+    beat = false;
   },
 },
 {
@@ -604,6 +825,48 @@ export const STORY = [
   },
 },
 {
+  id: 'micomicona', act: 2, title: 'La princesa Micomicona', sub: 'Una princesa de un reino lejano le pide ayuda a Quijote contra un gigante. ¿Será de verdad?', map: [0.63, 0.72], mood: 'q', wind: .1,
+  async run(G) {
+    const { W, prop, THREE } = G;
+    G.scene('campo', [0, 1.4, 9]); field(G, { mh: 3.4, mc: '#8a7050' });
+    for (let x = 1; x < 17; x += 2.6) prop(W.rock(G.R(1, 1.8)), x, G.R(-3.6, -2.2));
+    const QA = QR(G, -2), SA = SR(G, -3.6);
+    G.page(14, 1.8, 'both');
+    G.walk(SA.d, 1.6, .14);
+    await G.walkSection(QA.q, 3.6);
+    G.cam(6.8, 1.5, 10.5);
+    const dor = G.npc('La princesa Micomicona', { s: .88, top: '#e9c46a', skirt: '#7a2a5a', cape: '#c8372d', hat: 'crown', longHair: '#c9a24a', cheeks: true, pitch: 280 }, 9.4, .6, -1);
+    const cura = G.npc('El licenciado', { s: .95, top: '#1c1a1a', bottom: '#1c1a1a', skirt: '#1c1a1a', hat: 'wide', hatColor: '#1c1a1a', pitch: 150 }, 11.4, .2, -1);
+    const bo = { s: .9, top: '#6a5a3a', bottom: '#3a2e24', hat: 'cap', pitch: 190 };
+    const barbA = G.npc('Su escudero', { ...bo, beard: '#a0522d', beardL: 3.4, beardN: 14 }, 10.6, 1.2, -1);
+    const barbB = G.npc('Su escudero', { ...bo, mustache: '#3a2418' }, 10.6, 1.2, -1); barbB.hidden = true;
+    const fallen = W.mk(W.ell(.13, .05, .09), G.paint('#a0522d', .95), G.E.world, 10.2, .05, 1.5); fallen.visible = false;
+    G.pose(dor, 'kneel');
+    await G.say(dor, '(De rodillas) ¡Oh, valeroso caballero! Soy la princesa Micomicona. Un gigante, Pandafilando de la Fosca Vista, me robó mi reino.');
+    await G.say(QA.q, 'Levantaos, hermosa señora. No descansaré hasta vencer a ese gigante.');
+    G.pose(dor, 'stand');
+    await G.look('Mantén presionado el sombrero de Sancho');
+    await G.narr('¡Sorpresa! Esta vez Sancho también ve una princesa. Y ya se imagina gobernando un pedazo de su reino.', 3.6);
+    await G.say(SA.s, '¡Señor, cásese con ella! Será rey, y a mí me dará un condado. ¡Por fin!');
+    await G.narr('(La «princesa» era Dorotea, una joven que ayudaba al cura y al barbero a llevar a Quijote de vuelta a casa.)', 4);
+    G.SFX.whoosh(); barbA.hidden = true; barbB.hidden = false; fallen.visible = true;
+    await G.say(barbB, '¡Ay! ¡Mis barbas!');
+    await G.say(QA.q, '¡Válgame Dios! ¡Al escudero de la princesa se le cayeron las barbas de golpe!');
+    const c = await G.choose([{ t: 'Creer en el ensalmo del licenciado', sub: 'Le pega la barba con una oración', k: 'v' }, { t: 'Sospechar del escudero', sub: '«Se parece al barbero…»', k: 's' }]);
+    G.jar(c ? 's' : 'v');
+    if (c === 1) {
+      await G.say(SA.s, 'Oiga… ese escudero se parece muchísimo a maese Nicolás, el barbero de nuestro pueblo.');
+      await G.say(barbB, '(Tapándose la cara) ¿Barbero? ¿Yo? Nunca he visto una navaja en mi vida.');
+    }
+    await G.walk(cura, 10.9, .1);
+    await G.say(cura, '(Pegándole la barba) Con este ensalmo secreto… ¡listo! Como nueva.');
+    barbA.hidden = false; barbB.hidden = true; fallen.visible = false; G.SFX.pop();
+    await G.say(QA.q, c ? 'Hmm… Sancho, los encantadores pueden poner cualquier cara. Pero esa barba es muy rara.' : '¡Qué maravilla! Señor licenciado, algún día me tiene que enseñar ese ensalmo.');
+    await G.say(dor, '¿Nos vamos, señor caballero? Mi reino queda… justo por el camino de su pueblo.');
+    await G.say(QA.q, '¡Andando! ¡Al reino de Micomicón!');
+  },
+},
+{
   id: 'cueros', act: 2, title: 'La batalla de los cueros de vino', sub: 'De noche, en la venta, Quijote pelea dormido contra un gigante.', map: [0.44, 0.8], mood: 'q', wind: 0,
   async run(G) {
     const { W, prop, dual, THREE } = G;
@@ -644,7 +907,7 @@ export const STORY = [
   },
 },
 {
-  id: 'jaula', act: 2, title: 'El caballero encantado', sub: 'Dos figuras con máscara meten a Quijote en una jaula. Él cree que está encantado.', map: [0.2, 0.86], mood: 'sad', wind: .05,
+  id: 'jaula', act: 2, title: 'El caballero encantado', sub: 'Dos figuras con máscara meten a Quijote en una jaula. Él cree que está encantado.', map: [0.23, 0.84], mood: 'sad', wind: .05,
   async run(G) {
     const { W, prop } = G;
     G.scene('campo', [0, 1.4, 9]); field(G);
@@ -673,12 +936,57 @@ export const STORY = [
       q.y = 0; q.x = 3; q.z = 1.2; G.pose(q, 'stand'); await G.hop(q, .2);
       await G.say(q, '¡Ah, qué bien se está fuera del encantamiento!');
     }
-    await G.narr('Así volvió Quijote a su casa, en una jaula de bueyes, al final de su segunda salida.', 3.6);
     G.walk(SA.d, 9, .05);
     await G.wait(1.5);
   },
 },
 /* ======================= TERCER ACTO ======================= */
+{
+  id: 'disciplinantes', act: 2, title: 'La procesión', sub: 'De camino a casa, Quijote ve a unos encapuchados que llevan a una señora vestida de luto.', map: [0.32, 0.9], mood: 'sad', wind: .08,
+  async run(G) {
+    const { W, prop, dual } = G;
+    G.scene('campo', [0, 1.4, 9]); field(G);
+    prop(W.cageCart(), -4.6, -1.2);
+    const QA = QR(G, -1.6), SA = SR(G, -3.2);
+    G.page(14.4, 1.8, 'q');
+    const lit = dual(W.andas('#1c1a1a', true), W.andas('#1c1a1a', false), 17, .6, { boil: false });
+    const men = [];
+    for (let i = 0; i < 4; i++) men.push(G.twin('Un encapuchado', { s: .92, top: '#1e1a1a', bottom: '#1e1a1a', skirt: '#1e1a1a', hat: 'hood', hatColor: '#141012', browAng: .5, pitch: 120 }, { s: .92, top: '#efe9dc', bottom: '#efe9dc', skirt: '#efe9dc', hat: 'hood', hatColor: '#efe9dc', pitch: 160 }, 16.4 + (i % 2) * 1.2, i < 2 ? .1 : 1.1, -1));
+    let live = true;
+    G.E.tickFns.push(() => { lit.position.x = (men[0].x + men[1].x) / 2; return !live; });
+    await G.narr('De camino a casa, dejaron que Quijote saliera de la jaula a estirar las piernas. Entonces se oyó una trompeta triste a lo lejos.', 4);
+    G.SFX.sad();
+    for (const A of men) G.walk(A, A.x - 7, .05);
+    await G.walkSection(QA.q, 3.4);
+    G.cam(6.6, 1.6, 11);
+    await G.wait(1);
+    await G.say(QA.q, '¡Esos malandrines encapuchados llevan a una señora contra su voluntad! ¡Mira cómo pide ayuda!');
+    await G.look('Mantén presionado el sombrero de Sancho');
+    await G.say(SA.s, 'Señor, es una procesión: piden a Dios que llueva, porque hace meses que no cae una gota. Y la señora es una imagen de madera.');
+    const c = await G.choose([{ t: '¡Liberar a la señora!', sub: 'Un caballero no pregunta dos veces', k: 'v' }, { t: 'Escuchar a Sancho', sub: 'Dejar pasar la procesión', k: 's' }]);
+    if (c === 0) {
+      G.jar('v'); G.eyes(false); G.pose(QA.q, 'charge'); QA.r.P.gallop = true;
+      await G.say(QA.q, '¡Soltad a esa hermosa señora, cuyas lágrimas muestran que la lleváis contra su voluntad!');
+      await G.timing({ title: '¡A la carga! Toca en lo dorado', tries: 3, speed: 1.2 });
+      await ride(G, QA, 7.4, .25); QA.r.P.gallop = false;
+      G.SFX.bonk(); G.dismount(QA.q, .6); G.laydown(QA.q); G.stars(QA.q.x, .7, QA.q.z);
+      await G.narr('Uno de los hombres le dio un garrotazo con la horquilla de las andas. Quijote cayó redondo.', 3.4);
+      await G.walk(SA.d, QA.q.x - 1.4, .2);
+      await G.say(SA.s, '(Llorando) ¡Ay, flor de la caballería, que con un solo garrotazo acabaste tus días!');
+      G.laydown(QA.q, false);
+      await G.say(QA.q, '…No estoy muerto, Sancho. Ayúdame a subir a la carreta encantada. Volvamos a casa a descansar.');
+    } else {
+      G.jar('s'); G.dismount(QA.q, .6); G.pose(QA.q, 'kneel');
+      for (const A of men) G.walk(A, -9, .05);
+      await G.wait(2.4);
+      await G.say(QA.q, 'Ojalá llueva pronto en estos campos, Sancho.');
+      G.pose(QA.q, 'stand');
+      await G.say(SA.s, '¡Mire, señor, una nube! Y no tiene cara de gigante: tiene cara de lluvia.');
+    }
+    await G.narr('Así volvió Quijote a su aldea, al final de su segunda salida. Pero no por mucho tiempo…', 3.6);
+    live = false;
+  },
+},
 {
   id: 'toboso', act: 3, title: 'Buscando a Dulcinea', sub: 'Sancho nunca ha visto a Dulcinea. Pero tiene una idea…', map: [0.5, 0.17], mood: 'q', wind: .08,
   async run(G) {
@@ -719,6 +1027,52 @@ export const STORY = [
     }
     for (const A of girls) G.walk(A, -6, .12);
     await G.wait(1);
+  },
+},
+{
+  id: 'cortes', act: 3, title: 'La carreta de la Muerte', sub: 'Por el camino viene una carreta con la Muerte, un ángel, un emperador… y el mismísimo diablo.', map: [0.58, 0.11], mood: 'q', wind: .1,
+  async run(G) {
+    const { W, prop } = G;
+    G.scene('campo', [0, 1.4, 9]); field(G);
+    const QA = QR(G, -2), SA = SR(G, -3.6);
+    G.page(14, 1.8, 's');
+    prop(W.cart(), 11, -.5, { s: 1.3 });
+    const actor = (name, q, s, x, z, y = 0) => { const A = G.twin(name, q, s, x, z, -1); A.y = y; return A; };
+    const death = actor('La Muerte', { s: .95, top: '#1a1616', bottom: '#1a1616', skirt: '#1a1616', hat: 'skull', item: 'staff', pitch: 90 }, { s: .95, top: '#1a1616', bottom: '#1a1616', skirt: '#1a1616', hair: '#3a2a20', item: 'cup', smile: 1.4, pitch: 160 }, 10.6, -.5, 1.24);
+    const angel = actor('Un ángel', { s: .85, top: '#f8f4ee', skirt: '#f8f4ee', hat: 'halo', longHair: '#e9c46a', cheeks: true, pitch: 300 }, { s: .85, top: '#f8f4ee', skirt: '#f8f4ee', longHair: '#6a4a2a', item: 'cup', cheeks: true, smile: 1.4, pitch: 240 }, 11.5, -.5, 1.24);
+    const emp = actor('Un emperador', { s: .9, top: '#7a2a5a', bottom: '#3a2a4a', cape: '#c8372d', hat: 'crown', beard: '#c9c1b4', beardL: 2, pitch: 130 }, { s: .9, top: '#7a2a5a', bottom: '#3a2a4a', cape: '#c8372d', hat: 'cap', beard: '#c9c1b4', beardL: 2, smile: 1.4, pitch: 150 }, 12.2, -.3, 1.24);
+    const devil = actor('El Diablo', { s: .95, top: '#7a1a14', bottom: '#7a1a14', cape: '#2a0a08', hat: 'horns', item: 'staff', browAng: .5, pitch: 100 }, { s: .95, top: '#7a1a14', bottom: '#7a1a14', hair: '#2a1a10', smile: 1.4, pitch: 170 }, 9.4, .7);
+    const jester = G.npc('El bojiganga', { s: .85, top: '#e9c46a', bottom: '#c8372d', hat: 'jester', smile: 1.5, pitch: 260 }, 12.8, 1.1, -1);
+    G.walk(SA.d, 1.6, .14);
+    await G.walkSection(QA.q, 3.6);
+    G.cam(8.2, 1.7, 10);
+    await G.say(QA.q, '¡Carretero, cochero, diablo o lo que seas! Dime quién eres y adónde llevas a gente tan extraña.');
+    await G.say(devil, '(Con voz de trueno) ¡Somos las Cortes de la Muerte!');
+    await G.look('Mantén presionado el ojo para mirar detrás de los disfraces');
+    await G.say(devil, '(Con voz normal) …Bueno, somos la compañía de comedias de Angulo el Malo. Venimos de actuar y vamos al siguiente pueblo. Ni nos cambiamos de ropa.');
+    await G.say(QA.q, 'Ah… Ya decía yo que algún engaño había aquí. Id con Dios, buena gente.');
+    G.SFX.jingle(); await G.walk(jester, 6.4, .22); G.SFX.jingle(); G.SFX.jingle();
+    G.pose(jester, 'armsUp');
+    QA.r.P.gallop = true; G.SFX.whoosh();
+    await G.walk(QA.r, 1.6, .3); QA.r.P.gallop = false;
+    G.dismount(QA.q, .4); await G.tumble(QA.q, -1, 1.1, 10); G.stars(QA.q.x, .7, QA.q.z);
+    await G.say(SA.s, '¡Señor! ¡El de los cascabeles asustó a Rocinante! ¿Está bien?');
+    G.laydown(QA.q, false); G.pose(jester, 'laugh'); G.walk(jester, 13.6, .15);
+    await G.say(QA.q, '¡Esto no se queda así! Les enseñaré a respetar a un caballero andante.');
+    for (const A of [death, angel, emp]) A.y = 0;
+    death.x = 9.4; angel.x = 10.2; emp.x = 11; devil.x = 8.6; [death, angel, emp, devil].forEach(A => { A.z = 1.2; G.pose(A, 'sword'); });
+    G.cam(5.4, 1.6, 11);
+    await G.narr('Los cómicos bajaron de la carreta y se pusieron en fila, cada uno con piedras en la mano.', 3.2);
+    await G.say(SA.s, 'Señor, piénselo: entre todos ellos no hay ni un solo caballero andante. Y usted no puede pelear con quien no es caballero.');
+    const c = await G.choose([{ t: '¡Atacar a la compañía!', sub: 'La Muerte, el Diablo y todos', k: 'v' }, { t: 'Hacerle caso a Sancho', sub: '«No son caballeros»', k: 's' }]);
+    G.jar(c ? 's' : 'v');
+    if (c === 0) {
+      await G.say(QA.q, '¡Entonces que pelee mi escudero!');
+      await G.say(SA.s, '¿Yo? ¡Ni loco! Contra la Muerte no hay escudero que valga.');
+    }
+    await G.say(QA.q, 'Bien dicho, Sancho. Dejemos a esos fantasmas y volvamos a buscar aventuras de verdad.');
+    [death, angel, emp, devil].forEach(A => { G.pose(A, 'stand'); G.walk(A, 18, .12); });
+    await G.wait(1.2);
   },
 },
 {
@@ -786,6 +1140,68 @@ export const STORY = [
     lionAc.facing = 1;
     await G.say(QA.q, '¡Ja! ¡Tiene miedo! Desde hoy me llamaréis el Caballero de los Leones.');
     await G.say(SA.s, '(Saliendo de su escondite) Señor, usted es el hombre más valiente… o el más loco del mundo.');
+  },
+},
+{
+  id: 'camacho', act: 3, title: 'Las bodas de Camacho', sub: 'Una boda enorme, con ollas del tamaño de tinajas. Pero la novia quiere a otro…', map: [0.74, 0.18], mood: 'q', wind: .05,
+  async run(G) {
+    const { W, prop, THREE } = G;
+    G.scene('campo', [0, 1.6, 10]); field(G);
+    prop(W.house({ w: 2.4, h: 1.3 }), 12.4, -4);
+    const pots = [];
+    for (let i = 0; i < 3; i++) { const p = W.pot(.85); prop(p, 4.6 + i * 1.9, -1.8, { boil: false }); pots.push(p); }
+    prop(W.table(2.4), 11.4, -.6);
+    for (let i = 0; i < 6; i++) { const f = W.mk(W.box(.22, .3, .01), G.cloth(['#c8372d', '#e9c46a', '#2f4a8a'][i % 3]), G.E.world, 9.4 + i * .8, 2.1, -2.2); f.rotation.z = Math.PI / 4; }
+    W.mk(W.cyl(.006, .006, 5, 4), G.M.string, G.E.world, 11.4, 2.15, -2.2, false).rotation.z = Math.PI / 2;
+    const q = G.quijote(1.4, .5, 1, { item: false }); const s = G.sancho(2.6, .9, 1);
+    G.page(14, 1.8, 's');
+    await G.narr('En una aldea celebraban la boda del rico Camacho con la hermosa Quiteria. Había comida para un ejército.', 3.8);
+    G.cam(5, 1.7, 9.5);
+    await G.say(s, '¡Señor! ¡Ollas como tinajas! ¡Y un novillo entero asándose! ¡Esta sí es una aventura!');
+    const cook = G.npc('Un cocinero', { s: .9, w: 1.4, belly: true, top: '#efe9dc', bottom: '#3a2e24', apron: '#f8f4ee', hat: 'cap', hatColor: '#f8f4ee', mustache: '#2a1a10', smile: 1.2, pitch: 130 }, 8.6, .4, -1);
+    await G.say(cook, 'Tome el cucharón, buen hombre, y saque lo que quiera. ¡Hoy en esta boda come todo el mundo!');
+    await G.walk(s, 6.4, .12);
+    const hens = [];
+    for (let i = 0; i < 5; i++) {
+      const h = new THREE.Group(); const goose = i % 3 === 2;
+      W.mk(W.ell(.12, .09, .14), G.paint(goose ? '#e8e2d4' : '#f4ead8', .8), h);
+      W.mk(new THREE.ConeGeometry(.025, .06, 6), G.paint('#e9a030', .5), h, 0, .02, .15).rotation.x = Math.PI / 2;
+      if (!goose) W.mk(W.ell(.03, .03, .03), G.paint('#c8372d', .6), h, 0, .09, .09);
+      const p = pots[i % 3]; prop(h, p.position.x + (i < 3 ? -.15 : .2), p.position.z + .1, { y: .85, boil: false });
+      h.userData.ph = i * 1.7; hens.push(h);
+    }
+    let bob = true;
+    G.E.tickFns.push(() => { hens.forEach(h => { if (h.visible) h.position.y = .78 + Math.max(0, Math.sin(G.E.tick * .35 + h.userData.ph)) * .35; }); pots.forEach(p => p.userData.flame && (p.userData.flame.scale.y = .8 + G.rnd() * .5)); return !bob; });
+    const got = await G.tapGame({ title: '¡Ayuda a Sancho a sacar gallinas y gansos de la olla!', items: hens.map(h => ({ obj: h, r: .35, onGet: () => { h.visible = false; G.SFX.splash(); } })), secs: 9 });
+    bob = false;
+    if (got >= 4) G.jar('s');
+    await G.say(s, got >= 3 ? '¡Tres gallinas y dos gansos! Esto es la gloria.' : '¡Algo es algo! Más vale una gallina en la mano que cien en la olla.');
+    // la boda
+    const cama = G.npc('Camacho el rico', { s: 1, top: '#2f4a8a', bottom: '#1e2a4a', cape: '#e9c46a', hat: 'plume', mustache: '#3a2418', pitch: 140 }, 10.2, .6, -1);
+    const qui = G.npc('Quiteria', { s: .88, top: '#f8f4ee', skirt: '#f8f4ee', hat: 'wreath', longHair: '#6a3a1a', cheeks: true, pitch: 290 }, 11.1, .7, -1);
+    const bo = { s: .9, top: '#5a4a3a', bottom: '#3a2e24', cape: '#3a2e24', hair: '#2a1a10', pitch: 170 };
+    const bas = G.twin('Basilio', { ...bo, browAng: -.45, smile: .1 }, { ...bo, smile: 1.8, browAng: .2 }, 13.6, .6, -1);
+    G.walk(cook, 18, .2);
+    q.x = 7.4; q.z = .3; s.x = 6.4; s.z = .7; q.facing = 1; s.facing = 1;
+    G.cam(9.6, 1.6, 9);
+    G.SFX.fanfare();
+    await G.walk(bas, 11.9, .1);
+    await G.say(bas, '¡Quiteria! Tú y yo nos queremos desde niños. Si no puedo casarme contigo, me muero de tristeza aquí mismo.');
+    G.laydown(bas); G.SFX.thud();
+    await G.say(bas, '(Desde el suelo, con voz débil) Quiteria… cásate conmigo antes de que me muera. Así moriré feliz.');
+    await G.look('Mantén presionado el ojo para mirar detrás del desmayo');
+    await G.narr('Basilio no se estaba muriendo: lo tenía todo preparado para que Quiteria pudiera elegirlo a él.', 3.6);
+    const c = await G.choose([{ t: '«¡Que se casen!»', sub: 'Quijote defiende el amor verdadero', k: 'v' }, { t: '«¿Y la comida de Camacho?»', sub: 'Sancho piensa con la barriga', k: 's' }]);
+    G.jar(c ? 's' : 'v');
+    if (c === 0) await G.say(q, 'Los que se quieren de verdad merecen estar juntos. ¡Que nadie se interponga!');
+    else await G.say(s, 'Yo estoy con Camacho: el que tiene ollas así de grandes, tiene razón. …Pero bueno, que se casen.');
+    await G.say(qui, 'Sí, Basilio. Me caso contigo.');
+    G.laydown(bas, false); G.pose(bas, 'armsUp'); await G.hop(bas, .3);
+    await G.say(bas, '¡Milagro no, ingenio! ¡Ingenio!');
+    G.pose(cama, 'hipsHands');
+    await G.say(cama, '¡Me engañaron! …Bah. Que se quede la comida para todos. ¡Siga la fiesta!');
+    G.pose(cama, 'stand'); G.SFX.win();
+    await G.say(s, '(Con la boca llena) Señor, esta es la mejor aventura de toda la historia.');
   },
 },
 {
@@ -870,6 +1286,65 @@ export const STORY = [
       G.SFX.win();
     }
     dance = false;
+  },
+},
+{
+  id: 'barco', act: 3, title: 'El barco encantado', sub: 'A orillas del río Ebro, un barquito sin remos. Para Quijote, un barco encantado que lo llama a una aventura.', map: [0.66, 0.6], mood: 'q', wind: .15,
+  async run(G) {
+    const { W, prop, dual, THREE } = G;
+    G.scene('campo', [0, 1.4, 10]); field(G);
+    const river = W.mk(new THREE.PlaneGeometry(200, 2.6, 40, 3), G.M.water, G.E.world, 0, .025, -1.6, false); river.rotation.x = -Math.PI / 2;
+    G.E.tickFns.push(() => { river.position.y = .025 + Math.sin(G.E.tick * .4) * .01; return G.E.envName !== 'campo'; });
+    prop(W.tree(1.3), 1, -.2);
+    const boat = W.boat(); prop(boat, 2.6, -1, { boil: false });
+    const ac = W.acena(); G.spin(ac.userData.spin, .05);
+    dual(W.castle(), ac, 15, -2.4);
+    const QA = QR(G, -3), SA = SR(G, -4.4);
+    G.page(13.4, 1.9, 's');
+    G.walk(SA.d, -.6, .14);
+    await G.walkSection(QA.q, .6);
+    G.cam(2.4, 1.5, 9);
+    await G.say(QA.q, 'Sancho, este barco sin remos ni marinero está aquí por encantamiento. Me llama para socorrer a algún caballero en apuros.');
+    await G.look('Mantén presionado el ojo para mirar detrás del encantamiento');
+    await G.say(SA.s, 'Es la barca de un pescador, señor. Mire: está amarrada a ese árbol.');
+    const c0 = await G.choose([{ t: 'Subir al barco encantado', sub: '¡A la aventura!', k: 'v' }, { t: 'Buscar al dueño primero', sub: 'Mejor no llevarse lo ajeno', k: 's' }]);
+    G.jar(c0 ? 's' : 'v');
+    if (c0 === 1) await G.say(SA.s, '¡Señor pescador! ¿Hay alguien? …Nadie. Bueno, subimos un ratito y se la devolvemos.');
+    G.dismount(QA.q, 1); G.dismount(SA.s, 1);
+    const q = QA.q, s = SA.s;
+    const sit = () => { q.x = boat.position.x - .35; s.x = boat.position.x + .35; };
+    q.z = -1; s.z = -1; q.y = .12; s.y = .12; G.pose(q, 'sit'); G.pose(s, 'sit'); sit();
+    await G.narr('Desataron la barca y el río se la llevó despacito, río abajo. Rocinante y el Rucio se quedaron mirando.', 3.4);
+    let moving = true, sp = .03;
+    G.E.tickFns.push(() => { if (moving) { boat.position.x += sp; boat.rotation.z = Math.sin(G.E.tick * .5) * .04; sit(); G.cam(boat.position.x + 1.6, 1.5, 9); } return !moving; });
+    await G.say(q, 'Ya debemos de haber navegado setecientas u ochocientas leguas. ¡Pronto pasaremos la línea del Ecuador!');
+    await G.say(s, '(Mirando atrás) Señor, todavía veo a Rocinante y al Rucio. No hemos avanzado ni un tiro de piedra.');
+    while (boat.position.x < 8.6) await G.ticks(2);
+    const mil = [];
+    for (let i = 0; i < 3; i++) mil.push(G.twin('Un malandrín', { s: .9, top: '#2a1f2a', bottom: '#1a1414', cape: '#1a1414', hat: 'hood', hatColor: '#1a1414', browAng: .5, item: 'staff', pitch: 110 }, { s: .9, top: '#f4f1e6', bottom: '#e9e2d2', hat: 'cap', hatColor: '#f4f1e6', skin: '#f4ece0', item: 'staff', pitch: 170 + i * 20 }, 13.2 + i * .8, .6 + (i % 2) * .5, -1));
+    await G.say(q, '¡Allí! Un castillo donde tienen preso a algún caballero, o a alguna reina, o a una princesa.');
+    await G.say(mil[0], '¡Eh, locos! ¿Adónde van? ¡Que la rueda del molino los va a hacer pedazos!');
+    await G.look('Mantén presionado el ojo para mirar detrás');
+    await G.narr('No eran malandrines: eran molineros, blancos de harina de pies a cabeza, que salían con palos para detener la barca.', 3.6);
+    const c = await G.choose([{ t: '¡Desafiar a los malandrines!', sub: 'Espada en mano', k: 'v' }, { t: 'Agarrarse fuerte a la barca', sub: 'La corriente es muy fuerte', k: 's' }]);
+    G.jar(c ? 's' : 'v');
+    if (c === 0) { G.W.setItem(q.P, 'sword'); G.pose(q, 'sword'); await G.say(q, '¡Canalla malvada! ¡Dejad libre a la persona que tenéis presa en esa fortaleza!'); }
+    else { G.pose(s, 'hold'); G.pose(q, 'hold'); await G.say(s, '¡Agárrese, señor, que esto se mueve más que el Rucio cuando ve una burra!'); }
+    sp = .07;
+    G.E.tickFns.push(() => { if (moving) boat.rotation.z = ((G.E.balanceP ?? .5) - .5) * .6; return !moving; });
+    await G.balance({ title: '¡La corriente los arrastra hacia la rueda! Que no se caigan', secs: 6 });
+    moving = false; G.SFX.wood(); G.SFX.splash(); G.SFX.water();
+    boat.rotation.z = 1.2; boat.position.y = -.15;
+    G.laydown(q); G.laydown(s); q.y = -.1; s.y = -.1;
+    G.cam(boat.position.x + .6, 1.4, 8);
+    await G.narr('¡CRAC! La barca chocó contra la rueda y se hizo pedazos. Los molineros sacaron a los dos del agua, empapados.', 3.6);
+    q.y = 0; s.y = 0; q.z = .7; s.z = 1.1; G.laydown(q, false); G.laydown(s, false); G.pose(q, 'stand'); G.pose(s, 'stand'); G.W.setItem(q.P, false);
+    const fisher = G.npc('El pescador', { s: .9, top: '#5a6a7a', bottom: '#3a2e24', hat: 'wide', beard: '#3a2a20', pitch: 150 }, boat.position.x - 3, 1, 1);
+    await G.walk(fisher, q.x - 1, .14);
+    await G.say(fisher, '¡Mi barca! ¡Mi barquita! ¡Me la tienen que pagar!');
+    G.SFX.coin(0); G.SFX.coin(2); G.SFX.coin(4);
+    await G.say(q, 'Pagaré la barca, buen hombre. Y basta: este castillo debe de estar guardado para otro caballero. Yo ya no puedo más.');
+    await G.say(s, '(Escurriéndose la barba) Señor… la próxima aventura, por favor, que sea en tierra firme.');
   },
 },
 {
@@ -1004,6 +1479,106 @@ export const STORY = [
   },
 },
 {
+  id: 'gatos', act: 3, title: 'Los gatos encantados', sub: 'De noche, en el palacio, Quijote canta en su ventana. De pronto caen del cielo cosas que suenan a cascabel…', map: [0.93, 0.25], mood: 's', wind: 0,
+  async run(G) {
+    const { W, prop, dual, THREE } = G;
+    G.scene('interior', [0, 1.5, 6.6]); G.light(.35); room(G);
+    const moon = new THREE.PointLight('#9fb8e0', 3, 9, 1.2); moon.position.set(0, 2.6, -.6); G.E.world.add(moon);
+    W.mk(new THREE.BoxGeometry(1.8, 1.5, .05), G.paint('#1a2238', .9), G.E.world, 0, 1.9, -2.17, false);
+    for (const x of [-.9, 0, .9]) W.mk(W.box(.07, 1.6, .08), G.M.woodDark, G.E.world, x, 1.9, -2.12);
+    W.mk(W.box(1.9, .08, .1), G.M.woodDark, G.E.world, 0, 1.12, -2.1);
+    W.mk(W.ell(.18, .18, .02), G.paint('#f4f1e6', .4), G.E.world, .45, 2.3, -2.14, false);
+    const q = G.quijote(-.6, -.6, 1, { armor: false, hat: false, item: false, top: '#efe9dc' });
+    G.page(3.6, -1.3, 'both');
+    await G.narr('Altisidora, una doncella del palacio, decía de broma que estaba enamorada de Quijote. Esa noche, él le cantó desde su ventana que su corazón era de Dulcinea.', 4.6);
+    G.pose(q, 'hold'); G.SFX.win();
+    await G.say(q, '(Cantando) «Suelen las fuerzas de amor sacar de quicio a las almas…» ¡Mi corazón es solo de Dulcinea!');
+    const things = [];
+    const cols = ['#4a4038', '#c98a4a', '#2a2626', '#8a8580'];
+    for (let i = 0; i < 4; i++) {
+      const dv = W.person({ s: .46, top: '#7a1a14', bottom: '#7a1a14', hat: 'horns', smile: .2, browAng: .5 }); W.pose(dv, W.POSE.armsUp, true); W.applyPose(dv);
+      const ct = W.cat(cols[i]); ct.root.scale.setScalar(1.9);
+      const d = dual(dv.root, ct.root, -2.2 + i * 1.4, -1.2 + (i % 2) * .7, { boil: false });
+      d.position.y = 3.8 + i * .4; d.userData.floor = 0;
+      W.mk(W.cyl(.005, .005, 3, 4), G.M.string, d, 0, 1.6, 0, false);
+      things.push(d);
+    }
+    let live = true;
+    G.E.tickFns.push(() => {
+      for (const d of things) {
+        if (d.userData.run) { d.position.x += .3; if (d.position.x > 8) d.visible = false; continue; }
+        if (d.position.y > d.userData.floor) d.position.y = Math.max(d.userData.floor, d.position.y - .12);
+        else d.position.x += Math.sin(G.E.tick * .7 + d.id) * .05;
+      }
+      if (G.E.tick % 10 === 0) G.SFX.jingle();
+      return !live;
+    });
+    G.SFX.meow();
+    await G.wait(1.4);
+    G.pose(q, 'scared');
+    await G.say(q, '¡Fuera de aquí, malignos encantadores! ¡Fuera, canalla hechiceresca!');
+    await G.look('Mantén presionado el ojo para mirar detrás del encantamiento');
+    await G.narr('No eran demonios: eran gatos con cascabeles. Los criados de los duques los bajaron por la ventana con una cuerda.', 3.6);
+    await G.tapGame({ title: '¡Espanta a los «encantadores»!', items: things.map(d => ({ obj: d, r: .4, onGet: () => { G.SFX.meow(); d.userData.run = true; } })), secs: 8 });
+    things.forEach(d => d.userData.run = true);
+    G.SFX.meow(); G.shake(q, 10);
+    await G.say(q, '¡Ay! ¡Uno se me prendió de la cara! ¡Me está arañando la nariz!');
+    const c = await G.choose([{ t: '«¡Que nadie me ayude!»', sub: 'Pelear solo contra el demonio', k: 'v' }, { t: 'Dejar que lo ayuden', sub: 'Que el duque le quite el gato', k: 's' }]);
+    G.jar(c ? 's' : 'v');
+    if (c === 0) await G.say(q, '¡Que nadie me lo quite! ¡Déjenme mano a mano con este demonio, este hechicero, este encantador!');
+    const duq = G.npc('El duque', { s: 1, top: '#2f4a8a', bottom: '#1e2a4a', cape: '#8a2a2a', hat: 'plume', mustache: '#3a2418', pitch: 140 }, 4, .6, -1);
+    await G.walk(duq, .6, .16);
+    await G.say(duq, c ? '(Aguantando la risa) Permítame, señor caballero. ¡Suelta, michi! …Ya está.' : '¡Suelta, gato malo! …Ya está, señor caballero. Qué susto.');
+    G.SFX.meow(); G.pose(q, 'sad');
+    await G.narr('Quijote pasó cinco días en cama con la cara vendada. Y los duques se dieron cuenta de que su broma había ido demasiado lejos.', 4.2);
+    live = false;
+  },
+},
+{
+  id: 'cabeza', act: 3, title: 'La cabeza encantada', sub: 'En Barcelona, un caballero les muestra una cabeza de bronce que responde a cualquier pregunta.', map: [0.82, 0.52], mood: 'q', wind: 0,
+  async run(G) {
+    const { W, prop, dual, THREE } = G;
+    G.scene('interior', [0, 1.5, 7.5]); G.light(.7); room(G);
+    const head = W.bronzeHead(); prop(head, .4, -.8, { boil: false });
+    head.userData.tube.visible = false;
+    const under = new THREE.Group();
+    const stu = W.person({ s: .55, top: '#2f4a8a', bottom: '#3a2e24', hat: 'cap', cheeks: true, smile: 1.4 }); W.pose(stu, { ...W.POSE.stand, ...W.POSE.sit, shR: [-2.6, 0, -.2], elR: [-.4, 0, 0] }, true); W.applyPose(stu);
+    stu.root.position.set(.1, -.18, -.1); stu.root.rotation.y = .5; under.add(stu.root);
+    W.mk(W.cyl(.025, .025, .9, 8), G.M.tin, under, .05, .45, -.05);
+    dual(new THREE.Group(), under, .4, -.8, { boil: false });
+    const ant = G.npc('Don Antonio', { s: .95, top: '#2a2420', bottom: '#2a2420', cape: '#2a2420', hat: 'plume', hatColor: '#2a2420', mustache: '#3a2418', smile: .9, pitch: 140 }, 2, .4, -1);
+    const q = G.quijote(-1.4, .3, 1, { item: false, armor: false, hat: false, top: '#5a4a3a' }); const s = G.sancho(-2.4, .7, 1);
+    G.page(-3.4, -1.3, 'both');
+    await G.narr('En Barcelona los recibió Don Antonio Moreno, un caballero rico y muy bromista. Los llevó a una sala donde había una cabeza de bronce.', 4.2);
+    await G.say(ant, 'Esta cabeza la hizo un gran encantador. Responde a todo lo que se le pregunte al oído.');
+    await G.say(q, 'Cabeza: dime, ¿fue verdad o fue sueño lo que vi en la cueva de Montesinos?');
+    G.SFX.bell();
+    await G.narr('La cabeza respondió, con voz de lata: «Hay mucho que decir. Tiene de todo».', 3.2);
+    await G.say(s, '¡Me toca! Cabeza: ¿volveré a ser gobernador? ¿Volveré a ver a mi mujer y a mis hijos?');
+    G.SFX.bell();
+    await G.narr('«Gobernarás en tu casa. Y si vuelves a ella, verás a tu mujer y a tus hijos».', 3);
+    await G.say(s, '¡Pues vaya! Eso también lo digo yo.');
+    await G.look('Mantén presionado el ojo para mirar debajo de la mesa');
+    await G.narr('Debajo de la mesa, un sobrino de Don Antonio hablaba por un tubo que subía hasta la boca de la cabeza.', 3.6);
+    const c = await G.choose([{ t: 'Hacerle otra pregunta', sub: '«¿Se desencantará Dulcinea?»', k: 'v' }, { t: 'Mirar debajo de la mesa', sub: 'Algo huele a truco', k: 's' }]);
+    G.jar(c ? 's' : 'v');
+    if (c === 0) {
+      await G.say(q, 'Cabeza: ¿se desencantará algún día mi señora Dulcinea?');
+      G.SFX.bell();
+      await G.narr('«Lo del desencanto de Dulcinea llegará a buen fin».', 2.8);
+      G.pose(q, 'armsUp');
+      await G.say(q, '¡No quiero saber más! ¡Qué alegría, Sancho!');
+    } else {
+      G.pose(s, 'bow');
+      await G.say(s, '(Agachándose) Oiga, señor Antonio… aquí abajo hay un muchacho con un tubo.');
+      G.pose(ant, 'laugh');
+      await G.say(ant, '¡Me descubrieron! No se lo digan a nadie, que es mi mejor broma.');
+      G.pose(s, 'stand');
+      await G.say(q, 'Ya me lo imaginaba, Sancho. Una cabeza de bronce no puede saber nada de mi Dulcinea.');
+    }
+  },
+},
+{
   id: 'blancaluna', act: 3, title: 'El Caballero de la Blanca Luna', sub: 'En la playa de Barcelona, un caballero con una luna en el escudo reta a Quijote.', map: [0.88, 0.58], mood: 'sad', wind: .2,
   async run(G) {
     const { W, prop, THREE } = G;
@@ -1040,6 +1615,66 @@ export const STORY = [
     await G.say(bl, 'Viva, viva la fama de Dulcinea. Me basta con que vuelva usted a su casa.');
     await G.walk(s, QA.q.x - .8, .15);
     await G.say(s, 'Ánimo, señor. Al fin y al cabo, hoy por ti, mañana por mí.');
+  },
+},
+{
+  id: 'azotes', act: 3, title: 'Los cerdos y los azotes', sub: 'De camino a casa, ya vencido, a Quijote le pasa por encima una manada de cerdos. Y Sancho tiene una tarea pendiente…', map: [0.76, 0.7], mood: 'sad', wind: .1,
+  async run(G) {
+    const { W, prop, dual, THREE } = G;
+    G.scene('campo', [0, 1.4, 9]); field(G);
+    const QA = QR(G, -2), SA = SR(G, -3.6);
+    G.W.setItem(QA.q.P, false);
+    G.page(14, 1.8, 'q');
+    await G.narr('Vencido, Quijote volvía a su aldea muy despacio y muy triste. Ya no llevaba la lanza.', 3.4);
+    G.walk(SA.d, 1.6, .14);
+    await G.walkSection(QA.q, 3.4);
+    G.cam(7, 1.5, 11);
+    G.dismount(QA.q, .8); G.dismount(SA.s, .8); G.pose(QA.q, 'sad');
+    await G.say(QA.q, 'Descansemos aquí, Sancho. Me pesan los pies, y me pesa más el corazón.');
+    await G.narr('De pronto, se oyó un ruido como de trueno que se acercaba…', 2.4);
+    const herd = new THREE.Group();
+    for (let i = 0; i < 18; i++) { const p = W.pig(); p.root.position.set((i % 6) * .5 + G.R(-.15, .15), 0, Math.floor(i / 6) * .45 + G.R(-.1, .1)); p.root.rotation.y = -Math.PI / 2; herd.add(p.root); }
+    prop(herd, 16, .2, { boil: false });
+    let run = true;
+    G.E.tickFns.push(() => {
+      if (!run) return true;
+      herd.position.x -= .22; herd.children.forEach((p, i) => p.position.y = Math.abs(Math.sin(G.E.tick * .9 + i)) * .08);
+      if (G.E.tick % 3 === 0) G.SFX.oink(); if (G.E.tick % 4 === 0) G.dust(herd.position.x + 1.2, .2, .6, 3);
+      if (herd.position.x < -14) { herd.visible = false; run = false; }
+    });
+    while (herd.position.x > QA.q.x + .4) await G.ticks(1);
+    G.laydown(QA.q); G.laydown(SA.s); G.SFX.thud(); G.stars(QA.q.x, .6, QA.q.z);
+    await G.wait(2.2);
+    await G.say(SA.s, '(Desde el suelo) ¡Más de seiscientos cerdos, señor! ¡Nos pasaron por encima como si fuéramos alfombra!');
+    G.laydown(QA.q, false); G.laydown(SA.s, false);
+    const c = await G.choose([{ t: 'Que Sancho saque la espada', sub: 'Para escarmentar a esos cochinos', k: 'v' }, { t: 'Dejarlos ir', sub: 'Ya bastante tienen los dos', k: 's' }]);
+    G.jar(c ? 's' : 'v');
+    await G.say(QA.q, c ? 'Déjalos, amigo. Un caballero vencido debe aguantar hasta que lo pisen los cerdos.' : 'Hazlo, Sancho… No, espera: un caballero vencido no puede tomar las armas en un año. Ni su escudero. Déjalos ir.');
+    // la noche de los azotes
+    await G.fade(0); G.env('noche'); G.setMood('sad');
+    for (let x = 6; x < 14; x += 1.8) prop(W.tree(G.R(1.1, 1.4), '#3f4a2a'), x, G.R(-2.6, -1.8));
+    const hg = new THREE.Group(); for (let i = 0; i < 7; i++) { const b = W.bush(G.R(2.4, 3)); b.position.set(-1 + (i % 4) * .65, Math.floor(i / 4) * .55, 0); hg.add(b); }
+    dual(hg, new THREE.Group(), 10.4, -.5, { boil: false });
+    QA.q.x = 6; QA.q.z = .8; G.pose(QA.q, 'sit'); QA.q.facing = 1;
+    SA.s.x = 7.4; SA.s.z = 1; SA.s.facing = -1;
+    G.cam(7.6, 1.5, 8.5);
+    await G.fade(1);
+    await G.narr('El mago Merlín había dicho que Dulcinea se desencantaría si Sancho se daba tres mil trescientos azotes. Esa noche, Quijote no podía dormir.', 4.4);
+    await G.say(QA.q, 'Sancho, amigo: ¿por qué no te das unos azotes esta noche? Te pagaré un real por cada uno.');
+    await G.say(SA.s, '¿Me paga? ¡Eso cambia todo! Duérmase, señor, que yo me azoto detrás de esos árboles.');
+    G.W.setItem(SA.s.P, 'belt');
+    await G.walk(SA.s, 10.6, .12); SA.s.z = -1.3; SA.s.facing = 1;
+    let whip = true, n = 0;
+    G.E.tickFns.push(() => { if (!whip) return true; if (G.E.tick % 6 === 0) { n++; G.pose(SA.s, n % 2 ? 'sword' : 'stand'); if (n % 2) G.SFX.thud(); } });
+    await G.say(SA.s, '(Detrás de los árboles) ¡Uno! ¡Ay! ¡Dos! ¡Ay, ay, ay! ¡Tres!');
+    await G.look('Mantén presionado el ojo para mirar detrás de los árboles');
+    await G.narr('Sancho no se pegaba a sí mismo: ¡le pegaba a los troncos de los árboles! Y a cada golpe suspiraba tan fuerte que parecía que se le iba el alma.', 4.2);
+    const c2 = await G.choose([{ t: 'Guardar el secreto de Sancho', sub: 'Quijote está feliz', k: 'v' }, { t: 'Que pare', sub: '«Basta por hoy, amigo»', k: 's' }]);
+    G.jar(c2 ? 's' : 'v');
+    await G.say(QA.q, c2 ? '¡Basta, Sancho! No quiero que te hagas daño. Dulcinea puede esperar una noche más.' : '(Feliz) ¡Ánimo, Sancho! ¡Cada azote es un paso más para desencantar a mi señora!');
+    whip = c2 ? false : whip;
+    await G.say(SA.s, c2 ? '(Soltando el cinturón) Como mande, señor. Los árboles se lo van a agradecer.' : '¡Ay! ¡Mil! ¡Ay! (…Pobres árboles.)');
+    whip = false; G.pose(SA.s, 'stand');
   },
 },
 {

@@ -301,6 +301,11 @@ export const SFX = {
   splash() { noiseHit(0, .6, 1800, 300, .35, 'lowpass'); },
   chain() { for (let i = 0; i < 5; i++) noiseHit(i * .07, .05, 4500, 3000, .12, 'highpass'); },
   bell() { if (!AU.c) return; [1, 2.76, 5.4].forEach((m, i) => tone(330 * m, 0, 2 - i * .5, .07, 'sine')); },
+  jingle() { if (!AU.c) return; for (let i = 0; i < 4; i++) [1, 2.76].forEach(m => tone(1400 * m * R(.97, 1.03), i * .06, .3, .025, 'sine')); },
+  meow() { if (!AU.c) return; const f = R(520, 700); tone(f, 0, .18, .06, 'sawtooth', f * 1.4); tone(f * 1.4, .16, .4, .06, 'sawtooth', f * .8); },
+  oink() { if (!AU.c) return; tone(R(110, 150), 0, .2, .12, 'sawtooth', R(80, 100)); noiseHit(0, .18, 700, 300, .14, 'lowpass'); },
+  water() { noiseHit(0, 1.4, 700, 500, .18, 'lowpass', 1); },
+  bonk() { if (!AU.c) return; tone(95, 0, .3, .35, 'sine', 45); noiseHit(0, .12, 900, 200, .35, 'lowpass'); noiseHit(.02, .08, 2200, 1500, .12); },
 };
 // voces de muñeco: murmullos sin palabras, una sílaba por palabra
 export function voice(pitch, when = 0, word = 'la') {
