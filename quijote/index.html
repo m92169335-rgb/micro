@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1a120c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>El Caballero de los Gigantes</title>
+<meta name="claude:search" content="Videojuego stop motion de Don Quijote con muñecos de madera tallada en una maqueta de La Mancha. Ves el mundo como Quijote (gigantes, castillos, ejércitos) y con un botón lo ves como Sancho (molinos, posadas, ovejas). Tres actos, 23 aventuras del libro de Cervantes, mapa, páginas perdidas y tres finales.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&family=IM+Fell+English+SC&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#2a1a10;--paper:#efe2c4;--paper2:#e3d1aa;--gold:#c9973a;--blue:#3d6c9e;--red:#8e2b20;--safeB:env(safe-area-inset-bottom,0px);--safeT:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#120c08;color:var(--ink);font-family:'IM Fell English',Georgia,serif;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:none}
+#gl{position:fixed;inset:0;width:100%;height:100%;display:block}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;min-height:44px}
+button:focus-visible{outline:3px solid #ffd27a;outline-offset:3px}
+.paper{background:var(--paper);background-image:radial-gradient(ellipse at 30% 20%,rgba(255,250,235,.55),transparent 60%),radial-gradient(ellipse at 80% 90%,rgba(150,105,50,.22),transparent 55%),repeating-linear-gradient(0deg,rgba(90,60,30,.035) 0 2px,transparent 2px 5px);box-shadow:0 10px 40px rgba(0,0,0,.45),inset 0 0 40px rgba(120,80,30,.35)}
+.hidden{display:none!important}
+.sc{font-family:'IM Fell English SC',Georgia,serif;letter-spacing:.02em}
+
+/* HUD */
+#hud{position:fixed;left:0;right:0;top:0;padding:calc(10px + var(--safeT)) 14px 0;display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none;z-index:5}
+.jar{display:flex;align-items:center;gap:8px;pointer-events:auto}
+.jar svg{width:44px;height:58px;filter:drop-shadow(0 3px 6px rgba(0,0,0,.4))}
+.jar span{font-size:15px;color:#fff6e4;text-shadow:0 1px 4px rgba(0,0,0,.8);line-height:1.1}
+.jar span b{display:block;font-family:'IM Fell English SC',Georgia,serif;font-weight:400;font-size:17px}
+#hudR{display:flex;align-items:flex-start;gap:10px}
+#pages{pointer-events:auto;display:flex;align-items:center;gap:6px;padding:6px 12px;border-radius:99px;background:rgba(30,18,10,.55);color:#f6e8cc;font-size:16px;min-height:44px}
+#pages svg{width:18px;height:22px}
+#pauseB{pointer-events:auto;width:44px;height:44px;border-radius:50%;background:rgba(30,18,10,.55);color:#f6e8cc;font-size:20px;display:grid;place-items:center}
+
+/* botón de ojos */
+#eyeB{position:fixed;right:max(18px,env(safe-area-inset-right,0px));bottom:calc(20px + var(--safeB));width:92px;height:92px;border-radius:50%;z-index:6;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;color:var(--ink);transition:transform .08s;touch-action:none}
+#eyeB svg{width:52px;height:40px}
+#eyeB small{font-size:12px;line-height:1;margin-top:2px}
+#eyeB.on{transform:scale(.93);background:#f8eed6}
+#eyeB.nudge{animation:nudge 1.2s ease-in-out infinite}
+@keyframes nudge{0%,100%{box-shadow:0 0 0 0 rgba(255,215,130,.85),0 10px 40px rgba(0,0,0,.45)}50%{box-shadow:0 0 0 14px rgba(255,215,130,0),0 10px 40px rgba(0,0,0,.45)}}
+
+/* caminar */
+#walkPad{position:fixed;left:max(14px,env(safe-area-inset-left,0px));bottom:calc(20px + var(--safeB));display:flex;gap:10px;z-index:6}
+#walkPad button{width:74px;height:74px;border-radius:50%;font-size:30px;display:grid;place-items:center}
+#walkPad button.on{transform:scale(.93);background:#f8eed6}
+
+/* diálogo */
+#dlg{position:fixed;left:50%;bottom:calc(18px + var(--safeB));transform:translateX(-50%);width:min(720px,calc(100% - 28px));padding:14px 22px 16px;border-radius:6px;z-index:7;min-height:92px;cursor:pointer}
+#dlg.withEye{width:min(720px,calc(100% - 150px));transform:translateX(calc(-50% - 50px))}
+#dlgN{font-family:'IM Fell English SC',Georgia,serif;font-size:19px;color:var(--red);margin-bottom:2px}
+#dlgT{font-size:21px;line-height:1.32;min-height:56px}
+#dlgT i{color:#5a3a22}
+#dlgMore{position:absolute;right:14px;bottom:8px;font-size:18px;color:var(--red);animation:bob 1s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(3px)}}
+#narr{position:fixed;left:50%;top:calc(70px + var(--safeT));transform:translateX(-50%);width:min(640px,calc(100% - 40px));text-align:center;font-style:italic;font-size:21px;line-height:1.35;color:#fff4dd;text-shadow:0 2px 10px rgba(0,0,0,.85),0 0 2px rgba(0,0,0,.9);z-index:6;pointer-events:none;transition:opacity .4s}
+
+/* decisiones */
+#choices{position:fixed;left:50%;bottom:calc(130px + var(--safeB));transform:translateX(-50%);display:flex;gap:12px;z-index:8;width:min(720px,calc(100% - 28px));justify-content:center;flex-wrap:wrap}
+#choices button{flex:1 1 0;min-width:200px;padding:14px 18px;border-radius:6px;font-size:20px;line-height:1.2;text-align:left;display:flex;align-items:center;gap:12px}
+#choices button .ic{flex:none;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font-size:20px;color:#fff}
+#choices button .v{background:var(--gold)}
+#choices button .s{background:var(--blue)}
+#choices button .n{background:#7a6a58}
+#choices button small{display:block;font-size:15px;color:#6a4a30;margin-top:2px}
+#choices button:active{transform:translateY(2px)}
+
+/* minijuegos */
+#mini{position:fixed;left:50%;top:calc(64px + var(--safeT));transform:translateX(-50%);z-index:8;width:min(560px,calc(100% - 28px));padding:16px 20px;border-radius:6px;text-align:center}
+#miniT{font-size:21px;margin-bottom:10px}
+#bar{position:relative;height:34px;border-radius:4px;background:linear-gradient(#b48a5a,#8a6238);box-shadow:inset 0 2px 6px rgba(0,0,0,.4);overflow:hidden}
+#bar .zone{position:absolute;top:0;bottom:0;background:linear-gradient(#f6d27a,#d9a640);box-shadow:0 0 12px rgba(255,220,120,.8)}
+#bar .tick{position:absolute;top:0;bottom:0;width:1px;background:rgba(40,20,10,.35)}
+#bar .mark{position:absolute;top:-4px;bottom:-4px;width:10px;margin-left:-5px;background:#2a1a10;border-radius:3px;box-shadow:0 0 0 2px #f6ead0}
+#miniHint{font-size:16px;color:#6a4a30;margin-top:8px}
+#miniTries{display:flex;gap:6px;justify-content:center;margin-top:8px;font-size:18px}
+#miniGo{margin-top:12px;padding:12px 28px;border-radius:99px;background:var(--ink);color:var(--paper);font-size:20px}
+.opts{display:flex;flex-direction:column;gap:8px;margin-top:6px}
+.opts button{padding:12px 16px;border-radius:6px;background:rgba(255,250,235,.6);border:1px solid rgba(90,60,30,.3);font-size:19px;text-align:left}
+.opts button.good{background:#d9ecc8;border-color:#5a8a3a}
+.opts button.bad{background:#f0cfc4;border-color:#a04a3a}
+
+/* tarjetas de capítulo */
+#card{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;transition:opacity .6s;background:rgba(10,6,4,.6)}
+#card .pg{width:min(560px,88vw);padding:42px 36px 38px;text-align:center;border-radius:4px;transform:rotate(-.6deg)}
+#cardK{font-size:16px;letter-spacing:.2em;color:var(--red);text-transform:uppercase}
+#cardT{font-family:'IM Fell English SC',Georgia,serif;font-size:clamp(30px,6vw,44px);line-height:1.05;margin:10px 0 12px}
+#cardS{font-style:italic;font-size:19px;line-height:1.4;color:#4a3020}
+.orn{font-size:26px;color:var(--gold);margin:6px 0}
+
+/* pantallas: título, mapa, pausa, final */
+.screen{position:fixed;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;padding:20px}
+#title{background:radial-gradient(ellipse at center,rgba(20,12,8,.1),rgba(10,6,4,.75))}
+#title .pg{width:min(520px,92vw);padding:34px 30px 28px;text-align:center;border-radius:4px}
+#title h1{font-family:'IM Fell English SC',Georgia,serif;font-weight:400;font-size:clamp(34px,7vw,52px);line-height:.98;margin:6px 0 8px;color:var(--ink)}
+#title .by{font-style:italic;font-size:18px;color:#5a3a22}
+#title .lead{font-size:19px;line-height:1.35;margin:16px auto 6px;max-width:400px}
+.btns{display:flex;flex-direction:column;gap:10px;margin:18px auto 0;max-width:300px}
+.btn{padding:13px 20px;border-radius:99px;font-size:21px;background:var(--ink);color:var(--paper);box-shadow:0 4px 14px rgba(0,0,0,.3)}
+.btn.alt{background:transparent;color:var(--ink);border:1.5px solid rgba(42,26,16,.5);box-shadow:none}
+.small{font-size:15px;color:#6a4a30;margin-top:14px}
+#map{background:rgba(10,6,4,.78)}
+#map .pg{position:relative;width:min(980px,96vw);height:min(640px,90vh);border-radius:4px;padding:14px}
+#mapC{position:absolute;inset:0;width:100%;height:100%}
+#mapHead{position:absolute;left:20px;top:14px;right:20px;display:flex;justify-content:space-between;align-items:center;pointer-events:none}
+#mapHead h2{font-family:'IM Fell English SC',Georgia,serif;font-weight:400;margin:0;font-size:clamp(22px,4vw,32px)}
+#mapHead button{pointer-events:auto}
+#mapInfo{position:absolute;right:16px;bottom:16px;width:min(330px,calc(100% - 32px));text-align:center;padding:10px 16px;border-radius:6px}
+#mapInfo h3{margin:0;font-family:'IM Fell English SC',Georgia,serif;font-weight:400;font-size:24px}
+#mapInfo p{margin:4px 0 10px;font-size:17px;font-style:italic;color:#4a3020}
+.node{position:absolute;transform:translate(-50%,-50%);width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-size:17px;font-family:'IM Fell English SC',Georgia,serif}
+.node.done{background:#7a5a3a;color:#f6e8cc;box-shadow:0 0 0 3px #efe2c4}
+.node.next{background:var(--red);color:#fff;box-shadow:0 0 0 3px #efe2c4;animation:nudge 1.4s infinite}
+.node.locked{background:rgba(90,60,30,.25);color:rgba(42,26,16,.45);cursor:default}
+.node.sel{outline:3px solid var(--gold);outline-offset:3px}
+.node .pgk{position:absolute;right:-6px;top:-6px;width:16px;height:20px}
+#pause .pg,#end .pg{width:min(480px,92vw);padding:28px;text-align:center;border-radius:4px}
+#pause h2,#end h2{font-family:'IM Fell English SC',Georgia,serif;font-weight:400;font-size:34px;margin:0 0 6px}
+#endT{font-size:20px;line-height:1.4;font-style:italic;color:#4a3020}
+#toast{position:fixed;left:50%;top:calc(80px + var(--safeT));transform:translateX(-50%);padding:10px 18px;border-radius:6px;z-index:12;font-size:19px;display:flex;align-items:center;gap:10px;transition:opacity .4s}
+#toast svg{width:22px;height:28px}
+#rot{position:fixed;left:50%;bottom:calc(140px + var(--safeB));transform:translateX(-50%);padding:8px 14px;border-radius:99px;background:rgba(30,18,10,.7);color:#f6e8cc;font-size:15px;z-index:9;pointer-events:none;transition:opacity .5s;white-space:nowrap}
+#load{position:fixed;inset:0;z-index:40;display:flex;align-items:center;justify-content:center;background:#120c08;color:#d9c29a;font-size:22px;font-style:italic;transition:opacity .6s}
+
+@media (max-width:600px){
+  #dlgT{font-size:18px}#dlgN{font-size:17px}
+  #dlg{padding:12px 16px 14px}
+  #dlg.withEye{width:calc(100% - 128px);transform:translateX(calc(-50% - 50px))}
+  #eyeB{width:80px;height:80px}
+  #choices button{min-width:0;font-size:18px}
+  #choices{bottom:calc(122px + var(--safeB))}
+  #narr{font-size:18px}
+  .jar svg{width:36px;height:48px}.jar span{font-size:13px}.jar span b{font-size:15px}
+}
+@media (max-height:500px){
+  #dlg{padding:8px 16px 10px;min-height:70px}#dlgT{font-size:17px;min-height:44px}
+  #choices{bottom:calc(96px + var(--safeB))}#choices button{padding:9px 14px;font-size:17px}
+  #eyeB{width:76px;height:76px}
+  #walkPad button{width:62px;height:62px}
+  #narr{top:calc(54px + var(--safeT));font-size:17px;width:min(560px,calc(100% - 400px))}
+  #mini{top:calc(54px + var(--safeT));padding:10px 14px}
+}
+@media (prefers-reduced-motion:reduce){#eyeB.nudge,.node.next,#dlgMore{animation:none}}
+</style>
+</head>
+<body>
+<canvas id="gl"></canvas>
+
+<div id="hud" class="hidden">
+  <div class="jar" id="jarV" aria-label="Valentía"><svg viewBox="0 0 44 58"><defs><clipPath id="cv"><path d="M10 14h24v4c6 4 8 10 8 18v14c0 4-3 6-7 6H9c-4 0-7-2-7-6V36c0-8 2-14 8-18z"/></clipPath></defs><rect x="0" y="0" width="44" height="58" fill="rgba(255,250,235,.25)" clip-path="url(#cv)"/><rect id="jarVf" x="0" y="58" width="44" height="0" fill="#e0a83c" clip-path="url(#cv)"/><path d="M10 14h24v4c6 4 8 10 8 18v14c0 4-3 6-7 6H9c-4 0-7-2-7-6V36c0-8 2-14 8-18z" fill="none" stroke="#f6ead0" stroke-width="2"/><rect x="9" y="6" width="26" height="9" rx="2" fill="#8a5a2a" stroke="#f6ead0" stroke-width="1.5"/></svg><span><b>Valentía</b><em id="jarVn">0</em></span></div>
+  <div id="hudR">
+    <div class="jar" id="jarS" aria-label="Sensatez"><span style="text-align:right"><b>Sensatez</b><em id="jarSn">0</em></span><svg viewBox="0 0 44 58"><defs><clipPath id="cs"><path d="M10 14h24v4c6 4 8 10 8 18v14c0 4-3 6-7 6H9c-4 0-7-2-7-6V36c0-8 2-14 8-18z"/></clipPath></defs><rect x="0" y="0" width="44" height="58" fill="rgba(255,250,235,.25)" clip-path="url(#cs)"/><rect id="jarSf" x="0" y="58" width="44" height="0" fill="#5d8fc4" clip-path="url(#cs)"/><path d="M10 14h24v4c6 4 8 10 8 18v14c0 4-3 6-7 6H9c-4 0-7-2-7-6V36c0-8 2-14 8-18z" fill="none" stroke="#f6ead0" stroke-width="2"/><rect x="9" y="6" width="26" height="9" rx="2" fill="#8a5a2a" stroke="#f6ead0" stroke-width="1.5"/></svg></div>
+    <div id="pages" aria-label="Páginas encontradas"><svg viewBox="0 0 18 22"><path d="M1 1h11l5 5v15H1z" fill="#efe2c4" stroke="#8a6a3a"/><path d="M4 8h9M4 11h9M4 14h7" stroke="#8a6a3a"/></svg><span id="pagesN">0/23</span></div>
+    <button id="pauseB" aria-label="Pausa">❚❚</button>
+  </div>
+</div>
+
+<div id="narr"></div>
+<div id="dlg" class="paper hidden" role="button" aria-live="polite"><div id="dlgN"></div><div id="dlgT"></div><div id="dlgMore">▾</div></div>
+<div id="choices" class="hidden"></div>
+<div id="mini" class="paper hidden"></div>
+
+<button id="eyeB" class="paper hidden" aria-label="Mantén presionado para ver como Sancho"><svg id="eyeIc" viewBox="0 0 52 40"></svg><small id="eyeL">Ojos de Sancho</small></button>
+<div id="walkPad" class="hidden"><button class="paper" id="wL" aria-label="Caminar a la izquierda">◂</button><button class="paper" id="wR" aria-label="Caminar a la derecha">▸</button></div>
+
+<div id="toast" class="paper hidden"></div>
+<div id="rot" class="hidden">Gira el teléfono para ver mejor la maqueta</div>
+
+<div id="card" class="hidden"><div class="pg paper"><div id="cardK"></div><div class="orn">❦</div><div id="cardT"></div><div id="cardS"></div></div></div>
+
+<div id="title" class="screen hidden"><div class="pg paper">
+  <div class="by">Una aventura de Don Quijote de la Mancha</div>
+  <h1>El Caballero<br>de los Gigantes</h1>
+  <div class="orn">❦</div>
+  <p class="lead">Quijote ve gigantes donde hay molinos. Mantén presionado el sombrero de Sancho para ver qué es de verdad, y decide a quién le haces caso.</p>
+  <div class="btns">
+    <button class="btn" id="bNew">Empezar el libro</button>
+    <button class="btn alt hidden" id="bCont">Seguir leyendo</button>
+    <button class="btn alt" id="bMap">Mapa de aventuras</button>
+  </div>
+  <p class="small">Usa audífonos · En compu: flechas, barra espaciadora y Enter</p>
+</div></div>
+
+<div id="map" class="screen hidden"><div class="pg paper">
+  <canvas id="mapC"></canvas>
+  <div id="mapHead"><h2>La Mancha</h2><button class="btn alt" id="mapBack" style="padding:6px 16px;font-size:17px">Cerrar</button></div>
+  <div id="mapNodes"></div>
+  <div id="mapInfo" class="paper hidden"><h3 id="miT"></h3><p id="miS"></p><button class="btn" id="miGo" style="padding:10px 26px;font-size:19px">Jugar</button></div>
+</div></div>
+
+<div id="pause" class="screen hidden"><div class="pg paper">
+  <h2>Pausa</h2><div class="orn">❦</div>
+  <div class="btns">
+    <button class="btn" id="pRes">Seguir</button>
+    <button class="btn alt" id="pRestart">Repetir esta aventura</button>
+    <button class="btn alt" id="pMap">Mapa de aventuras</button>
+    <button class="btn alt" id="pSnd">Sonido: sí</button>
+  </div>
+</div></div>
+
+<div id="end" class="screen hidden"><div class="pg paper">
+  <div class="by" id="endK">Fin</div>
+  <h2 id="endH"></h2><div class="orn">❦</div>
+  <p id="endT"></p>
+  <p class="small" id="endStats"></p>
+  <div class="btns"><button class="btn" id="eMap">Mapa de aventuras</button><button class="btn alt" id="eTitle">Volver a la portada</button></div>
+</div></div>
+
+<div id="load">Tallando a Don Quijote…</div>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

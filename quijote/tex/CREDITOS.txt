@@ -1,0 +1,7 @@
+Texturas escaneadas de Poly Haven (CC0, dominio público), https://polyhaven.com
+- madera.jpg: "Okoume Veneer" (Jenelle van Heerden), recoloreada
+- rough_linen.jpg: "Rough Linen"
+- white_plaster_rough_01.jpg: "White Plaster Rough 01"
+- metal_plate.jpg: "Metal Plate"
+- dirt.jpg: "Dirt"
+Todo lo demás (muñecos, escenarios, música y sonidos) está hecho con código.
