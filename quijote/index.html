@@ -118,6 +118,9 @@ button:focus-visible{outline:3px solid #ffd27a;outline-offset:3px}
 #pause .pg,#end .pg{width:min(480px,92vw);padding:28px;text-align:center;border-radius:4px}
 #pause h2,#end h2{font-family:'IM Fell English SC',Georgia,serif;font-weight:400;font-size:34px;margin:0 0 6px}
 #endT{font-size:20px;line-height:1.4;font-style:italic;color:#4a3020}
+#goal{position:fixed;left:50%;top:calc(14px + var(--safeT));transform:translateX(-50%);z-index:6;padding:7px 16px 7px 12px;border-radius:999px;background:rgba(30,18,10,.72);color:#fff4dd;font-size:18px;display:flex;align-items:center;gap:8px;white-space:nowrap;pointer-events:none;box-shadow:0 2px 10px rgba(0,0,0,.35)}
+#goal svg{width:20px;height:20px;flex:none}
+#goal b{color:#ffd27a;font-weight:400}
 #toast{position:fixed;left:50%;top:calc(80px + var(--safeT));transform:translateX(-50%);padding:10px 18px;border-radius:6px;z-index:12;font-size:19px;display:flex;align-items:center;gap:10px;transition:opacity .4s}
 #toast svg{width:22px;height:28px}
 #rot{position:fixed;left:50%;bottom:calc(140px + var(--safeB));transform:translateX(-50%);padding:8px 14px;border-radius:99px;background:rgba(30,18,10,.7);color:#f6e8cc;font-size:15px;z-index:9;pointer-events:none;transition:opacity .5s;white-space:nowrap}
@@ -138,6 +141,7 @@ button:focus-visible{outline:3px solid #ffd27a;outline-offset:3px}
   #choices{bottom:calc(96px + var(--safeB))}#choices button{padding:9px 14px;font-size:17px}
   #eyeB{width:76px;height:76px}
   #walkPad button{width:62px;height:62px}
+  #goal{font-size:15px;padding:5px 12px 5px 9px;top:calc(10px + var(--safeT))}
   .node{width:34px;height:34px;font-size:14px}
   #mapInfo{width:min(270px,calc(100% - 32px));padding:6px 12px}#mapInfo h3{font-size:18px}#mapInfo p{font-size:14px;margin:2px 0 6px}
   #narr{top:calc(54px + var(--safeT));font-size:17px;width:min(560px,calc(100% - 400px))}
@@ -158,6 +162,7 @@ button:focus-visible{outline:3px solid #ffd27a;outline-offset:3px}
   </div>
 </div>
 
+<div id="goal" class="hidden"></div>
 <div id="narr"></div>
 <div id="dlg" class="paper hidden" role="button" aria-live="polite"><div id="dlgN"></div><div id="dlgT"></div><div id="dlgMore">▾</div></div>
 <div id="choices" class="hidden"></div>

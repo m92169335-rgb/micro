@@ -558,6 +558,12 @@ export function pig() {
   for (const [x, z] of [[-.07, .13], [.07, .13], [-.07, -.13], [.07, -.13]]) mk(cyl(.025, .025, .14, 6), pk, body, x, .07, z);
   return { kind: 'sheep', root, body, J: {} };
 }
+export function marker() { // flecha dorada que señala lo que se puede recoger
+  const g = new THREE.Group();
+  const c = mk(new THREE.ConeGeometry(.09, .2, 4), M.gold, g, 0, 0, 0, false); c.rotation.x = Math.PI;
+  mk(new THREE.TorusGeometry(.07, .012, 6, 14), M.gold, g, 0, .16, 0, false);
+  return g;
+}
 export function page() { // página perdida del manuscrito
   const g = new THREE.Group(); const p = mk(new THREE.PlaneGeometry(.22, .3), M.paper, g, 0, .2, 0, false); p.rotation.x = -.3; g.userData.sheet = p; return g;
 }

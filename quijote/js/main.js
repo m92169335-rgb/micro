@@ -114,7 +114,8 @@ function narr(text, secs = 3.5) {
 function choose(opts) {
   const c = $('choices'); c.innerHTML = '';
   return new Promise(ok => {
-    const pickI = i => { keyChoice = () => {}; show(c, false); SFX.click(); ok(i); };
+    goal('Decide <b>qué hacer</b>');
+    const pickI = i => { keyChoice = () => {}; show(c, false); goal(null); SFX.click(); ok(i); };
     opts.forEach((o, i) => {
       const b = document.createElement('button'); b.className = 'paper';
       const ic = o.k === 'v' ? '⚔' : o.k === 's' ? '☂' : '•';
@@ -148,7 +149,7 @@ function eyes(on, mode = 'sancho') {
 }
 // espera a que el jugador mire con los ojos de Sancho un ratito
 async function look(prompt = 'Mantén presionado el sombrero de Sancho', need = 10) {
-  eyes(true, E.eyesMode || 'sancho'); $('eyeB').classList.add('nudge');
+  eyes(true, E.eyesMode || 'sancho'); $('eyeB').classList.add('nudge'); goal(E.eyesMode === 'detras' ? 'Descubre <b>el truco</b>' : 'Descubre <b>qué es de verdad</b>');
   const n = $('narr'); n.innerHTML = prompt; n.style.opacity = 1;
   let held = 0, t0 = E.tick;
   await untilTick(() => {
@@ -156,7 +157,7 @@ async function look(prompt = 'Mantén presionado el sombrero de Sancho', need = 
     if (E.eyes.v === 1) held++;
     return held >= need && E.eyes.v < 1 || (AUTO && E.tick - t0 > 20);
   });
-  $('eyeB').classList.remove('nudge'); n.style.opacity = 0;
+  $('eyeB').classList.remove('nudge'); n.style.opacity = 0; goal(null);
   if (AUTO) E.eyes.target = 0;
 }
 
@@ -263,7 +264,7 @@ function tapGame({ title, items, secs = 8 }) {
 
 /* ---------- caminar: el jugador lleva a Quijote ---------- */
 function walkSection(A, toX, hint = TOUCH ? 'Mantén presionado ▸ para avanzar' : 'Avanza con la flecha →') {
-  show('walkPad', TOUCH); const n = $('narr'); n.innerHTML = hint; n.style.opacity = 1;
+  show('dlg', false); goal('Sigue el camino: <b>busca la aventura</b>'); show('walkPad', TOUCH); const n = $('narr'); n.innerHTML = hint; n.style.opacity = 1;
   const who = A.mount || A;
   return untilTick(() => {
     const d = AUTO ? 1 : input.dir;
@@ -271,7 +272,33 @@ function walkSection(A, toX, hint = TOUCH ? 'Mantén presionado ▸ para avanzar
     else { who.target = null; who.P.walking = false; }
     const cp = G._companion; if (cp && cp !== who) { const want = who.x - 1.5; if (Math.abs(cp.x - want) > .25) { cp.target = want; cp.speed = .16; } }
     setCam(who.x + 1.4, E.cam.ty, E.cam.tw, E.cam.th);
-    if (who.x >= toX - .01) { who.target = null; who.P.walking = false; show('walkPad', false); input.dir = 0; n.style.opacity = 0; return true; }
+    if (who.x >= toX - .01) { goal(null); who.target = null; who.P.walking = false; show('walkPad', false); input.dir = 0; n.style.opacity = 0; return true; }
+  });
+}
+
+/* ---------- objetivo en pantalla ---------- */
+const GOAL_SVG = '<svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="8" fill="none" stroke="#ffd27a" stroke-width="2"/><circle cx="10" cy="10" r="4" fill="none" stroke="#ffd27a" stroke-width="2"/><circle cx="10" cy="10" r="1.4" fill="#ffd27a"/></svg>';
+function goal(html) {
+  const g = $('goal'); if (!html) return show(g, false);
+  const was = !g.classList.contains('hidden') && g.innerHTML;
+  g.innerHTML = GOAL_SVG + `<span>${html}</span>`; show(g);
+  if (was !== g.innerHTML) g.animate([{ transform: 'translateX(-50%) scale(1.15)' }, { transform: 'translateX(-50%) scale(1)' }], { duration: 350 });
+}
+// caminar libre por la maqueta y recoger cosas marcadas con una flecha dorada
+function explore(A, items, { hint, minX = -999, maxX = 999, camK = .6 } = {}) {
+  show('dlg', false); show('walkPad', TOUCH); const n = $('narr'); const sp0 = A.speed; A.speed = .16;
+  n.innerHTML = hint || (TOUCH ? 'Camina con ◂ ▸ hasta las flechas doradas' : 'Camina con las flechas ← → hasta las flechas doradas'); n.style.opacity = 1;
+  const marks = items.map(it => { const m = W.marker(); place(m, it.x, it.z ?? A.z, { y: it.my ?? 2.2, boil: false }); return m; });
+  let left = items.length;
+  return untilTick(() => {
+    let d = input.dir;
+    if (AUTO) { const nx = items.find(i => !i.got); d = nx ? (Math.sign(nx.x - A.x) || 1) : 0; }
+    if (d) { const nx = clamp(A.x + d * .14, minX, maxX); if (nx !== A.x) { A.target = nx; A.facing = d; } }
+    else { A.target = null; A.P.walking = false; }
+    marks.forEach((m, i) => { m.position.y = (items[i].my ?? 2.2) + Math.abs(Math.sin(E.tick * .5)) * .12; m.rotation.y = E.tick * .3; });
+    for (const [i, it] of items.entries()) if (!it.got && Math.abs(A.x - it.x) < .45) { it.got = true; left--; marks[i].visible = false; SFX.coin(items.length - left); n.style.opacity = 0; it.onGet && it.onGet(); }
+    setCam(A.x * camK, E.cam.ty, E.cam.tw, E.cam.th);
+    if (!left) { A.speed = sp0; A.target = null; A.P.walking = false; show('walkPad', false); input.dir = 0; n.style.opacity = 0; marks.forEach(m => m.removeFromParent()); return true; }
   });
 }
 
@@ -334,7 +361,7 @@ const G = {
   prop: (o, x, z, opt) => place(o, x, z, opt), dual: (q, s, x, z, opt) => place(W.dual(q, s), x, z, opt),
   quijote, sancho, rocinante, rucio, npc, twin, mount, dismount,
   walk: walkTo, wait: s => wait(sec(s)), ticks: wait, cam: (x, y, w, h) => setCam(x, y ?? E.cam.ty, w ?? E.cam.tw, h ?? E.cam.th), camSnap: (x, y, w, h) => setCam(x, y ?? E.cam.ty, w ?? E.cam.tw, h ?? E.cam.th, true),
-  say, narr, choose, jar, look, eyes, timing, holdGame, quiz, balance, tapGame, walkSection, page,
+  say, narr, choose, jar, look, eyes, timing, holdGame, quiz, balance, tapGame, walkSection, page, goal, explore, TOUCH,
   pose: P, hop, tumble, laydown, shake, spin, dust, stars, clickable, unclick,
   env: setEnv, fade: fadeTo, light: k => { E.lightK = k; E.lightDirty = true; },
   eyesTo: v => { E.eyes.target = v; return untilTick(() => E.eyes.v === v); },
@@ -348,8 +375,9 @@ async function play(i) {
   // tarjeta de acto al entrar a su primera aventura
   const first = STORY.findIndex(s => s.act === CUR.act) === i;
   E.fade = 0; E.fadeTarget = 0;
-  if (first) await card(ACTS[CUR.act - 1].k, ACTS[CUR.act - 1].t, ACTS[CUR.act - 1].s);
-  await card(`Capítulo ${i + 1}`, CUR.title, CUR.sub, 2.4);
+  // una sola tarjeta: al empezar un acto, el acto y el capítulo juntos
+  if (first) await card(`${ACTS[CUR.act - 1].k} · Capítulo ${i + 1}`, CUR.title, ACTS[CUR.act - 1].s, 3.6);
+  else await card(`Capítulo ${i + 1}`, CUR.title, CUR.sub, 2.4);
   reseed(1000 + i * 31);
   setMood(CUR.mood || 'q'); windSet(CUR.wind ?? .05);
   try {
@@ -364,7 +392,7 @@ async function play(i) {
   if (CUR.ending) return ending();
   openMap(i + 1);
 }
-function hideAll() { ['dlg', 'choices', 'mini', 'walkPad'].forEach(s => show(s, false)); eyes(false); $('narr').style.opacity = 0; input.adv = null; keyChoice = () => {}; }
+function hideAll() { ['dlg', 'choices', 'mini', 'walkPad', 'goal'].forEach(s => show(s, false)); eyes(false); $('narr').style.opacity = 0; input.adv = null; keyChoice = () => {}; }
 function card(k, t, s, secs = 3.2) {
   $('cardK').textContent = k; $('cardT').textContent = t; $('cardS').textContent = s || '';
   const c = $('card'); show(c); c.style.opacity = 1; SFX.page();

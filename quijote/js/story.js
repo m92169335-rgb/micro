@@ -44,66 +44,87 @@ const knight = { s: .95, w: .9, armor: true, hat: 'helmetFull', item: 'lance' };
 export const STORY = [
 /* ======================= PRIMER ACTO ======================= */
 {
-  id: 'biblioteca', act: 1, title: 'Un lugar de La Mancha', sub: 'Alonso Quijano lee libros de caballerías día y noche, hasta que se le seca el cerebro.', map: [0.07, 0.8], mood: 's', wind: 0,
+  id: 'biblioteca', act: 1, title: 'Un lugar de La Mancha', sub: 'Alonso Quijano lee tantos libros de caballerías que decide hacerse caballero.', map: [0.07, 0.8], mood: 's', wind: 0,
   async run(G) {
-    const { W, prop, dual } = G;
+    const { W, prop, dual, THREE } = G;
     G.scene('interior', [0, 1.3, 7]);
+    // empieza viendo la casa tal como es; con cada cosa que se pone, la ve más como en sus libros
     G.E.eyes.v = 1; G.E.eyes.target = 1;
-    prop(W.bookshelf(2.6), -1.6, -1.6); prop(W.bookshelf(1.8), 1.6, -1.6);
-    prop(W.table(1.3), .1, -.3); const ch = W.chair(); prop(ch, -.65, -.3, { ry: Math.PI / 2 });
-    W.mk(W.cyl(.035, .035, .22, 10), G.paint('#f1e6c8', .6), G.E.world, .35, .92, -.25); W.mk(W.cyl(.07, .08, .03, 12), G.M.brass, G.E.world, .35, .82, -.25);
-    W.mk(new G.THREE.ConeGeometry(.025, .08, 8), G.M.fire, G.E.world, .35, 1.08, -.25, false);
     room(G);
-    const candle = new G.THREE.PointLight('#ffb35a', 2.5, 4, 1.5); candle.position.set(.3, 1.2, -.2); G.E.world.add(candle);
-    // tres cosas del cuarto que la imaginación transforma
-    const broom = new G.THREE.Group(); W.mk(W.cyl(.02, .02, 1.5, 6), G.M.woodRaw, broom, 0, .75, 0); W.mk(new G.THREE.ConeGeometry(.16, .35, 10), G.paint('#c9a65a', .95), broom, 0, .15, 0); broom.rotation.z = .12;
-    const lanceQ = new G.THREE.Group(); W.mk(W.cyl(.02, .025, 1.9, 8), G.M.woodRaw, lanceQ, 0, .95, 0); W.mk(new G.THREE.ConeGeometry(.04, .18, 8), G.M.tin, lanceQ, 0, 1.98, 0); W.mk(new G.THREE.BoxGeometry(.3, .2, .01), G.cloth('#c8372d'), lanceQ, .16, 1.7, 0); lanceQ.rotation.z = .12;
-    dual(lanceQ, broom, 2.8, -.9);
-    const armorS = new G.THREE.Group(), armorQ = new G.THREE.Group();
-    const rusty = G.paint('#7a5a3e', .9);
-    W.mk(W.carve(W.ell(.22, .3, .16), .03), rusty, armorS, 0, 1.5, 0); W.mk(W.carve(W.ell(.13, .14, .13), .02), rusty, armorS, 0, 1.95, 0); W.mk(W.box(.06, .06, .5), G.M.woodDark, armorS, 0, 1.9, -.25);
-    W.mk(W.ell(.22, .3, .16), G.M.gold, armorQ, 0, 1.5, 0); W.mk(W.ell(.14, .15, .14), G.M.gold, armorQ, 0, 1.95, 0); W.mk(W.box(.06, .06, .5), G.M.woodDark, armorQ, 0, 1.9, -.25);
-    dual(armorQ, armorS, -3, -1.2);
-    const cat = W.sheep('#3a3330'); cat.root.scale.setScalar(.7);
-    const dragon = new G.THREE.Group(); const dg = G.paint('#4a8a4a', .5);
+    prop(W.bookshelf(2.6), -1.6, -1.6); prop(W.bookshelf(1.8), 1.4, -1.6);
+    prop(W.table(1.3), .2, -.3); const ch = W.chair(); prop(ch, -.65, -.3, { ry: Math.PI / 2 });
+    W.mk(W.cyl(.035, .035, .22, 10), G.paint('#f1e6c8', .6), G.E.world, .65, .92, -.4); W.mk(W.cyl(.07, .08, .03, 12), G.M.brass, G.E.world, .65, .82, -.4);
+    W.mk(new THREE.ConeGeometry(.025, .08, 8), G.M.fire, G.E.world, .65, 1.08, -.4, false);
+    const candle = new THREE.PointLight('#ffb35a', 2.5, 5, 1.5); candle.position.set(.6, 1.3, -.2); G.E.world.add(candle);
+    // la puerta de la calle
+    W.mk(W.box(1, 2, .08), G.M.woodDark, G.E.world, 4.4, 1, -2.15); W.mk(W.ell(.04, .04, .03), G.M.brass, G.E.world, 4.05, 1, -2.08);
+    // 1) armadura: oxidada / dorada
+    const armorS = new THREE.Group(), armorQ = new THREE.Group(), rusty = G.paint('#7a5a3e', .9);
+    for (const [g, m] of [[armorS, rusty], [armorQ, G.M.gold]]) { W.mk(W.carve(W.ell(.22, .3, .16), .03), m, g, 0, 1.2, 0); W.mk(W.carve(W.ell(.13, .14, .13), .02), m, g, 0, 1.65, 0); W.mk(W.cyl(.03, .03, 1.1, 6), G.M.woodDark, g, 0, .55, 0); W.mk(W.cyl(.2, .22, .05, 12), G.M.woodDark, g, 0, .03, 0); }
+    const armor = dual(armorQ, armorS, -3.2, -.9);
+    // 2) yelmo: de cartón / de acero
+    const helmS = new THREE.Group(), helmQ = new THREE.Group();
+    W.mk(W.carve(W.box(.26, .22, .26), .02), G.paint('#b9a27a', .95), helmS, 0, .11, 0); W.mk(W.box(.2, .04, .02), G.M.black, helmS, 0, .12, .135);
+    W.mk(W.carve(new THREE.SphereGeometry(.16, 16, 10, 0, Math.PI * 2, 0, Math.PI * .6), .004), G.M.tin, helmQ, 0, .02, 0); W.mk(W.cyl(.2, .2, .015, 18), G.M.tin, helmQ, 0, .04, 0);
+    const helm = dual(helmQ, helmS, .2, -.3, { y: .82 });
+    // 3) lanza: escoba / lanza con banderín
+    const broom = new THREE.Group(); W.mk(W.cyl(.02, .02, 1.5, 6), G.M.woodRaw, broom, 0, .75, 0); W.mk(new THREE.ConeGeometry(.16, .35, 10), G.paint('#c9a65a', .95), broom, 0, .15, 0); broom.rotation.z = .12;
+    const lanceQ = new THREE.Group(); W.mk(W.cyl(.02, .025, 1.9, 8), G.M.woodRaw, lanceQ, 0, .95, 0); W.mk(new THREE.ConeGeometry(.04, .18, 8), G.M.tin, lanceQ, 0, 1.98, 0); W.mk(new THREE.BoxGeometry(.3, .2, .01), G.cloth('#c8372d'), lanceQ, .16, 1.7, 0); lanceQ.rotation.z = .12;
+    const lance = dual(lanceQ, broom, 3.1, -.8);
+    // el gato que, en la imaginación, es un dragón
+    const cat = W.cat('#3a3330'); cat.root.scale.setScalar(1.6);
+    const dragon = new THREE.Group(); const dg = G.paint('#4a8a4a', .5);
     W.mk(W.carve(W.ell(.18, .15, .32), .02), dg, dragon, 0, .28, 0); W.mk(W.ell(.1, .09, .14), dg, dragon, 0, .42, .3);
-    for (const k of [-1, 1]) { W.mk(W.ell(.018, .018, .015), G.M.bead, dragon, k * .05, .47, .4, false); const wg = W.mk(new G.THREE.ConeGeometry(.14, .3, 4), G.paint('#c8372d', .6), dragon, k * .2, .45, -.05); wg.rotation.z = k * -1.1; }
-    W.mk(new G.THREE.ConeGeometry(.05, .4, 6), dg, dragon, 0, .25, -.42).rotation.x = -1.8;
+    for (const k of [-1, 1]) { W.mk(W.ell(.018, .018, .015), G.M.bead, dragon, k * .05, .47, .4, false); const wg = W.mk(new THREE.ConeGeometry(.14, .3, 4), G.paint('#c8372d', .6), dragon, k * .2, .45, -.05); wg.rotation.z = k * -1.1; }
+    W.mk(new THREE.ConeGeometry(.05, .4, 6), dg, dragon, 0, .25, -.42).rotation.x = -1.8;
     for (const [x, z] of [[-.1, .15], [.1, .15], [-.1, -.15], [.1, -.15]]) W.mk(W.cyl(.03, .03, .16, 6), dg, dragon, x, .08, z);
-    dual(dragon, cat.root, 1.7, .8);
-    const al = G.npc('Alonso Quijano', { s: 1.04, w: .74, headH: 1.32, headW: .8, nose: 1.6, noseW: .8, noseDown: true, beard: '#c9c1b4', beardL: 1.7, beardN: 12, mustache: '#c9c1b4', top: '#5a4a3a', bottom: '#4a3b2c', item: 'book', browAng: .3, smile: .4 }, -.55, -.1, 1);
-    al.pitch = 150; G.pose(al, 'read', { ...G.W.POSE.sit });
-    al.y = .02;
+    dual(dragon, cat.root, 1.6, .9, { ry: -.6 });
     G.page(-1.6, -1.3, 'both', 2.25);
-    await G.narr('En un lugar de La Mancha, de cuyo nombre no quiero acordarme, vivía un hidalgo que se llamaba Alonso Quijano.', 4.5);
-    await G.narr('Leía libros de caballerías de día y de noche: gigantes, dragones, princesas y encantadores.', 4);
-    await G.say(al, '«…y el caballero partió en dos al gigante de un solo golpe». ¡Qué maravilla!');
-    // tocar tres libros para que siga leyendo
-    const books = [];
-    const cols = ['#7a2a22', '#2f4a6b', '#5b6b2f'];
-    for (let i = 0; i < 3; i++) { const b = W.book(cols[i]); prop(b, -2.4 + i * 1.5, .3, { y: 1.5 + (i % 2) * .35, s: 1.8, boil: false }); b.rotation.y = .5; books.push(b); }
-    G.E.tickFns.push(() => { books.forEach((b, i) => { b.position.y = 1.5 + (i % 2) * .35 + Math.sin(G.E.tick * .4 + i) * .06; b.rotation.y = .5 + Math.sin(G.E.tick * .25 + i) * .3; }); return read >= 3; });
-    let read = 0;
-    const steps = [.75, .5, 0];
-    await G.tapGame({ title: 'Toca los libros para que Alonso siga leyendo', items: books.map(b => ({ obj: b, onGet: () => { b.visible = false; G.SFX.page(); G.E.eyes.target = steps[read++]; } })), secs: 40 });
-    G.E.eyes.target = 0;
-    await G.wait(.6);
-    await G.narr('De tanto leer y tan poco dormir, se le secó el cerebro. Y empezó a ver el mundo como en sus libros.', 4.2);
-    G.pose(al, 'stand'); al.y = 0; await G.hop(al, .25);
-    await G.say(al, '¡Seré caballero andante! Saldré por el mundo a deshacer agravios y ayudar a los necesitados.');
-    G.pose(al, 'sword');
+    const al = G.npc('Alonso Quijano', { s: 1.04, w: .74, headH: 1.32, headW: .8, nose: 1.6, noseW: .8, noseDown: true, beard: '#c9c1b4', beardL: 1.7, beardN: 12, mustache: '#c9c1b4', top: '#5a4a3a', bottom: '#4a3b2c', item: 'book', browAng: .3, smile: .4 }, -.55, -.1, 1);
+    al.pitch = 150; G.pose(al, 'read'); al.y = .02;
+    await G.narr('En un lugar de La Mancha vivía Alonso Quijano, que leía libros de caballeros de día y de noche.', 3);
+    await G.say(al, '«…y el caballero venció al gigante de un solo golpe». ¡Basta de leer! ¡Yo también seré caballero andante!');
+    G.W.setItem(al.P, false); G.pose(al, 'stand'); al.y = 0; al.z = .3; await G.hop(al, .3);
+    // misión 1: armarse
+    let got = 0;
+    const up = msg => { got++; G.goal(`Arma a tu caballero: <b>${got} de 3</b>`); G.E.eyes.target = [1, .75, .25, 0][got]; G.toast(msg, 2200); G.dust(al.x, .8, al.z, 4, '#ffd27a'); };
+    G.goal('Arma a tu caballero: <b>0 de 3</b>');
+    await G.explore(al, [
+      { x: -3.2, z: -.9, my: 2.15, onGet: () => { armor.visible = false; G.SFX.clang(); up('La armadura vieja de su bisabuelo… ¡reluciente!'); } },
+      { x: .2, z: -.3, my: 1.4, onGet: () => { helm.visible = false; G.W.setHat(al.P, 'helmet'); up('Un yelmo de acero… (hecho de cartón)'); } },
+      { x: 3.1, z: -.8, my: 2.45, onGet: () => { lance.visible = false; G.W.setItem(al.P, 'lance'); up('Una lanza… (¿o una escoba?)'); } },
+    ], { minX: -3.6, maxX: 3.7, hint: G.TOUCH ? 'Mantén presionado ◂ o ▸ para caminar hasta las flechas doradas' : 'Camina con las flechas ← → hasta las flechas doradas' });
+    G.E.eyes.target = 0; G.SFX.win();
+    const q = G.quijote(al.x, al.z, al.facing); al.hidden = true; q.name = 'Alonso Quijano'; G.dust(q.x, .8, q.z, 10, '#ffd27a');
+    G.goal(null);
+    q.facing = -1; G.cam(q.x - 1, 1.4, 7.4);
+    await G.say(q, '¡Mírenme! Armadura brillante, yelmo de acero… ¡Un caballero de verdad!');
+    await G.narr('En la cabeza de Alonso, su casa ya parecía un castillo, y su gato, un dragón. Así empieza su locura.', 3.4);
+    // misión 2: probar el yelmo
+    G.goal('Prueba si el yelmo es fuerte');
+    G.W.setItem(q.P, 'sword'); G.pose(q, 'sword');
+    await G.timing({ title: '¡Golpe de prueba! Toca cuando la marca esté en lo dorado', tries: 2 });
+    G.SFX.clang(); G.SFX.wood(); G.stars(q.x, 2.1, q.z); G.W.setHat(q.P, false); G.goal(null);
+    await G.say(q, '¡Ay! Se partió en dos… Lo arreglaré con unas tiras de hierro. Y esta vez no lo pruebo.');
+    G.W.setHat(q.P, 'helmet'); G.W.setItem(q.P, 'lance'); G.pose(q, 'lance');
+    // misión 3: el nombre
+    G.goal('Ponle nombre a tu caballero');
     const i = await G.quiz('¿Cómo se va a llamar el nuevo caballero?', ['Don Alonso el Lector', 'Don Quijote de la Mancha', 'El Caballero del Queso'], 1);
     if (i === 1) G.jar('s');
-    await G.say(al, i === 1 ? 'Don Quijote de la Mancha. ¡Suena a caballero de verdad!' : i === 2 ? 'Mmm… Mejor: ¡Don Quijote de la Mancha!' : 'No, no… ¡Don Quijote de la Mancha!');
-    al.name = 'Don Quijote';
-    await G.say(al, 'Mi caballo flaco será Rocinante. Y mi dama, la sin par Dulcinea del Toboso.');
-    const ama = G.npc('El ama', { s: .82, w: 1.3, top: '#6a5a8a', skirt: '#3a3a5a', hat: 'kerchief', hatColor: '#efe9dc', apron: '#efe9dc', cheeks: true, pitch: 240, longHair: '#6a6a6a' }, 3.6, .4, -1);
-    await G.walk(ama, 2.2);
-    await G.say(ama, '¡Señor Alonso! Es medianoche y sigue con esos libros. ¡Váyase a dormir!');
-    const c = await G.choose([{ t: '¡Salir ahora mismo, de noche!', sub: 'Un caballero no espera', k: 'v' }, { t: 'Dormir y salir al amanecer', sub: 'Con el estómago lleno', k: 's' }]);
+    G.goal(null); q.name = 'Don Quijote';
+    await G.say(q, i === 1 ? '¡Don Quijote de la Mancha! Suena a caballero de verdad.' : 'Mmm… Mejor: ¡Don Quijote de la Mancha!');
+    await G.say(q, 'Mi caballo flaco será Rocinante. Y mi dama, la sin par Dulcinea del Toboso.');
+    // misión 4: salir a la aventura
+    G.goal('Sal por la puerta a buscar aventuras');
+    await G.explore(q, [{ x: 4, z: -1.2, my: 2.3 }], { minX: -3.6, maxX: 4.1, hint: G.TOUCH ? 'Camina con ▸ hasta la puerta' : 'Camina con → hasta la puerta' });
+    G.goal(null);
+    const ama = G.npc('El ama', { s: .82, w: 1.3, top: '#6a5a8a', skirt: '#3a3a5a', hat: 'kerchief', hatColor: '#efe9dc', apron: '#efe9dc', cheeks: true, pitch: 240, longHair: '#6a6a6a' }, 5.4, .4, -1);
+    await G.walk(ama, 4.8, .14);
+    await G.say(ama, '¡Señor Alonso! ¿Adónde va con esos fierros a medianoche? ¡Váyase a dormir!');
+    const c = await G.choose([{ t: '¡Salir ahora mismo, de noche!', sub: 'Un caballero no espera', k: 'v' }, { t: 'Dormir y salir al amanecer', sub: 'Descansado', k: 's' }]);
     G.jar(c ? 's' : 'v');
-    await G.say(al, c ? 'Tienes razón. Mañana al amanecer, Rocinante y yo saldremos a buscar aventuras.' : '¡Esta misma noche! Que nadie se entere. ¡Rocinante, en marcha!');
-    G.pose(al, 'point');
+    await G.say(q, c ? 'Tienes razón. Mañana al amanecer, Rocinante y yo saldremos a buscar aventuras.' : '¡Esta misma noche! Que nadie se entere. ¡Rocinante, en marcha!');
+    G.pose(q, 'point');
     await G.wait(.8);
   },
 },
