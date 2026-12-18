@@ -127,6 +127,13 @@ function wallCanvas() {
 }
 function floorCanvas() {
   const w = 1024, h = 1024, c = cv(w, h), x = c.getContext('2d'), n = 8, pw = w / n;
+  if (IMG.piso) {
+    x.save(); x.translate(w / 2, h / 2); x.rotate(Math.PI / 2); x.drawImage(IMG.piso, -w / 2, -h / 2, w, h); x.restore();
+    x.globalCompositeOperation = 'multiply'; x.fillStyle = 'rgb(200,165,135)'; x.fillRect(0, 0, w, h); x.globalCompositeOperation = 'source-over';
+    blotch(x, w, h, 6, .25, 'multiply', 140, 255);
+    for (let i = 0; i < 300; i++) { x.strokeStyle = `rgba(190,150,110,${R(.04, .14)})`; x.lineWidth = R(.5, 1.2); const px = R(0, w), py = R(0, h); x.beginPath(); x.moveTo(px, py); x.lineTo(px + R(-6, 6), py + R(-30, 30)); x.stroke(); }
+    grain(x, w, h, 10); return c;
+  }
   for (let i = 0; i < n; i++) {
     x.fillStyle = `hsl(${R(18, 26)},${R(28, 38)}%,${R(21, 30)}%)`; x.fillRect(i * pw, 0, pw, h);
     for (let k = 0; k < 70; k++) {
@@ -146,13 +153,14 @@ function floorCanvas() {
   return c;
 }
 function woodCanvas() {
-  const w = 512, h = 512, c = cv(w, h), x = c.getContext('2d');
+  const scan = IMG.cara, w = scan ? 1024 : 512, h = w, c = cv(w, h), x = c.getContext('2d');
   x.fillStyle = '#c08763'; x.fillRect(0, 0, w, h);
+  if (scan) { x.drawImage(scan, 0, 0, w, h); }
   blotch(x, w, h, 5, .35, 'multiply', 185, 255);
   for (let k = 0; k < 90; k++) { const px = R(0, w), py = R(0, h), fw = R(6, 18), fh = R(20, 90); const g = x.createLinearGradient(px, 0, px + fw, 0); g.addColorStop(0, 'rgba(255,230,210,.1)'); g.addColorStop(1, 'rgba(80,45,30,.12)'); x.fillStyle = g; x.fillRect(px, py, fw, fh); }
   for (let k = 0; k < 40; k++) { x.strokeStyle = 'rgba(70,40,25,.25)'; x.lineWidth = R(.8, 2); const px = R(0, w), py = R(0, h); x.beginPath(); x.moveTo(px, py); x.lineTo(px + R(-3, 3), py + R(10, 30)); x.stroke(); }
-  for (let k = 0; k < 650; k++) {
-    x.strokeStyle = `rgba(${rnd() < .75 ? '88,50,32' : '214,178,150'},${R(.08, .24)})`; x.lineWidth = R(.3, 1.0);
+  for (let k = 0; k < (scan ? 140 : 650); k++) {
+    x.strokeStyle = `rgba(${rnd() < .75 ? '88,50,32' : '214,178,150'},${R(.04, scan ? .1 : .24)})`; x.lineWidth = R(.3, 1.0);
     let gx = R(0, w); const ph = R(0, 6), am = R(.5, 3); x.beginPath(); x.moveTo(gx, 0);
     for (let y = 0; y <= h; y += 8) x.lineTo(gx + Math.sin(y / 40 + ph) * am, y);
     x.stroke();
@@ -238,6 +246,12 @@ const camera = new THREE.PerspectiveCamera(30, 9 / 16, 0.03, 20);
 }
 
 const T = {};
+const IMG = {};
+// madera y piso escaneados de verdad (Poly Haven, CC0): okoume_veneer y dark_wooden_planks
+function loadScans() {
+  const one = (k, src) => new Promise(ok => { const im = new Image(); im.onload = () => { IMG[k] = im; ok(); }; im.onerror = () => ok(); im.src = src; });
+  return Promise.all([one('cara', 'tex/madera-cara.jpg'), one('piso', 'tex/piso.jpg')]);
+}
 const M = {};
 const HU = { gDir: { value: new THREE.Vector3(0, -1, 0) }, lag: { value: new THREE.Vector3() } };
 function bend(m) {
@@ -261,8 +275,8 @@ function buildMaterials() {
   T.brow = tex(browCanvas(), 1, 1);
   M.wall = new THREE.MeshStandardMaterial({ map: T.wall, bumpMap: T.wallB, bumpScale: 2.2, roughness: .96, envMapIntensity: .15 });
   M.floor = new THREE.MeshStandardMaterial({ map: T.floor, bumpMap: T.floorB, bumpScale: 1.5, roughness: .78, envMapIntensity: .4 });
-  M.skinV = new THREE.MeshPhysicalMaterial({ map: T.wood, bumpMap: T.woodB, bumpScale: 1.2, vertexColors: true, roughness: .8, clearcoat: 0, clearcoatRoughness: .7, envMapIntensity: .35 });
-  M.skin = new THREE.MeshPhysicalMaterial({ map: T.wood, bumpMap: T.woodB, bumpScale: 1.2, roughness: .8, clearcoat: 0, clearcoatRoughness: .7, envMapIntensity: .35 });
+  M.skinV = new THREE.MeshPhysicalMaterial({ map: T.wood, bumpMap: T.woodB, bumpScale: .7, vertexColors: true, roughness: .8, clearcoat: 0, clearcoatRoughness: .7, envMapIntensity: .35 });
+  M.skin = new THREE.MeshPhysicalMaterial({ map: T.wood, bumpMap: T.woodB, bumpScale: .7, roughness: .8, clearcoat: 0, clearcoatRoughness: .7, envMapIntensity: .35 });
   M.skinDark = new THREE.MeshStandardMaterial({ map: T.wood, color: '#b07a64', roughness: .7 });
   M.ear = M.skin.clone(); M.ear.color.set('#f0c4b4');
   M.lidline = new THREE.MeshStandardMaterial({ color: '#6e4434', roughness: .7 });
@@ -1143,7 +1157,8 @@ addEventListener('resize', resize);
 window.__g = () => ({ cur, lt: +lt.toFixed(2), gate: activeGate()?.key || null, state, cap: $('cap').textContent, done: Object.keys(done).join(','), hold: +holdAcc.toFixed(2), drag: +dragAcc.toFixed(2) });
 
 /* ---------------- arranque ---------------- */
-function boot() {
+async function boot() {
+  await loadScans();
   buildMaterials(); buildRoom(); buildLights(); buildPost();
   P = makePuppet(); scene.add(P.root);
   P.root.traverse(o => { if (o.isMesh && o.material !== M.sclera && o.material !== M.iris) o.castShadow = true; });
@@ -1168,7 +1183,7 @@ function boot() {
   $('load').classList.add('off');
   requestAnimationFrame(tick);
 }
-try { boot(); } catch (e) { $('load').textContent = 'No se pudo cargar: ' + e.message; console.error(e); }
+boot().catch(e => { $('load').textContent = 'No se pudo cargar: ' + e.message; console.error(e); });
 }
 </script>
 </body>
