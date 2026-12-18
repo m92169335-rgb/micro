@@ -263,7 +263,8 @@ function updateCamera(dt) {
   else {
     const lx = P.pos.x + P.vel.x * 0.25, lz = P.pos.z + P.vel.z * 0.25 + (C.lookOff ?? -1.2);
     look = new THREE.Vector3(lx, P.y + 0.8, lz);
-    pos = new THREE.Vector3(lx, P.y + C.height, lz + C.dist);
+    const zm = IS_MOBILE && innerWidth > innerHeight ? 0.85 : 1;
+    pos = new THREE.Vector3(lx, P.y + C.height * zm, lz + C.dist * zm);
   }
   const k = C.override?.k ?? 5;
   C.pos.lerp(pos, 1 - Math.exp(-k * dt)); C.look.lerp(look, 1 - Math.exp(-k * dt));

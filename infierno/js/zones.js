@@ -367,8 +367,8 @@ function embudo(G) {
   const pl = new THREE.PointLight(0xff4a1a, 3000, 120, 1.6); pl.position.y = -rings * 6 + 6; root.add(pl);
   const embers = new Particles(root, { max: 800, size: 0.5, color: 0xff6a20 });
   return {
-    bg: 0x140808, fog: 0x2a0e0a, fogNear: 30, fogFar: 140,
-    sun: { color: 0xffa070, i: 0.6, dir: [0.3, 1, 0.2] }, hemi: { sky: 0x6a3030, ground: 0x200808, i: 0.7 },
+    bg: 0x1a0a0a, fog: 0x2a0e0a, fogNear: 50, fogFar: 190,
+    sun: { color: 0xffa070, i: 1.6, dir: [0.3, 1, 0.2] }, hemi: { sky: 0x9a5040, ground: 0x301010, i: 1.1 },
     spawn: { x: 0, z: 72, face: Math.PI, y: 0.2 }, colliders: [], ground: () => 0,
     async start() {
       P.lock = true; G.virgil.obj.visible = true; G.virgil.follow = false;
@@ -584,7 +584,7 @@ function aqueronte(G) {
 function limbo(G) {
   const root = G.root, P = G.player, colliders = [];
   const CZ = -40, RADII = [7, 9.2, 11.4, 13.6, 15.8, 18, 20.2], STREAM = 23, GATEW = 1.6;
-  const ARENA = { x: 0, z: -102, r: 15 };
+  const ARENA = { x: 0, z: -100, r: 12 };
   const S = { greeted: false, boss: 'none', exitOpen: false, cp: 0 };
   const doors = []; // puertas de cada muro (sur y norte)
   const ground = (x, z) => {
@@ -656,13 +656,14 @@ function limbo(G) {
   const under = new THREE.Mesh(new THREE.PlaneGeometry(120, 90), toon(0x2a1a1e)); under.rotation.x = -Math.PI / 2; under.position.set(0, -0.02, -105); under.receiveShadow = true; root.add(under);
   for (let i = 0; i < 40; i++) {
     const a = (i / 40) * Math.PI * 2; if (Math.abs(Math.sin(a) * ARENA.r) < 3.5 && Math.cos(a) > 0) continue;
-    const south = Math.cos(a) > 0.2; // del lado de la cámara: rocas bajitas para no tapar
-    addRock(root, [], ARENA.x + Math.sin(a) * (ARENA.r + 1.4), ARENA.z + Math.cos(a) * (ARENA.r + 1.4), south ? rand(0.8, 1.3) : rand(1.5, 3), 0x3a2228, false).scale.y = south ? 0.6 : rand(1.5, 3);
+    const south = Math.cos(a) > 0.2, back = Math.cos(a) < -0.6; // del lado de la cámara: rocas bajitas para no tapar
+    addRock(root, [], ARENA.x + Math.sin(a) * (ARENA.r + 1.4), ARENA.z + Math.cos(a) * (ARENA.r + 1.4), south ? rand(0.8, 1.3) : rand(1.5, 3), 0x3a2228, false).scale.y = south ? 0.6 : back ? 0.9 : rand(1.5, 3);
   }
   for (let z = -64; z > -86; z -= 2) for (const s of [-1, 1]) addRock(root, [], s * rand(4, 5), z, rand(1, 1.8), 0x4a3438, false).scale.y = rand(0.8, 1.5);
-  const arenaBraz = [[-11, -95], [11, -95], [-12, -108], [12, -108]].map(([x, z]) => { const b = makeBrazier(1.4); b.position.set(x, 0, z); lightBrazier(b); root.add(b); colliders.push({ x, z, r: 0.6 }); return b; });
-  const minos = makeMinos(); minos.position.set(0, 0, ARENA.z - ARENA.r - 2.5); root.add(minos);
-  const M = minos.userData; M.tail.forEach((t) => root.add(t)); root.add(M.tip); const BASE = V3(0, 5, ARENA.z - ARENA.r - 1.5);
+  const arenaBraz = [[-9, -94], [9, -94], [-9.5, -105], [9.5, -105]].map(([x, z]) => { const b = makeBrazier(1.4); b.position.set(x, 0, z); lightBrazier(b); root.add(b); colliders.push({ x, z, r: 0.6 }); return b; });
+  const minos = makeMinos(); minos.scale.setScalar(0.7); minos.position.set(0, 0, ARENA.z - ARENA.r + 0.5); root.add(minos);
+  const minosLight = new THREE.PointLight(0xff7a50, 90, 30, 1.4); minosLight.position.set(0, 11, ARENA.z - ARENA.r + 6); root.add(minosLight);
+  const M = minos.userData; M.tail.forEach((t) => root.add(t)); root.add(M.tip); const BASE = V3(3.2, 2.2, ARENA.z - ARENA.r + 1.2);
   const tipPos = V3(0, 9, ARENA.z - 4);
   const aimMark = marker(0xff3020); aimMark.visible = false; root.add(aimMark);
   const wave = marker(0xff8a30); wave.visible = false; root.add(wave);
@@ -673,7 +674,7 @@ function limbo(G) {
   const B = { hp: 3, state: 'idle', t: 2, count: 0, target: V3(), wave: -1, coil: 0 };
 
   function placeTail() {
-    const ctrl = BASE.clone().lerp(tipPos, 0.5); ctrl.y += 7 + (B.state === 'stuck' ? -2 : 0);
+    const ctrl = BASE.clone().lerp(tipPos, 0.5); ctrl.x += 4; ctrl.y += 6 + (B.state === 'stuck' ? -2 : 0);
     const n = M.tail.length;
     for (let i = 0; i < n; i++) {
       const t = i / (n - 1), a = (1 - t) * (1 - t), b = 2 * (1 - t) * t, c = t * t;
@@ -690,7 +691,7 @@ function limbo(G) {
     await G.say('Minos', '¡Tú, que llegas al hospicio del dolor! ¡Mira bien cómo entras!', 3.6);
     await G.say('Virgilio', 'No lo dejes atraparte. ¡Esquiva su cola!', 2.6);
     G.cam.override = null; P.lock = false; S.boss = 'fight'; S.cp = 2;
-    G.cam.dist = 13; G.cam.height = 16; G.cam.lookOff = -4;
+    G.cam.lookOff = null;
     G.goal('Esquiva la cola de Minos');
     B.state = 'idle'; B.t = 1;
   }
@@ -698,7 +699,7 @@ function limbo(G) {
     B.t -= dt;
     const aimTime = [0.7, 0.85, 1.1][B.hp - 1] ?? 1.1, need = B.hp === 3 ? 2 : 3;
     if (B.state === 'idle') {
-      tipPos.lerp(V3(Math.sin(G.time) * 5, 9, ARENA.z - 3), 1 - Math.exp(-3 * dt));
+      tipPos.lerp(V3(Math.sin(G.time) * 4, 8, ARENA.z - 3), 1 - Math.exp(-3 * dt));
       if (B.t <= 0) { B.state = 'aim'; B.t = aimTime; aimMark.visible = true; }
     } else if (B.state === 'aim') {
       if (B.t > 0.5) B.target.set(P.pos.x, 0, P.pos.z);
@@ -739,6 +740,7 @@ function limbo(G) {
       if (Math.abs(dP - r) < 0.55 && P.y < 0.6 && r > 2.4) G.hurt(B.waveC.x, B.waveC.z, 1, 8);
       if (r > 9) { B.wave = -1; wave.visible = false; }
     }
+    if (!P.lock && B.state !== 'coil') G.cam.override = { pos: V3(P.pos.x * 0.6, 11, P.pos.z + 18), look: V3(P.pos.x * 0.5, 2.5, P.pos.z - 9), k: 4 };
     placeTail();
     M.head.rotation.y = Math.atan2(P.pos.x - minos.position.x, P.pos.z - minos.position.z) * 0.5;
     M.eyes.forEach((e) => e.scale.setScalar(1.8 + Math.sin(G.time * 6) * 0.3));
@@ -748,7 +750,7 @@ function limbo(G) {
     await G.wait(1.3);
     M.eyes.forEach((e) => e.material.opacity = 0.3);
     await G.say('Virgilio', 'Dos vueltas de cola: te manda al segundo círculo.', 3.2);
-    S.exitOpen = true; pit.visible = true; sfx.rumble(2); sfx.loop('storm', 'storm', 0.25);
+    G.cam.override = null; S.exitOpen = true; pit.visible = true; sfx.rumble(2); sfx.loop('storm', 'storm', 0.25);
     G.goal('Salta al hoyo del viento'); S.cp = 3;
   }
   function onBlast(p, R) {
@@ -798,7 +800,7 @@ function limbo(G) {
       });
       // niebla más roja al bajar hacia Minos
       const k = clamp((-P.pos.z - 60) / 30, 0, 1);
-      G.scene.fog.color.setRGB(lerp(0x3d / 255, 0x2a / 255, k), lerp(0x4c / 255, 0x12 / 255, k), lerp(0x46 / 255, 0x14 / 255, k));
+      G.scene.fog.color.setRGB(lerp(0x3d / 255, 0x1e / 255, k), lerp(0x4c / 255, 0x0c / 255, k), lerp(0x46 / 255, 0x10 / 255, k), THREE.SRGBColorSpace);
       G.scene.background.copy(G.scene.fog.color);
       G.hemi.intensity = lerp(0.85, 0.5, k); G.sun.intensity = lerp(1.5, 0.6, k);
       arenaBraz.forEach((b) => animateBrazier(b, dt, G.embers));
@@ -854,7 +856,7 @@ function tormenta(G) {
   // Almas arrastradas que cruzan la plataforma grande (peligro)
   const streams = [{ z: -69.5, dir: 1, souls: [] }, { z: -77, dir: -1, souls: [] }];
   streams.forEach((s, si) => { for (let i = 0; i < 4; i++) { const so = makeSoul(0xe0b0ff, 0.6); so.rotation.z = -s.dir * Math.PI / 2.4; root.add(so); s.souls.push({ obj: so, x: -12 + i * 3 + si * 1.5 }); } });
-  const lovers = makeLovers(); lovers.position.set(0, 3.4, -101); root.add(lovers);
+  const lovers = makeLovers(); lovers.scale.setScalar(1.6); lovers.position.set(0, 3.4, -101); root.add(lovers);
   const wind = new Particles(root, { max: 500, size: 0.2, color: 0xe8dcff, drag: 0 });
   const flyers = []; for (let i = 0; i < 6; i++) { const s = makeSoul(0xc8a0ff, 0.45); s.visible = false; root.add(s); flyers.push({ obj: s, x: 0, z: 0, y: 0 }); }
 
@@ -894,7 +896,7 @@ function tormenta(G) {
       // ¿hay una roca entre el viento y Dante?
       const shelter = rocks.some((r) => r.x > Pl.pos.x && r.x - Pl.pos.x < 4 && Math.abs(r.z - Pl.pos.z) < r.r + 0.5);
       if (shelter) return null;
-      return { x: S.dirX * (Pl.grounded ? 5.8 : 4.2), z: 0 };
+      return { x: S.dirX * (Pl.grounded ? 6 : 4.5), z: 0 };
     },
     update(dt) {
       // ciclo de ráfagas
