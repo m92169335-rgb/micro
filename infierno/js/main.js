@@ -4,6 +4,7 @@ import { makeDante, makeVirgil } from './actors.js';
 import { ZONES } from './zones.js';
 
 const $ = (id) => document.getElementById(id);
+const store = { get(k) { try { return store.get(k); } catch (e) { return null; } }, set(k, v) { try { store.set(k, v); } catch (e) {} } };
 const params = new URLSearchParams(location.search);
 const SPEED = params.has('rapido') ? 3 : 1;
 
@@ -292,7 +293,7 @@ function clearZone() {
 G.goZone = async (i, { fade = true } = {}) => {
   if (fade) await G.fade(1, 0.8);
   clearZone();
-  G.zoneIndex = i; localStorage.setItem('infierno_zona', String(i));
+  G.zoneIndex = i; store.set('infierno_zona', String(i));
   G.root = new THREE.Group(); scene.add(G.root);
   const Z = ZONES[i](G); G.zone = Z;
   scene.background = new THREE.Color(Z.bg); scene.fog = new THREE.Fog(Z.fog ?? Z.bg, Z.fogNear ?? 18, Z.fogFar ?? 60);
@@ -349,7 +350,7 @@ requestAnimationFrame(frame);
 
 // ---------- Menú ----------
 function setupMenu() {
-  const saved = parseInt(localStorage.getItem('infierno_zona') || '0', 10);
+  const saved = parseInt(store.get('infierno_zona') || '0', 10);
   const cont = $('btnCont');
   if (saved > 0 && saved < ZONES.length - 0) { cont.style.display = ''; cont.textContent = 'Continuar'; }
   const start = async (zi) => {
@@ -362,10 +363,10 @@ function setupMenu() {
     if (zi > 0) G.giveLamp();
     await G.goZone(zi, { fade: true });
   };
-  $('btnPlay').onclick = () => { localStorage.setItem('infierno_zona', '0'); start(0); };
+  $('btnPlay').onclick = () => { store.set('infierno_zona', '0'); start(0); };
   cont.onclick = () => start(saved);
   $('btnResume').onclick = () => togglePause(false);
-  $('btnRestart').onclick = () => { localStorage.setItem('infierno_zona', '0'); location.href = location.pathname + location.search.replace(/[?&]zona=\d+/, ''); };
+  $('btnRestart').onclick = () => { store.set('infierno_zona', '0'); location.href = location.pathname + location.search.replace(/[?&]zona=\d+/, ''); };
   $('btnPause').onclick = () => togglePause(true);
   addEventListener('keydown', (e) => { if ((e.code === 'Escape' || e.code === 'KeyP') && G.started) togglePause(!G.paused); });
   document.addEventListener('visibilitychange', () => { if (document.hidden && G.started && !G.paused) togglePause(true); });
@@ -384,7 +385,7 @@ G.end = async () => {
   const secs = Math.round((performance.now() - G.stats.start) / 1000);
   $('endTime').textContent = `${Math.floor(secs / 60)} min ${secs % 60} s · golpes recibidos: ${G.stats.hurts}`;
   $('end').classList.add('on'); $('hud').classList.remove('on'); $('touch').classList.remove('on');
-  localStorage.setItem('infierno_zona', '0');
+  store.set('infierno_zona', '0');
 };
 $('btnAgain').onclick = () => location.reload();
 
