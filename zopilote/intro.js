@@ -401,6 +401,6 @@
   const onKey = e => { if (!e.repeat) go(); };
   ov.addEventListener('pointerdown', go); addEventListener('keydown', onKey);
   setTimeout(() => { if (st === 'wait') hint.style.opacity = 1; }, 400);
-  (function loop(now) { if (ended) return; requestAnimationFrame(loop); if (st === 'wait') hint.style.opacity = .45 + .55 * Math.abs(Math.sin(now / 900)); draw(now || performance.now()); })();
-  window.__introBola = { go, finish, get t() { return st === 'play' ? (performance.now() - t0) / 1000 : -1; } };
+  (function loop(now) { if (ended) return; requestAnimationFrame(loop); if (st === 'wait') hint.style.opacity = .45 + .55 * Math.abs(Math.sin(now / 900)); if (!window.__manual) draw(now || performance.now()); })();
+  window.__introBola = { go, finish, drawAt: sec => draw(t0 + sec * 1000), get t() { return st === 'play' ? (performance.now() - t0) / 1000 : -1; } };
 })();
