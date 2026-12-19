@@ -575,7 +575,7 @@ export function init(G) {
   }
   function toTitle() { if (FM.playing) { FM.el.pause(); FM.playing = false; fmShow(); } titleButtons(); kill(); $('#panel').classList.remove('on'); body.classList.remove('playing', 'story'); $('#title').classList.remove('hidden'); G.started = false; G.paused = false; titleView(); }
   function startFree() {
-    kill(); current = null; G.free = true; G.WIND.k = 1; G.paused = false; G.muteEngine = false; $('#panel').classList.remove('on');
+    kill(); current = null; G.S.fuel = 1; G.free = true; G.WIND.k = 1; G.paused = false; G.muteEngine = false; $('#panel').classList.remove('on');
     if (G.preset.night && G.preset.storm) G.applyPreset(G.PRESETS[0]);
     body.classList.add('playing'); body.classList.remove('story'); $('#title').classList.add('hidden');
     G.startAudio(); G.started = true; full(); G.resetPlane(); if (save.lastStrip && save.lastStrip !== 'STRIP' && G[save.lastStrip]) toStrip(save.lastStrip); applyUpgrades(); hintT = 0;
@@ -630,6 +630,7 @@ export function init(G) {
       <div class="opt">Voces${seg('voz', [[0, 'NO'], [.6, 'BAJO'], [1, 'ALTO']])}</div>
       <div class="opt">Música${seg('mus', [[0, 'NO'], [.4, 'BAJO'], [.7, 'ALTO']])}</div>
       ${G.isTouch ? `<div class="opt">Control${seg('tilt', [[false, 'DEDO'], [true, 'INCLINAR CELULAR']])}</div>${A.tilt ? '<div class="opt">Si la avioneta se va sola de lado<div class="seg"><button data-a="tiltC">CENTRAR AQUÍ</button></div></div>' : ''}` : ''}
+      ${G.isTouch && 'vibrate' in navigator ? `<div class="opt">Vibración${seg('vib', [[true, 'SÍ'], [false, 'NO']])}</div>` : ''}
       <div class="opt">Dificultad${seg('dif', [['normal', 'NORMAL'], ['facil', 'FÁCIL']])}</div>
       <div class="opt">Gráficos${seg('gfx', [['auto', 'AUTO'], [0, 'ALTO'], [1, 'MEDIO'], [2, 'BAJO']])}</div>
       <div class="opt">Sensibilidad del dedo${seg('sens', [[.7, 'SUAVE'], [1, 'NORMAL'], [1.4, 'RÁPIDA']])}</div>
@@ -942,7 +943,7 @@ export function init(G) {
           const dd = h.g.position.distanceTo(S.pos); minD = Math.min(minD, dd);
           if (!o.noShoot && dd < 280 && agl() > 38 && los(h.g.position, S.pos)) shoot = true;
         }
-        if (shoot) { dmg = Math.min(1, dmg + dt / 7.5 / EK()); tr -= dt; if (tr < 0) { tr = .07; const p = S.pos; G.puff(p.x + (Math.random() - .5) * 16, p.y + (Math.random() - .3) * 7, p.z + (Math.random() - .5) * 16, 0, 0, 0, .5, TRACER); } G.say('¡Te están disparando! Baja al fondo del cañón', .4); }
+        if (shoot) { dmg = Math.min(1, dmg + dt / 7.5 / EK()); tr -= dt; if (tr < 0) { tr = .07; if (Math.random() < .12) G.buzz(30); const p = S.pos; G.puff(p.x + (Math.random() - .5) * 16, p.y + (Math.random() - .3) * 7, p.z + (Math.random() - .5) * 16, 0, 0, 0, .5, TRACER); } G.say('¡Te están disparando! Baja al fondo del cañón', .4); }
         return minD;
       },
       hide() { for (const h of hs) h.g.visible = false; },
@@ -1809,7 +1810,7 @@ export function init(G) {
     if (GOLD.n >= 20) {
       save.money += 50000; if (!UPS.own.includes('dorada')) UPS.own.push('dorada'); store();
       G.say('¡LOS 20 ZOPILOTES DORADOS!   +$50,000  ·  PINTURA DORADA GRATIS EN EL HANGAR', 6);
-    } else { save.money += 1000; store(); G.say(`ZOPILOTE DORADO ${GOLD.n} DE 20   +$1,000`, 3.5); }
+    } else { save.money += 1000; store(); G.say(`ZOPILOTE DORADO ${GOLD.n} DE 20   +$1,000`, 3.5); } G.buzz([15, 30, 15, 30, 40]);
   }
   function goldOff() { if (GOLD.grp) GOLD.grp.visible = false; G.mapGold = null; }
 

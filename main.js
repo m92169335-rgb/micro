@@ -1746,7 +1746,7 @@ function applyPreset(p, rebake = true) {
 }
 
 /* ============================ VUELO ============================ */
-const S = { pos: new THREE.Vector3(), yaw: 0, pitch: 0, roll: 0, V: 0, vs: 0, thr: 0, ground: true, crashed: 0, prop: 0, cam: 0, gpitch: 0, load: 0, eFail: 0, sput: 1, sputT: 2, turb: 0, spray: 0, spraying: 0 };
+const S = { fuel: 1, pos: new THREE.Vector3(), yaw: 0, pitch: 0, roll: 0, V: 0, vs: 0, thr: 0, ground: true, crashed: 0, prop: 0, cam: 0, gpitch: 0, load: 0, eFail: 0, sput: 1, sputT: 2, turb: 0, spray: 0, spraying: 0 };
 const HOOK = {}; // la historia se cuelga aquí (choque, etc.)
 const SMOKE = C('#2a2622'), MIST = C('#e8eef0');
 const IN = { p: 0, r: 0, brake: 0, kp: 0, kr: 0, tp: 0, tr: 0, tActive: false };
@@ -1773,10 +1773,24 @@ function tiltInput() {
   const pitch = Math.atan2(u0 * z - z0 * u, u0 * u + z0 * z) * 57.3;  // inclinar la parte de arriba hacia afuera = positivo
   return [clamp(-dead(pitch, 3) / 22, -1, 1) * (AJ.inv ? -1 : 1), clamp(dead(roll, 3) / 28, -1, 1)];
 }
+// GASOLINA (solo en el mundo abierto): se gasta al volar y se carga sola al detenerte en una pista
+const FUEL_SECS = 720; let fuelWarn = 0, fuelFill = 0;
+function onAnyStrip() { for (const s of STRIPS) { const [u, v] = stripLocal(S.pos.x, S.pos.z, s); if (Math.abs(u) < s.L / 2 + 10 && Math.abs(v) < s.W / 2 + 8) return true; } return false; }
+function fuelTick(dt) {
+  if (!G.free || S.crashed) { fuelWarn = 0; return; }
+  if (S.ground && S.V < 4 && onAnyStrip()) {
+    if (S.fuel < .995) { S.fuel = Math.min(1, S.fuel + dt / 5); fuelFill = 1; say('CARGANDO GASOLINA · ' + Math.round(S.fuel * 100) + '%', .4); }
+    else if (fuelFill) { fuelFill = 0; say('TANQUE LLENO', 1.6); }
+    fuelWarn = 0; return;
+  }
+  if (S.thr > .03) S.fuel = Math.max(0, S.fuel - dt * (.25 + .75 * S.thr) / FUEL_SECS);
+  if (S.fuel <= .2 && fuelWarn < 1) { fuelWarn = 1; buzz([40, 60, 40]); say('GASOLINA BAJA · ATERRIZA EN CUALQUIER PISTA PARA CARGAR', 4.5); }
+  if (S.fuel <= 0 && fuelWarn < 2) { fuelWarn = 2; buzz([120, 60, 120]); say('¡SIN GASOLINA! PLANEA HASTA UNA PISTA', 5); }
+}
 function resetPlane() {
   const u = -STRIP.L / 2 + 25;
   S.pos.set(STRIP.x + u * STRIP.dx, STRIP.h, STRIP.z + u * STRIP.dz);
-  S.yaw = Math.atan2(-STRIP.dx, -STRIP.dz); S.pitch = 0; S.roll = 0; S.V = 0; S.vs = 0; S.thr = 0; S.ground = true; S.crashed = 0; S.autoLand = S.landRoll = null;
+  S.yaw = Math.atan2(-STRIP.dx, -STRIP.dz); S.pitch = 0; S.roll = 0; S.V = 0; S.vs = 0; S.thr = 0; S.ground = true; S.crashed = 0; S.autoLand = S.landRoll = null; S.fuel = 1;
   camPos.copy(S.pos).add(new THREE.Vector3(Math.sin(S.yaw) * 16, 5, Math.cos(S.yaw) * 16));
   say('Sube el motor para despegar', 4);
 }
@@ -1852,7 +1866,8 @@ function flight(dt) {
   }
   autoLandTick(dt);
   if (IN.brake && S.ground) { S.thr = Math.max(0, S.thr - dt * 3); S.landRoll = null; }
-  const thrust = S.thr * (S.eFail ? .5 * S.sput : 1) * 4.4 * P.thr * (1 + .16 * UP.motor) * (1 - .2 * S.load * P.loadK), drag = .00128 * P.drag * V * V + (S.ground ? .25 + (IN.brake || S.landRoll ? 8 : 0) : S.autoLand && V > 34 ? 4 : 0);
+  fuelTick(dt);
+  const thrust = S.thr * (G.free && S.fuel <= 0 ? 0 : 1) * (S.eFail ? .5 * S.sput : 1) * 4.4 * P.thr * (1 + .16 * UP.motor) * (1 - .2 * S.load * P.loadK), drag = .00128 * P.drag * V * V + (S.ground ? .25 + (IN.brake || S.landRoll ? 8 : 0) : S.autoLand && V > 34 ? 4 : 0);
   S.V = Math.max(0, V + (thrust - drag - 9.8 * Math.sin(S.pitch)) * dt);
   fwd.set(-Math.sin(S.yaw) * Math.cos(S.pitch), Math.sin(S.pitch), -Math.cos(S.yaw) * Math.cos(S.pitch));
   S.pos.addScaledVector(fwd, S.V * dt); S.pos.y += S.vs * dt;
@@ -1900,7 +1915,7 @@ function skimTick(dt) {
       const t = SKIM.t, pay = skimPay(), can = SKIM.can > t * .4; SKIM.t = SKIM.can = SKIM.off = 0;
       if (t >= 3 && !(S.crashed > 0)) {
         const rec = HOOK.skim ? HOOK.skim(t, pay, can) : false;
-        say((can ? '¡RASPASTE EL CAÑÓN!' : '¡VUELO RASANTE!') + '   ' + t.toFixed(1) + ' s' + (G.free ? '   +' + pay.toLocaleString('es-MX', { style: 'currency', currency: 'MXN', maximumFractionDigits: 0 }) : '') + (rec ? '   · ¡RÉCORD!' : ''), 3.2);
+        buzz(25); say((can ? '¡RASPASTE EL CAÑÓN!' : '¡VUELO RASANTE!') + '   ' + t.toFixed(1) + ' s' + (G.free ? '   +' + pay.toLocaleString('es-MX', { style: 'currency', currency: 'MXN', maximumFractionDigits: 0 }) : '') + (rec ? '   · ¡RÉCORD!' : ''), 3.2);
         radioBlip();
       }
     }
@@ -1916,7 +1931,7 @@ function skimTick(dt) {
 function skimPay() { return Math.min(6000, Math.round((SKIM.t * 80 + SKIM.can * 150) / 50) * 50); }
 function syncPlane(dt) {
   plane.position.copy(S.pos); plane.rotation.set(S.pitch, S.yaw, -S.roll, 'YXZ');
-  S.prop += (S.thr * (S.eFail ? S.sput : 1) * 55 + 8) * dt; plane.userData.prop.rotation.z = S.prop;
+  S.prop += (G.free && S.fuel <= 0 ? 2 : S.thr * (S.eFail ? S.sput : 1) * 55 + 8) * dt; plane.userData.prop.rotation.z = S.prop;
   plane.userData.disc.material.opacity = S.cam === 1 ? clamp(S.thr * .05, 0, .04) : clamp(S.thr * .22, 0, .18);
   const nd = plane.userData.needles; nd[0].rotation.z = -clamp(S.V * 3.6 / 300, 0, 1) * 4.7 + 2.35; nd[1].rotation.z = -((S.pos.y % 1000) / 1000) * 6.283; nd[2].rotation.z = -(.15 + S.thr * .8) * 4.7 + 2.35; if (plane.userData.knob) plane.userData.knob.position.z = -1.13 - S.thr * .09;
   if (S.cam === 1 && plane.userData.hz) { plane.userData.hz.rotation.z = -S.roll; plane.userData.hzT.offset.y = .25 + clamp(S.pitch, -.6, .6) * .35; lcdT += dt; if (lcdT > .06) { drawRadioLCD(lcdT); lcdT = 0; } }
@@ -1930,7 +1945,10 @@ function setPlaneModel(id) {
   if (ch && repaint) repaint();
 }
 function planeLights(on) { landLight.visible = on; for (const l of plane.userData.navs || []) l.visible = on; }
+// Vibración corta (solo Android: el iPhone no la permite en páginas web)
+function buzz(p) { if (!AJ.vib) return; try { if (navigator.vibrate) navigator.vibrate(p); } catch (e) { } }
 function crash(kind) {
+  buzz([90, 40, 220]);
   if (HOOK.crash) { S.crashed = 1e9; S.V = 0; HOOK.crash(kind); } else { S.crashed = 3.2; S.V = 0; say(kind === 'sea' ? '¡Caíste al mar! Volviendo a la pista…' : '¡Te estrellaste! Volviendo a la pista…', 3); }
   if (kind === 'sea') for (let k = 0; k < 50; k++) puff(S.pos.x + (Math.random() - .5) * 5, SEA_Y + .5, S.pos.z + (Math.random() - .5) * 5, (Math.random() - .5) * 8, 4 + Math.random() * 8, (Math.random() - .5) * 8, 2.6, FOAM);
   for (let k = 0; k < 60; k++) puff(S.pos.x + (Math.random() - .5) * 6, S.pos.y + Math.random() * 2, S.pos.z + (Math.random() - .5) * 6, (Math.random() - .5) * 12, 2 + Math.random() * 6, (Math.random() - .5) * 12, 3.5);
@@ -1995,6 +2013,7 @@ function rateLanding(sink, fwd) {
   if (HOOK.land) HOOK.land(n, S0);
 }
 function showStars(n, tip) {
+  buzz(n >= 3 ? [20, 50, 20, 50, 40] : 35);
   const el = $('#land'); if (!el) return;
   el.innerHTML = `<b>${'<i>★</i>'.repeat(n)}${'<i class="off">★</i>'.repeat(3 - n)}</b><span>${['', 'ATERRIZASTE', 'BUEN ATERRIZAJE', 'ATERRIZAJE PERFECTO'][n]}</span>${tip ? `<small>${tip}</small>` : ''}`;
   el.classList.remove('on'); void el.offsetWidth; el.classList.add('on');
@@ -2014,6 +2033,7 @@ function hud(dt) {
   $('#inst').classList.toggle('low', !S.ground && agl < 20);
   $('#thr i').style.height = 'calc(' + (S.thr * 100) + '% - 8px * ' + S.thr + ')';
   $('#thrP').textContent = Math.round(S.thr * 100) + '%';
+  { const fu = $('#fuel'); if (fu) { fu.style.display = G.free ? '' : 'none'; if (G.free) { fu.firstChild.style.height = (S.fuel * 100) + '%'; fu.classList.toggle('low', S.fuel <= .2); } } }
   minimap();
   $('#warn').style.opacity = !S.ground && S.V < PL().liftV - 2 && !S.crashed ? (Math.sin(performance.now() / 120) > 0 ? 1 : .2) : 0;
   if (msgT > 0) { msgT -= dt; if (msgT <= 0) $('#msg').style.opacity = 0; }
@@ -2071,7 +2091,7 @@ function minimap() {
 
 /* ============================ CONTROLES ============================ */
 // Ajustes del jugador (se guardan en el celular)
-const AJ = Object.assign({ sfx: 1, voz: 1, mus: .7, radio: .8, sens: 1, inv: false, gfx: 'auto', dif: 'normal', tilt: false }, (() => { try { return JSON.parse(localStorage.getItem('zopilote_aj')) || {}; } catch (e) { return {}; } })());
+const AJ = Object.assign({ sfx: 1, voz: 1, mus: .7, radio: .8, sens: 1, inv: false, gfx: 'auto', dif: 'normal', tilt: false, vib: true }, (() => { try { return JSON.parse(localStorage.getItem('zopilote_aj')) || {}; } catch (e) { return {}; } })());
 /* ---------- Calidad gráfica: AUTO mide los cuadros por segundo y baja detalle si el celular se traba ---------- */
 const GFX_T = [ // 0 ALTO · 1 MEDIO · 2 BAJO · 3 MÍNIMO
   { pr: Math.min(devicePixelRatio || 1, isTouch ? 1.5 : 1.75), sh: 2048, bloom: true, near: 240, far: 1 },
@@ -2189,11 +2209,11 @@ function startAudio() {
 function audioTick() {
   if (!eng) return;
   const t = AC.currentTime, cock = S.cam === 1;
-  const rpm = 750 + S.thr * (S.eFail ? S.sput * .6 : 1) * 1850 + Math.min(S.V, 60) * 3;
+  const rpm = G.free && S.fuel <= 0 ? 260 + Math.min(S.V, 60) * 4 : 750 + S.thr * (S.eFail ? S.sput * .6 : 1) * 1850 + Math.min(S.V, 60) * 3;
   eng.src.playbackRate.setTargetAtTime(rpm / 2000, t, .35);          // el motor sube y baja con inercia
   eng.lp.frequency.setTargetAtTime((cock ? 420 : 750) + S.thr * (cock ? 700 : 1900), t, .3);
   eng.body.gain.setTargetAtTime(cock ? 9 : 4, t, .3);
-  eng.g.gain.setTargetAtTime(S.crashed > 0 || G.muteEngine || !started ? 0 : (1 - .55 * G.duck) * (.28 + S.thr * .42) * (cock ? 1.15 : .8) * (S.eFail ? (S.sput > .5 ? 1 : .25) : 1), t, S.crashed > 0 ? .05 : S.eFail ? .04 : .25);
+  eng.g.gain.setTargetAtTime(S.crashed > 0 || G.muteEngine || !started ? 0 : (1 - .55 * G.duck) * (.28 + S.thr * .42) * (cock ? 1.15 : .8) * (S.eFail ? (S.sput > .5 ? 1 : .25) : 1) * (G.free && S.fuel <= 0 ? .18 : 1), t, S.crashed > 0 ? .05 : S.eFail ? .04 : .25);
   eng.wg.gain.setTargetAtTime((started ? 1 : 0) * (Math.min(.22, S.V / 260) + SKIM.k * .2) * (cock ? .6 : 1) * (1 - .6 * G.duck), t, .25);
   eng.bp.frequency.setTargetAtTime(350 + S.V * 9 + SKIM.k * 700, t, .3);
 }
@@ -2466,7 +2486,7 @@ TICKERS.push((dt, t) => {
 const G = { THREE, S, IN, HOOK, SKIM, UP, PLANES, setPlaneModel, paintPlane: (stripe, trim) => { PAINT.stripe = stripe; PAINT.trim = trim; if (repaint) repaint(); }, SHOT, scene, camera, renderer, STRIP, STRIP2, STRIPS, PLAYA, STRIP3, SEA_Y, coastX, seaAt, HAC, FARO, makeHeli, makeBoat, makePolice, POLICE, setFire, stripYaw, lightCone, planeLights, FIELDS, groundH, roadZ, riverZ, canyonZ, stripAt, stripLocal, fieldDone, resetFields,
   makeFigure, animFigure, makeRivalPlane, makeTruck, makeCar, carLight, plane, say, puff, radioBlip, resetPlane, syncPlane, setNight, cones, keys,
   PRESETS, PRESET_BY_NAME, applyPreset: p => applyPreset(p), get preset() { return preset; }, drive: null, tick: null, lock: false, paused: false, muteEngine: false, duck: 0, get ac() { return AC; }, rival: null,
-  PHOTO, WIND, AJ, saveAJ, GFX, setGfx, AMB, ambLevels: () => amb && Object.fromEntries(["rain", "waves", "fire", "crowd", "party", "ins"].map(k => [k, +amb[k].gain.value.toFixed(3)])), mapTarget: null, mapGold: null, setRadioText,
+  PHOTO, WIND, AJ, saveAJ, buzz, GFX, setGfx, AMB, ambLevels: () => amb && Object.fromEntries(["rain", "waves", "fire", "crowd", "party", "ins"].map(k => [k, +amb[k].gain.value.toFixed(3)])), mapTarget: null, mapGold: null, setRadioText,
   snapCam: () => { camPos.set(S.pos.x + Math.sin(S.yaw) * 16, S.pos.y + 4.5, S.pos.z + Math.cos(S.yaw) * 16); }, free: false, landTarget: null,
   get started() { return started; }, set started(v) { if (v && !started) tiltCenter(); started = v; }, startAudio: () => { if (!AC) startAudio(); if (AJ.tilt) enableTilt(); }, enableTilt, tiltCenter, get tiltOk() { return !!TILT.g; }, smooth, lerp, clamp };
 window.G = G;
@@ -2498,7 +2518,12 @@ function beaconTick() {
 }
 function frame(now) {
   requestAnimationFrame(frame);
-  const raw = (now - last) / 1000, dt = Math.min(.05, raw); last = now; T += dt; gfxTick(dt, Math.min(raw, .5));
+  const raw = (now - last) / 1000; last = now;
+  if (!window.__manual) step(raw); // __manual: solo para grabar el tráiler cuadro por cuadro
+}
+window.__step = raw => step(raw);
+function step(raw) {
+  const dt = Math.min(.05, raw); T += dt; gfxTick(dt, Math.min(raw, .5));
   if (started && !G.paused) {
     if (G.drive) G.drive(dt);
     else { if (G.lock) { IN.kp = IN.kr = IN.tp = IN.tr = 0; IN.tActive = false; IN.brake = 0; } else keyTick(dt); windTick(dt); flight(dt); skimTick(dt); }

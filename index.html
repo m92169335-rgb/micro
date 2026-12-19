@@ -63,6 +63,7 @@ body.photo #photoBar{display:flex}
 @keyframes starIn{0%{transform:scale(0) rotate(-40deg)}70%{transform:scale(1.35)}100%{transform:scale(1)}}
 body.cine #land{display:none}
 #msg{bottom:calc(30px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);font-size:14px;font-weight:600;letter-spacing:.2em;text-align:center;opacity:0;transition:opacity .4s;max-width:40vw;line-height:1.5}
+#fuel{position:fixed;right:calc(90px + env(safe-area-inset-right));bottom:calc(24px + env(safe-area-inset-bottom));width:9px;height:170px;border:1px solid rgba(244,239,230,.4);border-radius:5px;background:rgba(0,0,0,.22);overflow:visible;pointer-events:none;z-index:6}#fuel i{position:absolute;left:1px;right:1px;bottom:1px;border-radius:4px;background:linear-gradient(#f2d28a,#d9a441);max-height:calc(100% - 2px)}#fuel.low i{background:#e0533a;animation:fuelB .6s steps(2) infinite}@keyframes fuelB{50%{opacity:.25}}#fuel span{position:absolute;top:-17px;left:50%;transform:translateX(-50%);font-size:9px;letter-spacing:.14em;color:rgba(244,239,230,.75)}
 #thr{position:fixed;right:calc(26px + env(safe-area-inset-right));bottom:calc(24px + env(safe-area-inset-bottom));width:54px;height:170px;border:1px solid rgba(244,239,230,.45);border-radius:27px;background:rgba(0,0,0,.18);backdrop-filter:blur(2px)}
 #thr i{position:absolute;left:4px;right:4px;bottom:4px;height:0;border-radius:23px;background:rgba(244,239,230,.75)}
 #thr span{position:absolute;top:-22px;width:100%;text-align:center;font-size:10px;font-weight:600;letter-spacing:.25em;text-shadow:0 1px 3px #000}
@@ -223,6 +224,7 @@ body.cine #coach{opacity:0}
 <button id="dropBtn" class="hud"></button>
 <div id="saved">✓ PARTIDA GUARDADA</div>
 <button id="fmNow" class="hud"><i>♪</i><span id="fmT"></span></button>
+<div id="fuel" style="display:none"><i></i><span>GAS</span></div>
 <div id="thr"><span>MOTOR</span><b id="thrP">0%</b><i></i></div>
 <button id="brk" class="touch-only">FRENO</button>
 <div id="joy"><i></i></div>
