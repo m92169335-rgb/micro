@@ -18,6 +18,8 @@ Piloto de la sierra, 1983. La deuda te obliga a volar… y el cielo tiene dueño
 
 **Controles en compu:** W / S subir y bajar · A / D girar · ↑ / ↓ motor · Espacio frenar · C cámara
 
+**Instálalo en tu celular, sin internet:** abre m92169335-rgb.github.io/micro y toca *Compartir → Agregar a inicio*.
+
 ---
 
 **Sierra de Abajo, 1983.** Nicanor "the Zopilote" Ledesma dusts crops in the old plane his father left him. Then the bank letter arrives: thirty days to pay, or they take the Golondrina. That's when a man offers him a job. Very well paid. No questions asked.
@@ -28,6 +30,8 @@ Piloto de la sierra, 1983. La deuda te obliga a volar… y el cielo tiene dueño
 - 📱 Made for phones: fly with your finger or by tilting the phone. Keyboard works too.
 
 **Keyboard:** W / S climb and dive · A / D turn · ↑ / ↓ throttle · Space brake · C camera
+
+**Install it on your phone, works offline:** open m92169335-rgb.github.io/micro and tap *Share → Add to Home Screen*.
 
 ## Créditos (van al final de la descripción)
 Un juego de **BOLA · Estudio de videojuegos**.
