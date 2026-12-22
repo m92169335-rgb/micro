@@ -50,3 +50,19 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:3px 14px;font-size:15px}dt{fo
 @media(max-height:430px){#animo{padding:7px 10px 4px}#caras svg{width:16px}#carta article{padding:20px 24px 14px}#carta p{font-size:16px;margin-bottom:12px}#pausa>div,#final>div{padding:16px 20px;gap:8px}}
 @media(orientation:portrait){#ruta{top:calc(78px + var(--st));width:70vw}#animo{position:absolute;left:0;bottom:calc(100% + 16px);white-space:nowrap}.tren #dialogo{top:calc(124px + var(--st))}.tren #dialogo.baja{top:calc(232px + var(--st))}#peligro{top:calc(128px + var(--st))}#mandos{flex-wrap:wrap-reverse;justify-content:flex-end;width:152px}#vaporB{margin-top:30px}#mandos #cam{order:-1}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important}}
+
+/* cabina: los controles son los de verdad, en 3D */
+#mini,#puestos,#sal{display:none}.encab #reloj,.encab #vaporB,.encab #silba,.encab #frenoB{display:none!important}
+.encab #mini{display:block;padding:10px 14px 7px;border-radius:6px;background:var(--ink);font-weight:600;font-size:15px;line-height:1.1;white-space:nowrap}#mini b{font-size:24px}#mini em{font-style:normal;color:var(--oro)}#mini.mal{animation:pulsa .3s infinite}
+.encab #tablero{align-items:stretch}.encab #tablero #animo small{display:none}.encab #caras{margin:4px 0 0}
+.encab #puestos{position:fixed;z-index:18;display:flex;left:50%;bottom:calc(14px + var(--sb));transform:translateX(-50%);border-radius:24px;background:var(--ink);padding:3px}.cine #puestos{display:none!important}
+#puestos button{min-height:44px;padding:5px 17px 0;border-radius:22px;font-weight:700;font-size:16px;touch-action:manipulation}#puestos button:active{background:var(--rojo)}
+#rotulo{position:fixed;z-index:17;left:0;top:0;display:none;flex-direction:column;align-items:center;padding:8px 13px 4px;border-radius:6px;background:var(--ink);font-size:16px;line-height:1.15;white-space:nowrap;pointer-events:none}#rotulo span{color:var(--oro);font-weight:600}
+#guia{position:fixed;z-index:16;left:0;top:0;width:0;height:0;display:none;pointer-events:none}#guia i{position:absolute;width:64px;height:64px;left:-32px;top:-32px;border-radius:50%;border:4px solid var(--oro);animation:guia .8s infinite alternate}@keyframes guia{from{scale:.7}to{scale:1.05}}#guia span{position:absolute;top:34px;transform:translateX(-50%);white-space:nowrap;font-weight:700;font-size:16px;text-shadow:0 1px 4px #000,0 0 3px #000}
+#guia.fuera i{border:0;border-radius:0;width:40px;height:40px;left:-20px;top:-20px;background:var(--oro);clip-path:polygon(15% 0,100% 50%,15% 100%,40% 50%)}#guia.fuera span{display:none}
+.btn.fino{background:#12293bcc;color:#fff}.anima #portada{display:none}.anima #sal{display:block;position:fixed;inset:0;z-index:45;background:none;color:#fff;font:600 15px "Josefin Sans",sans-serif;padding:0 0 calc(18px + var(--sb));display:flex;align-items:flex-end;justify-content:center;text-shadow:0 1px 6px #000;opacity:.85}
+@media(orientation:portrait){.encab #puestos{bottom:calc(84px + var(--sb))}.encab #tablero{align-items:flex-end}.encab #animo{position:static}}
+@media(max-height:430px){#puestos button{padding-inline:12px;font-size:14px}#mini{font-size:13px!important}#mini b{font-size:20px}}
+.encab #ruta{display:none}#mini small{display:block;font-size:13px;margin-top:3px;opacity:.85}
+.encab #puestos{left:calc(14px + var(--sl));bottom:auto;top:calc(68px + var(--st));transform:none;flex-direction:column;border-radius:8px}#puestos button{border-radius:6px;min-height:44px}.encab #animo{display:flex;align-items:center}.encab #caras{margin:0}
+@media(orientation:portrait){.encab #puestos{flex-direction:row;top:calc(80px + var(--st))}.encab.tren #dialogo{top:calc(144px + var(--st))}}

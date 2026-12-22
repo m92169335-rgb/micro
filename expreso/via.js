@@ -59,7 +59,7 @@ export const uTren = { value: 0 };
   conSol(m, s => { s.uniforms.uTren = uTren; s.vertexShader = 'varying vec2 vST;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvST = uv / 1000.;');
     s.fragmentShader = 'varying vec2 vST; uniform float uTren;\n' + s.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb *= 2.75;').replace('#include <aomap_fragment>', `
       { float a = ${K.tun0.toFixed(1)}, b = ${K.tun1.toFixed(1)}, s = vST.x; float dia = exp(-(s - a) / 9.) + exp(-(b - s) / 9.); float L = 36., f = abs(mod(s - a, L) - L * .5), lam = exp(-f * f / 34.) * smoothstep(1., 6., vST.y); float ad = s - uTren - 4., fa = smoothstep(0., 5., ad) * exp(-ad / 38.);
-        reflectedLight.directDiffuse *= 0.; reflectedLight.directSpecular *= 0.; reflectedLight.indirectSpecular *= .06; reflectedLight.indirectDiffuse = diffuseColor.rgb * (vec3(.8, .9, 1.) * min(dia, 1.) * .8 + vec3(1., .55, .2) * lam * 1.1 + vec3(1., .86, .6) * fa * 1.5 + vec3(.075, .06, .05)); }`); });
+        reflectedLight.directDiffuse *= 0.; reflectedLight.directSpecular *= 0.; reflectedLight.indirectSpecular *= .06; reflectedLight.indirectDiffuse = diffuseColor.rgb * (vec3(.8, .9, 1.) * min(dia, 1.) * .8 + vec3(1., .5, .15) * lam * 1.5 + vec3(1., .86, .6) * fa * (.1 + .95 * uFaro) + vec3(.075, .06, .05)); }`); });
   mete(g, m, 0, 0);
   const lam = []; for (let s = K.tun0 + 18; s < K.tun1; s += 36) for (const z of [-1]) { const b = new THREE.BoxGeometry(.5, .18, .16); b.applyMatrix4(M.compose(punto(s, V3(), z * 2.86, 3.7), Q.setFromAxisAngle(Y, -rumbo(s)), E1)); lam.push(b); } mete(mergeGeometries(lam), 'foco', 0, 0);
   [[K.tun0, 1], [K.tun1, -1]].forEach(([s, d], i) => {

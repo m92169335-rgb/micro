@@ -6,10 +6,11 @@ paso(.4, 'Tendiendo la vía…'); const Vi = await import('./via.js');
 paso(.55, 'Calentando la caldera…'); const T = await import('./tren.js');
 paso(.7, 'Despertando al pueblo…'); const Gn = await import('./gente.js'); const S = await import('./sonido.js');
 paso(.8, 'Plantando el bosque…'); await texListas(); await M.bosque(); const De = await import('./detalle.js'); await De.siembra(); De.fuera.push([735, 2300, 1000, 2436], [6965, 2470, 7255, 2592]);
+const C = await import('./cabina.js'), Dr = await import('./dron.js'), Mq = C.M;
 const { tren } = T, { punto, rumbo, K, LARGO } = Vi, { H } = M;
 
 let ul = {};
-export const J = { modo: 'titulo', t: 0, pausa: false, cine: null, cam: 0, foco: null, animo: 100, quieto: false, postales: 0, blanco: 0, negro: 0, tiembla: 0, solidos: [], cosas: [], lim: 80, zona: null };
+export const J = { modo: 'titulo', t: 0, pausa: false, cine: null, cam: 1, guia: null, foco: null, animo: 100, quieto: false, postales: 0, blanco: 0, negro: 0, tiembla: 0, solidos: [], cosas: [], lim: 80, zona: null };
 const guarda = { lee() { try { return JSON.parse(localStorage.getItem('expreso1')) || {}; } catch { return {}; } }, pon(o) { try { localStorage.setItem('expreso1', JSON.stringify({ ...this.lee(), ...o })); } catch { } } };
 export { guarda };
 /* ---------- espera de la historia ---------- */
@@ -17,28 +18,39 @@ const colaE = []; export const hasta = f => new Promise(r => colaE.push([f, r]))
 /** Botón confiable: tras arrastrar la vista, el navegador puede tragarse el 'click', así que se responde al levantar el dedo. El click queda para el teclado. */
 function toca(el, fn) { let t = -1e9; el.addEventListener('pointerup', e => { const r = el.getBoundingClientRect(); if (e.clientX < r.left - 12 || e.clientX > r.right + 12 || e.clientY < r.top - 12 || e.clientY > r.bottom + 12) return; t = performance.now(); fn(e); }); el.addEventListener('click', e => { if (performance.now() - t > 700) fn(e); }); }
 /* ---------- controles ---------- */
-export const ctl = { x: 0, y: 0, corre: false, yaw: 0, pitch: .22, dYaw: 0 }; const tec = {};
-const tecla = { KeyW: 'w', ArrowUp: 'w', KeyS: 's', ArrowDown: 's', KeyA: 'a', ArrowLeft: 'a', KeyD: 'd', ArrowRight: 'd', ShiftLeft: 'sh', ShiftRight: 'sh', Space: 'sp' };
+export const ctl = { x: 0, y: 0, corre: false, yaw: 0, pitch: .22, dYaw: 0, zoom: 1 }; const tec = {};
+const tecla = { KeyW: 'w', ArrowUp: 'fw', KeyS: 's', ArrowDown: 'fs', KeyA: 'a', ArrowLeft: 'fa', KeyD: 'd', ArrowRight: 'fd', ShiftLeft: 'sh', ShiftRight: 'sh', Space: 'sp' };
 addEventListener('keydown', e => {
   if (e.target.closest?.('button') && (e.code === 'Space' || e.code === 'Enter')) return; if (tecla[e.code]) { tec[tecla[e.code]] = 1; e.preventDefault(); } if (e.repeat) return;
-  if (e.code === 'KeyE' || e.code === 'Enter' || e.code === 'Space' && J.modo === 'pie') pulsaAccion(); if (e.code === 'KeyC') cambiaCam(); if (e.code === 'KeyH') silba(); if (e.code === 'Escape' || e.code === 'KeyP') pausar();
-}); addEventListener('keyup', e => { if (tecla[e.code]) tec[tecla[e.code]] = 0; }); addEventListener('blur', () => { for (const k in tec) tec[k] = 0; frena = false; });
+  if (e.code === 'KeyE' || e.code === 'Enter' || e.code === 'Space' && J.modo === 'pie') pulsaAccion(); if (e.code === 'KeyC') cambiaCam(); if (e.code === 'KeyH') silba(true); if (J.modo === 'tren' && !J.quieto) { if (e.code === 'ArrowRight' || e.code === 'ArrowLeft') C.usa('marcha', e.code === 'ArrowRight' ? (tren.marcha < 0 ? .5 : 1) : tren.marcha > 0 ? .5 : 0); if (J.camV === 1) { const v = { Digit1: 'conducir', Digit2: 'caldera', Digit3: 'carbon' }[e.code]; if (v) C.vista(v); } } if (e.code === 'Escape' || e.code === 'KeyP') pausar();
+}); addEventListener('keyup', e => { if (tecla[e.code]) tec[tecla[e.code]] = 0; if (e.code === 'KeyH') silba(false); }); addEventListener('blur', () => { for (const k in tec) tec[k] = 0; frena = false; silba(false); C.suelto(); });
+export const enCabina = () => J.modo === 'tren' && J.camV === 1 && !J.cine; const manda = () => enCabina() && !J.quieto; let pz = 0;
 const lz = $('#lienzo'), dedos = new Map(); let palo = null; addEventListener('contextmenu', e => e.preventDefault());
-lz.addEventListener('pointerdown', e => { S.enciende(); lz.setPointerCapture(e.pointerId); if (e.pointerType !== 'mouse' && J.modo === 'pie' && e.clientX < innerWidth * .45 && !palo) { palo = { id: e.pointerId, x: e.clientX, y: e.clientY }; const p = $('#palanca'); p.style.cssText = `display:block;left:${e.clientX}px;top:${e.clientY}px`; p.firstChild.style.transform = ''; } else dedos.set(e.pointerId, [e.clientX, e.clientY]); });
+lz.addEventListener('pointerdown', e => { S.enciende(); lz.setPointerCapture(e.pointerId); if (manda() && C.toma(e.pointerId, e.clientX, e.clientY)) return; if (e.pointerType !== 'mouse' && (J.modo === 'pie' || enCabina()) && e.clientX < innerWidth * .45 && !palo) { palo = { id: e.pointerId, x: e.clientX, y: e.clientY }; const p = $('#palanca'); p.style.cssText = `display:block;left:${e.clientX}px;top:${e.clientY}px`; p.firstChild.style.transform = ''; } else dedos.set(e.pointerId, [e.clientX, e.clientY]); });
 lz.addEventListener('pointermove', e => {
   if (palo?.id === e.pointerId) { let dx = e.clientX - palo.x, dy = e.clientY - palo.y; const l = Math.hypot(dx, dy), R = 50, k = l > R ? R / l : 1; dx *= k; dy *= k; ctl.x = dx / R; ctl.y = -dy / R; ctl.corre = l > R * .85; $('#palanca i').style.transform = `translate(${dx}px,${dy}px)`; return; }
-  const d = dedos.get(e.pointerId); if (!d) return; const s = e.pointerType === 'mouse' ? .0042 : .0066; ctl.yaw -= (e.clientX - d[0]) * s; ctl.pitch = clamp(ctl.pitch + (e.clientY - d[1]) * s * .8, -.55, 1.15); d[0] = e.clientX; d[1] = e.clientY; ctl.toco = J.t;
+  if (C.mueve(e.pointerId, e.clientX, e.clientY)) return; const d = dedos.get(e.pointerId); if (!d) { if (e.pointerType === 'mouse') lz.style.cursor = manda() && C.pasa(e.clientX, e.clientY) ? 'pointer' : ''; return; }
+  if (dedos.size === 2 && J.modo === 'tren') { d[0] = e.clientX; d[1] = e.clientY; const [a, b] = [...dedos.values()], l = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pz) ctl.zoom = clamp(ctl.zoom * pz / l, .45, 1.8); pz = l; return; } C.interrumpe(); const s = e.pointerType === 'mouse' ? .0042 : .0066; ctl.yaw -= (e.clientX - d[0]) * s; ctl.pitch = clamp(ctl.pitch + (e.clientY - d[1]) * s * .8, enCabina() ? -1.1 : -.55, 1.15); d[0] = e.clientX; d[1] = e.clientY; ctl.toco = J.t;
 });
-const suelta = e => { if (palo?.id === e.pointerId) { palo = null; ctl.x = ctl.y = 0; ctl.corre = false; $('#palanca').style.display = 'none'; } dedos.delete(e.pointerId); }; lz.addEventListener('pointerup', suelta); lz.addEventListener('pointercancel', suelta);
-let frena = false; const vb = $('#vaporB'); const pv = e => { const r = vb.getBoundingClientRect(); tren.acel = clamp((r.bottom - 31 - e.clientY) / (r.height - 62)); if (tren.acel < .06) tren.acel = 0; };
+const suelta = e => { pz = 0; if (C.suelta(e.pointerId)) return; if (palo?.id === e.pointerId) { palo = null; ctl.x = ctl.y = 0; ctl.corre = false; $('#palanca').style.display = 'none'; } dedos.delete(e.pointerId); }; lz.addEventListener('pointerup', suelta); lz.addEventListener('pointercancel', suelta); lz.addEventListener('wheel', e => { e.preventDefault(); ctl.zoom = clamp(ctl.zoom * Math.exp(e.deltaY * .0011), .45, 1.8); }, { passive: false });
+let frena = false; const vb = $('#vaporB'); const pv = e => { const r = vb.getBoundingClientRect(); tren.acel = clamp((r.bottom - 31 - e.clientY) / (r.height - 62)); if (tren.acel < .06) tren.acel = 0; listo(); };
+/** Fuera de la cabina, dar vapor también suelta el freno y mete la marcha. */ const listo = () => { if (tren.acel > .1 && !enCabina()) { Mq.freno = Mq.emerg = 0; if (!tren.marcha) tren.marcha = 1; } };
 vb.addEventListener('pointerdown', e => { vb.setPointerCapture(e.pointerId); S.enciende(); pv(e); }); vb.addEventListener('pointermove', e => { if (vb.hasPointerCapture(e.pointerId)) pv(e); });
 const fb = $('#frenoB'); fb.addEventListener('pointerdown', e => { fb.setPointerCapture(e.pointerId); frena = true; }); for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) fb.addEventListener(n, () => frena = false);
-$('#silba').addEventListener('pointerdown', () => silba()); toca($('#cam'), () => cambiaCam()); toca($('#accion'), () => pulsaAccion());
-export function silba() { if (J.modo !== 'tren' || J.quieto || tren.silbando > .3) return; tren.silbando = 1.1; S.fx.silbato(); J.alSilbar?.(); }
-export function cambiaCam(n) { if (J.modo !== 'tren') return; J.cam = n ?? (J.cam + 1) % 4; ctl.yaw = 0; ctl.pitch = J.cam ? 0 : .22; J.salto = true; if (n === undefined) aviso(['Vista exterior', 'Cabina', 'Vagón de pasajeros', 'Cámara de película'][J.cam], 1.3); }
+{ const b = $('#silba'); b.addEventListener('pointerdown', e => { b.setPointerCapture(e.pointerId); silba(true); }); for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(n, () => silba(false)); } document.querySelectorAll('#puestos button').forEach(b => toca(b, () => C.vista(b.dataset.v))); toca($('#cam'), () => cambiaCam()); toca($('#accion'), () => pulsaAccion());
+/** silba(true) mientras lo jalas, silba(false) al soltar; sin nada, un toque corto. */
+export function silba(on) { if (on === false) { if (S.silbando() && J.t - J.sil0 < .5 && !J.quieto) { J.silT = J.sil0 + .5; return; } if (S.silbando()) { S.jala(false); tren.silbando = 0; } J.silT = 0; return; } if (J.modo !== 'tren' || J.quieto || S.silbando()) return; S.jala(true); J.sil0 = J.t; tren.silbando = 1; J.silT = on ? 0 : J.t + .9; J.alSilbar?.(); }
+const ORDEN = [1, 0, 4, 2, 3], NCAM = { 0: 'Persecución: acerca o aleja con dos dedos', 1: 'Cabina', 2: 'Vagón de pasajeros', 3: 'Cámara de película', 4: 'Dron' };
+export function cambiaCam(n) { if (J.modo !== 'tren') return; J.cam = n ?? ORDEN[(ORDEN.indexOf(J.cam) + 1) % 5]; C.suelto(); silba(false); ctl.zoom = 1; if (J.cam === 1) C.entra(); else { ctl.yaw = 0; ctl.pitch = J.cam ? 0 : .2; } J.salto = true; if (n === undefined) aviso(!TACTIL && J.cam === 0 ? 'Persecución: acerca o aleja con la rueda' : NCAM[J.cam], 1.6); }
 /* ---------- avisos y diálogo ---------- */
 let tAv = 0; export function aviso(t, s = 3) { const a = $('#aviso'); a.textContent = t; a.classList.add('on'); tAv = J.t + s; }
 export function meta(t) { const m = $('#meta'); m.classList.toggle('on', !!t); if (t) { m.querySelector('span').textContent = t; m.classList.remove('nuevo'); void m.offsetWidth; m.classList.add('nuevo'); } J.meta = t; }
+const LL = { vapor: '#vaporB', freno: '#frenoB', silbato: '#silba' };
+/** Señala qué control usar: flecha en la cabina, brillo en los botones de fuera. */
+export function pide(n) { J.guia = n || null; for (const k in LL) $(LL[k]).classList.toggle('llama', k === n); }
+let gT = null; const FR = ['«Señores pasajeros, gracias por viajar con nosotros»', '«A los lados pueden ver los Alpes suizos»', '«Hoy el paisaje es gratis. ¡Disfruten!»', '«Su maquinista les desea buen viaje»'];
+C.conecta({ J, ctl, enCabina, silba, limite: () => J.sinLimite ? 0 : limite(tren.s + 6), aviso: (a, s) => aviso(a, s), guia: (n, s) => gT = { n, t: J.t + s }, uso: n => { if (gT?.n === n) gT = null; J.alUsar?.(n); }, campana: () => J.alCampana?.(), mira: (id, x, y) => dedos.set(id, [x, y]),
+  anuncia() { aviso(G.cueva.value > .5 ? '«Vamos por un túnel. No se asomen»' : tren.s > K.via0 - 200 && tren.s < K.via1 ? '«¡Cruzamos el gran viaducto!»' : tren.s > K.fin - 900 ? '«Próxima estación: Hohgrat»' : FR[Math.random() * 4 | 0], 3); if (!(J.t < J.anT)) { J.anT = J.t + 45; J.animo = Math.min(100, J.animo + 10); } } });
 let dg = null; const dD = $('#dialogo');
 /** Muestra una línea. A pie espera al jugador; en el tren pasa sola. Con opciones devuelve la elegida. */
 export function di(quien, texto, op) {
@@ -55,14 +67,15 @@ function pulsaAccion() { if (J.pausa || $('#carta').classList.contains('on')) re
 export const heroe = new Gn.Persona('heroe'); heroe.g.visible = false; const pos = V3(); let vel = 0, vy = 0, pasoN = 0; J.pos = pos;
 export function suelo(x, z) { let y = H(x, z); for (const A of Vi.ANDENES) { const s = Vi.cercana(x, z, (A.s0 + A.s1) / 2 + (x - punto((A.s0 + A.s1) / 2).x)), p = punto(s), r = rumbo(s), l = (x - p.x) * Math.sin(r) - (z - p.z) * Math.cos(r); if (s > A.s0 && s < A.s1 && l > A.a - .1 && l < A.b + .1) y = Math.max(y, p.y + A.y + .02); else if (s > A.s0 && s < A.s1 && l >= A.b && l < A.b + 2.2) y = Math.max(y, lerp(p.y + A.y, y, (l - A.b) / 2.2)); } return y; }
 export function aPie(x, z, yaw) { J.modo = 'pie'; document.body.className = document.body.className.replace(/\b(tren|titulo)\b/g, '') + ' pie'; if (heroe.g.parent !== escena) escena.add(heroe.g); heroe.pose = null; pos.set(x, suelo(x, z), z); heroe.pon(pos.x, pos.y, pos.z, yaw); heroe.g.visible = true; ctl.yaw = yaw + Math.PI; ctl.pitch = .2; vel = 0; J.salto = true; tren.acel = 0; tren.freno = 1; }
-export function aTren() { J.modo = 'tren'; document.body.classList.remove('pie'); document.body.classList.add('tren'); T.loco.add(heroe.g); heroe.pon(-2.75, 1.47, .6, 0); heroe.pose = null; J.cerca = null; tren.freno = 0; cambiaCam(0); ul = {}; J.salto = true; }
+export function aTren(cam = 1) { J.modo = 'tren'; document.body.classList.remove('pie'); document.body.classList.add('tren'); T.loco.add(heroe.g); heroe.pon(-2.75, 1.47, .6, 0); heroe.pose = null; J.cerca = null; tren.freno = 0; J.camV = cam; cambiaCam(cam); ul = {}; J.salto = true; }
 export function choque(p, r) {
   for (const s of J.solidos) { if (s.r) { const dx = p.x - s.x, dz = p.z - s.z, d = Math.hypot(dx, dz), m = s.r + r; if (d < m && d > .001) { p.x = s.x + dx / d * m; p.z = s.z + dz / d * m; } continue; } const c = Math.cos(s.f), e = Math.sin(s.f), dx = p.x - s.x, dz = p.z - s.z; let u = dx * c - dz * e, v = dx * e + dz * c; const a = s.a + r, b = s.b + r; if (Math.abs(u) < a && Math.abs(v) < b) { if (a - Math.abs(u) < b - Math.abs(v)) u = Math.sign(u) * a; else v = Math.sign(v) * b; p.x = s.x + u * c + v * e; p.z = s.z - u * e + v * c; } }
   for (const t of M.arbolesCerca(p.x, p.z, 1)) { const dx = p.x - t.x, dz = p.z - t.z, d = Math.hypot(dx, dz), m = .3 + r; if (d < m && d > .001) { p.x = t.x + dx / d * m; p.z = t.z + dz / d * m; } }
   const s = Vi.cercana(p.x, p.z, tren.s - 12), q = punto(s), g = rumbo(s), l = -(p.x - q.x) * Math.sin(g) + (p.z - q.z) * Math.cos(g); if (s > tren.s - 36 && s < tren.s + 5.2 && Math.abs(l) < 1.55 + r) { const n = (l < 0 ? -1 : 1) * (1.55 + r) - l; p.x -= Math.sin(g) * n; p.z += Math.cos(g) * n; }
 }
+const ejeX = () => (tec.d || 0) - (tec.a || 0) + ctl.x, ejeY = () => (tec.w || 0) - (tec.s || 0) + ctl.y;
 function camina(dt) {
-  let x = (tec.d || 0) - (tec.a || 0) + ctl.x, y = (tec.w || 0) - (tec.s || 0) + ctl.y; const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; } const quieto = J.quieto || J.cine || dg || heroe.pose; const m = quieto ? 0 : Math.min(l, 1);
+  let x = ejeX() + (tec.fd || 0) - (tec.fa || 0), y = ejeY() + (tec.fw || 0) - (tec.fs || 0); const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; } const quieto = J.quieto || J.cine || dg || heroe.pose; const m = quieto ? 0 : Math.min(l, 1);
   const vm = m * (tec.sh || ctl.corre ? 5.6 : 2.7); vel = hacia(vel, vm, 9, dt);
   if (m > .05) { const an = Math.atan2(y, x) + ctl.yaw - Math.PI / 2 + Math.PI, dy = an - heroe.yaw; heroe.yaw += Math.atan2(Math.sin(dy), Math.cos(dy)) * (1 - Math.exp(-11 * dt)); }
   if (vel > .02) { pos.x += Math.cos(heroe.yaw) * vel * dt; pos.z -= Math.sin(heroe.yaw) * vel * dt; choque(pos, .32); const L = J.zona; if (L) { const cx = clamp(pos.x, L[0], L[2]), cz = clamp(pos.z, L[1], L[3]); if (cx !== pos.x || cz !== pos.z) { pos.x = cx; pos.z = cz; if (!(J.t < J.frio)) { J.frio = J.t + 6; aviso('Hace mucho frío por allá. Mejor quédate en el pueblo.', 2.4); } } } const p = Math.floor(heroe.f / Math.PI); if (p !== pasoN) { pasoN = p; S.fx.paso(); if (vel > 2) T.humo(V3(pos.x, pos.y + .05, pos.z), V3(0, .4, 0), .1, .5, .7, .25, 1.05, 0); } }
@@ -77,20 +90,24 @@ const cp = V3(), cm = V3(), v1 = V3(), v2 = V3(); let sac = 0, cineS = null, fov
 export const enFoco = () => J.modo === 'pie' ? pos : T.c1.position;
 function camaras(dt) {
   let f = 55, dur = J.salto; J.salto = false; const retrato = innerHeight > innerWidth ? 14 : 0;
-  if (J.cine) { const r = J.cine(J.t, dt); cp.copy(r.p); cm.copy(r.m); f = r.f || 45; dur = true; }
+  if (J.cine) { const r = J.cine(J.t, dt); J.rol = r.rol || 0; cp.copy(r.p); cm.copy(r.m); f = r.f || 45; dur = true; }
   else if (J.modo === 'pie') {
     const d = 4.6, h = 1.55; v1.set(pos.x, pos.y + h, pos.z); const cy = Math.cos(ctl.pitch), sx = Math.sin(ctl.yaw), cx = Math.cos(ctl.yaw); v2.set(v1.x + cx * cy * d, v1.y + Math.sin(ctl.pitch) * d, v1.z - sx * cy * d);
     let k = 1; for (let i = 1; i <= 8; i++) { const q = i / 8; v2.set(v1.x + cx * cy * d * q, v1.y + Math.sin(ctl.pitch) * d * q, v1.z - sx * cy * d * q); if (v2.y < suelo(v2.x, v2.z) + .25 || J.solidos.some(s => !s.r && v2.y < s.y + s.h && dentro(s, v2, .25))) { k = Math.max(.22, (i - 1) / 8); break; } } J.kc = dur ? k : k < (J.kc ?? 1) ? k : hacia(J.kc, k, 4, dt); k = J.kc; v2.set(v1.x + cx * cy * d * k, v1.y + Math.sin(ctl.pitch) * d * k, v1.z - sx * cy * d * k); v2.y = Math.max(v2.y, suelo(v2.x, v2.z) + .3);
     v1.x += sx * -.35; v1.z += cx * -.35; cp.lerpVectors(cp, v2, dur ? 1 : 1 - Math.exp(-14 * dt)); cm.lerpVectors(cm, v1, dur ? 1 : 1 - Math.exp(-18 * dt)); f = 58;
   } else if (J.modo === 'tren') {
-    const s = tren.s, tn = s + 6 > K.tun0 && s - 62 < K.tun1, ga = s + 4 > K.gal0 && s - 50 < K.gal1; let c = J.cam; if ((c === 0 || c === 3) && (tn || ga && c === 3)) c = 1; if (c !== J.camV) { J.camV = c; dur = true; if (c !== 3) { ctl.yaw = 0; ctl.pitch = c ? 0 : .22; } cineS = null; }
+    const s = tren.s, tn = s + 6 > K.tun0 && s - 62 < K.tun1, ga = s + 4 > K.gal0 && s - 50 < K.gal1; let c = J.cam; if (c !== 1 && c !== 2 && (tn || ga && c > 2)) c = 5; const nv = c !== J.camV; if (nv) { J.camV = c; dur = true; cineS = null; } if (dur) J.rA = null;
     const r = rumbo(s), loc = (o, x, y, z, yw, pt) => { cp.set(x, y, z).applyMatrix4(o.matrixWorld); v1.set(Math.cos(pt) * Math.cos(yw), Math.sin(pt), -Math.cos(pt) * Math.sin(yw)).transformDirection(o.matrixWorld); cm.copy(cp).addScaledVector(v1, 20); dur = true; };
-    if (c === 0) { const fr = J.aluCam, ry = -r + (fr ? -.42 : Math.PI + .72) + ctl.yaw, d = (TACTIL ? 31 : 29) + retrato + (fr ? 3 : 0), pt = clamp(ctl.pitch, -.08, 1.1), md = clamp(tren.v / 24) * 3; punto(s - 5 + md, v1, fr ? -5 : 0, fr ? 5 : 3.4); v2.set(v1.x + Math.cos(ry) * Math.cos(pt) * d, v1.y + Math.sin(pt) * d, v1.z - Math.sin(ry) * Math.cos(pt) * d); if (ga) v2.y = Math.max(v2.y, v1.y + 10); v2.y = Math.max(v2.y, H(v2.x, v2.z) + 1.4); if (dur) sac = 0; cp.copy(v2); J.dy = dur ? 0 : hacia(J.dy || 0, v2.y - (J.uy ?? v2.y), 1, 1); cm.copy(v1); f = 52 + tren.v * .35; dur = true; }
-    if (c === 1) { loc(T.loco, -2.62, 2.98, .84, ctl.yaw * .8 + .05, -ctl.pitch - .03); f = 66; }
+    if (c === 0) { // persigue desde atrás, con peso: gira un poco después que el tren y se aleja al acelerar
+      const fr = J.aluCam, meta = -r + (fr ? -.42 : Math.PI + .46); J.rA ??= meta; const dg = Math.atan2(Math.sin(meta - J.rA), Math.cos(meta - J.rA)); J.rA += dg * (1 - Math.exp(-1.5 * dt)); J.jala = hacia(dur ? 0 : J.jala || 0, clamp(tren.a, -1.2, 1), 1.6, dt); const ry = J.rA + ctl.yaw, d = ((fr ? 32 : 21) + (TACTIL ? 2 : 0) + retrato * .8) * ctl.zoom + tren.v * .22 + J.jala * 2.5, pt = clamp(ctl.pitch, -.08, 1.25);
+      punto(s - (fr ? 5 : 1.5), v1, fr ? -5 : 0, fr ? 5 : 3); v2.set(v1.x + Math.cos(ry) * Math.cos(pt) * d, v1.y + Math.sin(pt) * d, v1.z - Math.sin(ry) * Math.cos(pt) * d); if (ga) v2.y = Math.max(v2.y, v1.y + 10); v2.y = Math.max(v2.y, H(v2.x, v2.z) + 1.4); J.cy = dur ? v2.y : Math.max(hacia(J.cy, v2.y, 5, dt), H(v2.x, v2.z) + .9); v2.y = J.cy; cp.copy(v2); cm.copy(v1); f = 52 + Math.abs(tren.v) * .5; dur = true; }
+    if (c === 1) { if (J.quieto) C.camina(dt, 0, 0); else C.camina(dt, ejeX(), ejeY()); C.ojos(cp, cm, dt); f = innerHeight > innerWidth ? 68 : 64; dur = true; }
+    if (c === 4) { f = Dr.dron(dt, ctl.zoom, ctl.yaw, cp, cm, dur); dur = true; }
+    if (c === 5) { const l = Math.sin(J.t * .21); punto(s + 15 + 3 * Math.sin(J.t * .33), cp, l * 1.9, 1.5 + .7 * Math.sin(J.t * .27)); punto(s - 4, cm, -l * .4, 2.4); f = 58; dur = true; }
     if (c === 2) { loc(T.c1, -5.55 + 4.5 * 1.3875 + .12, 2.5, .6, ctl.yaw - .55, -ctl.pitch - .02); f = 62; }
     if (c === 3) { if (!cineS || s - cineS.s > 40 || J.t > cineS.t) { cineS = null; for (let i = 0; i < 14 && !cineS; i++) { const a = s + 46 + Math.random() * 50, l = (Math.random() < .6 ? 1 : -1) * (7 + Math.random() * 20), p = punto(Math.min(a, LARGO - 5), V3(), l), y = Math.max(H(p.x, p.z) + 1.2 + Math.random() * 3, p.y + (Math.random() < .5 ? 1.2 : 5)); if (y - p.y > 14 || M.arbolesCerca(p.x, p.z, 5).length || a > K.via0 - 30 && a < K.via1 + 5 && Math.abs(l) < 9) continue; cineS = { p: p.setY(y), s: a, t: J.t + 11, z: 34 + Math.random() * 16 }; } cineS ??= { p: punto(s + 60, V3(), 9, 4), s: s + 60, t: J.t + 5, z: 45 }; } cp.copy(cineS.p); punto(s - 5, cm, 0, 2); f = cineS.z; dur = true; }
   }
-  sac = hacia(sac, J.tiembla + tren.tiembla, 6, dt); const a = sac * .16; camara.position.set(cp.x + Math.sin(J.t * 41) * a, cp.y + Math.sin(J.t * 53) * a, cp.z + Math.sin(J.t * 47) * a); camara.lookAt(cm); fov = J.cine || J.camV !== J.cv0 ? f : hacia(fov, f, 3, dt); J.cv0 = J.camV; const ff = Math.min(fov + (innerHeight > innerWidth && !J.cine ? 12 : innerHeight > innerWidth ? 18 : 0), 80); if (Math.abs(camara.fov - ff) > .02) { camara.fov = ff; camara.updateProjectionMatrix(); } camara.updateMatrixWorld();
+  sac = hacia(sac, J.tiembla + tren.tiembla, 6, dt); const a = sac * .16; camara.position.set(cp.x + Math.sin(J.t * 41) * a, cp.y + Math.sin(J.t * 53) * a, cp.z + Math.sin(J.t * 47) * a); camara.lookAt(cm); if (J.cine && J.rol) camara.rotateZ(J.rol); fov = J.cine || J.camV !== J.cv0 ? f : hacia(fov, f, 3, dt); J.cv0 = J.camV; const ff = Math.min(fov + (innerHeight > innerWidth && !J.cine ? 12 : innerHeight > innerWidth ? 18 : 0), 80); if (Math.abs(camara.fov - ff) > .02) { camara.fov = ff; camara.updateProjectionMatrix(); } camara.updateMatrixWorld();
 }
 const dentro = (s, p, r) => { const c = Math.cos(s.f), e = Math.sin(s.f), dx = p.x - s.x, dz = p.z - s.z; return Math.abs(dx * c - dz * e) < s.a + r && Math.abs(dx * e + dz * c) < s.b + r; };
 /* ---------- tablero ---------- */
@@ -101,10 +118,10 @@ $('#linea').insertAdjacentHTML('beforeend', [0, K.fin].map(s => `<em style="left
 const LIM = [[0, 640, 40], [K.via0 - 70, K.via1 + 20, 50], [K.via1 + 20, K.tun1, 60], [K.gal1 + 60, 6900, 60], [6900, 9999, 40]]; export const limite = s => LIM.find(l => s >= l[0] && s < l[1])?.[2] || 80; export const LIMITES = LIM;
 const cambia = (k, v, f) => { if (ul[k] !== v) { ul[k] = v; f(v); } };
 function tablero() {
-  const kh = Math.round(tren.v * 3.6); cambia('v', kh, v => { $('#vel').textContent = v; $('#aguja').style.transform = `rotate(${-130 + Math.min(v, 100) * 2.6}deg)`; }); const l = J.sinLimite ? 0 : limite(tren.s + 6);
-  cambia('l', l, v => { const e = $('#lim'); e.classList.toggle('on', v > 0 && v < 80); e.textContent = v || ''; const [a, b] = pol(v || 100, 86), [c, d] = pol(100, 86); $('#arcoL').setAttribute('d', v ? `M${a} ${b}A86 86 0 ${100 - v > 69 ? 1 : 0} 1 ${c} ${d}` : ''); }); cambia('m', l > 0 && kh > l + 4, v => $('#lim').classList.toggle('mal', v));
+  const kh = Math.round(Math.abs(tren.v) * 3.6); cambia('v', kh, v => { $('#vel').textContent = v; $('#aguja').style.transform = `rotate(${-130 + Math.min(v, 100) * 2.6}deg)`; }); const l = J.sinLimite ? 0 : limite(tren.s + 6);
+  cambia('l', l, v => { const e = $('#lim'); e.classList.toggle('on', v > 0 && v < 80); e.textContent = v || ''; const [a, b] = pol(v || 100, 86), [c, d] = pol(100, 86); $('#arcoL').setAttribute('d', v ? `M${a} ${b}A86 86 0 ${100 - v > 69 ? 1 : 0} 1 ${c} ${d}` : ''); }); cambia('m', l > 0 && kh > l + 4, v => { $('#lim').classList.toggle('mal', v); $('#mini').classList.toggle('mal', v); }); const fk = K.fin - tren.s, tk = fk > 1000 ? (fk / 1000).toFixed(1) + ' km' : Math.max(0, Math.round(fk / 10) * 10) + ' m'; cambia('mi', kh + '|' + l + tk, () => $('#mini').innerHTML = `<b>${kh}</b> km/h${l && l < 80 ? ` <em>máx. ${l}</em>` : ''}<small>Hohgrat a ${tk}</small>`);
   cambia('c', Math.ceil(J.animo / 20), (v) => { document.querySelectorAll('#caras svg').forEach((e, i) => e.classList.toggle('on', i < v)); if (v < (ul.c0 ?? 5)) { const a = $('#animo'); a.classList.remove('mal'); void a.offsetWidth; a.classList.add('mal'); } ul.c0 = v; });
-  cambia('a', Math.round(tren.acel * 50), v => { const h = vb.clientHeight - 62; $('#vaporB i').style.height = h * v / 50 + 'px'; $('#vaporB u').style.transform = `translateY(${-h * v / 50}px)`; vb.setAttribute('aria-valuenow', v * 2); }); cambia('f', tren.freno > 0, v => fb.classList.toggle('on', v));
+  cambia('a', Math.round(tren.acel * 50), v => { const h = vb.clientHeight - 62; $('#vaporB i').style.height = h * v / 50 + 'px'; $('#vaporB u').style.transform = `translateY(${-h * v / 50}px)`; vb.setAttribute('aria-valuenow', v * 2); }); cambia('f', tren.freno > .1, v => fb.classList.toggle('on', v));
   const q = clamp((tren.s - 330) / (K.fin - 330)); cambia('q', Math.round(q * 400), v => { $('#tramo').style.width = $('#yo').style.left = v / 4 + '%'; }); const m = Math.max(0, K.fin - tren.s); cambia('r', m > 1000 ? (m / 1000).toFixed(1) + ' km' : m > 30 ? Math.round(m / 10) * 10 + ' m' : Math.round(m) + ' m', v => $('#rutaTxt').textContent = `Hohgrat · ${v}`);
 }
 export function ponMarca(p, t) { J.marca = p ? { p, t } : null; $('#marca span').textContent = t || ''; }
@@ -112,25 +129,31 @@ function marca() { const e = $('#marca'); if (!J.marca || J.modo !== 'pie' || dg
 /* ---------- conducir ---------- */
 let ultGolpe = 0, junta = 0;
 function conduce(dt) {
-  if (!J.quieto) { const d = (tec.w || 0) - (tec.s || 0); if (d) tren.acel = clamp(tren.acel + d * dt * .7); tren.freno = J.autoFreno ? 1 : tec.sp || frena ? 1 : 0; } if (tren.freno) tren.acel = J.autoFreno ? 0 : Math.min(tren.acel, hacia(tren.acel, 0, 3, dt));
-  T.fisica(dt); const v = tren.v * 3.6, l = J.sinLimite ? 200 : limite(tren.s + 6), ex = Math.max(0, v - l - 4); let baja = 0; if (ex > 0) baja += .8 + ex * .17; if (tren.a < -1.42 && !J.autoFreno) baja += 1.2; J.animo = clamp(J.animo + (baja ? -baja : 1.1) * dt, 5, 100); tren.mece = hacia(tren.mece, clamp(ex / 20), 3, dt); tren.tiembla = clamp(ex / 40) * .5;
+  if (J.silT && J.t > J.silT) silba(false); if (S.silbando()) tren.silbando = 1; if (J.quieto && S.silbando()) silba(false);
+  if (!J.quieto) { const d = (tec.fw || 0) - (tec.fs || 0) + (enCabina() ? 0 : (tec.w || 0) - (tec.s || 0)); if (d) { tren.acel = clamp(tren.acel + d * dt * .7); listo(); } const pisa = tec.sp || frena; if (pisa && !enCabina()) Mq.freno = 0; tren.freno = J.autoFreno || pisa ? 1 : Mq.freno; if (J.autoFreno) tren.acel = 0; else if (pisa) tren.acel = Math.min(tren.acel, hacia(tren.acel, 0, 3, dt)); }
+  C.simula(dt); tren.hielo = G.nevada.value > .6 && G.cueva.value < .5 ? 1 : 0; const osc = G.cueva.value > .5 && !Mq.faro; if (!enCabina()) { if (G.cueva.value > .2) Mq.faro = 1; } else if (osc && !(J.t < J.oT)) { J.oT = J.t + 14; aviso('¡Está oscuro! Prende el faro', 2.4); gT = { n: 'faro', t: J.t + 6 }; }
+  const frio = G.nevada.value > .5 && !Mq.calor && enCabina() && !J.sinLimite; if (frio && !(J.t < J.fT)) { J.fT = J.t + 40; aviso('Los pasajeros tienen frío: abre el calor', 2.6); gT = { n: 'calor', t: J.t + 6 }; }
+  T.fisica(dt); const v = Math.abs(tren.v) * 3.6, l = J.sinLimite ? 200 : limite(tren.s + 6), ex = Math.max(0, v - l - 4); let baja = 0; if (ex > 0) baja += .8 + ex * .17; if (tren.a < -1.42 && !J.autoFreno) baja += Mq.emerg ? 5 : 1.2; if ((osc || frio) && !baja) baja = J.animo > 55 ? .7 : .01; J.animo = clamp(J.animo + (baja ? -baja : Mq.calor ? 1.9 : 1.1) * dt, 5, 100); tren.mece = hacia(tren.mece, clamp(ex / 20), 3, dt); tren.tiembla = clamp(ex / 40) * .5;
   if (ex > 0 && !(J.t < J.quejas)) { J.quejas = J.t + 9; aviso('¡Muy rápido! Los pasajeros se asustan', 2.2); S.fx.susto(); }
   if (tren.s > K.fin + 70) { tren.v = Math.min(tren.v, 1); J.autoFreno = true; }
 }
 /* ---------- audio continuo ---------- */
-function oye() { const v = tren.v, d = J.modo === 'tren' ? 1 : clamp(1.2 - camara.position.distanceTo(T.loco.position) / 70), int = J.modo === 'tren' && (J.camV === 1 || J.camV === 2) ? 1.25 : 1, cu = G.cueva.value; S.nivel('viento', (.03 + G.nevada.value * .1) * (1 - cu) + v * .0016, 380 + G.nevada.value * 260 + v * 12); S.nivel('rueda', clamp(v / 22) * .34 * d * int * (1 + cu * .8), 140 + v * 9); S.nivel('fuego', J.modo === 'tren' && J.camV === 1 ? .025 : .008 * d); S.nivel('chirrido', tren.freF > .3 && v > .6 && v < 9 ? .035 * tren.freF * d : 0); S.nivel('alud', J.alud ? J.alud * .9 : 0);
-  if (T.golpe.n !== ultGolpe) { ultGolpe = T.golpe.n; if (d > 0) S.fx.chuf((.25 + tren.acel * .75) * d * clamp(1.25 - v / 40, .4, 1), ultGolpe); } const j = Math.floor(tren.s / 14); if (j !== junta) { junta = j; if (v > 1 && d > 0) S.fx.clac(d * int * clamp(v / 10, .4, 1)); } }
+function oye() {
+  const v = Math.abs(tren.v), en = J.modo === 'tren' && !J.cine, dis = camara.position.distanceTo(T.loco.position), d = en && J.camV < 3 ? 1 : clamp(1.3 - dis / 95, J.cine ? .25 : 0, 1);
+  S.mezcla({ v: tren.v, acel: tren.acel, freno: tren.freF, emerg: Mq.emerg, cerca: d, dentro: en && J.camV === 1, vagon: en && J.camV === 2, ventana: C.abierta(), cueva: G.cueva.value, nevada: G.nevada.value, horno: Mq.horno, fuego: Mq.fuego, purga: Mq.purga, seguro: Mq.seguro, patina: tren.patina, alud: J.alud || 0 });
+  if (T.golpe.n !== ultGolpe) { ultGolpe = T.golpe.n; if (d > 0 && v < 34) S.fx.chuf(clamp(tren.acel * tren.fuerza * .9 + .1), ultGolpe, v); } const j = Math.floor(tren.s / 14); if (j !== junta) { junta = j; if (v > .6 && d > 0) S.fx.clac(clamp(v / 12, .3, 1), j); }
+}
 /* ---------- ciclo ---------- */
 export const porCuadro = []; J.aluMira = null;
 export function logica(dt) {
   J.t += dt; G.tiempo.value = J.t; if (J.modo === 'tren') conduce(dt); else if (J.modo === 'pie') { tren.freF = 1; tren.v = 0; camina(dt); } else T.fisica(dt);
-  T.coloca(J.t); const s = tren.s; G.cueva.value = J.modo === 'pie' ? 0 : clamp(Math.min((s + 2 - K.tun0) / 10, (K.tun1 + 24 - s) / 14)); if (heroe.g.parent === T.loco) { heroe.g.visible = J.camV !== 1; heroe.anima(dt); }
+  T.coloca(J.t); if (J.modo !== 'tren') { tren.fuerza = tren.marcha = 1; tren.resbala = tren.emerg = 0; } const s = tren.s; G.cueva.value = J.modo === 'pie' ? 0 : clamp(Math.min((s + 2 - K.tun0) / 10, (K.tun1 + 24 - s) / 14)); if (heroe.g.parent === T.loco) { heroe.g.visible = J.camV !== 1; heroe.anima(dt); }
   T.vapor(dt, 1); T.mueveHumo(dt, M.viento); for (const f of porCuadro) f(dt);
   if (dg) { if (dg.n < dg.texto.length) { dg.n = Math.min(dg.texto.length, dg.n + dt * 52); dD.querySelector('p').textContent = dg.texto.slice(0, dg.n | 0); } else if (dg.auto && J.t > dg.auto && !dg.op) { cierra(0); } } if (tAv && J.t > tAv) { tAv = 0; $('#aviso').classList.remove('on'); }
   for (let i = colaE.length; i--;) if (colaE[i][0]()) { const [, r] = colaE[i]; colaE.splice(i, 1); r(); }
 }
 export function vista(dt) {
-  document.body.classList.toggle('cine', !!J.cine); camaras(dt); cielo(); const en = J.modo === 'pie' || J.camV === 1 || J.camV === 2; const F = J.cine ? J.focoCine || cm : J.modo === 'pie' ? pos : T.c1.position; sombra(F, J.modo === 'pie' ? 34 : J.cine ? J.radioCine || 40 : 52); M.losasListas(J.salto); Vi.trozosVisibles(J.modo === 'pie' ? Vi.cercana(pos.x, pos.z, tren.s) : J.cine && J.sCine ? J.sCine : tren.s); M.bosqueCerca(); De.detalla(); M.nieva(dt); J.modo === 'tren' && !J.cine && tablero(); marca();
+  document.body.classList.toggle('cine', !!J.cine); camaras(dt); const cb = enCabina(); document.body.classList.toggle('encab', cb); C.pinta(dt, camara.position.distanceTo(T.loco.position)); if (J.modo === 'tren') C.rotula(cb && !J.quieto && !J.negro ? gT && J.t < gT.t ? gT.n : J.guia : null); else C.rotula(null); Dr.faro(); cielo(); const en = J.modo === 'pie' || J.camV === 1 || J.camV === 2; const F = J.cine ? J.focoCine || cm : J.modo === 'pie' ? pos : T.c1.position; sombra(F, J.modo === 'pie' ? 34 : J.cine ? J.radioCine || 40 : 52); M.losasListas(J.salto); Vi.trozosVisibles(J.modo === 'pie' ? Vi.cercana(pos.x, pos.z, tren.s) : J.cine && J.sCine ? J.sCine : tren.s); M.bosqueCerca(); De.detalla(); M.nieva(dt, J.modo === 'tren' && J.camV === 1 && !J.cine ? 1.6 : 0); J.modo === 'tren' && !J.cine && tablero(); marca();
   foto.uNegro.value = J.negro; foto.uBlanco.value = J.blanco; foto.uExp.value = lerp(1, 1.5, G.cueva.value) * (J.expo || 1); foto.uBarra.value = J.cine && innerWidth > innerHeight && J.modo !== 'titulo' ? .07 : 0; dibuja();
 }
 let ant = 0, tq = [], techo = 2; function ciclo(ms) {
@@ -149,6 +172,6 @@ medidas(); paso(.92, 'Poniendo la nieve…');
 // Sin esperar aquí: historia.js importa este archivo y se bloquearían entre sí.
 (async () => {
 const Hi = await import('./historia.js'); await Hi.prepara();
-window.__E = { J, T, tren, K, Vi, M, S, G, ctl, tec, pos, heroe, Hi, V3, camara, renderer, avanza, pulsaAccion, silba, cambiaCam, escena, clima, foto, aTren, aPie, async paso(n, dt = 1 / 30, hab) { J.manual = true; for (let i = 0; i < n; i++) { hab?.(); logica(dt); await 0; await 0; await 0; } }, ver(dt = .05) { J.manual = true; J.salto = true; vista(dt); }, frena(v) { frena = v; } };
+window.__E = { C, Dr, Mq, J, T, tren, K, Vi, M, S, G, ctl, tec, pos, heroe, Hi, V3, camara, renderer, avanza, pulsaAccion, silba, cambiaCam, escena, clima, foto, aTren, aPie, async paso(n, dt = 1 / 30, hab) { J.manual = true; for (let i = 0; i < n; i++) { hab?.(); logica(dt); await 0; await 0; await 0; } }, ver(dt = .05) { J.manual = true; J.salto = true; vista(dt); }, frena(v) { frena = v; } };
 paso(1, '¡Todos a bordo!'); J.salto = true; logica(.016); vista(.016); requestAnimationFrame(t => { ant = t; ciclo(t); const c = $('#cargando'); c.style.opacity = 0; setTimeout(() => c.remove(), 900); window.__listo = true; }); Hi.portada();
 })();

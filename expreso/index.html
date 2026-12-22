@@ -17,7 +17,7 @@
 <section id="portada">
   <h1>El Último<br>Expreso</h1>
   <p>De los Alpes a España, en el tren de tu abuelo.</p>
-  <div><button id="jugar" class="btn rojo">Jugar</button><button id="continuar" class="btn" hidden>Continuar</button></div>
+  <div><button id="jugar" class="btn rojo">Jugar</button><button id="continuar" class="btn" hidden>Continuar</button><button id="verAnim" class="btn fino">Ver animación</button></div>
 </section>
 
 <div id="meta" aria-live="polite"><svg viewBox="0 0 24 24"><path d="M5 21V4h11l-2 4 2 4H7v9z"/></svg><span></span></div>
@@ -27,6 +27,7 @@
 
 <div id="tablero" class="hud">
   <div id="reloj"><svg viewBox="0 0 200 200"><circle cx="100" cy="100" r="94"/><g id="rayas"></g><path id="arcoL"/><path id="aguja" d="M96 104 100 26l4 78z"/><circle class="c" cx="100" cy="100" r="9"/></svg><b id="vel">0</b><small>km/h</small><em id="lim"></em></div>
+  <div id="mini"></div>
   <div id="animo"><span id="caras"></span><small>Pasajeros</small></div>
 </div>
 <div id="ruta" class="hud"><div id="linea"><i id="tramo"></i><i id="yo"></i></div><span id="rutaTxt"></span></div>
@@ -38,6 +39,8 @@
   <button id="frenoB"><svg viewBox="0 0 24 24"><path d="M6 3h12l3 6v6l-3 6H6l-3-6V9zm2 8v2h8v-2z"/></svg><span>Freno</span></button>
   <div id="vaporB" role="slider" aria-label="Vapor" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i><u></u><span>Vapor</span></div>
 </div>
+<div id="puestos"><button data-v="conducir">Conducir</button><button data-v="caldera">Caldera</button><button data-v="carbon">Carbón</button></div>
+<div id="guia"><i></i><span></span></div><div id="rotulo"></div><button id="sal">Toca para salir</button>
 <div id="palanca"><i></i></div>
 <button id="accion"><kbd>E</kbd><span></span></button>
 <div id="aviso" aria-live="polite"></div>
@@ -47,7 +50,7 @@
 <div id="franja"><p></p></div>
 
 <div id="pausa"><div><h2>Pausa</h2><button class="btn rojo" id="seguir">Seguir</button><div class="fila"><button class="btn" id="opSon">Sonido: sí</button><button class="btn" id="opCal">Gráficos: medios</button></div><button class="btn" id="reinicia">Empezar de nuevo</button>
-  <dl id="teclas"><dt>W / S</dt><dd>más o menos vapor</dd><dt>Espacio</dt><dd>freno</dd><dt>Flechas / WASD</dt><dd>caminar, con Shift corres</dd><dt>H</dt><dd>silbato</dd><dt>C</dt><dd>cámara</dd><dt>E</dt><dd>hablar, subir, cavar</dd><dt>Ratón</dt><dd>arrastra para mirar</dd></dl>
+  <dl id="teclas"><dt>WASD</dt><dd>caminar, también en la cabina</dd><dt>Ratón</dt><dd>arrastra para mirar; toca o jala los controles</dd><dt>↑ / ↓</dt><dd>más o menos vapor</dd><dt>← / →</dt><dd>marcha atrás o adelante</dd><dt>Espacio</dt><dd>freno</dd><dt>H</dt><dd>silbato</dd><dt>1, 2, 3</dt><dd>conducir, caldera, carbón</dd><dt>C</dt><dd>cámara</dd><dt>E</dt><dd>hablar, subir, cavar</dd></dl>
   <small>Música: “Frost Waltz”, “Frost Waltz (Alternate)”, “Parisian” y “Feather Waltz”, de Kevin MacLeod (<a href="https://incompetech.com">incompetech.com</a>), licencia <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Texturas: Poly Haven.</small></div></div>
 <div id="final"><div><small>Fin del primer viaje</small><h2>Suiza</h2><ul></ul><p></p><div><button class="btn rojo" id="explora">Seguir explorando</button><button class="btn" id="otra">Jugar otra vez</button></div></div></div>
 <script type="module" src="./juego.js"></script>

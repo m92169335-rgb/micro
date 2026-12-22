@@ -60,18 +60,9 @@ def loco():
         c.caja((X1, y*1.05, 1.95), (.06, .46, 1.02), 'laca', VER); c.caja((X1, y*.72, 3.45), (.06, 1.1, .22), 'laca', VER); c.caja((X1, y*1.24, 2.95), (.06, .08, .95), 'laca', VER); c.caja((X1, y*.4, 3.12), (.06, .1, .5), 'laca', VER)
         c.caja((X1+.02, y*.82, 3.0), (.01, .76, .8), 'vidrio', '#dfeef5', 0)
         c.caja((X1+.35, y*1.3, 1.95), (.02, .02, .02), 'mate', NEG)
-        c.caja((-3.05, y*.9, 1.86), (.42, .42, .08), 'cuero', '#5b3220', .03, seg=2); c.cil((-3.05, y*.9, 1.45), (-3.05, y*.9, 1.84), .04, seg=8, mat='metal', col='#333333')
     c.caja((X1, 0, 3.35), (.06, .8, .3), 'laca', VER)
     techo = [(y, 3.52+.34*(1-(y/1.45)**2)) for y in [i*.29-1.45 for i in range(11)]]
     c.prisma(techo+[(y, z-.06) for y, z in techo[::-1]], X0-.35, X1+.2, 'x', 'mate', NEG); c.prisma([(y*.93, z+.0) for y, z in techo]+[(y*.93, z+.13*(1-(y/1.45)**4)+.005) for y, z in techo[::-1]], X0-.3, X1+.12, 'x', 'nieve', '#f3f7fb', .02)
-    # tablero
-    c.torno((X1-.42, 0, 2.2), (1, 0, 0), [(0, 0), (.72, .01), (.8, .08), (.8, .5)], 32, 'mate', '#26282b')
-    c.caja((X1-.46, 0, 1.82), (.1, .52, .4), 'mate', '#17181a'); c.caja((X1-.525, 0, 1.82), (.02, .4, .22), 'fuego', '#ff8a2a', 0)
-    for y, z, r in ((-.32, 2.62, .13), (0, 2.72, .15), (.32, 2.62, .13)): c.torno((X1-.4, y, z), (-1, 0, 0), [(0, 0), (r, 0), (r, .08), (r-.02, .1)], 20, 'metal', LAT); c.torno((X1-.49, y, z), (-1, 0, 0), [(r-.02, 0), (0, .003)], 20, 'mate', '#f4efdf'); c.caja((X1-.5, y+.02, z+.03), (.01, .012, r*1.1), 'mate', '#aa1111', 0, rot=(35, 0, 0)) 
-    c.tubo([(X1-.45, -.5, 2.5), (X1-.55, -.5, 2.2), (X1-.45, -.6, 1.6)], .025, 6, 'metal', '#b5653a'); c.tubo([(X1-.45, .5, 2.5), (X1-.55, .5, 2.2), (X1-.45, .6, 1.6)], .025, 6, 'metal', '#b5653a')
-    for y in (-.5, .5): c.torno((X1-.55, y, 2.2), (-1, 0, 0), [(.07, 0), (.075, .02), (.07, .04)], 12, 'mate', ROJ)
-    p = Pieza('acelerador', (X1-.5, 0, 2.45), 'loco'); p.cil((X1-.52, 0, 2.45), (X1-.62, -.62, 2.5), .02, seg=8, mat='metal', col=ACE); p.bola((X1-.63, -.66, 2.5), .045, 'mate', ROJ); p.bola((X1-.5, 0, 2.45), .06, 'metal', LAT)
-    p = Pieza('freno', (X1-.55, -.95, 2.05), 'loco'); p.cil((X1-.55, -.95, 2.05), (X1-.85, -.95, 2.2), .02, seg=8, mat='metal', col=LAT); p.bola((X1-.88, -.95, 2.215), .045, 'madera', '#6b3d20'); p.cil((X1-.55, -.95, 1.45), (X1-.55, -.95, 2.08), .05, seg=10, mat='metal', col=LAT)
     # ruedas
     for i, x in enumerate((-1.45, 0, 1.45)): w = Pieza(f'motriz{i}', (x, 0, .66), 'loco'); rueda(w, x, .66, (-.56, .56)); w.cil((x, -.56, .66), (x, .56, .66), .08, mat='metal', col='#555555'); [w.cil((x+.27*(y > 0), y*.6, .66-.27*(y < 0)), (x+.27*(y > 0), y*1.0, .66-.27*(y < 0)), .06, seg=10, mat='metal', col=ACE) for y in (-1, 1)]
     for i, x in enumerate((3.05, -2.85)): w = Pieza(f'menor{i}', (x, 0, .42), 'loco'); rueda(w, x, .42, (-.56, .56), 9, False); w.cil((x, -.56, .42), (x, .56, .42), .07, mat='metal', col='#555555')
@@ -80,6 +71,60 @@ def loco():
         q = Pieza('motriz'+n, (0, 0, .66), 'loco'); s = .09 if y > 0 else -.09; q.caja((.98, y+s, .66), (1.95, .05, .13), 'metal', ACE, .01); q.torno((0, y+s-.04, .66), (0, 1, 0), [(0, 0), (.12, 0), (.12, .09), (0, .09)], 14, 'metal', LAT)
         z = Pieza('cruceta'+n, (1.95, 0, .74), 'loco'); z.caja((1.95, y+s*2.3, .74), (.22, .16, .24), 'metal', ACE); z.cil((1.95, y+s*2.3, .74), (3.0, y+s*2.3, .74), .04, seg=10, mat='metal', col=ACE)
     terminar(OUT+'/loco.glb')
+def cabina():
+    """Interior de la locomotora. Cada pieza 'c_…' se mueve y hace algo; relojes y letreros los pone cabina.js."""
+    COB, CRE, VEO, MAD = '#b5653a', '#e6dcc0', '#16302a', '#7c4f2c'
+    c = Pieza('cabina'); X = -1.92
+    # frente de la caldera con remaches
+    c.torno((X, 0, 2.2), (1, 0, 0), [(0, 0), (.7, 0), (.78, .03), (.8, .1), (.8, .5)], 48, 'mate', '#202326'); c.torno((X-.012, 0, 2.2), (1, 0, 0), [(.735, 0), (.765, 0), (.765, .04), (.735, .04)], 48, 'metal', LAT, tapas=False)
+    for i in range(28): a = 2*math.pi*i/28; c.bola((X-.004, .69*math.cos(a), 2.2+.69*math.sin(a)), .016, 'metal', '#4a4e52', 8)
+    # hogar: marco, hueco y lumbre
+    c.caja((X-.03, 0, 1.86), (.07, .66, .5), 'mate', '#15171a', .02); c.caja((X-.068, 0, 1.86), (.012, .5, .34), 'mate', '#070707', 0); c.caja((X-.0755, 0, 1.86), (.004, .47, .31), 'fuego', '#ff8a2a', 0)
+    c.caja((X-.12, 0, 1.6), (.26, .74, .04), 'metal', '#5a5e63')
+    # tuberías de cobre
+    for y in (.54, .27, 0, -.27): c.tubo([(X-.03, y, 2.36), (X-.03, y, 2.5), (X+.02, y*.9, 2.62)], .017, 8, 'metal', COB); c.torno((X-.0, y, 2.36), (-1, 0, 0), [(.036, 0), (.036, .06), (.022, .075), (.022, .11)], 14, 'metal', LAT)
+    for y in (-1, 1): c.tubo([(X+.02, y*.62, 2.55), (X-.05, y*.72, 2.2), (X-.03, y*.72, 1.7), (X+.05, y*.62, 1.5)], .024, 8, 'metal', COB); c.torno((X-.05, y*.72, 2.2), (0, 0, 1), [(.036, -.03), (.036, .03)], 12, 'metal', LAT)
+    # tablero de relojes: madera con cuatro aros de latón
+    c.prisma([(-.42, 2.56), (.56, 2.47), (.80, 2.47), (.80, 2.72), (.57, 2.86), (.14, 2.95), (-.24, 2.945), (-.42, 2.86)], X-.055, X-.02, 'x', 'madera', MAD, .008)
+    for y, z, r in ((-.2, 2.745, .165), (.14, 2.79, .125), (.405, 2.71, .12), (.65, 2.605, .115)): c.torno((X-.05, y, z), (-1, 0, 0), [(r+.012, 0), (r+.014, .03), (r+.004, .05), (r-.008, .05), (r-.008, .02)], 36, 'metal', LAT, tapas=False); c.torno((X-.05, y, z), (-1, 0, 0), [(r-.004, 0), (r-.004, .012)], 32, 'mate', CRE)
+    # consola del maquinista
+    c.prisma([(-1.95, 2.40), (-2.2, 2.40), (-2.44, 2.17), (-2.44, 2.06), (-2.1, 1.9), (-1.95, 1.9)], -1.2, -.36, 'y', 'laca', VEO, .012, 2); [c.cil((x, -1.2, z), (x, -.36, z), .011, seg=8, mat='metal', col=LAT) for x, z in ((-2.2, 2.402), (-2.442, 2.168))]; [c.cil((-2.2, y, 2.402), (-2.442, y, 2.168), .011, seg=8, mat='metal', col=LAT) for y in (-1.2, -.36)]
+    c.caja((-1.76, -1.0, 2.15), (.44, .4, .5), 'laca', VEO); c.caja((-2.1, -.78, 1.68), (.3, .74, .46), 'laca', VEO)
+    for y in (-.52, -.76, -1.0):
+        c.caja((-2.09, y, 2.412), (.2, .03, .014), 'mate', '#0a0b0c', .003)
+        for k in (-1, 1): c.prisma([(-2.09+.115*math.cos(math.radians(q)), 2.395+.115*math.sin(math.radians(q))) for q in range(20, 161, 14)]+[(-1.985, 2.395), (-2.195, 2.395)], y+k*.026-.005, y+k*.026+.005, 'y', 'metal', LAT, 0)
+    # tablero eléctrico sobre la ventanilla
+    c.caja((-1.575, -.8, 3.45), (.05, .86, .235), 'madera', MAD, .01); [c.torno((-1.6, y, 3.49), (-1, 0, 0), [(.036, 0), (.036, .01), (.02, .018), (0, .02)], 18, 'metal', LAT) for y in (-.5, -.7, -.9, -1.1)]
+    # paredes por dentro: duela y barandal
+    for y in (-1, 1):
+        for i in range(9): c.caja((-2.98+i*.165, y*1.205, 1.94), (.158, .02, .94), 'madera', '#94643a', .004)
+        c.caja((-2.32, y*1.2, 2.44), (1.5, .05, .04), 'metal', LAT, .008); c.caja((-2.32, y*1.2, 1.5), (1.5, .035, .08), 'madera', '#5d3b20')
+    for i in range(14): c.caja((-2.65, -1.17+i*.18, 3.5+.34*(1-((-1.17+i*.18)/1.45)**2)-.015), (2.4, .172, .02), 'madera', '#a87c4c', .003, rot=(math.degrees(math.atan(-2*.34*(-1.17+i*.18)/1.45**2)), 0, 0))
+    c.torno((-2.55, 0, 3.8), (0, 0, -1), [(.03, 0), (.03, .05), (.11, .08), (.115, .1)], 20, 'metal', LAT); c.torno((-2.55, 0, 3.7), (0, 0, -1), [(.1, 0), (.09, .05), (.05, .085), (0, .095)], 18, 'foco', '#ffe2ac')
+    for y in (-.3, .02): c.torno((-2.3, y, 3.8), (0, 0, -1), [(.03, 0), (.03, .1), (.012, .12)], 12, 'metal', LAT)
+    # cajón del carbón
+    c.caja((-3.34, .465, 1.72), (.62, .04, .5), 'madera', '#5d3b20'); c.caja((-3.045, .82, 1.72), (.04, .74, .5), 'madera', '#5d3b20'); c.caja((-3.64, .82, 1.72), (.04, .74, .5), 'madera', '#5d3b20'); c.caja((-3.34, .82, 1.6), (.56, .68, .3), 'carbon', '#101113')
+    for x, y in ((-3.03, .46), (-3.65, .46)): c.caja((x, y, 1.73), (.05, .05, .54), 'metal', '#3b3f43', .006)
+    r = random.Random(5)
+    for i in range(52): x, y = r.uniform(-3.56, -3.12), r.uniform(.54, 1.12); s = r.uniform(.07, .15); c.caja((x, y, 1.8+.16*(1-((y-.83)/.36)**2)*r.uniform(.5, 1)), (s, s*.8, s*.75), 'carbon', '#16171a', .02, (r.uniform(0, 90),)*3, var=.5)
+    # --- lo que se mueve ---
+    def palanca(n, y, col, bola): p = Pieza(n, (-2.09, y, 2.36), 'cabina'); p.caja((-2.09, y, 2.5), (.034, .016, .3), 'metal', ACE, .004); p.torno((-2.09, y, 2.63), (0, 0, 1), [(.012, 0), (.02, .01), (.016, .03)], 12, 'metal', LAT); p.bola((-2.09, y, 2.695), bola, 'laca', col, 20)
+    palanca('c_vapor', -.52, '#c8282f', .052); palanca('c_marcha', -1.0, '#2f6f4c', .044)
+    p = Pieza('c_freno', (-2.09, -.76, 2.36), 'cabina'); p.caja((-2.09, -.76, 2.49), (.034, .018, .28), 'metal', LAT, .004); p.cil((-2.09, -.82, 2.655), (-2.09, -.7, 2.655), .029, seg=16, mat='laca', col='#e8b04a', b=.008)
+    for n, y, col in (('c_tiro', .54, '#e8b04a'), ('c_agua', .27, '#2d6ea8'), ('c_purga', 0, '#d9d9d2'), ('c_calor', -.27, '#c8282f')):
+        p = Pieza(n, (X-.115, y, 2.36), 'cabina'); an = [(X-.115, y+.072*math.cos(k*math.pi/8), 2.36+.072*math.sin(k*math.pi/8)) for k in range(17)]; p.tubo(an, .014, 8, 'laca', col); [p.cil((X-.115, y, 2.36), an[k], .008, seg=6, mat='metal', col=LAT) for k in (0, 4, 8, 12)]; p.torno((X-.1, y, 2.36), (-1, 0, 0), [(.02, 0), (.02, .03), (0, .036)], 12, 'metal', LAT)
+    p = Pieza('c_horno', (X-.09, .27, 1.86), 'cabina'); p.caja((X-.1, 0, 1.86), (.03, .54, .38), 'mate', '#2a2d31', .012); p.caja((X-.12, 0, 1.86), (.012, .4, .25), 'mate', '#1a1c1f', .004); p.caja((X-.122, .16, 1.86), (.02, .16, .05), 'metal', '#4a4e52'); p.cil((X-.115, -.2, 1.8), (X-.17, -.2, 1.8), .01, seg=8, mat='metal', col=LAT); p.cil((X-.115, -.2, 1.92), (X-.17, -.2, 1.92), .01, seg=8, mat='metal', col=LAT); p.cil((X-.17, -.2, 1.78), (X-.17, -.2, 1.94), .015, seg=12, mat='metal', col=LAT); p.cil((X-.09, .27, 1.7), (X-.09, .27, 2.02), .016, seg=10, mat='metal', col='#4a4e52')
+    cx, cz = -2.32, 2.285; nx, nz = -.692, .722   # botones sobre la rampa de la consola
+    def en(d, h=0): return (cx+nz*d*-1+nx*h, cz+nx*d+nz*h)
+    for n, y, col, r in (('c_arena', -.52, '#e8b04a', .036), ('c_aviso', -.76, '#2f6f4c', .036), ('c_emergencia', -1.0, '#c8282f', .054)):
+        a = en(-.012); c.torno((a[0], y, a[1]), (nx, 0, nz), [(r+.016, 0), (r+.016, .008), (r+.006, .016), (r+.004, .016)], 24, 'metal', LAT if r < .05 else '#e8c22a'); p = Pieza(n, (a[0], y, a[1]), 'cabina'); p.torno((a[0], y, a[1]), (nx, 0, nz), [(r*.75, 0), (r*.75, .02), (r, .026), (r, .038), (r*.8, .05), (0, .056)], 24, 'laca', col)
+    for n, y in (('c_faro', -.5), ('c_luz', -.7), ('c_limpia', -.9), ('c_radio', -1.1)): p = Pieza(n, (-1.615, y, 3.49), 'cabina'); p.cil((-1.615, y, 3.49), (-1.69, y, 3.49), .009, .013, seg=12, mat='metal', col=ACE); p.bola((-1.695, y, 3.49), .017, 'metal', LAT, 12)
+    for n, y, col in (('c_silbato', -.3, '#c8282f'), ('c_campana', .02, '#2d6ea8')): p = Pieza(n, (-2.3, y, 3.68), 'cabina'); p.cil((-2.3, y, 3.7), (-2.3, y, 3.26), .008, seg=8, mat='tela', col='#cdb98c'); p.torno((-2.3, y, 3.27), (0, 0, -1), [(.012, 0), (.026, .02), (.028, .1), (.02, .125), (0, .13)], 16, 'laca', col)
+    p = Pieza('c_ventana', (-2.66, -1.17, 2.3), 'cabina'); p.torno((-2.66, -1.19, 2.3), (0, 1, 0), [(.03, 0), (.03, .02), (0, .03)], 14, 'metal', LAT); p.cil((-2.66, -1.16, 2.3), (-2.66, -1.16, 2.41), .01, seg=8, mat='metal', col=ACE); p.cil((-2.66, -1.165, 2.41), (-2.66, -1.09, 2.41), .016, seg=12, mat='laca', col='#1b1d20')
+    p = Pieza('hoja', (-2.33, -1.225, 2.5), 'cabina'); p.caja((-2.33, -1.225, 2.96), (1.4, .008, .9), 'vidrio', '#dfeef5', 0); [p.caja((-2.33, -1.225, z), (1.42, .022, .04), 'madera', '#8a5a34', .004) for z in (2.52, 3.42)]; [p.caja((x, -1.225, 2.97), (.04, .022, .94), 'madera', '#8a5a34', .004) for x in (-3.03, -1.63)]
+    p = Pieza('escobilla', (-1.545, -.82, 2.64), 'cabina'); p.cil((-1.545, -.82, 2.64), (-1.545, -.82, 3.3), .007, seg=6, mat='mate', col=NEG); p.caja((-1.54, -.82, 3.02), (.012, .02, .56), 'mate', NEG, .003)
+    p = Pieza('pala', (-3.2, .2, 1.5), 'cabina'); p.cil((-3.2, .2, 1.72), (-3.2, .2, 2.45), .016, seg=10, mat='madera', col='#a5713f'); p.cil((-3.2, .13, 2.46), (-3.2, .27, 2.46), .015, seg=8, mat='madera', col='#6b3d20'); p.caja((-3.2, .2, 1.61), (.03, .24, .28), 'metal', '#5a5e63', .012); [p.caja((-3.18, .2+k*.115, 1.61), (.06, .014, .27), 'metal', '#5a5e63', .004) for k in (-1, 1)]
+    terminar(OUT+'/cabina.glb', ao=.7, fuerza=.6)
 def tender():
     c = Pieza('tender'); c.caja((0, 0, 1.0), (4.5, 1.1, .26), 'mate', NEG); c.caja((0, 0, 1.36), (4.6, 2.5, .08), 'mate', NEG)
     c.caja((-.1, 0, 1.92), (4.2, 2.44, 1.06), 'laca', VER, .06, seg=2)
@@ -126,4 +171,4 @@ def coche(nombre, COL, COL2, FR):
         for j, dx in enumerate((-.8, .8)): w = Pieza(f'eje{k*2+j}', (bx+dx, 0, .44), 'coche'); rueda(w, bx+dx, .44, (-.56, .56), 9, False); w.cil((bx+dx, -.56, .44), (bx+dx, .56, .44), .07, mat='metal', col='#555555')
     terminar(OUT+f'/{nombre}.glb')
 limpiar()
-{'loco': loco, 'tender': tender, 'coche1': lambda: coche('coche1', '#a3231d', '#a3231d', '#e9d7a6'), 'coche2': lambda: coche('coche2', '#1f3a5a', '#e6dcc3', '#d9a63c')}[CUAL]()
+{'loco': loco, 'cabina': cabina, 'tender': tender, 'coche1': lambda: coche('coche1', '#a3231d', '#a3231d', '#e9d7a6'), 'coche2': lambda: coche('coche2', '#1f3a5a', '#e6dcc3', '#d9a63c')}[CUAL]()

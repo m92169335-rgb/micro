@@ -1,5 +1,5 @@
 // Mundo: relieve, montañas lejanas, bosque y nieve que cae.
-import { THREE, escena, camara, G, SOL, conSol, textura, mapaLuz, mat, modelo, clamp, suave, azar, TACTIL, calidad, via } from './nucleo.js';
+import { THREE, FARO, ponFaro, escena, camara, G, SOL, conSol, textura, mapaLuz, mat, modelo, clamp, suave, azar, TACTIL, calidad, via } from './nucleo.js';
 /* Lector de PNG propio: el lienzo del navegador puede alterar los datos en modo privado. */
 async function png(u) {
   const b = new Uint8Array(await (await fetch(u)).arrayBuffer()), v = new DataView(b.buffer); let o = 8, W, H; const id = [];
@@ -30,10 +30,10 @@ export function vereda(z, pts, ancho = 2) { const R = verR[z], m = VER / R.z, y0
 const glSol = `vec3(${SOL.x.toFixed(4)},${SOL.y.toFixed(4)},${SOL.z.toFixed(4)})`;
 const matSuelo = lejos => {
   const m = new THREE.MeshStandardMaterial({ roughness: .86, side: THREE.FrontSide });
-  m.onBeforeCompile = s => {
+  m.onBeforeCompile = s => { ponFaro(s);
     Object.assign(s.uniforms, { tLuz: G.luz, tMasc: { value: tMasc }, tRoca: { value: tRoca }, uBoca: { value: bocas }, uBocaY: { value: bocasY }, uCueva: G.cueva, tVer: { value: tVer }, uVer: { value: verR } });
     s.vertexShader = 'varying vec3 vP; varying vec3 vN0;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvP = position; vN0 = normal;');
-    s.fragmentShader = `varying vec3 vP; varying vec3 vN0; uniform sampler2D tLuz, tMasc, tRoca; uniform vec4 uBoca[2], uBocaY; uniform float uCueva; float solAqui, vAO; vec3 nMundo; float vRoca; vec3 gBulto; uniform sampler2D tVer; uniform vec4 uVer[2];
+    s.fragmentShader = FARO + `varying vec3 vP; varying vec3 vN0; uniform sampler2D tLuz, tMasc, tRoca; uniform vec4 uBoca[2], uBocaY; uniform float uCueva; float solAqui, vAO; vec3 nMundo; float vRoca; vec3 gBulto; uniform sampler2D tVer; uniform vec4 uVer[2];
       float h1(vec2 p){ p = mod(p, 1024.); vec3 q = fract(p.xyx * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
       // ruido con su pendiente exacta: (valor, d/dx, d/dy). Así el relieve sale liso, sin cuadritos.
       vec3 nd(vec2 p){ vec2 i = floor(p), f = fract(p), u = f * f * (3. - 2. * f), d = 6. * f * (1. - f); float a = h1(i), b = h1(i + vec2(1, 0)), c = h1(i + vec2(0, 1)), e = h1(i + 1.), k = a - b - c + e; return vec3(a + (b - a) * u.x + (c - a) * u.y + k * u.x * u.y, d * vec2(b - a + k * u.y, c - a + k * u.x)); }
@@ -67,7 +67,7 @@ const matSuelo = lejos => {
       { vec3 g = gBulto - nMundo * dot(gBulto, nMundo); nMundo = normalize(nMundo - g); normal = normalize((viewMatrix * vec4(nMundo, 0.)).xyz); }`)
       .replace('#include <lights_fragment_begin>', THREE.ShaderChunk.lights_fragment_begin.replace('getDirectionalLightInfo( directionalLight, directLight );', 'getDirectionalLightInfo( directionalLight, directLight ); directLight.color *= solAqui;') + `
 { float nl = dot(nMundo, ${glSol}); reflectedLight.directDiffuse *= mix(1., clamp((nl * .84 + .16) / max(nl, .1), 1., 1.8), 1. - vRoca); }`)
-      .replace('#include <aomap_fragment>', `reflectedLight.indirectDiffuse *= vAO * (1. - uCueva * .9); reflectedLight.indirectSpecular *= .35 * vAO;`);
+      .replace('#include <aomap_fragment>', `reflectedLight.indirectDiffuse *= vAO * (1. - uCueva * .9); reflectedLight.indirectSpecular *= .35 * vAO; FARO(vP, nMundo)`);
   };
   m.customProgramCacheKey = () => 'suelo' + lejos; return m;
 };
@@ -136,9 +136,9 @@ export let bosqueCerca = () => { };
 export function arbolesCerca(x, z, r) { const l = []; for (let j = -1; j < 2; j++) for (let i = -1; i < 2; i++) for (const t of celdas.get((x / 64 | 0) + i + ((z / 64 | 0) + j) * 256) || []) if (Math.hypot(t.x - x, t.z - z) < r) l.push(t); return l; }
 /* ---------- nevada alrededor de la cámara ---------- */
 const NC = TACTIL ? 2600 : 5000, pc = new Float32Array(NC * 3); for (let i = 0; i < NC * 3; i++) pc[i] = Math.random();
-const copos = new THREE.Points(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(pc, 3)), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { t: G.tiempo, n: G.nevada, o: { value: new THREE.Vector3() }, v: { value: new THREE.Vector3() }, c: G.colSol, px: { value: 1 } },
-  vertexShader: `uniform float t, n, px; uniform vec3 o, v; varying float a; void main(){ vec3 B = vec3(46., 30., 46.); vec3 p = position * B + v + vec3(sin(t * .8 + position.y * 40.) * .7, 0., cos(t * .7 + position.x * 40.) * .7); p = mod(p - o, B) - B * .5 + o; vec4 q = viewMatrix * vec4(p, 1.); gl_Position = projectionMatrix * q; gl_PointSize = min(px * (26. + 22. * fract(position.x * 77.)) / max(.6, -q.z), px * 9.); a = step(position.z, n * .98) * smoothstep(23., 12., length(q.xyz)) * smoothstep(.5, 1.6, -q.z); }`,
+const copos = new THREE.Points(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(pc, 3)), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { t: G.tiempo, n: G.nevada, o: { value: new THREE.Vector3() }, v: { value: new THREE.Vector3() }, c: G.colSol, px: { value: 1 }, mn: { value: 0 } },
+  vertexShader: `uniform float t, n, px, mn; uniform vec3 o, v; varying float a; void main(){ vec3 B = vec3(46., 30., 46.); vec3 p = position * B + v + vec3(sin(t * .8 + position.y * 40.) * .7, 0., cos(t * .7 + position.x * 40.) * .7); p = mod(p - o, B) - B * .5 + o; vec4 q = viewMatrix * vec4(p, 1.); gl_Position = projectionMatrix * q; gl_PointSize = min(px * (26. + 22. * fract(position.x * 77.)) / max(.6, -q.z), px * 9.); a = step(position.z, n * .98) * smoothstep(23., 12., length(q.xyz)) * smoothstep(.5 + mn, 1.6 + mn, length(q.xyz)); }`,
   fragmentShader: 'uniform vec3 c; varying float a; void main(){ float d = length(gl_PointCoord - .5); gl_FragColor = vec4(mix(vec3(.8, .87, 1.), c, .35) * 1.05, a * smoothstep(.5, .12, d) * .85); }' }));
 copos.frustumCulled = false; copos.renderOrder = 5; escena.add(copos);
 export const viento = new THREE.Vector3(1.2, 0, .5); 
-export function nieva(dt) { const u = copos.material.uniforms; copos.visible = G.nevada.value > .01 && G.cueva.value < .5; u.o.value.copy(camara.position); u.v.value.x += viento.x * dt; u.v.value.y -= (1.5 + viento.length() * .12) * dt; u.v.value.z += viento.z * dt; u.px.value = innerHeight / 700 * Math.min(devicePixelRatio, 2); }
+export function nieva(dt, lejos = 0) { const u = copos.material.uniforms; u.mn.value = lejos; copos.visible = G.nevada.value > .01 && G.cueva.value < .5; u.o.value.copy(camara.position); u.v.value.x += viento.x * dt; u.v.value.y -= (1.5 + viento.length() * .12) * dt; u.v.value.z += viento.z * dt; u.px.value = innerHeight / 700 * Math.min(devicePixelRatio, 2); }
