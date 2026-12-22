@@ -1,7 +1,7 @@
 // La historia del primer viaje: Edelmatt → Hohgrat.
 import { MUNDO, THREE, $, escena, modelo, mat, pinta, uvCaja, G, clamp, lerp, suave, hacia, V3, azar, clima, camara, TACTIL } from './nucleo.js';
 import { mergeGeometries } from './lib/extras.js';
-import { J, di, meta, aviso, franja, carta, funde, hasta, espera, cosa, ponMarca, aPie, aTren, heroe, suelo, porCuadro, guarda, limite, LIMITES, cambiaCam, pide } from './juego.js'; import * as C from './cabina.js'; import { pelicula } from './dron.js';
+import { viaja, J, di, meta, aviso, franja, carta, funde, hasta, espera, cosa, ponMarca, aPie, aTren, heroe, suelo, porCuadro, guarda, limite, LIMITES, cambiaCam, pide } from './juego.js'; import * as C from './cabina.js'; import { pelicula } from './dron.js';
 import { punto, rumbo, K, uTren } from './via.js';
 import { H, viento, vereda } from './mundo.js';
 import { tren, humo, loco, c1 } from './tren.js';
@@ -72,7 +72,7 @@ export function portada() {
   tren.s = K.via0 + 20; tren.v = 6; tren.acel = .35; J.animo = 100; G.hora.value = .15; clima.nub = .5;
   J.cine = t => { if (tren.s > K.via1 - 6) { tren.s = K.via0 + 20; J.negro = 1; } J.negro = J.modo === 'titulo' ? hacia(J.negro, tren.s > K.via1 - 24 ? 1 : 0, 2.2, .02) : J.negro; tren.v = 6; const a = Math.sin(t * .05) * .5 + .5, p = punto(K.via0 + 215, V3(), 82 + a * 14); p.y = Math.max(H(p.x, p.z) + 6, punto(K.via0 + 190).y - 9 + a * 5); J.sCine = tren.s; J.radioCine = 60; J.focoCine = c1.position; const m = punto(lerp(K.via0 + 150, tren.s, .5), V3(), 0, -6); return { p, m, f: 42 }; };
   const va = async e => { S.enciende(); S.musica('titulo', .5); $('#portada').style.pointerEvents = 'none'; await funde(1, .8); $('#portada').style.pointerEvents = ''; J.sCine = null; tren.v = 0; tren.acel = 0; const g = guarda.lee(); if (!e) { guarda.pon({ etapa: 0, postales: [] }); tengo.clear(); POST.forEach(p => p.o.visible = p.c.on = true); cuenta(); } J.cine = null; if (e >= 2) llegada(true); else if (e === 1) { subirTodos(); acor.visible = false; maneja(); } else inicio(); };
-  $('#jugar').onclick = () => va(0); $('#viaje2').onclick = async () => { S.enciende(); $('#portada').style.pointerEvents = 'none'; await funde(1, .7); cruce(); }; $('#continuar').onclick = () => va(guarda.lee().etapa || 0); S.musica('titulo', .5);
+  $('#jugar').onclick = () => va(0); $('#viaje2').onclick = () => viaja('fr'); $('#continuar').onclick = () => va(guarda.lee().etapa || 0); S.musica('titulo', .5);
 }
 /* ---------- 1. Edelmatt ---------- */
 async function inicio() {

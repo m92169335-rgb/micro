@@ -1,6 +1,6 @@
 // La historia del segundo viaje: Valfroid → Montlavande.
 import { via, THREE, $, escena, modelo, mat, G, clamp, lerp, suave, hacia, V3, azar, clima, TACTIL } from './nucleo.js';
-import { J, di, meta, aviso, franja, carta, funde, hasta, espera, cosa, ponMarca, aPie, aTren, heroe, suelo, porCuadro, guarda, pide, enCabina } from './juego.js'; import * as C from './cabina.js';
+import { viaja, J, di, meta, aviso, franja, carta, funde, hasta, espera, cosa, ponMarca, aPie, aTren, heroe, suelo, porCuadro, guarda, pide, enCabina } from './juego.js'; import * as C from './cabina.js';
 import { punto, rumbo, K } from './via.js'; import { H, viento, vereda, cultivo, arbolesCerca, enVereda } from './mundo.js'; import { viaCerca } from './detalle.js'; import { tren, humo, c1 } from './tren.js'; import { Persona, Bicho } from './gente.js'; import * as S from './sonido.js';
 import { pon, siembra, cosecha, solido, redondo, letrero, senales, toma, arranca } from './comun.js';
 const gente = {}, h = Math.PI / 2, P1 = { x: punto(320).x, z: punto(320).z }, P2 = punto(K.fin - 16), Z1 = [742, 1922, 1006, 2064], Z2 = [6962, 2232, 7262, 2514], MOL = [7010, 2252];
@@ -72,10 +72,10 @@ function vida(dt) {
 /* ---------- portada ---------- */
 export function portada() {
   const s0 = K.fuga0 + 610, g = guarda.lee(), llega = g.llega; tren.s = s0 - 60; tren.v = 8; tren.acel = .4; J.animo = 100; G.hora.value = 1.32; clima.nub = .45; G.polvo.value = .12; ovejas.forEach(v => v.g.visible = false); perro.fuera = nube.fuera = true;
-  $('#portada p').textContent = llega ? 'Bienvenido a Francia. El tren cruzó las montañas toda la noche.' : 'Francia: de los Alpes a los campos de lavanda.'; const ju = $('#jugar'), v2 = $('#viaje2'); if (llega) { ju.hidden = $('#continuar').hidden = true; v2.textContent = 'Bajar del tren'; v2.classList.add('rojo'); }
+  $('#portada p').textContent = llega === 1 ? 'Bienvenido a Francia. El tren cruzó las montañas toda la noche.' : 'Francia: de los Alpes a los campos de lavanda.'; const ju = $('#jugar'), v2 = $('#viaje2'); v2.textContent = 'Viaje 2: Francia'; if (llega) { ju.hidden = $('#continuar').hidden = true; v2.textContent = llega === 1 ? 'Bajar del tren' : 'Empezar el viaje'; v2.classList.add('rojo'); }
   J.cine = t => { const fin = s0 + 95; if (tren.s > fin) { tren.s = s0 - 60; J.negro = 1; } if (J.modo === 'titulo') J.negro = hacia(J.negro, tren.s > fin - 16 ? 1 : 0, 2.2, .02); tren.v = 8; const p = punto(s0 + 48 + Math.sin(t * .06) * 5, V3(), 25); p.y = H(p.x, p.z) + 1.9; J.sCine = tren.s; J.radioCine = 60; J.focoCine = c1.position; return { p, m: punto(lerp(s0 + 8, tren.s - 8, .4), V3(), 0, 3.4), f: 44 }; };
   const va = async e => { S.enciende(); $('#portada').style.pointerEvents = 'none'; await funde(1, .8); $('#portada').style.pointerEvents = ''; J.sCine = null; tren.v = tren.acel = 0; perro.fuera = nube.fuera = false; guarda.pon({ llega: 0, mundo: 'fr' }); if (!e) { guarda.pon({ etF: 0, postalesF: [], cuadro: 0 }); $('#cuadroF').hidden = true; tengo.clear(); POST.forEach(p => p.o.visible = p.c.on = true); cuenta(); } J.cine = null; if (e >= 2) llegada(true); else if (e === 1) maneja(); else inicio(); };
-  ju.onclick = () => { guarda.pon({ mundo: 'ch' }); try { history.replaceState(null, '', '#suiza'); } catch { } location.reload(); }; v2.onclick = () => va(0); $('#continuar').onclick = () => va(guarda.lee().etF || 0); S.musica('acordeon', .45);
+  ju.onclick = () => viaja('ch'); v2.onclick = () => va(0); $('#continuar').onclick = () => va(guarda.lee().etF || 0); S.musica('acordeon', .45);
 }
 /* ---------- 1. Valfroid ---------- */
 async function inicio() {
