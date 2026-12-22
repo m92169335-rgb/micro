@@ -3,7 +3,7 @@ import { THREE, $, escena, modelo, mat, pinta, uvCaja, G, clamp, lerp, suave, ha
 import { mergeGeometries } from './lib/extras.js';
 import { J, di, meta, aviso, franja, carta, funde, hasta, espera, cosa, ponMarca, aPie, aTren, heroe, suelo, porCuadro, guarda, limite, LIMITES, cambiaCam } from './juego.js';
 import { punto, rumbo, K, uTren } from './via.js';
-import { H, viento } from './mundo.js';
+import { H, viento, vereda } from './mundo.js';
 import { tren, humo, loco, c1 } from './tren.js';
 import { Persona, Bicho } from './gente.js';
 import * as S from './sonido.js';
@@ -24,13 +24,16 @@ export async function prepara() {
   for (let i = 0; i < 9; i++) { pon(Q('valla'), 796 + i * 3, 2401, 0); pon(Q('valla'), 940 + i * 3, 2406, 0); } for (let i = 0; i < 6; i++) pon(Q('valla'), 874 - i * .3, 2338 - i * 3, h);
   for (const [x, z, f] of [[P1.x + 9.6, P1.z - 7, .3], [P1.x + 10.4, P1.z - 6.6, 1], [P1.x - 9.4, P1.z - 7, .1], [938, 2380, .4]]) { pon(Q('caja'), x, z, f, suelo(x, z)); redondo(x, z, .5); }
   pon(Q('muneco'), 893, 2391, -.6); redondo(893, 2391, .55); pon(Q('trineo'), 890.5, 2389, .7); pon(Q('trineo'), 806, 2391, 1.4);
-  pinoNavidad(866, 2378); pinos(await modelo('pinos'), [[818, 2394], [786, 2340], [846, 2318], [905, 2308], [938, 2330], [940, 2362], [958, 2382], [788, 2372], [760, 2384], [874, 2306], [812, 2322], [972, 2354], [992, 2360], [756, 2340], [820, 2306], [1000, 2390], [986, 2398], [738, 2392]]);
+  const mP = await modelo('pinos'); pinoNavidad(mP, 866, 2378); pinos(mP, [[818, 2394], [786, 2340], [846, 2318], [905, 2308], [938, 2330], [940, 2362], [958, 2382], [788, 2372], [760, 2384], [874, 2306], [812, 2322], [972, 2354], [992, 2360], [756, 2340], [820, 2306], [1000, 2390], [986, 2398], [738, 2392]]);
   // Hohgrat
   const y2 = punto(K.fin).y; pon(ref, P2.x, P2.z - 14.4, 0, H(P2.x, P2.z - 14.4) + .05); solido(P2.x, P2.z - 14.4, 6.2, 4.2, 0); letrero('Hohgrat', P2.x - 22, P2.z - 6.4, 0, y2 + .42); letrero('Hohgrat', P2.x + 22, P2.z - 6.4, 0, y2 + .42);
   for (const [n, x, z, f, a, b] of [['chaletC', 7168, 2536, Math.PI + .3, 3.9, 3.4], ['chaletA', 7034, 2530, -.4, 4.7, 3.9]]) { pon(C(n), x, z, f, undefined, E); solido(x, z, a * E, b * E, f); }
   for (const [x, z] of [[P2.x - 14, P2.z - 7], [P2.x + 14, P2.z - 7], [P2.x + 18, P2.z - 24], [7060, 2520], [7150, 2548]]) { pon(Q('farola'), x, z, 0, suelo(x, z)); redondo(x, z, .15); }
   for (const [x, z, e] of [[7012, 2466, 2.2], [7006, 2472, 1.3], [7018, 2460, 1], [7204, 2492, 1.8], [7210, 2499, 1.1], [7226, 2530, 2.4], [6990, 2540, 1.6]]) { pon(Q('roca'), x, z, azar() * 6, H(x, z) - .2 * e, e); redondo(x, z, e * .95); } pon(Q('banca'), P2.x + 9, P2.z - 6.3, 0, suelo(P2.x + 9, P2.z - 6.3)); pon(Q('trineo'), 7160, 2543, .3);
   for (const o of escena.children) if (o.children.some(c => c.name === 'bandera')) o.traverse(c => { if (c.name === 'bandera') { c.matrixAutoUpdate = true; porCuadro.push(() => { c.rotation.y = Math.sin(J.t * 2.3) * .3 - .5; c.rotation.x = Math.sin(J.t * 5) * .08; }); } });
+  // veredas pisadas en la nieve
+  vereda(0, [[P1.x - 26, P1.z - 9], [P1.x + 30, P1.z - 9]], 6); vereda(0, [[P1.x, P1.z - 14], [858, 2392], [866, 2384]], 4); vereda(0, [[866, 2378]], 13); vereda(0, [[866, 2378], [840, 2372], [815, 2362], [792, 2364], [764, 2376]], 2.6); vereda(0, [[866, 2378], [858, 2358], [846, 2340], [836, 2316]], 2.4); vereda(0, [[866, 2378], [890, 2366], [912, 2348], [922, 2338]], 3.2); vereda(0, [[890, 2368], [920, 2374], [946, 2370], [962, 2364]], 2.4); vereda(0, [[858, 2394], [830, 2396], [806, 2393], [776, 2396]], 2.2); vereda(0, [[866, 2384], [894, 2392], [936, 2396]], 2.2); vereda(0, [[852, 2350], [870, 2336], [888, 2328]], 1.8);
+  vereda(1, [[P2.x - 26, P2.z - 9], [P2.x + 26, P2.z - 9]], 5); vereda(1, [[P2.x + 14, P2.z - 10], [7150, 2550], [7164, 2542]], 2); vereda(1, [[P2.x - 14, P2.z - 10], [7070, 2540], [7042, 2534]], 2);
   // señales de velocidad
   for (const [s, , v] of LIMITES.slice(1)) { const p = punto(s, V3(), 3.6), o = pon(Q('disco'), p.x, p.z, -rumbo(s), H(p.x, p.z)); const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'); g.fillStyle = '#f8f5ec'; g.fillRect(0, 0, 128, 128); g.fillStyle = '#111'; g.font = '700 84px "Josefin Sans", Futura, sans-serif'; g.textAlign = 'center'; g.fillText(v, 64, 94); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const m = new THREE.Mesh(new THREE.CircleGeometry(.43, 24), new THREE.MeshStandardMaterial({ map: t })); m.position.set(-.045, 2.7, 0); m.rotation.y = -h; o.add(m); m.updateMatrixWorld(true); }
   // gente
@@ -43,7 +46,13 @@ export async function prepara() {
   porCuadro.push(vida); $('#continuar').hidden = !(g.etapa > 0);
 }
 const pinos = (m, l) => l.forEach(([x, z], i) => { pon(m.getObjectByName(['pinoA', 'pinoB', 'pinoC'][i % 3]), x, z, i, H(x, z) - .2, .7 + azar() * .5); redondo(x, z, .4); });
-function pinoNavidad(x, z) { const g = [], l = []; let y = 0; const co = [0xc8282f, 0xe8b04a, 0x3f86c4]; for (let i = 0; i < 6; i++) { const r = 2.5 - i * .37, h = 2.1 - i * .12; const c = new THREE.ConeGeometry(r, h, 18, 1); c.translate(0, 1.1 + y + h / 2, 0); g.push(pinta(uvCaja(c), i % 2 ? '#24513a' : '#2b5c42', (a, b) => .55 + .45 * clamp((b - 1.1 - y) / h))); for (let k = 0; k < 13 - i * 2; k++) { const w = k / (13 - i * 2) * 6.283 + i; const s = new THREE.SphereGeometry(.09, 8, 6); s.translate(Math.cos(w) * r * .95, 1.16 + y, Math.sin(w) * r * .95); l.push(s); } y += h * .56; } const t = new THREE.CylinderGeometry(.2, .26, 1.3, 10); t.translate(0, .6, 0); g.push(pinta(uvCaja(t), '#4a3626')); const m = new THREE.Mesh(mergeGeometries(g), mat('pino')); m.castShadow = m.receiveShadow = true; m.position.set(x, H(x, z), z); const f = new THREE.Mesh(mergeGeometries([...l, new THREE.IcosahedronGeometry(.3, 0).translate(0, y + 2.25, 0).toNonIndexed()].map(q => q.index ? q.toNonIndexed() : q)), mat('foco')); m.add(f); escena.add(m); J.solidos.push({ x, z, r: 1.7 }); }
+function pinoNavidad(m, x, z) {
+  // Pino grande con luces en la punta de las ramas y una estrella.
+  const o = pon(m.getObjectByName('pinoA'), x, z, .4, H(x, z) - .2, 1), v = V3(), pts = []; let alto = 0; o.traverse(k => { if (!k.isMesh) return; const p = k.geometry.attributes.position; for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).applyMatrix4(k.matrixWorld); pts.push([v.x - x, v.y - H(x, z), v.z - z]); alto = Math.max(alto, v.y - H(x, z)); } });
+  const e = 9.5 / alto, luces = []; o.scale.setScalar(e); o.updateMatrix(); o.updateMatrixWorld(true); pts.sort((a, b) => Math.hypot(b[0], b[2]) / (alto * 1.08 - b[1]) - Math.hypot(a[0], a[2]) / (alto * 1.08 - a[1]));
+  for (const p of pts) { if (luces.length > 95) break; if (p[1] < alto * .14 || p[1] > alto * .95) continue; const q = [p[0] * e, (p[1] + .2) * e - .2, p[2] * e]; if (luces.every(l => Math.hypot(l[0] - q[0], l[1] - q[1], l[2] - q[2]) > .62)) luces.push(q); }
+  const g = luces.map(q => new THREE.SphereGeometry(.075, 8, 6).translate(...q).toNonIndexed()); g.push(new THREE.OctahedronGeometry(.42, 0).scale(1, 1.35, .45).translate(0, alto * e + .15, 0)); g.forEach(k => k.deleteAttribute('uv')); const f = new THREE.Mesh(mergeGeometries(g), mat('foco')); f.position.set(x, H(x, z), z); escena.add(f); J.solidos.push({ x, z, r: 1.7 });
+}
 let tesoro, montP, montC, acor, bloques; const tengo = new Set(); const cuenta = () => { J.postales = tengo.size; $('#cuenta span').textContent = `${tengo.size}/${POST.length}`; };
 const POST = [{ x: 850, z: 2306, t: 'El viaducto Landwasser, en Suiza, mide 65 metros de alto y entra directo a un túnel. ¡Como el que vas a cruzar!' }, { x: 978, z: 2372, t: 'En Suiza se hablan cuatro idiomas: alemán, francés, italiano y romanche.' }, { x: 764, z: 2352, t: 'El Matterhorn, o Cervino, mide 4,478 metros. Es una de las montañas más famosas de los Alpes.' }, { x: 7240, z: 2518, t: 'La estación de tren más alta de Europa es Jungfraujoch, en Suiza: está a 3,454 metros.' }, { x: 7046, z: 2486, t: 'Hace siglos, los perros San Bernardo ayudaban a rescatar viajeros perdidos en la nieve de los Alpes.' }];
 /* ---------- vida de fondo ---------- */

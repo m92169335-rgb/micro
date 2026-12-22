@@ -5,7 +5,7 @@ paso(.15, 'Levantando las montañas…'); const M = await import('./mundo.js');
 paso(.4, 'Tendiendo la vía…'); const Vi = await import('./via.js');
 paso(.55, 'Calentando la caldera…'); const T = await import('./tren.js');
 paso(.7, 'Despertando al pueblo…'); const Gn = await import('./gente.js'); const S = await import('./sonido.js');
-paso(.8, 'Plantando el bosque…'); await texListas(); await M.bosque();
+paso(.8, 'Plantando el bosque…'); await texListas(); await M.bosque(); const De = await import('./detalle.js'); await De.siembra(); De.fuera.push([735, 2300, 1000, 2436], [6965, 2470, 7255, 2592]);
 const { tren } = T, { punto, rumbo, K, LARGO } = Vi, { H } = M;
 
 let ul = {};
@@ -130,13 +130,14 @@ export function logica(dt) {
   for (let i = colaE.length; i--;) if (colaE[i][0]()) { const [, r] = colaE[i]; colaE.splice(i, 1); r(); }
 }
 export function vista(dt) {
-  document.body.classList.toggle('cine', !!J.cine); camaras(dt); cielo(); const en = J.modo === 'pie' || J.camV === 1 || J.camV === 2; const F = J.cine ? J.focoCine || cm : J.modo === 'pie' ? pos : T.c1.position; sombra(F, J.modo === 'pie' ? 34 : J.cine ? J.radioCine || 40 : 52); M.losasListas(J.salto); Vi.trozosVisibles(J.modo === 'pie' ? Vi.cercana(pos.x, pos.z, tren.s) : J.cine && J.sCine ? J.sCine : tren.s); M.bosqueCerca(); M.nieva(dt); J.modo === 'tren' && !J.cine && tablero(); marca();
+  document.body.classList.toggle('cine', !!J.cine); camaras(dt); cielo(); const en = J.modo === 'pie' || J.camV === 1 || J.camV === 2; const F = J.cine ? J.focoCine || cm : J.modo === 'pie' ? pos : T.c1.position; sombra(F, J.modo === 'pie' ? 34 : J.cine ? J.radioCine || 40 : 52); M.losasListas(J.salto); Vi.trozosVisibles(J.modo === 'pie' ? Vi.cercana(pos.x, pos.z, tren.s) : J.cine && J.sCine ? J.sCine : tren.s); M.bosqueCerca(); De.detalla(); M.nieva(dt); J.modo === 'tren' && !J.cine && tablero(); marca();
   foto.uNegro.value = J.negro; foto.uBlanco.value = J.blanco; foto.uExp.value = lerp(1, 1.5, G.cueva.value) * (J.expo || 1); foto.uBarra.value = J.cine && innerWidth > innerHeight && J.modo !== 'titulo' ? .07 : 0; dibuja();
 }
-let ant = 0, lento = 0, cuadros = 0, tq = 0; function ciclo(ms) {
+let ant = 0, tq = [], techo = 2; function ciclo(ms) {
   requestAnimationFrame(ciclo); if (J.manual) return; const real = (ms - ant) / 1000, dt = Math.min(.05, real); ant = ms; if (J.pausa || document.hidden) return; logica(dt); vista(dt); oye();
-  // Si va lento, baja la resolución poco a poco.
-  if (real < .5) { cuadros++; tq += real; if (tq > 3) { const fps = cuadros / tq; if (fps < 27 && calidad.px > .55) { calidad.px = Math.max(.55, calidad.px - .15); medidas(); } cuadros = tq = 0; } }
+  // Ajusta la nitidez a lo que aguanta el aparato: baja si va lento, y vuelve a subir. Nunca menos de un punto por píxel.
+  // Los tirones sueltos (cargar, compilar) no cuentan: se usa el cuadro de en medio de cada tanda.
+  tq.push(real); if (tq.length >= 90) { const m = tq.sort((x, y) => x - y)[45]; tq = []; if (J.t > 6) { if (m > 1 / 27 && calidad.px > .6) { calidad.px = Math.max(.6, calidad.px - .13); techo = calidad.px + .13; medidas(); } else if (m < 1 / 50 && calidad.px < Math.min(1, techo - .13)) { calidad.px = Math.min(1, calidad.px + .13); medidas(); } } }
 }
 /* ---------- menús ---------- */
 const CAL = ['bajos', 'medios', 'altos'], op = guarda.lee(); calidad.n = op.cal ?? (TACTIL ? 0 : 1); let sonido = op.son ?? true; S.mudo(!sonido);
