@@ -1,6 +1,6 @@
 // Faro del tren, noche de tormenta y la animación del dron: una sola toma que persigue al tren.
 import { THREE, $, escena, camara, clamp, lerp, suave, hacia, V3, G, clima, foto, mov, medidas } from './nucleo.js';
-import { punto, rumbo, K } from './via.js'; import { H, viento } from './mundo.js'; import { tren, loco, tender, c1, c2 } from './tren.js'; import * as S from './sonido.js';
+import { punto, rumbo, K } from './via.js'; import { H, viento } from './mundo.js'; import { tren, loco, c1, carros } from './tren.js'; import * as S from './sonido.js';
 /* ---------- faro ---------- */
 const lienzo = (n, f) => { const c = document.createElement('canvas'); c.width = c.height = n; f(c.getContext('2d'), n); return new THREE.CanvasTexture(c); };
 const brillo = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending, uniforms: { k: { value: 0 } }, vertexShader: 'varying vec2 u; void main(){ u = uv * 2. - 1.; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
@@ -40,7 +40,7 @@ export const anima = { on: false, t: 0 };
 /** El cruce de noche: pone la tormenta y corre la animación una vez. Tocar la pantalla la salta. */
 export async function pelicula(J, M, funde, espera, franja, textos = []) {
   if (anima.on) return; anima.on = true; document.body.classList.add('anima'); const antes = { hora: G.hora.value, nub: clima.nub, nev: G.nevada.value, faro: M.faro, luz: M.luz, v: viento.clone(), exp: J.expo, niebla: clima.niebla };
-  G.hora.value = 1.72; clima.nub = .95; clima.noche = 1; clima.niebla = 0; G.nevada.value = .5; viento.set(-4, 0, 2); M.faro = M.luz = 1; M.ventana = 0; foto.uSp.value = 1; J.expo = 1.25; mov.k = .75; medidas(); mov.tren = (m, a) => [[loco, 4.7], [tender, 2.7], [c1, 6.9], [c2, 6.9]].forEach(([o, l], i) => { m[i].copy(o.matrixWorld).invert(); a[i].set(l, 2.14, 1.65); });
+  G.hora.value = 1.72; clima.nub = .95; clima.noche = 1; clima.niebla = 0; G.nevada.value = .5; viento.set(-4, 0, 2); M.faro = M.luz = 1; M.ventana = 0; foto.uSp.value = 1; J.expo = 1.25; mov.k = .75; medidas(); mov.tren = (m, a) => carros().map(([o], i) => [o, [4.7, 2.7][i] || 6.9]).forEach(([o, l], i) => { m[i].copy(o.matrixWorld).invert(); a[i].set(l, 2.14, 1.65); });
   S.musica('viaje', .3); let fin = false; const sal = e => { e.preventDefault?.(); fin = true; }; $('#sal').onclick = sal; const tk = e => { if (e.code === 'Escape' || e.code === 'Enter' || e.code === 'Space') sal(e); }; addEventListener('keydown', tk);
   let n = -1, t0 = 0, tg = 0, r1 = 0; anima.t = 0;
   J.cine = (t, dt) => {

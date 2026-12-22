@@ -170,5 +170,93 @@ def coche(nombre, COL, COL2, FR):
         c.caja((bx, 0, .8), (.4, 1.6, .16), 'mate', NEG)
         for j, dx in enumerate((-.8, .8)): w = Pieza(f'eje{k*2+j}', (bx+dx, 0, .44), 'coche'); rueda(w, bx+dx, .44, (-.56, .56), 9, False); w.cil((bx+dx, -.56, .44), (bx+dx, .56, .44), .07, mat='metal', col='#555555')
     terminar(OUT+f'/{nombre}.glb')
+def bogies(c, padre):
+    for k, bx in enumerate((-4.3, 4.3)):
+        for y in (-1, 1):
+            c.caja((bx, y*.78, .62), (2.3, .09, .2), 'mate', '#24272a'); [c.caja((bx+dx, y*.8, .5), (.26, .16, .28), 'mate', NEG) for dx in (-.8, .8)]; [c.cil((bx+dx, y*.8, .68), (bx+dx, y*.8, .92), .07, seg=10, mat='mate', col='#4c1f1b') for dx in (-.2, .2)]
+        c.caja((bx, 0, .8), (.4, 1.6, .16), 'mate', NEG)
+        for j, dx in enumerate((-.8, .8)): w = Pieza(f'eje{k*2+j}', (bx+dx, 0, .44), padre); rueda(w, bx+dx, .44, (-.56, .56), 9, False); w.cil((bx+dx, -.56, .44), (bx+dx, .56, .44), .07, mat='metal', col='#555555')
+def base(c, COL, LARG=12.6):
+    c.caja((0, 0, 1.0), (LARG, 1.0, .24), 'mate', NEG); c.caja((0, 0, 1.18), (LARG, 2.56, .1), 'mate', NEG); c.caja((0, 0, 1.25), (LARG-.1, 2.5, .05), 'madera', '#8b6440'); H = LARG/2-.75
+    for s in (-1, 1):
+        topes(c, s*(LARG/2-.05), s)
+        for y in (-1, 1):
+            c.tubo([(s*(H+.68), y*1.2, 2.15), (s*(H+.68), y*.45, 2.15), (s*(H+.68), y*.45, 1.25)], .022, 6, 'metal', LAT); [c.cil((s*(H+.68), y*k, 1.25), (s*(H+.68), y*k, 2.15), .012, seg=5, mat='metal', col=NEG) for k in (.6, .75, .9, 1.05)]
+            for k in range(2): c.caja((s*(H+.38), y*1.32, .55+.33*k), (.55, .3, .04), 'madera', '#5d4129')
+            c.caja((s*H, y*.9, 1.72), (.07, .86, 1.0), 'laca', COL)
+    return H
+def cocina():
+    COL, CRE = '#c2761f', '#f0e2c0'; c = Pieza('cocina'); H = base(c, COL)
+    for y in (-1, 1):
+        c.caja((0, y*1.32, 1.68), (2*H, .07, .96), 'laca', COL); c.caja((0, y*1.275, 1.68), (2*H, .03, .94), 'mate', '#e9e4d6'); c.caja((0, y*1.36, 2.14), (2*H, .03, .06), 'laca', CRE, .005); c.caja((0, y*1.36, 1.3), (2*H, .03, .05), 'laca', CRE, .005); c.caja((0, y*1.32, 3.14), (2*H, .07, .2), 'laca', CRE)
+        # tres ventanas grandes con toldito de rayas
+        for i in range(4): x = -H+i*2*H/3; c.caja((x, y*1.32, 2.6), (.5, .07, .94), 'laca', CRE); c.caja((x, y*1.275, 2.6), (.48, .03, .94), 'madera', '#a5713f')
+        for i in range(3):
+            x = -H+(i+.5)*2*H/3; w = 2*H/3-.5; c.caja((x, y*1.325, 2.6), (w, .012, .9), 'vidrio', '#dfeef5', 0); c.caja((x, y*1.34, 2.19), (w+.12, .16, .05), 'madera', '#7d4f2b')
+            n = 8
+            for k in range(n):
+                a = x-w/2+(k+.5)*w/n; c.prisma([(y*1.36, 3.08), (y*1.80, 2.84), (y*1.80, 2.72), (y*1.78, 2.72), (y*1.78, 2.83), (y*1.36, 3.05)], a-w/n/2, a+w/n/2, 'x', 'tela', '#c8322c' if k % 2 else '#fbf4e4', 0)
+            for k in (-1, 1): c.caja((x+k*(w/2-.17), y*1.38, 2.28), (.24, .13, .13), 'mate', '#a4552f'); [c.bola((x+k*(w/2-.17)+d, y*1.38, 2.4), (.075, .07, .08), 'pelo', q, 8) for d, q in ((-.07, '#4f7a3a'), (.06, '#5f8c45'), (0, '#c8322c'))]
+    for s in (-1, 1): c.caja((s*H, 0, 3.0), (.07, .98, .45), 'laca', CRE); c.caja((s*H, 0, 1.75), (.05, .94, 1.0), 'madera', '#7d4f2b'); c.caja((s*H, 0, 2.52), (.02, .7, .5), 'vidrio', '#dfeef5', 0); [c.caja((s*H, y*.9, 2.65), (.07, .86, .92), 'laca', COL) for y in (-1, 1)]
+    te = [(y, 3.24+.42*(1-abs(y/1.5)**2.4)) for y in [i*.25-1.5 for i in range(13)]]
+    c.prisma(te+[(y, z-.05) for y, z in te[::-1]], -6.35, 6.35, 'x', 'mate', '#4a4d50'); c.caja((0, 0, 3.27), (2*H, 2.3, .02), 'mate', '#efe8d8', 0)
+    # chimenea de la estufa y respiraderos
+    c.cil((-3.2, .45, 3.5), (-3.2, .45, 4.0), .13, mat='metal', col='#54595e'); c.torno((-3.2, .45, 4.0), (0, 0, 1), [(.1, 0), (.24, .02), (.02, .18), (0, .18)], 16, 'metal', LAT); [c.caja((x, 0, 3.72), (.7, .5, .16), 'mate', '#5a5e62', .03) for x in (0, 2.6)]
+    # cocina: estufa, mesa larga, ollas de cobre
+    c.caja((-3.2, .72, 1.7), (1.5, .8, .86), 'mate', '#23272b', .03); c.caja((-3.2, .72, 2.15), (1.56, .86, .05), 'metal', '#8b9298'); c.cil((-3.2, .85, 2.17), (-3.2, .45, 3.3), .07, mat='metal', col='#3b4045'); [c.caja((-3.55+k*.7, .31, 1.65), (.55, .03, .45), 'metal', '#50565c', .02) for k in (0, 1)]
+    for x, r, h in ((-3.6, .19, .24), (-2.95, .15, .16)): c.torno((x, .7, 2.18), (0, 0, 1), [(r*.9, 0), (r, .02), (r, h), (r*.92, h), (r*.9, .03), (0, .03)], 18, 'metal', '#c4703a')
+    c.caja((-3.0, -.82, 1.72), (3.0, .7, .9), 'madera', '#9a6a3f', .02); c.caja((-3.0, -.82, 2.2), (3.1, .76, .06), 'mate', '#e6dcc6', .01)
+    for x, q, r in ((-4.0, '#c98d4b', .13), (-3.75, '#b97a3a', .12), (-3.2, '#c8322c', .08), (-3.02, '#c8322c', .08), (-2.5, '#d8b04a', .16)): c.bola((x, -.85, 2.23+r*.6), (r*1.25, r, r*.75), 'mate', q, 12)
+    c.cil((-4.8, 0, 3.0), (-1.5, 0, 3.0), .018, seg=6, mat='metal', col=LAT)
+    for i in range(7): x = -4.6+i*.48; r = .1+.03*(i % 3); c.cil((x, 0, 3.0), (x, 0, 2.86), .008, seg=5, mat='metal', col='#333333'); c.torno((x, 0, 2.86-.13), (0, 0, 1), [(r*.8, 0), (r, .13), (r*.94, .13), (r*.75, .015), (0, .015)], 14, 'metal', '#c4703a')
+    c.caja((-.9, 0, 2.25), (.06, 2.5, 1.95), 'madera', '#a5713f'); c.caja((-.9, 0, 2.2), (.1, .9, 1.9), 'mate', '#e9e4d6')
+    for x in (.6, 2.5, 4.4):       # mesas con mantel
+        for y in (-1, 1):
+            c.caja((x, y*.86, 2.0), (.8, .66, .05), 'tela', '#fbf4e4', .01); c.caja((x, y*.86, 1.92), (.82, .68, .12), 'tela', '#c8322c', .01); c.cil((x, y*.86, 1.27), (x, y*.86, 1.9), .05, mat='metal', col='#3a3d40'); c.torno((x, y*.95, 2.03), (0, 0, 1), [(.05, 0), (.03, .1), (0, .1)], 10, 'metal', LAT); c.bola((x, y*.95, 2.19), (.05, .05, .07), 'foco', '#ffdfa0', 8); [c.torno((x+d, y*.76, 2.027), (0, 0, 1), [(0, 0), (.1, .015), (.1, .02), (0, .012)], 14, 'mate', '#ffffff') for d in (-.22, .22)]
+            for d in (-1, 1): c.caja((x+d*.68, y*.84, 1.68), (.42, .74, .1), 'cuero', '#8c2f28', .04, seg=2); c.caja((x+d*.88, y*.84, 2.05), (.09, .74, .74), 'cuero', '#8c2f28', .04, seg=2); c.caja((x+d*.68, y*.84, 1.45), (.34, .7, .34), 'madera', '#6b4526')
+    for x in (-3, -.2, 1.55, 3.45): c.torno((x, 0, 3.26), (0, 0, -1), [(.02, 0), (.02, .12), (.12, .15), (.13, .2), (.0, .27)], 14, 'foco', '#ffdfa0')
+    bogies(c, 'cocina'); terminar(OUT+'/cocina.glb')
+def mirador():
+    COL, CRE = '#33608a', '#f0e2c0'; c = Pieza('mirador'); H = base(c, COL)
+    for y in (-1, 1): c.caja((0, y*1.32, 1.6), (2*H, .07, .8), 'laca', COL); c.caja((0, y*1.275, 1.6), (2*H, .03, .78), 'madera', '#a5713f'); c.caja((0, y*1.33, 2.02), (2*H, .12, .07), 'laca', CRE, .01); c.caja((0, y*1.36, 1.3), (2*H, .03, .05), 'laca', CRE, .005)
+    # cúpula: arco de vidrio con costillas de latón
+    ar = [(1.32*math.copysign(abs(math.cos(a))**.62, math.cos(a)), 2.05+1.78*abs(math.sin(a))**.72) for a in [math.pi*i/20 for i in range(21)]]
+    c.prisma(ar+[(y*.985, z-.02) for y, z in ar[::-1]], -H, H, 'x', 'vidrio', '#e4f2f8', 0)
+    N = 9
+    for i in range(N+1): x = -H+i*2*H/N; c.tubo([(x, y, z) for y, z in ar], .038 if i % 3 else .06, 6, 'metal', LAT)
+    for k in (3, 6, 10, 14, 17): c.cil((-H, ar[k][0], ar[k][1]), (H, ar[k][0], ar[k][1]), .026, seg=6, mat='metal', col=LAT)
+    for s in (-1, 1): c.caja((s*H, 0, 1.75), (.05, .94, 1.0), 'madera', '#7d4f2b'); c.caja((s*H, 0, 2.5), (.02, .8, .7), 'vidrio', '#dfeef5', 0); [c.cil((s*H, y*.47, 1.25), (s*H, y*.47, 3.7), .035, seg=8, mat='metal', col=LAT) for y in (-1, 1)]; c.caja((s*H, 0, 2.98), (.06, .98, .08), 'laca', CRE)
+    # tapete, sillones que giran hacia la ventana, mesitas y plantas
+    c.caja((0, 0, 1.285), (2*H-.4, .8, .015), 'tela', '#7c2f45', 0); [c.caja((0, y*.36, 1.29), (2*H-.4, .04, .015), 'tela', '#d9b25a', 0) for y in (-1, 1)]
+    for i in range(6):
+        x = -4.3+i*1.72
+        for y in (-1, 1):
+            c.cil((x, y*.82, 1.27), (x, y*.82, 1.52), .05, mat='metal', col=LAT); c.torno((x, y*.82, 1.52), (0, 0, 1), [(0, 0), (.33, 0), (.36, .05), (.34, .15), (0, .17)], 20, 'cuero', '#2e6a5c')
+            c.prisma([(x+.36*math.cos(t), y*.82+.36*math.sin(t)) for t in [math.pi*(.62+k*.076) for k in range(11)]]+[(x+.28*math.cos(t), y*.82+.28*math.sin(t)) for t in [math.pi*(1.38-k*.076) for k in range(11)]], 1.6, 2.2, 'z', 'cuero', '#2e6a5c')
+            if i < 5: c.cil((x+.86, y*1.02, 1.27), (x+.86, y*1.02, 1.85), .03, mat='metal', col=LAT); c.torno((x+.86, y*1.02, 1.85), (0, 0, 1), [(0, 0), (.19, 0), (.19, .03), (0, .03)], 16, 'madera', '#8b5a33')
+            if i < 5 and (i+(y > 0)) % 2 == 0: c.torno((x+.86, y*1.02, 1.88), (0, 0, 1), [(.05, 0), (.08, .13), (0, .13)], 10, 'mate', '#b5603a'); [c.bola((x+.86+.06*math.cos(k*1.3), y*1.02+.05*math.sin(k*1.3), 2.08+.03*(k % 3)), (.055, .055, .08), 'pelo', '#4f7f45', 7) for k in range(5)]
+    for x in (-3.72, 0, 3.72): c.tubo([(x, -.5, 3.72), (x, 0, 3.6), (x, .5, 3.72)], .012, 5, 'metal', LAT); [c.bola((x, y, 3.6), (.06, .06, .08), 'foco', '#ffdfa0', 8) for y in (-.28, 0, .28)]
+    bogies(c, 'mirador'); terminar(OUT+'/mirador.glb')
+def parada():
+    """Parada chiquita junto a la vía. x va a lo largo; y negativo se aleja de la vía. z = 0 es el riel."""
+    c = Pieza('parada'); W0, W1, T = -5.0, -1.72, .42
+    for i in range(36): x = -10.35+i*.59; c.caja((x, (W0+W1)/2, T-.04), (.55, W1-W0, .08), 'madera', ['#8a6846', '#7d5c3c', '#94714d'][i % 3], .008)
+    c.caja((0, W1+.03, T-.07), (21.2, .09, .2), 'mate', '#f0e8d4'); c.caja((0, W0-.02, T-.12), (21.2, .1, .22), 'madera', '#5a4028')
+    for i in range(8):
+        for y in (W0+.2, W1-.2): c.caja((-9.8+i*2.8, y, -1.6), (.26, .26, 3.9), 'madera', '#4d3826')
+    X = -2.5       # techito
+    for x in (X-2.2, X+2.2):
+        for y in (W0+.35, W0+2.0): c.caja((x, y, T+1.25), (.14, .14, 2.5), 'madera', '#5d4129')
+        c.tubo([(x, W0+2.0, T+1.95), (x, W0+1.55, T+2.45)], .045, 6, 'madera', '#5d4129')
+    c.caja((X, W0+.32, T+1.1), (4.4, .06, 2.1), 'madera', '#b0854f'); [c.caja((X-2.1+k*.6, W0+.36, T+1.1), (.05, .03, 2.1), 'madera', '#7d5a35') for k in range(8)]
+    c.prisma([(W0-.15, T+2.42), (W0+1.1, T+3.1), (W0+2.5, T+2.42), (W0+2.5, T+2.5), (W0+1.1, T+3.2), (W0-.15, T+2.5)], X-2.8, X+2.8, 'x', 'mate', '#7a3b2c')
+    c.caja((X, W0+.85, T+.45), (3.2, .45, .07), 'madera', '#8b5a33'); [c.caja((X+k*1.3, W0+.85, T+.22), (.08, .4, .42), 'madera', '#5d4129') for k in (-1, 1)]
+    for x, q in ((X+1.0, '#7a4e2a'), (X+1.55, '#34566e')): c.caja((x, W0+1.5, T+.24), (.5, .26, .46), 'cuero', q, .04, seg=2); c.tubo([(x-.09, W0+1.5, T+.47), (x-.07, W0+1.5, T+.55), (x+.07, W0+1.5, T+.55), (x+.09, W0+1.5, T+.47)], .015, 6, 'mate', '#22180f')
+    for x in (4.2, 9.4): c.cil((x, W0+.5, T), (x, W0+.5, T+2.9), .055, mat='metal', col='#22282d'); c.tubo([(x, W0+.5, T+2.9), (x, W0+.8, T+3.1), (x, W0+1.1, T+2.9)], .03, 6, 'metal', '#22282d'); c.torno((x, W0+1.1, T+2.9), (0, 0, -1), [(.03, 0), (.18, .08), (.18, .1), (0, .1)], 14, 'metal', '#22282d'); c.bola((x, W0+1.1, T+2.72), (.1, .1, .13), 'foco', '#ffdfa0', 10)
+    for x in (2.4, 6.6): c.caja((x, W0+.45, T+.24), (1.1, .34, .42), 'madera', '#7d5a35', .02); [c.bola((x-.4+k*.16, W0+.45+.05*(k % 2), T+.52), (.1, .1, .11), 'pelo', ['#4f7a3a', '#c8322c', '#5f8c45', '#e8b04a'][k % 4], 7) for k in range(6)]
+    # raya para detenerse: poste con círculo rojo donde va la locomotora
+    c.cil((10.0, W1-.35, T), (10.0, W1-.35, T+2.6), .05, mat='mate', col='#f4f0e6'); c.torno((9.94, W1-.35, T+2.75), (-1, 0, 0), [(0, 0), (.36, 0), (.36, .04), (0, .04)], 24, 'mate', ROJ); c.torno((9.9, W1-.35, T+2.75), (-1, 0, 0), [(0, 0), (.24, 0), (.24, .012), (0, .012)], 24, 'mate', '#ffffff')
+    n = Pieza('nieveParada'); n.prisma([(W0-.2, T+2.5), (W0+1.1, T+3.2), (W0+2.55, T+2.5), (W0+2.5, T+2.62), (W0+1.1, T+3.36), (W0-.15, T+2.62)], X-2.85, X+2.85, 'x', 'nieve', '#f3f7fb', .03, 2)
+    terminar(OUT+'/parada.glb')
 limpiar()
-{'loco': loco, 'cabina': cabina, 'tender': tender, 'coche1': lambda: coche('coche1', '#a3231d', '#a3231d', '#e9d7a6'), 'coche2': lambda: coche('coche2', '#1f3a5a', '#e6dcc3', '#d9a63c')}[CUAL]()
+{'loco': loco, 'cocina': cocina, 'mirador': mirador, 'parada': parada, 'cabina': cabina, 'tender': tender, 'coche1': lambda: coche('coche1', '#a3231d', '#a3231d', '#e9d7a6'), 'coche2': lambda: coche('coche2', '#1f3a5a', '#e6dcc3', '#d9a63c')}[CUAL]()

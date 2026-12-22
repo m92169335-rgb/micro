@@ -79,6 +79,7 @@ if (!FR) {
   mete(mergeGeometries(g), 'piedra', 0, 0, 1e9, true); mete(pinta(barre(a - .3, b + .3, 4, [[-26, 12.5], [-15, 9.2], [-3.6, 7.0], [3.6, 6.1], [4.15, 5.7], [4.0, 5.2]]), '#f1f6fb'), 'nieve', 0, 0, 1e9, true);
 }
 /* ---------- andenes ---------- */
+/** Paradas chiquitas del camino: dónde se detiene la locomotora. */ export const PARADAS = FR ? [1640, 4560] : [2080, 6580];
 export const ANDENES = [{ s0: 268, s1: 372, a: 1.62, b: 7.4, y: .42 }, { s0: K.fin - 62, s1: K.fin + 34, a: 1.62, b: 7.4, y: .42 }];
 for (const A of ANDENES) {
   const c = (A.s0 + A.s1) / 2, l = A.s1 - A.s0, w = A.b - A.a, g = []; M.compose(punto(c, V3(), -(A.a + A.b) / 2, 0), Q.setFromAxisAngle(Y, -rumbo(c)), E1);
@@ -89,7 +90,7 @@ for (const A of ANDENES) {
 {
   const l = [], ca = []; let ant = null;
   for (let s = 40; s < LARGO - 20; s += 46) {
-    if (FR && s > K.via0 - 12 && s < K.via1 + 12 || FR && s > K.tun0 - 10 && s < K.tun1 + 10 || !FR && s > K.via0 - 12 && s < K.tun1 + 10 || s > K.gal0 - 20 && s < K.gal1 + 20 || ANDENES.some(A => s > A.s0 - 8 && s < A.s1 + 8)) { ant = null; continue; }
+    if (FR && s > K.via0 - 12 && s < K.via1 + 12 || FR && s > K.tun0 - 10 && s < K.tun1 + 10 || !FR && s > K.via0 - 12 && s < K.tun1 + 10 || s > K.gal0 - 20 && s < K.gal1 + 20 || PARADAS.some(P => s > P - 24 && s < P + 10) || ANDENES.some(A => s > A.s0 - 8 && s < A.s1 + 8)) { ant = null; continue; }
     const p = punto(s, V3(), 4.6), y = H(p.x, p.z), r = -rumbo(s), g = [new THREE.CylinderGeometry(.09, .13, 7.4, 7).translate(0, 3.2, 0), new THREE.BoxGeometry(.1, .12, 1.7).translate(0, 6.3, 0), new THREE.BoxGeometry(.1, .12, 1.3).translate(0, 5.8, 0)].map(q => pinta(uvCaja(q), '#4d3a2b')); const G2 = mergeGeometries(g); G2.applyMatrix4(M.compose(V3(p.x, y, p.z), Q.setFromAxisAngle(Y, r), E1)); l.push(G2);
     const pts = [[-.75, 6.42], [.75, 6.42], [-.55, 5.92], [.55, 5.92]].map(([z, h]) => V3(0, h, z).applyMatrix4(M)); if (ant) pts.forEach((b, k) => { const a = ant[k]; let c = a; for (let i = 1; i <= 8; i++) { const t = i / 8, d = a.clone().lerp(b, t); d.y -= Math.sin(t * Math.PI) * .55; ca.push(c.x, c.y, c.z, d.x, d.y, d.z); c = d; } }); ant = pts;
   }

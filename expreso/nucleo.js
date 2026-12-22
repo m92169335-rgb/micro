@@ -18,7 +18,7 @@ export const FR = elige(); document.body.classList.toggle('francia', FR);
 export const MUNDO = FR ? { pais: 'Francia', ini: 'Valfroid', fin: 'Montlavande', viaje: 'segundo' } : { pais: 'Suiza', ini: 'Edelmatt', fin: 'Hohgrat', viaje: 'primer' };
 export const via = await (await fetch(FR ? './via_fr.json' : './via.json')).json();
 export const SOL = V3(...via.sun).normalize();
-export const G = { hora: { value: 0 }, tiempo: { value: 0 }, cueva: { value: 0 }, nevada: { value: 0 }, polvo: { value: 0 }, luz: { value: null }, colSol: { value: new THREE.Color() }, ojo: { value: V3() }, faro: { value: 0 }, faroP: { value: V3() }, faroD: { value: V3(1, 0, 0) } };
+export const G = { hora: { value: 0 }, tiempo: { value: 0 }, cueva: { value: 0 }, nevada: { value: 0 }, lluvia: { value: 0 }, polvo: { value: 0 }, luz: { value: null }, colSol: { value: new THREE.Color() }, ojo: { value: V3() }, faro: { value: 0 }, faroP: { value: V3() }, faroD: { value: V3(1, 0, 0) } };
 /** Luz del faro del tren, para meterla en cualquier material. */
 export const FARO = `\nuniform float uFaro; uniform vec3 uFaroP, uFaroD;\n#define FARO(W, N) if (uFaro > 0.) { vec3 fl = uFaroP - (W); float fd = length(fl); fl /= fd; float fa = smoothstep(.80, .975, dot(-fl, uFaroD)) * smoothstep(420., 60., fd) * smoothstep(2., 22., fd) / (1. + fd * fd * .0011); reflectedLight.directDiffuse += diffuseColor.rgb * vec3(1., .87, .64) * fa * uFaro * (.22 + .78 * max(dot(N, fl), 0.)) * 1.9; }\n`; export const ponFaro = s => { s.uniforms.uFaro = G.faro; s.uniforms.uFaroP = G.faroP; s.uniforms.uFaroD = G.faroD; };
 
@@ -125,7 +125,7 @@ const respaldo = async n => { const s = atob(await (await fetch(`./modelos/${n}.
 export async function modelo(n) {
   const q = await gl.loadAsync(`./modelos/${n}.glb`).catch(() => respaldo(n)), r = q.scene;
   r.traverse(o => { const a = q.parser.associations.get(o); o.name = a?.nodes !== undefined ? q.parser.json.nodes[a.nodes].name : ''; });
-  r.traverse(o => { if (o.isMesh) { const k = o.material.name; o.material = mat(k); o.castShadow = !['vidrio', 'ventana', 'foco', 'hielo'].includes(k); o.receiveShadow = k !== 'vidrio'; if (k === 'vidrio') o.renderOrder = 3; } });
+  r.traverse(o => { if (o.isMesh) { const k = o.material.name; o.material = mat(k); o.userData.laca = k === 'laca'; o.castShadow = !['vidrio', 'ventana', 'foco', 'hielo'].includes(k); o.receiveShadow = k !== 'vidrio'; if (k === 'vidrio') o.renderOrder = 3; } });
   return r;
 }
 
@@ -153,14 +153,14 @@ const domo = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 24), new THREE.Shade
     float lu = smoothstep(.75, .4, fb(q + ${glSol}.xz * .14)); vec3 cn = mix(cen * .55 + hor * .55, sun * 1.25 + hor * .25, .25 + .75 * lu); cn += sun * luna * pow(a, 14.) * 1.2; cn *= .25 + .75 * luna;
     c = mix(c, cn, m * .82); gl_FragColor = vec4(c, 1.); }` }));
 domo.frustumCulled = false; domo.renderOrder = -10; escena.add(domo);
-export const clima = { nub: .45, niebla: 0, noche: 0, rayo: 0 };
+export const clima = { nub: .45, niebla: 0, bruma: 0, noche: 0, rayo: 0 };
 const pm = new THREE.PMREMGenerator(renderer), escEnv = new THREE.Scene(); let envHora = -9, envRT;
 const cN = new THREE.Color(); const mix3 = (k, h) => { const i = h < 1 ? 0 : 1, f = h - i; const a = PAL[i][k], b = PAL[i + 1][k]; return Array.isArray(a) ? a.map((v, j) => lerp(v, b[j], f)) : lerp(a, b, f); };
 export function cielo() {
   const h = G.hora.value, n = clima.niebla; G.colSol.value.setRGB(...mix3('sol', h)); uC.cen.value.setRGB(...mix3('cenit', h)); uC.hor.value.setRGB(...mix3('hor', h)); uC.nub.value = clima.nub + n * .8; uC.luna.value = 1 - clima.noche;
   const N = clima.noche, Ry = clima.rayo; if (N > 0) { const o = (c, r, g, b) => c.lerp(cN.setRGB(r, g, b), N); o(uC.cen.value, .010 + Ry * .16, .014 + Ry * .19, .030 + Ry * .3); o(uC.hor.value, .150 + Ry * .25, .070 + Ry * .3, .062 + Ry * .46); o(G.colSol.value, .30, .40, .72); }
   uC.cen.value.lerp(uC.hor.value.clone().multiplyScalar(.75), n * .8); sol.color.copy(G.colSol.value); sol.intensity = mix3('I', h) * (1 - n * .75) * lerp(1, .2 + Ry * 2.2, N);
-  escena.fog.color.copy(uC.hor.value).lerp(uC.cen.value, .3 * (1 - n)).multiplyScalar(.92); escena.fog.density = mix3('neb', h) + n * .0036 + N * .00055;
+  escena.fog.color.copy(uC.hor.value).lerp(uC.cen.value, .3 * (1 - n)).multiplyScalar(.92); escena.fog.density = mix3('neb', h) + n * .0036 + clima.bruma * .009 * (1 - G.cueva.value) + N * .00055;
   escena.environmentIntensity = mix3('amb', h) * 1.35 * lerp(1, .85 + Ry * 1.5, N); mat('ventana').emissiveIntensity = lerp(.05, 2.3, Math.max(suave(.9, 2, h), N)); mat('foco').emissiveIntensity = lerp(1.2, 4, Math.max(suave(.9, 2, h), N * 1.4)); { const q = mat('vidrio'); q.emissive.setRGB(1, .56, .2); q.emissiveIntensity = N * 1.5; q.opacity = lerp(.16, .62, N); }
   if (Math.abs(h - envHora) + Math.abs(n - (cielo.n ?? 0)) + Math.abs(N - (cielo.N ?? 0)) > .12) {
     envHora = h; cielo.n = n; cielo.N = N; escEnv.add(domo); const suelo = cielo.s ??= new THREE.Mesh(new THREE.CircleGeometry(5, 24).rotateX(-Math.PI / 2).translate(0, -.35, 0), new THREE.MeshBasicMaterial());
@@ -203,8 +203,8 @@ const mFin = pase(uF, `uniform sampler2D a, b1, b2, b3, o, ra; uniform vec2 sd; 
     vec2 q = u - .5; c *= uExp * (1. - .26 * dot(q, q)); c = aces(c * 1.62); c = mix(c, c * c * (3. - 2. * c), .28); c = mix(vec3(dot(c, vec3(.2126, .7152, .0722))), c, 1.06); c = mix(c, c * vec3(1.01, 1., .985), smoothstep(.4, 1., c.g)); c = pow(c, vec3(1. / 2.2));
     c += (fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) - .5) / 255.; c = mix(c, vec3(.96, .98, 1.), uBlanco); c *= 1. - uNegro; c *= step(uBarra, u.y) * step(u.y, 1. - uBarra); gl_FragColor = vec4(c, 1.); }`);
 // Desenfoque de movimiento: el paisaje se barre con la velocidad de la cámara y el tren (que va con ella) queda nítido.
-const uM = { t: { value: null }, z: { value: null }, pi: { value: new THREE.Matrix4() }, pv: { value: new THREE.Matrix4() }, tr: { value: [0, 1, 2, 3].map(() => new THREE.Matrix4()) }, ta: { value: [0, 1, 2, 3].map(() => V3(1, 1, 1)) }, k: { value: 0 } };
-const mMov = pase(uM, `uniform sampler2D t, z; uniform mat4 pi, pv, tr[4]; uniform vec3 ta[4]; uniform float k; void main(){ float d = texture2D(z, u).r; vec4 w = pi * vec4(vec3(u, d) * 2. - 1., 1.); w /= w.w; bool en = false; for (int i = 0; i < 4; i++) { vec3 q = abs((tr[i] * w).xyz - vec3(0., 2.1, 0.)); if (all(lessThan(q, ta[i]))) en = true; }
+const uM = { t: { value: null }, z: { value: null }, pi: { value: new THREE.Matrix4() }, pv: { value: new THREE.Matrix4() }, tr: { value: [0, 1, 2, 3, 4, 5].map(() => new THREE.Matrix4()) }, ta: { value: [0, 1, 2, 3, 4, 5].map(() => V3(1, 1, 1)) }, k: { value: 0 } };
+const mMov = pase(uM, `uniform sampler2D t, z; uniform mat4 pi, pv, tr[6]; uniform vec3 ta[6]; uniform float k; void main(){ float d = texture2D(z, u).r; vec4 w = pi * vec4(vec3(u, d) * 2. - 1., 1.); w /= w.w; bool en = false; for (int i = 0; i < 6; i++) { vec3 q = abs((tr[i] * w).xyz - vec3(0., 2.1, 0.)); if (all(lessThan(q, ta[i]))) en = true; }
   vec4 b = texture2D(t, u); if (en) { gl_FragColor = b; return; } vec4 p = pv * w; vec2 m = (u - (p.xy / p.w * .5 + .5)) * k; float l = length(m); if (p.w < 0. || l < .0006) { gl_FragColor = b; return; } m *= min(1., .085 / l); float o = fract(52.98 * fract(dot(gl_FragCoord.xy, vec2(.0671, .00584)))) - .5; vec3 c = vec3(0.); for (int i = 0; i < 9; i++) c += min(texture2D(t, u + m * ((float(i) + o) / 8. - .5)).rgb, vec3(30.)); gl_FragColor = vec4(c / 9., 1.); }`);
 export const mov = { k: 0, tren: null, corte: false }; let rtM; const PVa = new THREE.Matrix4(); let hayPV = false;
 let rtA, rtB = [], rtO, rtO2, rtR; const vS = V3();

@@ -5,7 +5,7 @@ paso(.15, 'Levantando las montañas…'); const M = await import('./mundo.js');
 paso(.4, 'Tendiendo la vía…'); const Vi = await import('./via.js');
 paso(.55, 'Calentando la caldera…'); const T = await import('./tren.js');
 paso(.7, 'Despertando al pueblo…'); const Gn = await import('./gente.js'); const S = await import('./sonido.js');
-paso(.8, 'Plantando el bosque…'); await texListas(); await M.bosque(); const De = await import('./detalle.js'); await De.siembra(); De.fuera.push(...(FR ? [[735, 1930, 1000, 2066], [6990, 2375, 7255, 2512], [6990, 2230, 7030, 2275]] : [[735, 2300, 1000, 2436], [6965, 2470, 7255, 2592]]));
+paso(.8, 'Plantando el bosque…'); await texListas(); await M.bosque(); const De = await import('./detalle.js'); await De.siembra(); De.fuera.push(...Vi.PARADAS.flatMap(s => { const p = Vi.punto(s - 7); return [[p.x - 16, p.z - 16, p.x + 16, p.z + 16]]; }), ...(FR ? [[735, 1930, 1000, 2066], [6990, 2375, 7255, 2512], [6990, 2230, 7030, 2275]] : [[735, 2300, 1000, 2436], [6965, 2470, 7255, 2592]]));
 const C = await import('./cabina.js'), Dr = await import('./dron.js'), Mq = C.M;
 const { tren } = T, { punto, rumbo, K, LARGO } = Vi, { H } = M;
 
@@ -71,7 +71,7 @@ export function aTren(cam = 1) { J.modo = 'tren'; document.body.classList.remove
 export function choque(p, r) {
   for (const s of J.solidos) { if (s.r) { const dx = p.x - s.x, dz = p.z - s.z, d = Math.hypot(dx, dz), m = s.r + r; if (d < m && d > .001) { p.x = s.x + dx / d * m; p.z = s.z + dz / d * m; } continue; } const c = Math.cos(s.f), e = Math.sin(s.f), dx = p.x - s.x, dz = p.z - s.z; let u = dx * c - dz * e, v = dx * e + dz * c; const a = s.a + r, b = s.b + r; if (Math.abs(u) < a && Math.abs(v) < b) { if (a - Math.abs(u) < b - Math.abs(v)) u = Math.sign(u) * a; else v = Math.sign(v) * b; p.x = s.x + u * c + v * e; p.z = s.z - u * e + v * c; } }
   for (const t of M.arbolesCerca(p.x, p.z, 1)) { const dx = p.x - t.x, dz = p.z - t.z, d = Math.hypot(dx, dz), m = .3 + r; if (d < m && d > .001) { p.x = t.x + dx / d * m; p.z = t.z + dz / d * m; } }
-  const s = Vi.cercana(p.x, p.z, tren.s - 12), q = punto(s), g = rumbo(s), l = -(p.x - q.x) * Math.sin(g) + (p.z - q.z) * Math.cos(g); if (s > tren.s - 36 && s < tren.s + 5.2 && Math.abs(l) < 1.55 + r) { const n = (l < 0 ? -1 : 1) * (1.55 + r) - l; p.x -= Math.sin(g) * n; p.z += Math.cos(g) * n; }
+  const s = Vi.cercana(p.x, p.z, tren.s - 12), q = punto(s), g = rumbo(s), l = -(p.x - q.x) * Math.sin(g) + (p.z - q.z) * Math.cos(g); if (s > tren.s - T.cola() && s < tren.s + 5.2 && Math.abs(l) < 1.55 + r) { const n = (l < 0 ? -1 : 1) * (1.55 + r) - l; p.x -= Math.sin(g) * n; p.z += Math.cos(g) * n; }
 }
 const ejeX = () => (tec.d || 0) - (tec.a || 0) + ctl.x, ejeY = () => (tec.w || 0) - (tec.s || 0) + ctl.y;
 function camina(dt) {
@@ -104,7 +104,7 @@ function camaras(dt) {
     if (c === 1) { if (J.quieto) C.camina(dt, 0, 0); else C.camina(dt, ejeX(), ejeY()); C.ojos(cp, cm, dt); f = innerHeight > innerWidth ? 68 : 64; dur = true; }
     if (c === 4) { f = Dr.dron(dt, ctl.zoom, ctl.yaw, cp, cm, dur); dur = true; }
     if (c === 5) { const l = Math.sin(J.t * .21); punto(s + 15 + 3 * Math.sin(J.t * .33), cp, l * 1.9, 1.5 + .7 * Math.sin(J.t * .27)); punto(s - 4, cm, -l * .4, 2.4); f = 58; dur = true; }
-    if (c === 2) { loc(T.c1, -5.55 + 4.5 * 1.3875 + .12, 2.5, .6, ctl.yaw - .55, -ctl.pitch - .02); f = 62; }
+    if (c === 2 && T.lleva('mirador')) { loc(T.extras.mirador, -.75, 2.62, 0, ctl.yaw, -ctl.pitch + .04); f = 66; } else if (c === 2) { loc(T.c1, -5.55 + 4.5 * 1.3875 + .12, 2.5, .6, ctl.yaw - .55, -ctl.pitch - .02); f = 62; }
     if (c === 3) { if (!cineS || s - cineS.s > 40 || J.t > cineS.t) { cineS = null; for (let i = 0; i < 14 && !cineS; i++) { const a = s + 46 + Math.random() * 50, l = (Math.random() < .6 ? 1 : -1) * (7 + Math.random() * 20), p = punto(Math.min(a, LARGO - 5), V3(), l), y = Math.max(H(p.x, p.z) + 1.2 + Math.random() * 3, p.y + (Math.random() < .5 ? 1.2 : 5)); if (y - p.y > 14 || M.arbolesCerca(p.x, p.z, 5).length || a > K.via0 - 30 && a < K.via1 + 5 && Math.abs(l) < 9) continue; cineS = { p: p.setY(y), s: a, t: J.t + 11, z: 34 + Math.random() * 16 }; } cineS ??= { p: punto(s + 60, V3(), 9, 4), s: s + 60, t: J.t + 5, z: 45 }; } cp.copy(cineS.p); punto(s - 5, cm, 0, 2); f = cineS.z; dur = true; }
   }
   sac = hacia(sac, J.tiembla + tren.tiembla, 6, dt); const a = sac * .16; camara.position.set(cp.x + Math.sin(J.t * 41) * a, cp.y + Math.sin(J.t * 53) * a, cp.z + Math.sin(J.t * 47) * a); camara.lookAt(cm); if (J.cine && J.rol) camara.rotateZ(J.rol); fov = J.cine || J.camV !== J.cv0 ? f : hacia(fov, f, 3, dt); J.cv0 = J.camV; const ff = Math.min(fov + (innerHeight > innerWidth && !J.cine ? 12 : innerHeight > innerWidth ? 18 : 0), 80); if (Math.abs(camara.fov - ff) > .02) { camara.fov = ff; camara.updateProjectionMatrix(); } camara.updateMatrixWorld();
@@ -131,16 +131,16 @@ let ultGolpe = 0, junta = 0;
 function conduce(dt) {
   if (J.silT && J.t > J.silT) silba(false); if (S.silbando()) tren.silbando = 1; if (J.quieto && S.silbando()) silba(false);
   if (!J.quieto) { const d = (tec.fw || 0) - (tec.fs || 0) + (enCabina() ? 0 : (tec.w || 0) - (tec.s || 0)); if (d) { tren.acel = clamp(tren.acel + d * dt * .7); listo(); } const pisa = tec.sp || frena; if (pisa && !enCabina()) Mq.freno = 0; tren.freno = J.autoFreno || pisa ? 1 : Mq.freno; if (J.autoFreno) tren.acel = 0; else if (pisa) tren.acel = Math.min(tren.acel, hacia(tren.acel, 0, 3, dt)); }
-  C.simula(dt); tren.hielo = G.nevada.value > .6 && G.cueva.value < .5 ? 1 : 0; const osc = G.cueva.value > .5 && !Mq.faro; if (!enCabina()) { if (G.cueva.value > .2) Mq.faro = 1; } else if (osc && !(J.t < J.oT)) { J.oT = J.t + 14; aviso('¡Está oscuro! Prende el faro', 2.4); gT = { n: 'faro', t: J.t + 6 }; }
+  C.simula(dt); tren.hielo = (G.nevada.value > .6 || G.lluvia.value > .5) && G.cueva.value < .5 ? 1 : 0; const cue = G.cueva.value > .5, osc = (cue || J.clima === 'niebla' && clima.niebla > .3 && tren.s > 420) && !Mq.faro; if (!enCabina()) { if (G.cueva.value > .2 || J.clima === 'niebla') Mq.faro = 1; } else if (osc && !(J.t < J.oT)) { J.oT = J.t + 14; aviso(cue ? '¡Está oscuro! Prende el faro' : 'No se ve con la niebla. Prende el faro', 2.4); gT = { n: 'faro', t: J.t + 6 }; }
   const frio = (G.nevada.value > .5 || J.frioM) && !Mq.calor && enCabina() && !J.sinLimite; if (frio && !(J.t < J.fT)) { J.fT = J.t + 40; aviso('Los pasajeros tienen frío: abre el calor', 2.6); gT = { n: 'calor', t: J.t + 6 }; }
-  T.fisica(dt); const v = Math.abs(tren.v) * 3.6, l = J.sinLimite ? 200 : limite(tren.s + 6), ex = Math.max(0, v - l - 4); let baja = 0; if (ex > 0) baja += .8 + ex * .17; if (tren.a < -1.42 && !J.autoFreno) baja += Mq.emerg ? 5 : 1.2; if ((osc || frio) && !baja) baja = J.animo > 55 ? .7 : .01; J.animo = clamp(J.animo + (baja ? -baja : Mq.calor ? 1.9 : 1.1) * dt, 5, 100); tren.mece = hacia(tren.mece, clamp(ex / 20), 3, dt); tren.tiembla = clamp(ex / 40) * .5;
+  T.fisica(dt); const v = Math.abs(tren.v) * 3.6, l = J.sinLimite ? 200 : limite(tren.s + 6), ex = Math.max(0, v - l - 4); let baja = 0; if (ex > 0) baja += .8 + ex * .17; if (tren.a < -(J.brusco || 1.42) && !J.autoFreno) baja += Mq.emerg ? 5 : 1.2; if ((osc || frio) && !baja) baja = J.animo > 55 ? .7 : .01; J.animo = clamp(J.animo + (baja ? -baja * (J.mimo > 1 ? .7 : 1) : (Mq.calor ? 1.9 : 1.1) * (J.mimo || 1)) * dt, 5, 100); tren.mece = hacia(tren.mece, clamp(ex / 20), 3, dt); tren.tiembla = clamp(ex / 40) * .5;
   if (ex > 0 && !(J.t < J.quejas)) { J.quejas = J.t + 9; aviso('¡Muy rápido! Los pasajeros se asustan', 2.2); S.fx.susto(); }
   if (tren.s > K.fin + 70) { tren.v = Math.min(tren.v, 1); J.autoFreno = true; }
 }
 /* ---------- audio continuo ---------- */
 function oye() {
   const v = Math.abs(tren.v), en = J.modo === 'tren' && !J.cine, dis = camara.position.distanceTo(T.loco.position), d = en && J.camV < 3 ? 1 : clamp(1.3 - dis / 95, J.cine ? .25 : 0, 1);
-  S.mezcla({ v: tren.v, acel: tren.acel, freno: tren.freF, emerg: Mq.emerg, cerca: d, dentro: en && J.camV === 1, vagon: en && J.camV === 2, ventana: C.abierta(), cueva: G.cueva.value, nevada: G.nevada.value, horno: Mq.horno, fuego: Mq.fuego, purga: Mq.purga, seguro: Mq.seguro, patina: tren.patina, alud: J.alud || 0 });
+  S.mezcla({ v: tren.v, acel: tren.acel, freno: tren.freF, emerg: Mq.emerg, cerca: d, dentro: en && J.camV === 1, vagon: en && J.camV === 2, ventana: C.abierta(), cueva: G.cueva.value, nevada: G.nevada.value, lluvia: G.lluvia.value, horno: Mq.horno, fuego: Mq.fuego, purga: Mq.purga, seguro: Mq.seguro, patina: tren.patina, alud: J.alud || 0 });
   if (T.golpe.n !== ultGolpe) { ultGolpe = T.golpe.n; if (d > 0 && v < 34) S.fx.chuf(clamp(tren.acel * tren.fuerza * .9 + .1), ultGolpe, v); } const j = Math.floor(tren.s / 14); if (j !== junta) { junta = j; if (v > .6 && d > 0) S.fx.clac(clamp(v / 12, .3, 1), j); }
 }
 /* ---------- ciclo ---------- */
@@ -153,11 +153,11 @@ export function logica(dt) {
   for (let i = colaE.length; i--;) if (colaE[i][0]()) { const [, r] = colaE[i]; colaE.splice(i, 1); r(); }
 }
 export function vista(dt) {
-  document.body.classList.toggle('cine', !!J.cine); camaras(dt); const cb = enCabina(); document.body.classList.toggle('encab', cb); C.pinta(dt, camara.position.distanceTo(T.loco.position)); if (J.modo === 'tren') C.rotula(cb && !J.quieto && !J.negro ? gT && J.t < gT.t ? gT.n : J.guia : null); else C.rotula(null); Dr.faro(); cielo(); const en = J.modo === 'pie' || J.camV === 1 || J.camV === 2; const F = J.cine ? J.focoCine || cm : J.modo === 'pie' ? pos : T.c1.position; sombra(F, J.modo === 'pie' ? 34 : J.cine ? J.radioCine || 40 : 52); M.losasListas(J.salto); Vi.trozosVisibles(J.modo === 'pie' ? Vi.cercana(pos.x, pos.z, tren.s) : J.cine && J.sCine ? J.sCine : tren.s); M.bosqueCerca(); De.detalla(); M.nieva(dt, J.modo === 'tren' && J.camV === 1 && !J.cine ? 1.6 : 0); J.modo === 'tren' && !J.cine && tablero(); marca();
-  foto.uNegro.value = J.negro; foto.uBlanco.value = J.blanco; foto.uExp.value = lerp(1, 1.5, G.cueva.value) * (J.expo || 1); foto.uBarra.value = J.cine && innerWidth > innerHeight && J.modo !== 'titulo' ? .07 : 0; dibuja(); if (J.retrata) { const f = J.retrata; J.retrata = null; f($('#lienzo')); }
+  document.body.classList.toggle('cine', !!J.cine); camaras(dt); const cb = enCabina(); document.body.classList.toggle('encab', cb); C.pinta(dt, camara.position.distanceTo(T.loco.position)); if (J.modo === 'tren') C.rotula(cb && !J.quieto && !J.negro ? gT && J.t < gT.t ? gT.n : J.guia : null); else C.rotula(null); Dr.faro(); cielo(); const en = J.modo === 'pie' || J.camV === 1 || J.camV === 2; const F = J.cine ? J.focoCine || cm : J.modo === 'pie' ? pos : T.c1.position; sombra(F, J.modo === 'pie' && !J.taller ? 34 : J.cine ? J.radioCine || 40 : 52); M.losasListas(J.salto); Vi.trozosVisibles(J.taller ? 330 : J.modo === 'pie' ? Vi.cercana(pos.x, pos.z, tren.s) : J.cine && J.sCine ? J.sCine : tren.s); M.bosqueCerca(); De.detalla(); M.nieva(dt, J.modo === 'tren' && J.camV === 1 && !J.cine ? 1.6 : 0); J.modo === 'tren' && !J.cine && tablero(); marca();
+  foto.uNegro.value = J.negro; foto.uBlanco.value = J.blanco; foto.uExp.value = lerp(1, 1.5, G.cueva.value) * (J.expo || 1); foto.uBarra.value = J.cine && !J.taller && innerWidth > innerHeight && J.modo !== 'titulo' ? .07 : 0; dibuja(); if (J.retrata) { const f = J.retrata; J.retrata = null; f($('#lienzo')); }
 }
 let ant = 0, tq = [], techo = 2; function ciclo(ms) {
-  requestAnimationFrame(ciclo); if (J.manual) return; const real = (ms - ant) / 1000, dt = Math.min(.05, real); ant = ms; if (J.pausa || document.hidden) return; logica(dt); vista(dt); oye();
+  requestAnimationFrame(ciclo); if (J.manual) return; const real = (ms - ant) / 1000, dt = Math.min(.05, real); ant = ms; if (J.taller) { J.taller(dt); vista(dt); return; } if (J.pausa || document.hidden) return; logica(dt); vista(dt); oye();
   // Ajusta la nitidez a lo que aguanta el aparato: baja si va lento, y vuelve a subir. Nunca menos de un punto por píxel.
   // Los tirones sueltos (cargar, compilar) no cuentan: se usa el cuadro de en medio de cada tanda.
   tq.push(real); if (tq.length >= 90) { const m = tq.sort((x, y) => x - y)[45]; tq = []; if (J.t > 6) { if (m > 1 / 27 && calidad.px > .6) { calidad.px = Math.max(.6, calidad.px - .13); techo = calidad.px + .13; medidas(); } else if (m < 1 / 50 && calidad.px < Math.min(1, techo - .13)) { calidad.px = Math.min(1, calidad.px + .13); medidas(); } } }
@@ -165,7 +165,7 @@ let ant = 0, tq = [], techo = 2; function ciclo(ms) {
 /* ---------- menús ---------- */
 const CAL = ['bajos', 'medios', 'altos'], op = guarda.lee(); calidad.n = op.cal ?? (TACTIL ? 0 : 1); let sonido = op.son ?? true; S.mudo(!sonido);
 const pinta = () => { $('#opSon').textContent = 'Sonido: ' + (sonido ? 'sí' : 'no'); $('#opCal').textContent = 'Gráficos: ' + CAL[calidad.n]; }; pinta();
-export function pausar(v = !J.pausa) { if (J.modo === 'titulo' || $('#final').classList.contains('on')) return; J.pausa = v; $('#pausa').classList.toggle('on', v); S.pausaAudio(v); if (v) $('#seguir').focus(); }
+export function pausar(v = !J.pausa) { if (J.taller || J.modo === 'titulo' || $('#final').classList.contains('on')) return; J.pausa = v; $('#pausa').classList.toggle('on', v); S.pausaAudio(v); if (v) $('#seguir').focus(); }
 toca($('#pausaB'), () => pausar(true)); $('#seguir').onclick = () => pausar(false); $('#opSon').onclick = () => { sonido = !sonido; S.mudo(!sonido); guarda.pon({ son: sonido }); pinta(); }; $('#opCal').onclick = () => { calidad.n = (calidad.n + 1) % 3; calidad.px = 1; medidas(); guarda.pon({ cal: calidad.n }); pinta(); vista(0); };
 /** Cambia de país sin repetir nada: cada viaje conserva su propio avance. */
 export function viaja(m) { guarda.pon({ mundo: m, llega: m === 'fr' && !guarda.lee().etF ? 2 : 0 }); try { history.replaceState(null, '', m === 'fr' ? '#francia' : '#suiza'); } catch { } location.reload(); }
@@ -174,7 +174,8 @@ $('#reinicia').onclick = $('#otra').onclick = () => { guarda.pon(FR ? { etF: 0, 
 medidas(); paso(.92, FR ? 'Sembrando la lavanda…' : 'Poniendo la nieve…');
 // Sin esperar aquí: historia.js importa este archivo y se bloquearían entre sí.
 (async () => {
-const Hi = await import(FR ? './francia.js' : './historia.js'); await Hi.prepara();
+const Hi = await import(FR ? './francia.js' : './historia.js'); await Hi.prepara(); const Ta = await import('./taller.js'); await Ta.aplica(); window.__Ta = Ta; const Bo = await import('./boletos.js');
+for (const [b, f] of [['#tallerT'], ['#tallerP', () => { if (J.pausa) S.pausaAudio(true); }], ['#tallerF']]) $(b).onclick = () => Ta.abre(() => { Bo.resienta(); f?.(); $(b).focus({ preventScroll: true }); });
 window.__E = { C, Dr, Mq, J, T, tren, K, Vi, M, S, G, ctl, tec, pos, heroe, Hi, V3, camara, renderer, avanza, pulsaAccion, silba, cambiaCam, escena, clima, foto, aTren, aPie, async paso(n, dt = 1 / 30, hab) { J.manual = true; for (let i = 0; i < n; i++) { hab?.(); logica(dt); await 0; await 0; await 0; } }, ver(dt = .05) { J.manual = true; J.salto = true; vista(dt); }, frena(v) { frena = v; } };
 paso(1, '¡Todos a bordo!'); J.salto = true; logica(.016); vista(.016); requestAnimationFrame(t => { ant = t; ciclo(t); const c = $('#cargando'); c.style.opacity = 0; setTimeout(() => c.remove(), 900); window.__listo = true; }); Hi.portada();
 })();
