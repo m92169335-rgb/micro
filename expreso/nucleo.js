@@ -111,8 +111,10 @@ export function uvCaja(g) {
   g.setAttribute('uv', new THREE.BufferAttribute(u, 2)); return g;
 }
 const gl = new GLTFLoader();
+// En un link público los .glb no se sirven: ahí se usa la misma pieza guardada como texto (la hace herramientas/respaldo.py al publicar).
+const respaldo = async n => { const s = atob(await (await fetch(`./modelos/${n}.json`)).json()), b = new Uint8Array(s.length); for (let i = 0; i < b.length; i++) b[i] = s.charCodeAt(i); return gl.parseAsync(b.buffer, ''); };
 export async function modelo(n) {
-  const q = await gl.loadAsync(`./modelos/${n}.glb`), r = q.scene;
+  const q = await gl.loadAsync(`./modelos/${n}.glb`).catch(() => respaldo(n)), r = q.scene;
   r.traverse(o => { const a = q.parser.associations.get(o); o.name = a?.nodes !== undefined ? q.parser.json.nodes[a.nodes].name : ''; });
   r.traverse(o => { if (o.isMesh) { const k = o.material.name; o.material = mat(k); o.castShadow = !['vidrio', 'ventana', 'foco', 'hielo'].includes(k); o.receiveShadow = k !== 'vidrio'; if (k === 'vidrio') o.renderOrder = 3; } });
   return r;

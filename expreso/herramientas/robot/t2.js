@@ -1,0 +1,5 @@
+// Teclado de verdad
+module.exports=async(p,f)=>{ await require('./bot.js')(p); const E=c=>p.evaluate(c); await E(`__E.J.manual=true`); await p.click('#jugar'); await E(`corre(900,()=>__E.J.modo==='pie'&&!__E.J.cine&&__E.J.negro<.05)`); await E(`__E.ver();0`);
+ await p.keyboard.down('w'); console.log('llega',await E(`corre(200,()=>__E.J.cerca)`)); await p.keyboard.up('w'); await p.keyboard.press('e'); await E(`__E.paso(30,1/20)`); console.log('diálogo',await E(`document.querySelector('#dialogo.on p')?.textContent`)); for(let i=0;i<14;i++){await p.keyboard.press('e');await E(`__E.paso(8,1/20)`)} console.log('meta',await E(`__E.J.meta`));
+ // recarga y continúa
+ await E(`localStorage.setItem('expreso1','{"etapa":2,"nombre":"Trueno","postales":[0,1]}')`); await p.reload(); await p.waitForFunction(()=>window.__listo,null,{timeout:25000}); console.log('continuar visible',await p.isVisible('#continuar')); await f('t4'); await E(`__E.J.manual=true`); await p.click('#continuar'); await require('./bot.js')(p); await E(`__E.paso(87,1/20)`); console.log(await E(`__E.J.modo+' '+__E.J.postales`)); await E(`__E.ver()`);await f('t5'); };

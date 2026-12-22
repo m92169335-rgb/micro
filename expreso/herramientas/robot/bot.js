@@ -1,0 +1,7 @@
+// Robot que juega: habla, camina (teletransporte corto) y maneja.
+module.exports=async p=>p.evaluate(()=>{ const E=window.__E,{J,tren,K,pos}=E; window.corre=async(max,fin,hab)=>{ for(let i=0;i<max;i++){ if(fin()) return i; if(i%80===79) await new Promise(r=>setTimeout(r)); await E.paso(1,1/20,hab);} return -1; };
+ window.habla=()=>{ const o=document.querySelector('#dialogo.on #opciones button'); if(o) o.click(); else if(J.modo==='pie') E.avanza(); const c=document.querySelector('#carta.on button'); if(c) c.click(); };
+ window.ve=()=>{ habla(); if(J.modo!=='pie'||J.quieto||J.cine||document.querySelector('#dialogo.on')) return; if(J.cerca&&J.marca){E.pulsaAccion();return;} if(J.marca){ const m=J.marca.p,d=Math.hypot(m.x-pos.x,m.z-pos.z); if(d>1.6){ const v=Math.min(d-1.5,.6); pos.x+=(m.x-pos.x)/d*v; pos.z+=(m.z-pos.z)/d*v; } } };
+ window.lim=s=>s<640?40:s>K.via0-120&&s<K.via1+20?50:s>K.via1&&s<K.tun1?60:s>K.gal1+30&&s<6880?60:s>6800?40:80;
+ window.man=()=>{ habla(); if(J.quieto) return; const v=tren.v*3.6; let q=J.sinLimite?95:lim(tren.s+120)-2; const vac=E.escena, d=K.vacas-14-tren.s; if(!window.vk&&d>0) q=Math.min(q,Math.sqrt(Math.max(0,2*.7*(d-20)))*3.6+0); if(!window.vk&&d<200&&d>0){ E.silba(); if(!window.vt) window.vt=J.t; if(J.t-window.vt>12) window.vk=1; } const f=K.fin-tren.s; q=Math.min(q,Math.sqrt(Math.max(0,2*.8*f))*3.6); tren.acel=v<q-3?1:v<q?.35:0; E.frena(v>q+2||f<1); };
+});
