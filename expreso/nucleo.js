@@ -1,0 +1,186 @@
+// Núcleo: motor, materiales, cielo, niebla y revelado final de la imagen.
+import * as THREE from 'three';
+import { GLTFLoader } from './lib/extras.js';
+export { THREE };
+export const $ = s => document.querySelector(s);
+export const clamp = (v, a = 0, b = 1) => v < a ? a : v > b ? b : v;
+export const lerp = (a, b, t) => a + (b - a) * t;
+export const suave = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
+export const hacia = (a, b, k, dt) => b + (a - b) * Math.exp(-k * dt);
+export const azar = (s => () => { s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; })(12345);
+export const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
+export const TACTIL = matchMedia('(pointer:coarse)').matches || new URLSearchParams(location.search).has('tactil');
+if (TACTIL) document.body.classList.add('tactil');
+
+export const via = await (await fetch('./via.json')).json();
+export const SOL = V3(...via.sun).normalize();
+export const G = { hora: { value: 0 }, tiempo: { value: 0 }, cueva: { value: 0 }, nevada: { value: 0 }, luz: { value: null }, colSol: { value: new THREE.Color() }, ojo: { value: V3() } };
+
+/* ---------- motor ---------- */
+export const renderer = new THREE.WebGLRenderer({ canvas: $('#lienzo'), antialias: false, powerPreference: 'high-performance' });
+renderer.toneMapping = THREE.NoToneMapping; renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.info.autoReset = false;
+export const escena = new THREE.Scene();
+export const camara = new THREE.PerspectiveCamera(55, 1, .08, 16000);
+escena.fog = new THREE.FogExp2(0xffffff, .00012);
+
+/* ---------- niebla con perspectiva aérea ---------- */
+const glSol = `vec3(${SOL.x.toFixed(4)},${SOL.y.toFixed(4)},${SOL.z.toFixed(4)})`;
+const C = THREE.ShaderChunk;
+C.fog_pars_vertex = `#ifdef USE_FOG\nvarying float vFogDepth; varying vec3 vMira;\n#endif`;
+C.fog_vertex = `#ifdef USE_FOG\nvFogDepth = -mvPosition.z; vMira = transpose(mat3(viewMatrix)) * mvPosition.xyz;\n#endif`;
+C.fog_pars_fragment = `#ifdef USE_FOG\nuniform vec3 fogColor; varying float vFogDepth; varying vec3 vMira; uniform float fogDensity;\n#endif`;
+C.fog_fragment = `#ifdef USE_FOG
+{ float d = length(vMira); vec3 m = vMira / max(d, .001); float a = max(dot(m, ${glSol}), 0.);
+  float f = 1. - exp(-d * fogDensity * mix(1., .55, smoothstep(0., .3, m.y)));
+  vec3 fc = fogColor * (1. + vec3(.75, .45, .15) * pow(a, 8.) + vec3(.12, .06, 0.) * a);
+  gl_FragColor.rgb = mix(gl_FragColor.rgb, fc, clamp(f, 0., 1.)); }
+#endif`;
+// Colores de vértice guardados como raíz cuadrada (más finos en lo oscuro).
+C.color_vertex = C.color_vertex.replace('vColor *= color;', 'vColor *= vec4(color.rgb * color.rgb, color.a);').replace('vColor.rgb *= color;', 'vColor.rgb *= color * color;');
+const LUCES = C.lights_fragment_begin.replace('getDirectionalLightInfo( directionalLight, directLight );', 'getDirectionalLightInfo( directionalLight, directLight ); directLight.color *= solAqui;');
+if (LUCES === C.lights_fragment_begin) console.error('no se pudo aplicar la sombra de las montañas');
+const UV_LUZ = 'vec2(p.x / 4. + .5, p.z / 4. + .5) / vec2(2049., 1025.)';
+
+/* ---------- materiales ---------- */
+const tl = new THREE.TextureLoader();
+const pend = [];
+export function textura(n, srgb = true, rep = true) {
+  let ok; pend.push(new Promise(r => ok = r));
+  const t = tl.load(`./tex/${n}.jpg`, ok, undefined, () => { console.error('falta textura ' + n); ok(); });
+  if (srgb) t.colorSpace = THREE.SRGBColorSpace; if (rep) t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = TACTIL ? 4 : 8; return t;
+}
+export const texListas = () => Promise.all(pend);
+export const mapaLuz = textura('luz', false, false); mapaLuz.flipY = false; G.luz.value = mapaLuz;
+/** Sombra de montaña y oscuridad de túnel para cualquier material estándar. */
+export function conSol(m, extra) {
+  m.onBeforeCompile = s => {
+    s.uniforms.tLuz = G.luz; s.uniforms.uCueva = G.cueva; s.uniforms.uTiempo = G.tiempo; s.uniforms.uOjo = G.ojo;
+    s.vertexShader = 'uniform sampler2D tLuz; uniform float uCueva, uTiempo; uniform vec3 uOjo; varying float vSol;\n' + s.vertexShader.replace('#include <project_vertex>', `
+      vec4 pw = vec4(transformed, 1.);
+      #ifdef USE_INSTANCING
+      pw = instanceMatrix * pw;
+      #endif
+      vec3 p = (modelMatrix * pw).xyz; vSol = textureLod(tLuz, ${UV_LUZ}, 0.).b * (1. - uCueva);
+      #include <project_vertex>`);
+    s.fragmentShader = 'uniform float uCueva, uTiempo; varying float vSol;\n' + s.fragmentShader.replace('#include <lights_fragment_begin>', 'float solAqui = vSol;\n' + LUCES)
+      .replace('#include <aomap_fragment>', '#include <aomap_fragment>\nreflectedLight.indirectDiffuse *= 1. - uCueva * .9; reflectedLight.indirectSpecular *= 1. - uCueva * .8; reflectedLight.indirectDiffuse += diffuseColor.rgb * uCueva * vec3(.17, .11, .065);');
+    extra?.(s);
+  };
+  m.customProgramCacheKey = () => 'sol' + (extra ? extra.toString().length + extra.toString().slice(0, 90) : ''); return m;
+}
+const TEX = { madera: [.55, .7], piedra: [.5, 1], teja: [.4, .8], nieve: [.35, .5], balasto: [.6, 1], roca: [.25, 1], corteza: [.8, .6] };
+const PROP = {
+  mate: { roughness: .72 }, laca: { roughness: .32, metalness: .05 }, metal: { roughness: .3, metalness: .85 }, madera: { roughness: .75 }, piedra: { roughness: .92 }, yeso: { roughness: .9 },
+  teja: { roughness: .85 }, nieve: { roughness: .8 }, balasto: { roughness: .95 }, roca: { roughness: .95 }, tela: { roughness: .95 }, cuero: { roughness: .55 }, piel: { roughness: .6 }, pelo: { roughness: .85 },
+  ojo: { roughness: .12 }, carbon: { roughness: .5 }, corteza: { roughness: .95 }, pino: { roughness: .9 }, hielo: { roughness: .1, transparent: true, opacity: .75 },
+};
+const mats = {};
+export function mat(n) {
+  if (mats[n]) return mats[n];
+  let m;
+  if (n === 'vidrio') m = new THREE.MeshStandardMaterial({ color: 0x9fb8c4, roughness: .04, metalness: .1, transparent: true, opacity: .16, depthWrite: false, side: THREE.DoubleSide });
+  else if (n === 'ventana') m = new THREE.MeshStandardMaterial({ color: 0x2b2018, roughness: .12, emissive: 0xffa644, emissiveIntensity: .7 });
+  else if (n === 'foco') m = new THREE.MeshStandardMaterial({ color: 0xfff2d0, roughness: .3, emissive: 0xffd58a, emissiveIntensity: 2.2 });
+  else if (n === 'fuego') m = new THREE.MeshStandardMaterial({ color: 0x220800, emissive: 0xff6a18, emissiveIntensity: 3 });
+  else {
+    m = new THREE.MeshStandardMaterial({ vertexColors: true, ...(PROP[n] || PROP.mate) });
+    const t = TEX[n]; let ex;
+    if (t) {
+      const f = n === 'corteza' ? 'madera' : n; m.map = textura(f); m.normalMap = textura(f + '_n', false); m.normalScale.set(t[1], t[1]);
+      m.map.repeat.setScalar(t[0] / 1000); m.normalMap.repeat.setScalar(t[0] / 1000);
+      ex = s => { s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb *= 2.75;'); };
+    }
+    if (n === 'nieve') ex = s => { s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb = mix(diffuseColor.rgb * 2.75, vColor.rgb, .6);'); };
+    return mats[n] = conSol(m, ex);
+  }
+  return mats[n] = conSol(m);
+}
+/** Geometría hecha en JS: color hex y uv en metros → mismo formato que los modelos. */
+export function pinta(g, hex, ao) {
+  const c = new THREE.Color(hex), n = g.attributes.position.count, a = new Float32Array(n * 3), p = g.attributes.position;
+  for (let i = 0; i < n; i++) { const k = ao ? ao(p.getX(i), p.getY(i), p.getZ(i)) : 1; a[i * 3] = Math.sqrt(c.r * k); a[i * 3 + 1] = Math.sqrt(c.g * k); a[i * 3 + 2] = Math.sqrt(c.b * k); }
+  g.setAttribute('color', new THREE.BufferAttribute(a, 3)); return g;
+}
+export function uvCaja(g) {
+  if (g.index) g = g.toNonIndexed(); if (!g.attributes.normal) g.computeVertexNormals();
+  const p = g.attributes.position, n = g.attributes.normal, u = new Float32Array(p.count * 2);
+  for (let i = 0; i < p.count; i++) {
+    const x = Math.abs(n.getX(i)), y = Math.abs(n.getY(i)), z = Math.abs(n.getZ(i)), P = [p.getX(i), p.getY(i), p.getZ(i)], [a, b] = y > x && y > z ? [0, 2] : x > z ? [2, 1] : [0, 1];
+    u[i * 2] = P[a] * 1000; u[i * 2 + 1] = P[b] * 1000;
+  }
+  g.setAttribute('uv', new THREE.BufferAttribute(u, 2)); return g;
+}
+const gl = new GLTFLoader();
+export async function modelo(n) {
+  const q = await gl.loadAsync(`./modelos/${n}.glb`), r = q.scene;
+  r.traverse(o => { const a = q.parser.associations.get(o); o.name = a?.nodes !== undefined ? q.parser.json.nodes[a.nodes].name : ''; });
+  r.traverse(o => { if (o.isMesh) { const k = o.material.name; o.material = mat(k); o.castShadow = !['vidrio', 'ventana', 'foco', 'hielo'].includes(k); o.receiveShadow = k !== 'vidrio'; if (k === 'vidrio') o.renderOrder = 3; } });
+  return r;
+}
+
+/* ---------- sol y cielo ---------- */
+export const sol = new THREE.DirectionalLight(0xffffff, 3); sol.castShadow = true; escena.add(sol, sol.target);
+sol.shadow.bias = -.0004; sol.shadow.normalBias = .05;
+const PAL = [ // mañana, mediodía dorado, atardecer
+  { sol: [1, .86, .66], I: 3.9, cenit: [.10, .25, .58], hor: [.62, .74, .88], amb: .62, neb: .00011 },
+  { sol: [1, .88, .70], I: 4.1, cenit: [.09, .24, .60], hor: [.64, .75, .88], amb: .62, neb: .00010 },
+  { sol: [1, .54, .27], I: 3.4, cenit: [.11, .16, .42], hor: [.92, .55, .42], amb: .5, neb: .00013 }];
+const uC = { cen: { value: new THREE.Color() }, hor: { value: new THREE.Color() }, sun: G.colSol, t: G.tiempo, nub: { value: .5 } };
+const domo = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 24), new THREE.ShaderMaterial({
+  uniforms: uC, side: THREE.BackSide, depthWrite: false, depthTest: false, fog: false,
+  vertexShader: 'varying vec3 d; void main(){ d = position; vec4 p = projectionMatrix * vec4(mat3(modelViewMatrix) * position, 1.); gl_Position = p.xyww; }',
+  fragmentShader: `varying vec3 d; uniform vec3 cen, hor, sun; uniform float t, nub;
+  float h(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+  float n(vec2 p){ vec2 i = floor(p), f = fract(p); f *= f * (3. - 2. * f); return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + 1.), f.x), f.y); }
+  float fb(vec2 p){ float s = 0., a = .5; for (int i = 0; i < 5; i++) { s += a * n(p); p = mat2(1.6, 1.2, -1.2, 1.6) * p + 3.1; a *= .5; } return s; }
+  void main(){ vec3 v = normalize(d); float y = max(v.y, 0.), a = max(dot(v, ${glSol}), 0.);
+    vec3 c = mix(hor, cen, 1. - exp(-y * 3.6)); c += sun * (.55 * pow(a, 9.) * (1. - y * .5) + 1.4 * pow(a, 260.)); c += sun * 26. * smoothstep(.99962, .99982, a);
+    vec2 q = v.xz / (v.y + .22) * 1.35 + vec2(t * .0035, 0.); float w = fb(q + fb(q * 1.7) * .8), m = smoothstep(.62 - nub * .28, .95 - nub * .12, w) * smoothstep(.015, .2, v.y);
+    float lu = smoothstep(.75, .4, fb(q + ${glSol}.xz * .14)); vec3 cn = mix(cen * .55 + hor * .55, sun * 1.25 + hor * .25, .25 + .75 * lu); cn += sun * pow(a, 14.) * 1.2;
+    c = mix(c, cn, m * .82); gl_FragColor = vec4(c, 1.); }` }));
+domo.frustumCulled = false; domo.renderOrder = -10; escena.add(domo);
+export const clima = { nub: .45, niebla: 0 };
+const pm = new THREE.PMREMGenerator(renderer), escEnv = new THREE.Scene(); let envHora = -9, envRT;
+const mix3 = (k, h) => { const i = h < 1 ? 0 : 1, f = h - i; const a = PAL[i][k], b = PAL[i + 1][k]; return Array.isArray(a) ? a.map((v, j) => lerp(v, b[j], f)) : lerp(a, b, f); };
+export function cielo() {
+  const h = G.hora.value, n = clima.niebla; G.colSol.value.setRGB(...mix3('sol', h)); uC.cen.value.setRGB(...mix3('cenit', h)); uC.hor.value.setRGB(...mix3('hor', h)); uC.nub.value = clima.nub + n * .8;
+  uC.cen.value.lerp(uC.hor.value.clone().multiplyScalar(.75), n * .8); sol.color.copy(G.colSol.value); sol.intensity = mix3('I', h) * (1 - n * .75);
+  escena.fog.color.copy(uC.hor.value).lerp(uC.cen.value, .3 * (1 - n)).multiplyScalar(.92); escena.fog.density = mix3('neb', h) + n * .0036;
+  escena.environmentIntensity = mix3('amb', h) * 1.35; mat('ventana').emissiveIntensity = lerp(.16, 2.3, suave(.9, 2, h)); mat('foco').emissiveIntensity = lerp(1.2, 4, suave(.9, 2, h));
+  if (Math.abs(h - envHora) + Math.abs(n - (cielo.n ?? 0)) > .12) {
+    envHora = h; cielo.n = n; escEnv.add(domo); const suelo = cielo.s ??= new THREE.Mesh(new THREE.CircleGeometry(5, 24).rotateX(-Math.PI / 2).translate(0, -.35, 0), new THREE.MeshBasicMaterial());
+    suelo.material.color.copy(uC.hor.value).multiplyScalar(.75).add(sol.color.clone().multiplyScalar(.22 * (1 - n))); escEnv.add(suelo); const r = pm.fromScene(escEnv, .02, .1, 20); escena.environment = r.texture; envRT?.dispose(); envRT = r; escena.add(domo);
+  }
+}
+export function sombra(foco, radio) {
+  const c = sol.shadow.camera; if (c.right !== radio) { c.left = c.bottom = -radio; c.right = c.top = radio; c.near = 1; c.far = 420; c.updateProjectionMatrix(); }
+  const paso = radio * 2 / sol.shadow.mapSize.x * 4; sol.target.position.set(Math.round(foco.x / paso) * paso, Math.round(foco.y / paso) * paso, Math.round(foco.z / paso) * paso); sol.position.copy(sol.target.position).addScaledVector(SOL, 200);
+}
+
+/* ---------- revelado: brillo, tono y viñeta ---------- */
+const tri = new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3));
+const cam2 = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), malla2 = new THREE.Mesh(tri); malla2.frustumCulled = false; const esc2 = new THREE.Scene(); esc2.add(malla2);
+const pase = (u, f) => new THREE.ShaderMaterial({ uniforms: u, depthTest: false, depthWrite: false, vertexShader: 'varying vec2 u; void main(){ u = position.xy * .5 + .5; gl_Position = vec4(position.xy, 0., 1.); }', fragmentShader: 'varying vec2 u; ' + f });
+const uB = { t: { value: null }, d: { value: new THREE.Vector2() }, k: { value: 0 } };
+const mBaja = pase(uB, `uniform sampler2D t; uniform vec2 d; uniform float k; void main(){ vec3 c = vec3(0.); for (int i = -1; i < 2; i += 2) for (int j = -1; j < 2; j += 2) c += min(texture2D(t, u + d * vec2(i, j)).rgb, vec3(24.)); c *= .25; if (k > 0.) { float l = max(c.r, max(c.g, c.b)); c *= smoothstep(k, k * 2.2, l); } gl_FragColor = vec4(c, 1.); }`);
+const uF = { a: { value: null }, b1: { value: null }, b2: { value: null }, b3: { value: null }, uExp: { value: 1 }, uNegro: { value: 0 }, uBlanco: { value: 0 }, uT: G.tiempo, uAsp: { value: 1 }, uBarra: { value: 0 } };
+export const foto = uF;
+const mFin = pase(uF, `uniform sampler2D a, b1, b2, b3; uniform float uExp, uNegro, uBlanco, uT, uAsp, uBarra;
+  vec3 aces(vec3 x){ const mat3 A = mat3(.59719,.076,.0284,.35458,.90834,.13383,.04823,.01566,.83777), B = mat3(1.60475,-.10208,-.00327,-.53108,1.10813,-.07276,-.07367,-.00605,1.07602); x = A * x; x = (x * (x + .0245786) - .000090537) / (x * (.983729 * x + .432951) + .238081); return clamp(B * x, 0., 1.); }
+  void main(){ vec3 c = texture2D(a, u).rgb; c += texture2D(b1, u).rgb * .10 + texture2D(b2, u).rgb * .10 + texture2D(b3, u).rgb * .12;
+    vec2 q = u - .5; c *= uExp * (1. - .42 * dot(q, q) * 1.6); c = aces(c * 1.22); c = mix(vec3(dot(c, vec3(.2126, .7152, .0722))), c, 1.12); c = mix(c, c * vec3(1.03, 1., .95), smoothstep(.4, 1., c.g)); c = pow(c, vec3(1. / 2.2));
+    c += (fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233)) + uT) * 43758.5453) - .5) * .012; c = mix(c, vec3(.96, .98, 1.), uBlanco); c *= 1. - uNegro; c *= step(uBarra, u.y) * step(u.y, 1. - uBarra); gl_FragColor = vec4(c, 1.); }`);
+let rtA, rtB = [];
+export const calidad = { n: 1, px: 1 };
+export function medidas() {
+  const w = innerWidth, h = innerHeight, q = calidad.n, mx = [1, 1.5, 2][q] * calidad.px; renderer.setPixelRatio(Math.min(devicePixelRatio, mx)); renderer.setSize(w, h, false);
+  const W = Math.max(2, renderer.domElement.width), H = Math.max(2, renderer.domElement.height), op = { type: THREE.HalfFloatType };
+  rtA?.dispose(); rtB.forEach(r => r.dispose()); rtA = new THREE.WebGLRenderTarget(W, H, { ...op, samples: q ? 4 : 2 }); rtB = [4, 8, 16, 32].map(k => new THREE.WebGLRenderTarget(Math.max(1, W / k | 0), Math.max(1, H / k | 0), { ...op, depthBuffer: false }));
+  camara.aspect = w / h; camara.updateProjectionMatrix(); uF.uAsp.value = w / h; const s = [1024, 2048, 3072][q]; if (sol.shadow.mapSize.x !== s) { sol.shadow.mapSize.set(s, s); sol.shadow.map?.dispose(); sol.shadow.map = null; }
+}
+const corre = (m, rt) => { malla2.material = m; renderer.setRenderTarget(rt); renderer.render(esc2, cam2); };
+export function dibuja() {
+  renderer.info.reset(); G.ojo.value.copy(camara.position); renderer.setRenderTarget(rtA); renderer.render(escena, camara); renderer.shadowMap.needsUpdate = false;
+  let src = rtA; rtB.forEach((r, i) => { uB.t.value = src.texture; uB.d.value.set(1 / src.width, 1 / src.height); uB.k.value = i ? 0 : .95; corre(mBaja, r); src = r; });
+  uF.a.value = rtA.texture; uF.b1.value = rtB[1].texture; uF.b2.value = rtB[2].texture; uF.b3.value = rtB[3].texture; corre(mFin, null);
+}
