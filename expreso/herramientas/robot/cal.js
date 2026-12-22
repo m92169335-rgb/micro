@@ -1,0 +1,2 @@
+// vistas de caldera y carbón. PRE
+module.exports=async(p,f)=>{ await require('./bot.js')(p); await p.evaluate(async()=>{ __E.J.manual=true; localStorage.setItem('expreso1',JSON.stringify({etapa:1,viajeS:{cp:1,cs:1720,ca:90,clima:'sol'}})); document.querySelector('#continuar').onclick(); await corre(90,()=>__E.J.modo==='tren'); await corre(60,()=>false); }); for(const n of ['caldera','carbon','conducir']){ await p.evaluate(async n=>{ __E.C.vista(n); for(let i=0;i<14;i++)__E.C.camina(.05,0,0); __E.ver(); },n); await f((process.env.PRE||'')+n); } };

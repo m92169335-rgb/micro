@@ -64,8 +64,8 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:3px 14px;font-size:15px}dt{fo
 @media(orientation:portrait){.encab #puestos{bottom:calc(84px + var(--sb))}.encab #tablero{align-items:flex-end}.encab #animo{position:static}}
 @media(max-height:430px){#puestos button{padding-inline:12px;font-size:14px}#mini{font-size:13px!important}#mini b{font-size:20px}}
 .encab #ruta{display:none}#mini small{display:block;font-size:13px;margin-top:3px;opacity:.85}
-.encab #puestos{left:calc(14px + var(--sl));bottom:auto;top:calc(68px + var(--st));transform:none;flex-direction:column;border-radius:8px}#puestos button{border-radius:6px;min-height:44px}.encab #animo{display:flex;align-items:center}.encab #caras{margin:0}
-@media(orientation:portrait){.encab #puestos{flex-direction:row;top:calc(80px + var(--st))}.encab.tren #dialogo{top:calc(144px + var(--st))}}
+.encab #puestos{left:calc(14px + var(--sl));bottom:auto;top:auto;bottom:calc(84px + var(--sb));transform:none;border-radius:8px}#puestos button{border-radius:6px;min-height:44px}.encab #animo{display:flex;align-items:center}.encab #caras{margin:0}
+@media(orientation:portrait){.encab.tren #dialogo{top:calc(84px + var(--st))}}
 
 #peligro.persigue{background:#5b4a8f}#peligro.persigue.bien{background:#2f7d4f}#cuadroF{width:100%;border:6px solid #b98d3f;border-radius:3px}.francia #portada{background:linear-gradient(75deg,#2b1c48cc 0,#2b1c4855 38%,#2b1c4800 62%)}[hidden]{display:none!important}
 .anima #franja{bottom:calc(5vh + 44px + var(--sb))}.anima #pausaB{display:none!important}#continuar[hidden]+#jugar{background:var(--rojo);color:#fff}.francia #continuar[hidden]~#jugar{background:#f4f6fb;color:#12293b}.francia #continuar[hidden]~#viaje2{background:var(--rojo);color:#fff}
@@ -84,3 +84,7 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:3px 14px;font-size:15px}dt{fo
 #tComprar{flex:none}#tComprar:disabled{background:#ffffff24;color:#fffc;box-shadow:none;cursor:default}
 @media(max-height:430px){#tPanel{padding:10px 14px;gap:7px;top:calc(8px + var(--st));bottom:calc(8px + var(--sb))}#tPanel h2{font-size:25px}.cosa{min-height:50px;padding:6px 10px 3px}#tComprar{min-height:44px;padding:9px 20px 5px}#tTabs button{min-height:40px}}
 @media(orientation:portrait){#tPanel{left:0;right:0;top:auto;bottom:0;width:auto;height:53vh;border-radius:14px 14px 0 0;padding-bottom:calc(16px + var(--sb))}.cosa{min-height:56px}}
+
+/* En la cabina el centro queda libre para ver el paisaje: ánimo arriba, puestos junto a la velocidad. */
+.altimon #puestos button:first-child{display:none}
+@media(orientation:landscape){.encab #puestos{left:calc(188px + var(--sl));bottom:calc(14px + var(--sb))}.encab #animo{position:fixed;top:calc(14px + var(--st));right:calc(142px + var(--sr,0px));height:46px;padding-block:0;border-radius:23px}}

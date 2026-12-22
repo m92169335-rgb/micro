@@ -57,6 +57,12 @@ def viajeros():
     persona('ines', '#4f8a6a', '#3a2f4a', gorro='lana', gcol='#e8b04a', pelo='#b5552a', mochila='#c8322c', bufanda='#e8b04a')
     persona('otto', '#7a6a58', '#33302c', gorro='lana', gcol='#a3231d', barba='#eeeae2', pelo='#eeeae2', bufanda='#2f6d8a')
     terminar(OUT+'/viajeros.glb', .35, 12, .6, 60)
+def paisanos():
+    """Gente que sale a saludar al tren."""
+    persona('nina', '#d14f7a', '#3b4a6b', gorro='lana', gcol='#e8b04a', pelo='#5a3422', bufanda='#e8b04a')
+    persona('nino', '#2d7ab8', '#4a4038', gorro='lana', gcol='#c8282f', pelo='#2b1d14', bufanda='#c8282f', piel='#c98f6a')
+    persona('senor', '#4f6b3a', '#3a3128', gorro='boina', gcol='#6b5038', bigote='#8a7a68', pelo='#8a7a68')
+    terminar(OUT+'/paisanos.glb', .35, 12, .6, 60)
 def perro():
     BL, CA, NE = '#f3ede2', '#9c5427', '#2b1a12'; X = (0, 0, .55)
     def pel(p, n): 
@@ -84,4 +90,4 @@ def vaca():
     h = Pieza('vaca_cabeza', (.9, 0, 1.32), 'vaca'); h.organico([((1.05, 0, 1.36), (.18, .14, .16), (0, 25, 0)), ((1.2, 0, 1.25), (.17, .1, .11), (0, 30, 0)), ((1.29, 0, 1.17), (.08, .1, .08), (0, 0, 0))], lambda p, n: '#e3b3a2' if p.x > 1.29 else ('#efe6da' if abs(p.y) < .05 or p.x > 1.2 else '#7d4a2c'), .022, 700)
     for s in (-1, 1): h.bola((1.13, s*.115, 1.4), .024, 'ojo', '#120c0a', 10); h.bola((.98, s*.21, 1.42), (.05, .11, .04), 'pelo', '#7d4a2c', 10, (s*-15, 0, 0)); h.tubo([(1.0, s*.09, 1.5), (1.0, s*.2, 1.56), (1.04, s*.24, 1.68)], .026, 8, 'mate', '#e8dcc2')
     c.torno((.86, 0, 1.2), (.7, 0, .7), [(.19, -.03), (.205, -.02), (.205, .02), (.19, .03)], 18, 'cuero', '#a3231d'); c.torno((.98, 0, 1.0), (0, 0, -1), [(0, -.02), (.05, 0), (.075, .1), (.1, .19), (.08, .19)], 16, 'metal', LAT); terminar(OUT+'/vaca.glb', .6, 12, .6, 180)
-limpiar(); dict(viajeros=viajeros, gente=gente, gentefr=gentefr, perro=perro, vaca=vaca)[CUAL]()
+limpiar(); dict(paisanos=paisanos, viajeros=viajeros, gente=gente, gentefr=gentefr, perro=perro, vaca=vaca)[CUAL]()
