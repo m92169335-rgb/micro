@@ -19,7 +19,7 @@ export async function siembra() {
       { q: [IM(roca(R), mR, true)], e: [.18, .8], p: .10, h: -.25 }, { q: [IM(roca(R), mR, true)], e: [.12, .45], p: .10, h: -.25 },
       { q: jun(enL).map((k, i) => IM(k.geometry, mp[k.material.uuid] ??= enc(k.material, 'p' + i), true)), e: [.14, .36], p: .08, h: -.35 }];
     // surcos de los campos
-    const mP = enc(mat('planta'), 'c', uC); surcos = ['lavanda', 'trigo', 'girasol'].map(n => { const q = new THREE.InstancedMesh(jun(pinos.getObjectByName(n))[0].geometry, mP, NS); q.count = 0; q.frustumCulled = false; q.receiveShadow = true; escena.add(q); return q; }); return;
+    const mP = enc(mat('planta'), 'c', uC); surcos = ['lavanda', 'trigo', 'girasol'].map(n => { const q = new THREE.InstancedMesh(porHojas(jun(pinos.getObjectByName(n))[0].geometry, n === 'girasol' ? .3 : 0), mP, NS); q.count = 0; q.frustumCulled = false; q.receiveShadow = true; escena.add(q); return q; }); return;
   }
   tipos = [
     { q: [IM(ramas(R, 15, 1.15, .016, '#5a4032', true), mM, true)], e: [.6, 1.5], p: .30, h: 0 }, { q: [IM(ramas(R, 13, .8, .013, '#6d4a35', true), mM, true)], e: [.7, 1.5], p: .24, h: 0 },
@@ -37,9 +37,18 @@ function celda(i, j) {
   for (let b = 0; b < n; b++) { const cx = (i + r()) * L, cz = (j + r()) * L, junto = 1 + r() * 5 | 0, t0 = r(); for (let a = 0; a < junto; a++) { const x = cx + (r() - .5) * 5, z = cz + (r() - .5) * 5, w = (t0 + r() * .35) % 1, y = H(x, z), pe = Math.hypot(H(x + 1.5, z) - y, H(x, z + 1.5) - y) / 1.5, g = r() * 6.28, e = r(); if (pe > .75 || FR && cultivo(x, z) >= 0 || !FR && fuera.some(f => x > f[0] && z > f[1] && x < f[2] && z < f[3])) continue; let s = 0, ac = w * 1.46; while (s < tipos.length - 1 && ac > tipos[s].p) ac -= tipos[s++].p; if (FR && fuera.some(f => x > f[0] && z > f[1] && x < f[2] && z < f[3])) { if (s > 3 || enVereda(x, z)) continue; } const via = viaCerca(x, z), p = punto(via), d = Math.hypot(p.x - x, p.z - z); if (FR && p.z > z && d < 15 && (Math.abs(via - 320) < 34 || Math.abs(via - K.fin + 16) < 34)) continue; if (d < (s > (FR ? 4 : 2) ? 7.5 : 4.8) || (via > K.tun0 && via < K.tun1 && d < 14) || via > K.gal0 - 8 && via < K.gal1 + 8 && d < 30) continue; c.push([s, x, y, z, g, e, a < junto * .5]); } } return c;
 }
 /** Surcos de verdad cerca de la cámara; más lejos los dibuja el suelo con los mismos colores. */
+/** Ordena las hojas al azar para poder dibujar solo una parte en gráficos bajos sin que queden huecos. */
+function porHojas(g0, planta) {
+  const g = g0.clone(), I = g.index.array, n = g.attributes.position.count, P = g.attributes.position, pa = Array.from({ length: n }, (_, i) => i), raiz = i => { while (pa[i] !== i) i = pa[i] = pa[pa[i]]; return i; }, ig = new Map();
+  for (let i = 0; i < n; i++) { const k = [P.getX(i), P.getY(i), P.getZ(i)].map(v => v.toFixed(4)).join(); ig.has(k) ? pa[raiz(i)] = raiz(ig.get(k)) : ig.set(k, i); }
+  for (let t = 0; t < I.length; t += 3) { pa[raiz(I[t])] = raiz(I[t + 1]); pa[raiz(I[t + 1])] = raiz(I[t + 2]); }
+  const h = new Map(), r = dado(31); for (let t = 0; t < I.length; t += 3) { const k = raiz(I[t]); (h.get(k) || h.set(k, []).get(k)).push(I[t], I[t + 1], I[t + 2]); }
+  let gr = [...h.values()]; if (planta) { const pl = []; for (const v of gr) { let x = 0, z = 0; for (const i of v) { x += P.getX(i) / v.length; z += P.getZ(i) / v.length; } const p = pl.find(p => Math.hypot(p.x - x, p.z - z) < planta); p ? p.v.push(...v) : pl.push({ x, z, v: [...v] }); } gr = pl.map(p => p.v); }
+  const or = gr.map(v => [r(), v]).sort((a, b) => a[0] - b[0]), l = or.flatMap(v => v[1]); g.userData.mitad = or.slice(0, Math.ceil(or.length / 2)).reduce((a, v) => a + v[1].length, 0); g.setIndex(l); g.userData.hojas = gr.length; g.userData.n = l.length; return g;
+}
 const NS = 5200, RS = [34, 50, 76], uC = { value: 50 }, SU = .970296, CU = .241922, PV = 1.7, PU = 2.4; let surcos, ulS = new THREE.Vector3(1e9, 0, 0), calS = -1;
 function siembraSurcos() {
-  const p = camara.position; if (calS !== calidad.n) { calS = calidad.n; uC.value = RS[calS]; ulS.x = 1e9; } if (Math.hypot(p.x - ulS.x, p.z - ulS.z) < 5) return; ulS.copy(p); const n = [0, 0, 0], R = RS[calS] + 5, U = p.x * CU + p.z * SU, V = -p.x * SU + p.z * CU; Q.setFromAxisAngle(Y, -Math.atan2(SU, CU));
+  const p = camara.position; if (calS !== calidad.n) { calS = calidad.n; uC.value = RS[calS]; ulS.x = 1e9; for (const q of surcos) q.geometry.setDrawRange(0, calS ? Infinity : q.geometry.userData.mitad); } if (Math.hypot(p.x - ulS.x, p.z - ulS.z) < 5) return; ulS.copy(p); const n = [0, 0, 0], R = RS[calS] + 5, U = p.x * CU + p.z * SU, V = -p.x * SU + p.z * CU; Q.setFromAxisAngle(Y, -Math.atan2(SU, CU));
   if (p.x > 3800 && p.y - H(p.x, p.z) < 70) for (let j = Math.ceil((V - R) / PV); j * PV < V + R; j++) for (let i = Math.ceil((U - R) / PU); i * PU < U + R; i++) { const u = i * PU, v = j * PV; if ((u - U) ** 2 + (v - V) ** 2 > R * R) continue; const x = u * CU - v * SU, z = u * SU + v * CU, k = cultivo(x, z); if (k < 0 || n[k] >= NS || cultivo(x + CU, z + SU) !== k || cultivo(x - CU, z - SU) !== k) continue; const e = .88 + .26 * Math.abs(Math.sin(i * 12.99 + j * 78.2)); M.compose(P.set(x, H(x, z) - .05, z), Q, E.set(1.04, e, 1)); surcos[k].setMatrixAt(n[k]++, M); }
   surcos.forEach((q, k) => { q.count = n[k]; q.instanceMatrix.needsUpdate = true; });
 }

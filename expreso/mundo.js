@@ -108,21 +108,32 @@ function geoLosa(tx, tz, st) {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.BufferAttribute(no, 4, true)); g.setIndex(indice(n));
   const c = new THREE.Vector3((tx + .5) * TAM, (mi + ma) / 2, (tz + .5) * TAM); g.boundingSphere = new THREE.Sphere(c, Math.hypot(TAM * .71, (ma - mi) / 2 + 24)); return g;
 }
-for (let j = 0; j < FONDO / TAM; j++) for (let i = 0; i < ANCHO / TAM; i++) { const m = new THREE.Mesh(geoLosa(i, j, 8), mSuelo); m.receiveShadow = true; m.matrixAutoUpdate = false; escena.add(m); losas.push({ i, j, m, st: 8, g: { 8: m.geometry } }); }
+for (let j = 0; j < FONDO / TAM; j++) for (let i = 0; i < ANCHO / TAM; i++) { const m = new THREE.Mesh(geoLosa(i, j, 8), mSuelo); m.receiveShadow = true; m.matrixAutoUpdate = false; m.renderOrder = 1; escena.add(m); losas.push({ i, j, m, st: 8, g: { 8: m.geometry } }); }
+// Lo lejano se dibuja junto: cada bloque reúne 4 × 4 losetas y se ve igual, pero le cuesta 16 veces menos órdenes al teléfono.
+const bloques = []; {
+  const B = 4, gr = new Map(); for (const t of losas) { const k = (t.i / B | 0) + (t.j / B | 0) * 99; (gr.get(k) || gr.set(k, []).get(k)).push(t); }
+  for (const l of gr.values()) {
+    const g0 = l[0].g[8], nv = g0.attributes.position.count, ix = g0.index.array, p = new Float32Array(nv * 3 * l.length), no = new Int16Array(nv * 4 * l.length), a = new Uint16Array(ix.length * l.length), caja = new THREE.Box3();
+    l.forEach((t, n) => { const g = t.g[8]; p.set(g.attributes.position.array, n * nv * 3); no.set(g.attributes.normal.array, n * nv * 4); for (let i = 0; i < ix.length; i++) a[n * ix.length + i] = ix[i] + n * nv; caja.union(new THREE.Box3().setFromBufferAttribute(g.attributes.position)); });
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.BufferAttribute(no, 4, true)); g.setIndex(new THREE.BufferAttribute(a, 1)); g.boundingSphere = caja.getBoundingSphere(new THREE.Sphere());
+    const m = new THREE.Mesh(g, mSuelo); m.receiveShadow = true; m.matrixAutoUpdate = false; m.renderOrder = 1; m.visible = false; escena.add(m); bloques.push({ m, l });
+  }
+}
 const cola = [];
 export function losasListas(todo) {
-  const p = camara.position, k = [.7, 1, 1.35][calidad.n]; cola.length = 0;
+  const p = camara.position, k = [.7, 1, 1.35][calidad.n] * (calidad.eco ? .7 : 1); cola.length = 0;
   for (const t of losas) {
     const dx = Math.max(Math.abs((t.i + .5) * TAM - p.x) - TAM / 2, 0), dz = Math.max(Math.abs((t.j + .5) * TAM - p.z) - TAM / 2, 0), d = Math.hypot(dx, dz) / k, st = d < 240 ? 1 : d < 620 ? 2 : d < 1500 ? 4 : 8;
     if (st !== t.st) { if (t.g[st]) { t.m.geometry = t.g[st]; t.st = st; } else cola.push([d, t, st]); }
     if (d > 1400 && t.g[1]) { t.g[1].dispose(); delete t.g[1]; }
   }
   cola.sort((a, b) => a[0] - b[0]); for (const [, t, st] of cola.slice(0, todo ? 999 : 2)) { t.g[st] = geoLosa(t.i, t.j, st); t.m.geometry = t.g[st]; t.st = st; }
+  for (const b of bloques) { const junto = b.l.every(t => t.st === 8); if (b.m.visible !== junto) { b.m.visible = junto; for (const t of b.l) t.m.visible = !junto; } }
 }
 { // cordillera lejana
   const { W, H: Hh, s } = pl, P = new Float32Array(W * Hh * 3), a = []; let o = 0; const L = 128, h = (i, j) => (s[(j * W + i) * 3] * 256 + s[(j * W + i) * 3 + 1]) / 65535 * 2600 - 100;
   for (let j = 0; j < Hh; j++) for (let i = 0; i < W; i++) { P[o++] = i * L - 10240; P[o++] = h(i, j) - 6; P[o++] = j * L - 11264; if (i < W - 1 && j < Hh - 1) { const x = i * L - 10240, z = j * L - 11264; if (x >= 256 && z >= 256 && x + L <= ANCHO - 256 && z + L <= FONDO - 256) continue; const k = j * W + i; a.push(k, k + W, k + 1, k + 1, k + W, k + W + 1); } }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setIndex(a); g.computeVertexNormals(); const m = new THREE.Mesh(g, mLejos); m.frustumCulled = false; escena.add(m);
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setIndex(a); g.computeVertexNormals(); const m = new THREE.Mesh(g, mLejos); m.frustumCulled = false; m.renderOrder = 2; escena.add(m);
 }
 /* ---------- bosque ---------- */
 export let nArboles = 0; const RCS = [85, 150, 210], uRC = { value: 210 }; let RC = 210, calA = -1; const cerca = [], celdas = new Map(); let ult = new THREE.Vector3(1e9, 0, 0);
@@ -149,9 +160,12 @@ export async function bosque() {
     const l = !cono ? [new THREE.CylinderGeometry(R * .55, R, h * .5, 5, 1, true).translate(0, h * .5, 0).toNonIndexed(), new THREE.ConeGeometry(R * .56, h * .26, 5, 1, true).translate(0, h * .88, 0).toNonIndexed()] : [[R, h * .62, h * .1], [R * .66, h * .55, h * .45]].map(([r, a, y]) => new THREE.ConeGeometry(r, a, 5, 1, true).translate(0, y + a / 2, 0).toNonIndexed()), n = l.map(g => g.attributes.position.count), N = n[0] + n[1], G2 = new THREE.BufferGeometry(); for (const k of A) { if (k === 'color') { const w = new Float32Array(N * c.itemSize).fill(1); for (let i = 0; i < N; i++) w.set(pr, i * c.itemSize); G2.setAttribute(k, new THREE.BufferAttribute(w, c.itemSize)); } else { const s = l[0].attributes[k]; if (!s) continue; const w = new Float32Array(N * s.itemSize); w.set(l[0].attributes[k].array); w.set(l[1].attributes[k].array, n[0] * s.itemSize); G2.setAttribute(k, new THREE.BufferAttribute(w, s.itemSize)); } } return G2; }); const ele = l => GL[FR ? l[0].v : 0], cual = l => mini[FR ? l[0].v : 0];
   const lejosL = [];
   for (const l of porLosa.values()) { const e0 = ele(l), im2 = new THREE.InstancedMesh(e0.g, e0.m, l.length); im2.userData = { g: e0.g, mi: cual(l) }; l.forEach((t, i) => { im2.setMatrixAt(i, pon(t, ESC[t.v])); im2.setColorAt(i, col.setScalar(t.c)); }); im2.computeBoundingSphere(); im2.matrixAutoUpdate = false; escena.add(im2); lejosL.push(im2); }
+  // El fondo del bosque también va junto: cuando una zona grande queda lejos completa, se dibuja de una sola vez.
+  const zonas = []; { const Z = FR ? 1200 : 1024, m = new Map(); for (const im2 of lejosL) { const c = im2.boundingSphere.center, k = (c.x / Z | 0) + (c.z / Z | 0) * 99 + '/' + im2.userData.mi.uuid; (m.get(k) || m.set(k, []).get(k)).push(im2); }
+    for (const l of m.values()) { if (l.length < 2) continue; const n = l.reduce((a, q) => a + q.count, 0), q = new THREE.InstancedMesh(l[0].userData.mi, l[0].material, n); q.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(n * 3), 3); let o = 0; for (const e of l) { q.instanceMatrix.array.set(e.instanceMatrix.array, o * 16); q.instanceColor.array.set(e.instanceColor.array, o * 3); o += e.count; } q.computeBoundingSphere(); q.matrixAutoUpdate = false; q.visible = false; escena.add(q); zonas.push({ q, l }); } }
   const md = {}; ESP.forEach((n, v) => cerca.push(gA(n).map(m => { const q = new THREE.InstancedMesh(m.geometry, md[m.material.uuid] ??= oculta(m.material, false), 1100); q.castShadow = q.receiveShadow = true; q.frustumCulled = false; q.count = 0; q.setColorAt(0, col.setScalar(1)); escena.add(q); return q; })));
   bosqueCerca = () => {
-    const p = camara.position; if (calA !== calidad.n) { calA = calidad.n; uRC.value = RC = RCS[calA]; ult.x = 1e9; } if (Math.hypot(p.x - ult.x, p.z - ult.z) < 22) return; ult.copy(p); const dm = [450, 700, 1100][calidad.n] * (FR ? .7 : 1); for (const m of lejosL) { const c = m.boundingSphere.center; m.geometry = Math.hypot(c.x - p.x, c.z - p.z) > dm ? m.userData.mi : m.userData.g; } const n = ESP.map(() => 0), R = RC + 26, a = (p.x / 64 | 0), b = (p.z / 64 | 0);
+    const p = camara.position; if (calA !== calidad.n + calidad.eco * 10) { calA = calidad.n; uRC.value = RC = RCS[calA] * (calidad.eco ? .7 : 1); ult.x = 1e9; } if (Math.hypot(p.x - ult.x, p.z - ult.z) < 22) return; ult.copy(p); calA = calidad.n + calidad.eco * 10; const dm = [450, 700, 1100][calidad.n] * (calidad.eco ? .7 : 1) * (FR ? .7 : 1); for (const m of lejosL) { const c = m.boundingSphere.center; m.geometry = Math.hypot(c.x - p.x, c.z - p.z) > dm ? m.userData.mi : m.userData.g; } for (const z of zonas) { const j = z.l.every(m => m.geometry === m.userData.mi); if (z.q.visible !== j) { z.q.visible = j; for (const m of z.l) m.visible = !j; } } const n = ESP.map(() => 0), R = RC + 26, a = (p.x / 64 | 0), b = (p.z / 64 | 0);
     for (let j = b - 4; j <= b + 4; j++) for (let i = a - 4; i <= a + 4; i++) for (const t of celdas.get(i + j * 256) || []) { if (Math.hypot(t.x - p.x, t.z - p.z) > R || n[t.v] >= 1100) continue; pon(t, !FR && t.v === 2 ? 1.35 : 1); col.setScalar(t.c); for (const q of cerca[t.v]) { q.setMatrixAt(n[t.v], M); q.setColorAt(n[t.v], col); } n[t.v]++; }
     cerca.forEach((l, v) => l.forEach(q => { q.count = n[v]; q.instanceMatrix.needsUpdate = true; q.instanceColor.needsUpdate = true; }));
   };

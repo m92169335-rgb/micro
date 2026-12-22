@@ -141,7 +141,7 @@ const PAL = FR ? [ // amanecer, día, atardecer
   { sol: [1, .54, .27], I: 4.3, cenit: [.11, .16, .42], hor: [.92, .55, .42], amb: .5, neb: .00013 }];
 const uC = { cen: { value: new THREE.Color() }, hor: { value: new THREE.Color() }, sun: G.colSol, t: G.tiempo, luna: { value: 1 }, nub: { value: .5 } };
 const domo = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 24), new THREE.ShaderMaterial({
-  uniforms: uC, side: THREE.BackSide, depthWrite: false, depthTest: false, fog: false,
+  uniforms: uC, side: THREE.BackSide, depthWrite: false, fog: false,
   vertexShader: 'varying vec3 d; void main(){ d = position; vec4 p = projectionMatrix * vec4(mat3(modelViewMatrix) * position, 1.); gl_Position = p.xyww; }',
   fragmentShader: `varying vec3 d; uniform vec3 cen, hor, sun; uniform float t, nub, luna;
   float h(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
@@ -152,7 +152,7 @@ const domo = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 24), new THREE.Shade
     vec2 q = v.xz / (v.y + .22) * 1.35 + vec2(t * .0035, 0.); float w = fb(q + fb(q * 1.7) * .8), m = smoothstep(.62 - nub * .28, .95 - nub * .12, w) * smoothstep(.015, .2, v.y);
     float lu = smoothstep(.75, .4, fb(q + ${glSol}.xz * .14)); vec3 cn = mix(cen * .55 + hor * .55, sun * 1.25 + hor * .25, .25 + .75 * lu); cn += sun * luna * pow(a, 14.) * 1.2; cn *= .25 + .75 * luna;
     c = mix(c, cn, m * .82); gl_FragColor = vec4(c, 1.); }` }));
-domo.frustumCulled = false; domo.renderOrder = -10; escena.add(domo);
+domo.frustumCulled = false; domo.renderOrder = 3; /* al final: solo se calcula el cielo que de verdad se ve */ escena.add(domo);
 export const clima = { nub: .45, niebla: 0, bruma: 0, noche: 0, rayo: 0 };
 const pm = new THREE.PMREMGenerator(renderer), escEnv = new THREE.Scene(); let envHora = -9, envRT;
 const cN = new THREE.Color(); const mix3 = (k, h) => { const i = h < 1 ? 0 : 1, f = h - i; const a = PAL[i][k], b = PAL[i + 1][k]; return Array.isArray(a) ? a.map((v, j) => lerp(v, b[j], f)) : lerp(a, b, f); };
@@ -208,16 +208,21 @@ const mMov = pase(uM, `uniform sampler2D t, z; uniform mat4 pi, pv, tr[6]; unifo
   vec4 b = texture2D(t, u); if (en) { gl_FragColor = b; return; } vec4 p = pv * w; vec2 m = (u - (p.xy / p.w * .5 + .5)) * k; float l = length(m); if (p.w < 0. || l < .0006) { gl_FragColor = b; return; } m *= min(1., .085 / l); float o = fract(52.98 * fract(dot(gl_FragCoord.xy, vec2(.0671, .00584)))) - .5; vec3 c = vec3(0.); for (int i = 0; i < 9; i++) c += min(texture2D(t, u + m * ((float(i) + o) / 8. - .5)).rgb, vec3(30.)); gl_FragColor = vec4(c / 9., 1.); }`);
 export const mov = { k: 0, tren: null, corte: false }; let rtM; const PVa = new THREE.Matrix4(); let hayPV = false;
 let rtA, rtB = [], rtO, rtO2, rtR; const vS = V3();
-export const calidad = { n: 1, px: 1 };
+export const calidad = { n: 1, px: 1, eco: 0 };
+let mini = 0, enEscena = false;
+// Lo que en pantalla mediría menos de unos 3 puntos no se dibuja: no se nota y libera al teléfono.
+{ const F = THREE.Frustum.prototype, dentro = F.intersectsSphere; F.intersectsSphere = function (e) { return dentro.call(this, e) && (!enEscena || e.radius > e.center.distanceTo(camara.position) * mini); }; }
 export function medidas() {
   const w = innerWidth, h = innerHeight, q = calidad.n, mx = Math.max(1, [1.7, 1.7, 2.2][q] * calidad.px); renderer.setPixelRatio(Math.min(devicePixelRatio, mx)); renderer.setSize(w, h, false);
   const W = Math.max(2, renderer.domElement.width), H = Math.max(2, renderer.domElement.height), op = { type: THREE.HalfFloatType };
-  rtA?.dispose(); rtB.forEach(r => r.dispose()); rtA = new THREE.WebGLRenderTarget(W, H, { ...op, samples: 4 }); rtO?.dispose(); rtO2?.dispose(); rtR?.dispose(); rtA.depthTexture?.dispose(); rtO = rtO2 = rtR = null; rtM?.dispose(); rtM = null; if (q || mov.k) { rtA.depthTexture = new THREE.DepthTexture(W, H, THREE.UnsignedIntType); const w2 = W >> 1, h2 = H >> 1, o2 = { depthBuffer: false }; rtO = new THREE.WebGLRenderTarget(w2, h2, o2); rtO2 = new THREE.WebGLRenderTarget(w2, h2, o2); rtR = new THREE.WebGLRenderTarget(W >> 2, H >> 2, { ...op, depthBuffer: false }); } rtB = [4, 8, 16, 32].map(k => new THREE.WebGLRenderTarget(Math.max(1, W / k | 0), Math.max(1, H / k | 0), { ...op, depthBuffer: false }));
-  camara.aspect = w / h; camara.updateProjectionMatrix(); uF.uAsp.value = w / h; const s = [1536, 2048, 3072][q]; if (sol.shadow.mapSize.x !== s) { sol.shadow.mapSize.set(s, s); sol.shadow.map?.dispose(); sol.shadow.map = null; }
+  rtA?.dispose(); rtB.forEach(r => r.dispose()); rtA = new THREE.WebGLRenderTarget(W, H, { ...op, samples: calidad.eco ? 2 : 4 }); rtO?.dispose(); rtO2?.dispose(); rtR?.dispose(); rtA.depthTexture?.dispose(); rtO = rtO2 = rtR = null; rtM?.dispose(); rtM = null; if (q || mov.k) { rtA.depthTexture = new THREE.DepthTexture(W, H, THREE.UnsignedIntType); const w2 = W >> 1, h2 = H >> 1, o2 = { depthBuffer: false }; rtO = new THREE.WebGLRenderTarget(w2, h2, o2); rtO2 = new THREE.WebGLRenderTarget(w2, h2, o2); rtR = new THREE.WebGLRenderTarget(W >> 2, H >> 2, { ...op, depthBuffer: false }); } rtB = [4, 8, 16, 32].map(k => new THREE.WebGLRenderTarget(Math.max(1, W / k | 0), Math.max(1, H / k | 0), { ...op, depthBuffer: false }));
+  camara.aspect = w / h; camara.updateProjectionMatrix(); uF.uAsp.value = w / h; mini = Math.tan(camara.fov * Math.PI / 360) * 3 / Math.max(360, h); const s = calidad.eco ? 1024 : [1536, 2048, 3072][q]; if (sol.shadow.mapSize.x !== s) { sol.shadow.mapSize.set(s, s); sol.shadow.map?.dispose(); sol.shadow.map = null; }
 }
+/** Prepara de una vez todos los materiales, para que nada se trabe la primera vez que aparece. */
+export async function calienta() { renderer.setRenderTarget(rtA); const p = renderer.compileAsync(escena, camara); renderer.setRenderTarget(null); await Promise.race([p, new Promise(r => setTimeout(r, 6000))]); }
 const corre = (m, rt) => { malla2.material = m; renderer.setRenderTarget(rt); renderer.render(esc2, cam2); };
 export function dibuja() {
-  renderer.info.reset(); G.ojo.value.copy(camara.position); renderer.setRenderTarget(rtA); renderer.render(escena, camara); renderer.shadowMap.needsUpdate = false;
+  renderer.info.reset(); G.ojo.value.copy(camara.position); renderer.setRenderTarget(rtA); enEscena = true; renderer.render(escena, camara); enEscena = false; renderer.shadowMap.needsUpdate = false;
   let im = rtA; if (mov.k && rtA.depthTexture) { rtM ??= new THREE.WebGLRenderTarget(rtA.width, rtA.height, { type: THREE.HalfFloatType, depthBuffer: false }); uM.pv.value.copy(PVa); PVa.multiplyMatrices(camara.projectionMatrix, camara.matrixWorldInverse); if (hayPV && !mov.corte) { uM.t.value = rtA.texture; uM.z.value = rtA.depthTexture; uM.pi.value.copy(PVa).invert(); uM.k.value = mov.k; mov.tren?.(uM.tr.value, uM.ta.value); corre(mMov, rtM); im = rtM; } hayPV = true; mov.corte = false; } else hayPV = false;
   let src = im; rtB.forEach((r, i) => { uB.t.value = src.texture; uB.d.value.set(1 / src.width, 1 / src.height); uB.k.value = i ? 0 : .95; corre(mBaja, r); src = r; });
   uF.uO.value = uF.uR.value = 0; uF.sd.value.set(1 / rtA.width, 1 / rtA.height);

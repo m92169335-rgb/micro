@@ -1,5 +1,5 @@
 // El juego: ciclo principal, controles, cámaras y tablero. La historia vive en historia.js.
-import { FR, MUNDO, THREE, $, renderer, escena, camara, G, SOL, clamp, lerp, suave, hacia, V3, TACTIL, cielo, clima, sombra, medidas, dibuja, foto, calidad, texListas } from './nucleo.js';
+import { FR, MUNDO, THREE, $, renderer, escena, camara, G, SOL, clamp, lerp, suave, hacia, V3, TACTIL, cielo, clima, sombra, medidas, dibuja, foto, calidad, calienta, texListas } from './nucleo.js';
 const paso = (n, t) => { $('#barra').style.width = n * 100 + '%'; $('#cargaTxt').textContent = t; };
 paso(.15, 'Levantando las montañas…'); const M = await import('./mundo.js');
 paso(.4, 'Tendiendo la vía…'); const Vi = await import('./via.js');
@@ -156,17 +156,27 @@ export function vista(dt) {
   document.body.classList.toggle('cine', !!J.cine); camaras(dt); const cb = enCabina(); document.body.classList.toggle('encab', cb); document.body.classList.toggle('altimon', cb && C.alTimon()); C.pinta(dt, camara.position.distanceTo(T.loco.position)); if (J.modo === 'tren') C.rotula(cb && !J.quieto && !J.negro ? gT && J.t < gT.t ? gT.n : J.guia : null); else C.rotula(null); Dr.faro(); cielo(); const en = J.modo === 'pie' || J.camV === 1 || J.camV === 2; const F = J.cine ? J.focoCine || cm : J.modo === 'pie' ? pos : T.c1.position; sombra(F, J.modo === 'pie' && !J.taller ? 34 : J.cine ? J.radioCine || 40 : 52); M.losasListas(J.salto); Vi.trozosVisibles(J.taller ? 330 : J.modo === 'pie' ? Vi.cercana(pos.x, pos.z, tren.s) : J.cine && J.sCine ? J.sCine : tren.s); M.bosqueCerca(); De.detalla(); M.nieva(dt, J.modo === 'tren' && J.camV === 1 && !J.cine ? 1.6 : 0); J.modo === 'tren' && !J.cine && tablero(); marca();
   foto.uNegro.value = J.negro; foto.uBlanco.value = J.blanco; foto.uExp.value = lerp(1, 1.5, G.cueva.value) * (J.expo || 1); foto.uBarra.value = J.cine && !J.taller && innerWidth > innerHeight && J.modo !== 'titulo' ? .07 : 0; dibuja(); if (J.retrata) { const f = J.retrata; J.retrata = null; f($('#lienzo')); }
 }
-let ant = 0, tq = [], techo = 2; function ciclo(ms) {
+let ant = 0, tq = [], techo = 2, fps = 0, bien = 0, paciencia = 10;
+/** Ajusta la calidad a lo que aguanta el aparato y lo recuerda para la próxima vez. */
+export function ajusta(m) {
+  fps = Math.round(1 / m); const p = calidad.px, e = calidad.eco;
+  // A 30 exactos no se toca: suele ser el ahorro de batería del teléfono, no falta de fuerza.
+  if (m > 1 / 27) { bien = 0; paciencia = Math.min(80, paciencia * 1.5); if (calidad.px > .6) { calidad.px = Math.max(.6, calidad.px * clamp(Math.sqrt(1 / 45 / m), .7, .92)); techo = p; } else calidad.eco = 1; }
+  else if (m < 1 / 52 && calidad.px < Math.min(1, techo - .1)) calidad.px = Math.min(1, techo - .1, calidad.px + .1);
+  else if (m < 1 / 52 && ++bien > paciencia) { bien = 0; if (calidad.eco) calidad.eco = 0; else techo = Math.min(2, techo + .1); } // si lleva rato sobrado, vuelve a intentar más nitidez
+  if (p !== calidad.px || e !== calidad.eco) { medidas(); guarda.pon({ px: calidad.px, eco: calidad.eco }); }
+}
+function ciclo(ms) {
   requestAnimationFrame(ciclo); if (J.manual) return; const real = (ms - ant) / 1000, dt = Math.min(.05, real); ant = ms; if (J.taller) { J.taller(dt); vista(dt); return; } if (J.pausa || document.hidden) return; logica(dt); vista(dt); oye();
   // Ajusta la nitidez a lo que aguanta el aparato: baja si va lento, y vuelve a subir. Nunca menos de un punto por píxel.
   // Los tirones sueltos (cargar, compilar) no cuentan: se usa el cuadro de en medio de cada tanda.
-  tq.push(real); if (tq.length >= 90) { const m = tq.sort((x, y) => x - y)[45]; tq = []; if (J.t > 6) { if (m > 1 / 27 && calidad.px > .6) { calidad.px = Math.max(.6, calidad.px - .13); techo = calidad.px + .13; medidas(); } else if (m < 1 / 50 && calidad.px < Math.min(1, techo - .13)) { calidad.px = Math.min(1, calidad.px + .13); medidas(); } } }
+  tq.push(real); if (tq.length >= 60) { const m = tq.sort((x, y) => x - y)[30]; tq = []; if (J.t > 4) ajusta(m); }
 }
 /* ---------- menús ---------- */
-const CAL = ['bajos', 'medios', 'altos'], op = guarda.lee(); calidad.n = op.cal ?? (TACTIL ? 0 : 1); let sonido = op.son ?? true; S.mudo(!sonido);
-const pinta = () => { $('#opSon').textContent = 'Sonido: ' + (sonido ? 'sí' : 'no'); $('#opCal').textContent = 'Gráficos: ' + CAL[calidad.n]; }; pinta();
-export function pausar(v = !J.pausa) { if (J.taller || J.modo === 'titulo' || $('#final').classList.contains('on')) return; J.pausa = v; $('#pausa').classList.toggle('on', v); S.pausaAudio(v); if (v) $('#seguir').focus(); }
-toca($('#pausaB'), () => pausar(true)); $('#seguir').onclick = () => pausar(false); $('#opSon').onclick = () => { sonido = !sonido; S.mudo(!sonido); guarda.pon({ son: sonido }); pinta(); }; $('#opCal').onclick = () => { calidad.n = (calidad.n + 1) % 3; calidad.px = 1; medidas(); guarda.pon({ cal: calidad.n }); pinta(); vista(0); };
+const CAL = ['bajos', 'medios', 'altos'], op = guarda.lee(); calidad.n = op.cal ?? (TACTIL ? 0 : 1); calidad.px = clamp(op.px ?? 1, .6, 1); calidad.eco = op.eco ? 1 : 0; let sonido = op.son ?? true; S.mudo(!sonido);
+const pinta = () => { $('#opSon').textContent = 'Sonido: ' + (sonido ? 'sí' : 'no'); $('#opCal').textContent = 'Gráficos: ' + CAL[calidad.n]; $('#fluidez').textContent = fps ? `Fluidez: ${fps > 49 ? 'muy buena' : fps > 27 ? 'buena' : fps > 19 ? 'regular' : 'mala'} (${fps} cuadros por segundo)` : ''; }; pinta();
+export function pausar(v = !J.pausa) { if (J.taller || J.modo === 'titulo' || $('#final').classList.contains('on')) return; J.pausa = v; tq = []; pinta(); $('#pausa').classList.toggle('on', v); S.pausaAudio(v); if (v) $('#seguir').focus(); }
+toca($('#pausaB'), () => pausar(true)); $('#seguir').onclick = () => pausar(false); $('#opSon').onclick = () => { sonido = !sonido; S.mudo(!sonido); guarda.pon({ son: sonido }); pinta(); }; $('#opCal').onclick = () => { calidad.n = (calidad.n + 1) % 3; calidad.px = 1; calidad.eco = 0; techo = 2; fps = 0; tq = []; medidas(); guarda.pon({ cal: calidad.n, px: 1, eco: 0 }); pinta(); vista(0); };
 /** Cambia de país sin repetir nada: cada viaje conserva su propio avance. */
 export function viaja(m) { guarda.pon({ mundo: m, llega: m === 'fr' && !guarda.lee().etF ? 2 : 0 }); try { history.replaceState(null, '', m === 'fr' ? '#francia' : '#suiza'); } catch { } location.reload(); }
 if (FR) $('#viajaP').textContent = 'Volver a Suiza'; $('#viajaP').onclick = () => viaja(FR ? 'ch' : 'fr');
@@ -177,5 +187,5 @@ medidas(); paso(.92, FR ? 'Sembrando la lavanda…' : 'Poniendo la nieve…');
 const Hi = await import(FR ? './francia.js' : './historia.js'); await Hi.prepara(); const Ta = await import('./taller.js'); await Ta.aplica(); window.__Ta = Ta; const Bo = await import('./boletos.js'); window.__Pa = await import('./paisaje.js');
 for (const [b, f] of [['#tallerT'], ['#tallerP', () => { if (J.pausa) S.pausaAudio(true); }], ['#tallerF']]) $(b).onclick = () => Ta.abre(() => { Bo.resienta(); f?.(); $(b).focus({ preventScroll: true }); });
 window.__E = { C, Dr, Mq, J, T, tren, K, Vi, M, S, G, ctl, tec, pos, heroe, Hi, V3, camara, renderer, avanza, pulsaAccion, silba, cambiaCam, escena, clima, foto, aTren, aPie, async paso(n, dt = 1 / 30, hab) { J.manual = true; for (let i = 0; i < n; i++) { hab?.(); logica(dt); await 0; await 0; await 0; } }, ver(dt = .05) { J.manual = true; J.salto = true; vista(dt); }, frena(v) { frena = v; } };
-paso(1, '¡Todos a bordo!'); J.salto = true; logica(.016); vista(.016); requestAnimationFrame(t => { ant = t; ciclo(t); const c = $('#cargando'); c.style.opacity = 0; setTimeout(() => c.remove(), 900); window.__listo = true; }); Hi.portada();
+paso(.97, 'Prendiendo la caldera…'); T.loco.traverse(o => { if (o.isMesh && !o.renderOrder) o.renderOrder = -5; }); await calienta(); paso(1, '¡Todos a bordo!'); J.salto = true; logica(.016); vista(.016); requestAnimationFrame(t => { ant = t; ciclo(t); const c = $('#cargando'); c.style.opacity = 0; setTimeout(() => c.remove(), 900); window.__listo = true; }); Hi.portada();
 })();
