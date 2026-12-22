@@ -1,0 +1,5 @@
+module.exports=async p=>{ await require('./bot.js')(p); await p.evaluate(()=>{ const E=__E,{J,tren,K}=E; J.manual=true;
+ window.lim=s=>s<620?40:s>K.via0-110&&s<K.via1+30?40:s>K.tun0-60&&s<K.tun1+20?60:s>K.fuga1+60&&s<K.fin0?60:s>K.fin0?40:80; window.usados=new Set();
+ const m0=window.man; window.man=()=>{ m0(); const g=J.guia; if(g&&J.camV===1&&!J.quieto&&['calor','faro','ventana','limpia','campana'].includes(g)&&!(J.t<window.tg)){ window.tg=J.t+1.5; usados.add(g); E.C.usa(g); }
+  if(J.usaCampana){ const d=K.ovejas-14-tren.s; if(d<200){ const v=tren.v*3.6,q=Math.sqrt(Math.max(0,1.4*(d-14)))*3.6; if(window.conSilbato&&!window.ya&&d<150){window.ya=1;const c=J.cam;E.C.usa('silbato');J.alSilbar&&J.alSilbar();} if(E.Hi.prueba.ov()<3.3){ tren.acel=v<q-3?.6:0; E.frena(v>q+1||d<15);} if(J.cam!==1&&tren.v<.2&&!(J.t<window.tc)){window.tc=J.t+3;J.alCampana&&J.alCampana();} } }
+  const f=E.Hi.prueba.gap(); if(f&&!window.lento){ const v=tren.v*3.6, q=f.v*3.6+(f.d>120?45:f.d>40?22:window.duro?40:8); tren.acel=v<q?1:0; E.frena(v>q+4); } if(f&&window.lento){tren.acel=0;E.frena(tren.v>9);} }; });};

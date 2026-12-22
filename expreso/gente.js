@@ -1,12 +1,12 @@
 // Personas y animales: piezas articuladas que se animan por código.
-import { THREE, escena, modelo, mat, clamp, lerp, hacia, V3 } from './nucleo.js';
+import { FR, THREE, escena, modelo, mat, clamp, lerp, hacia, V3 } from './nucleo.js';
 import { mergeGeometries } from './lib/extras.js';
-const [mg, mp, mv] = await Promise.all([modelo('gente'), modelo('perro'), modelo('vaca')]);
+const [mg, mp, mv, mf] = await Promise.all([modelo('gente'), modelo('perro'), modelo(FR ? 'fr_oveja' : 'vaca'), FR ? modelo('fr_gente') : null]);
 // Una sola malla por articulación: menos trabajo para el celular.
-for (const m of [mg, mp, mv]) { const L = []; m.traverse(o => { if (o.isGroup && o.children.some(c => c.isMesh)) L.push(o); }); for (const o of L) { const h = o.children.filter(c => c.isMesh && !c.name); if (h.length < 2) continue; const g = mergeGeometries(h.map(c => c.geometry)); if (!g) continue; h.forEach(c => o.remove(c)); const q = new THREE.Mesh(g, mat(m === mg ? 'tela' : 'pelo')); q.castShadow = q.receiveShadow = true; o.add(q); } }
-export const NOM = { anselmo: 'Anselmo', elsa: 'Elsa', bruno: 'Bruno', nico: 'Nico', matteo: 'Matteo', vecina: 'Heidi', heroe: 'Tú', carta: 'Abuelo Tomás' };
+for (const m of [mg, mp, mv, mf].filter(Boolean)) { const L = []; m.traverse(o => { if (o.isGroup && o.children.some(c => c.isMesh)) L.push(o); }); for (const o of L) { const h = o.children.filter(c => c.isMesh && !c.name); if (h.length < 2) continue; const g = mergeGeometries(h.map(c => c.geometry)); if (!g) continue; h.forEach(c => o.remove(c)); const q = new THREE.Mesh(g, mat(m === mg || m === mf ? 'tela' : 'pelo')); q.castShadow = q.receiveShadow = true; o.add(q); } }
+export const NOM = { anselmo: 'Anselmo', elsa: 'Elsa', bruno: 'Bruno', nico: 'Nico', matteo: 'Matteo', vecina: 'Heidi', heroe: 'Tú', carta: 'Abuelo Tomás', colette: 'Colette', camille: 'Camille', emile: 'Émile', lucie: 'Lucie', margot: 'Margot', jacques: 'Jacques' };
 export class Persona {
-  constructor(n, esc = 1) { this.n = n; this.g = new THREE.Group(); this.m = mg.getObjectByName(n).clone(true); this.g.add(this.m); this.g.scale.setScalar(esc); escena.add(this.g); const f = k => this.m.getObjectByName(n + '_' + k); this.p = Object.fromEntries(['torso', 'cabeza', 'brazoD', 'brazoI', 'anteD', 'anteI', 'piernaD', 'piernaI', 'pantD', 'pantI'].map(k => [k, f(k)])); this.f = Math.random() * 6; this.k = 0; this.yaw = 0; this.pose = null; this.mira = null; this.w = 0; this.falda = n === 'elsa' || n === 'vecina'; }
+  constructor(n, esc = 1) { this.n = n; this.g = new THREE.Group(); this.m = (mg.getObjectByName(n) || mf.getObjectByName(n)).clone(true); this.g.add(this.m); this.g.scale.setScalar(esc); escena.add(this.g); const f = k => this.m.getObjectByName(n + '_' + k); this.p = Object.fromEntries(['torso', 'cabeza', 'brazoD', 'brazoI', 'anteD', 'anteI', 'piernaD', 'piernaI', 'pantD', 'pantI'].map(k => [k, f(k)])); this.f = Math.random() * 6; this.k = 0; this.yaw = 0; this.pose = null; this.mira = null; this.w = 0; this.falda = ['elsa', 'vecina', 'colette', 'lucie', 'margot'].includes(n); }
   pon(x, y, z, yaw) { this.g.position.set(x, y, z); if (yaw !== undefined) { this.yaw = yaw; this.g.rotation.y = yaw; } return this; }
   anima(dt, v = 0) {
     const p = this.p, c = clamp(v / 1.5), r = clamp((v - 2.2) / 2.6); this.k = hacia(this.k, c, 10, dt); this.f += dt * (v > .05 ? 3.2 + v * 1.75 : 0); this.w += dt; const w = this.w, a = Math.sin(this.f), b = Math.cos(this.f), k = this.k, A = (.52 + r * .4) * k * (this.falda ? .5 : 1), res = Math.sin(w * 1.7 + this.g.id);

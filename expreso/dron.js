@@ -37,17 +37,18 @@ const TOMAS = [
 const TOTAL = TOMAS.reduce((a, b) => a + b.d, 0), VEL = 23, cr = (a, b, c, d, t) => .5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t * t * t);
 function llave(k, t) { let i = 0; while (i < k.length - 2 && t > k[i + 1][0]) i++; const A = k[Math.max(0, i - 1)], B = k[i], C = k[i + 1], D = k[Math.min(k.length - 1, i + 2)], u = clamp((t - B[0]) / (C[0] - B[0])); return B.map((_, j) => cr(A[j], B[j], C[j], D[j], u)); }
 export const anima = { on: false, t: 0 };
-/** Pone la noche de tormenta y corre la animación en bucle hasta que se toque la pantalla. */
-export async function pelicula(J, M, funde) {
+/** El cruce de noche: pone la tormenta y corre la animación una vez. Tocar la pantalla la salta. */
+export async function pelicula(J, M, funde, espera, franja, textos = []) {
   if (anima.on) return; anima.on = true; document.body.classList.add('anima'); const antes = { hora: G.hora.value, nub: clima.nub, nev: G.nevada.value, faro: M.faro, luz: M.luz, v: viento.clone(), exp: J.expo, niebla: clima.niebla };
   G.hora.value = 1.72; clima.nub = .95; clima.noche = 1; clima.niebla = 0; G.nevada.value = .5; viento.set(-4, 0, 2); M.faro = M.luz = 1; M.ventana = 0; foto.uSp.value = 1; J.expo = 1.25; mov.k = .75; medidas(); mov.tren = (m, a) => [[loco, 4.7], [tender, 2.7], [c1, 6.9], [c2, 6.9]].forEach(([o, l], i) => { m[i].copy(o.matrixWorld).invert(); a[i].set(l, 2.14, 1.65); });
-  S.musica(null); let fin = false; const sal = e => { e.preventDefault?.(); fin = true; }; $('#sal').onclick = sal; const tk = e => { if (e.code === 'Escape' || e.code === 'Enter' || e.code === 'Space') sal(e); }; addEventListener('keydown', tk);
+  S.musica('viaje', .3); let fin = false; const sal = e => { e.preventDefault?.(); fin = true; }; $('#sal').onclick = sal; const tk = e => { if (e.code === 'Escape' || e.code === 'Enter' || e.code === 'Space') sal(e); }; addEventListener('keydown', tk);
   let n = -1, t0 = 0, tg = 0, r1 = 0; anima.t = 0;
   J.cine = (t, dt) => {
-    if (n < 0 || t - t0 >= TOMAS[n].d) { n = (n + 1) % TOMAS.length; t0 = t; tren.s = TOMAS[n].s(); r1 = t + .5 + Math.random() * .5; J.salto = true; tg = t; mov.corte = true; T0(); }
+    const ult = n === TOMAS.length - 1; if (ult && t - t0 >= TOMAS[n].d - .5) fin = true;
+    if (n < 0 || !ult && t - t0 >= TOMAS[n].d) { n++; if (textos[n]) espera(n ? .5 : 1.1).then(() => !fin && franja(textos[n], Math.max(2.6, TOMAS[n].d - 2.6))); t0 = t; tren.s = TOMAS[n].s(); r1 = t + .5 + Math.random() * .5; J.salto = true; tg = t; mov.corte = true; T0(); }
     anima.t += dt || 0; tren.v = VEL; tren.acel = .7; const T = TOMAS[n], u = t - t0, k = llave(T.k, u), s = tren.s;
     const p = punto(s + 4 + k[1], V3(), k[2], k[3]), m = punto(s + 4 + k[4], V3(), k[5], k[6]); if (!T.tun && Math.abs(k[2]) > 4) p.y = Math.max(p.y, H(p.x, p.z) + 1.5); p.y += Math.sin(t * 7.3) * .012 + Math.sin(t * 11.7) * .008;
-    J.sCine = s; J.focoCine = c1.position; J.radioCine = 60; J.blanco = Math.exp(-(t - tg) * 9) * (n === 1 ? .75 : .95) * (anima.t > .3 ? 1 : 0); if (T.d - u < .1 && T.d - u > 0) J.blanco = Math.max(J.blanco, 1 - (T.d - u) / .1);
+    J.sCine = s; J.focoCine = c1.position; J.radioCine = 60; J.blanco = Math.exp(-(t - tg) * 9) * (n === 1 ? .75 : .95) * (anima.t > .3 ? 1 : 0); if (!ult && T.d - u < .1 && T.d - u > 0) J.blanco = Math.max(J.blanco, 1 - (T.d - u) / .1);
     if (t > r1 && G.cueva.value < .3) { relampago(); r1 = t + 1.6 + Math.random() * 2.2; } brillaRayo(); return { p, m, f: k[7], rol: clamp(-k[2] * .0016, -.05, .05) + Math.sin(t * .7) * .012 }; };
   function T0() { }
   await new Promise(r => { const q = () => fin ? r() : requestAnimationFrame(q); q(); }); removeEventListener('keydown', tk); await funde(1, .5);

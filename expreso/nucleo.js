@@ -12,9 +12,13 @@ export const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 export const TACTIL = matchMedia('(pointer:coarse)').matches || new URLSearchParams(location.search).has('tactil');
 if (TACTIL) document.body.classList.add('tactil');
 
-export const via = await (await fetch('./via.json')).json();
+/** Qué país se carga: se guarda en el avance (y en el # del link, por si el navegador no deja guardar). */
+const elige = () => { if (location.hash === '#francia') return true; if (location.hash === '#suiza') return false; try { return JSON.parse(localStorage.getItem('expreso1')).mundo === 'fr'; } catch { return false; } };
+export const FR = elige(); document.body.classList.toggle('francia', FR);
+export const MUNDO = FR ? { pais: 'Francia', ini: 'Valfroid', fin: 'Montlavande', viaje: 'segundo' } : { pais: 'Suiza', ini: 'Edelmatt', fin: 'Hohgrat', viaje: 'primer' };
+export const via = await (await fetch(FR ? './via_fr.json' : './via.json')).json();
 export const SOL = V3(...via.sun).normalize();
-export const G = { hora: { value: 0 }, tiempo: { value: 0 }, cueva: { value: 0 }, nevada: { value: 0 }, luz: { value: null }, colSol: { value: new THREE.Color() }, ojo: { value: V3() }, faro: { value: 0 }, faroP: { value: V3() }, faroD: { value: V3(1, 0, 0) } };
+export const G = { hora: { value: 0 }, tiempo: { value: 0 }, cueva: { value: 0 }, nevada: { value: 0 }, polvo: { value: 0 }, luz: { value: null }, colSol: { value: new THREE.Color() }, ojo: { value: V3() }, faro: { value: 0 }, faroP: { value: V3() }, faroD: { value: V3(1, 0, 0) } };
 /** Luz del faro del tren, para meterla en cualquier material. */
 export const FARO = `\nuniform float uFaro; uniform vec3 uFaroP, uFaroD;\n#define FARO(W, N) if (uFaro > 0.) { vec3 fl = uFaroP - (W); float fd = length(fl); fl /= fd; float fa = smoothstep(.80, .975, dot(-fl, uFaroD)) * smoothstep(420., 60., fd) * smoothstep(2., 22., fd) / (1. + fd * fd * .0011); reflectedLight.directDiffuse += diffuseColor.rgb * vec3(1., .87, .64) * fa * uFaro * (.22 + .78 * max(dot(N, fl), 0.)) * 1.9; }\n`; export const ponFaro = s => { s.uniforms.uFaro = G.faro; s.uniforms.uFaroP = G.faroP; s.uniforms.uFaroD = G.faroD; };
 
@@ -48,7 +52,7 @@ const tl = new THREE.TextureLoader();
 const pend = [];
 export function textura(n, srgb = true, rep = true) {
   let ok; pend.push(new Promise(r => ok = r));
-  const t = tl.load(`./tex/${n}.jpg`, ok, undefined, () => { console.error('falta textura ' + n); ok(); });
+  const t = tl.load(`./tex/${FR && ['luz', 'mascara'].includes(n) ? 'fr_' : ''}${n}.jpg`, ok, undefined, () => { console.error('falta textura ' + n); ok(); });
   if (srgb) t.colorSpace = THREE.SRGBColorSpace; if (rep) t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = TACTIL ? 4 : 8; return t;
 }
 export const texListas = () => Promise.all(pend);
@@ -70,11 +74,11 @@ export function conSol(m, extra) {
   };
   m.customProgramCacheKey = () => 'sol' + (extra ? extra.toString().length + extra.toString().slice(0, 90) : ''); return m;
 }
-const TEX = { madera: [.55, .7], piedra: [.5, 1], teja: [.4, .8], nieve: [.35, .12], balasto: [.6, 1], roca: [.25, 1], corteza: [.8, .6] };
+const TEX = { madera: [.55, .7], piedra: [.5, 1], teja: [.4, .8], nieve: [.35, .12], balasto: [.6, 1], roca: [.25, 1], corteza: [.8, .6], muro: [.36, .9], tejaF: [.42, .9] };
 const PROP = {
   mate: { roughness: .72 }, laca: { roughness: .32, metalness: .05 }, metal: { roughness: .3, metalness: .85 }, madera: { roughness: .75 }, piedra: { roughness: .92 }, yeso: { roughness: .9 },
   teja: { roughness: .85 }, nieve: { roughness: .8 }, balasto: { roughness: .95 }, roca: { roughness: .95 }, tela: { roughness: .95 }, cuero: { roughness: .55 }, piel: { roughness: .6 }, pelo: { roughness: .85 },
-  ojo: { roughness: .12 }, carbon: { roughness: .5 }, corteza: { roughness: .95 }, pino: { roughness: .9 }, hielo: { roughness: .1, transparent: true, opacity: .75 },
+  ojo: { roughness: .12 }, carbon: { roughness: .5 }, corteza: { roughness: .95 }, pino: { roughness: .9 }, agua: { roughness: .07 }, hielo: { roughness: .1, transparent: true, opacity: .75 }, muro: { roughness: .92 }, tejaF: { roughness: .85 }, hoja: { roughness: .85, side: THREE.DoubleSide }, planta: { roughness: .9, side: THREE.DoubleSide }, vidrioV: { roughness: .1, transparent: true, opacity: .45, side: THREE.DoubleSide },
 };
 const mats = {};
 export function mat(n) {
@@ -88,10 +92,13 @@ export function mat(n) {
     m = new THREE.MeshStandardMaterial({ vertexColors: true, ...(PROP[n] || PROP.mate) });
     const t = TEX[n]; let ex;
     if (t) {
-      const f = n === 'corteza' ? 'madera' : n; m.map = textura(f); m.normalMap = textura(f + '_n', false); m.normalScale.set(t[1], t[1]);
+      const f = { corteza: 'madera', muro: 'fr_muro', tejaF: 'fr_teja' }[n] || n; m.map = textura(f); m.normalMap = textura(f + '_n', false); m.normalScale.set(t[1], t[1]);
       m.map.repeat.setScalar(t[0] / 1000); m.normalMap.repeat.setScalar(t[0] / 1000);
       ex = s => { s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb *= 2.75;'); };
     }
+    // Las plantas reciben la luz como si fueran un tapete: así no parpadean.
+    if (n === 'planta') ex = s => { s.vertexShader = s.vertexShader.replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nobjectNormal = normalize(vec3(objectNormal.x * .35, 1., objectNormal.z * .35));'); s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_begin>', THREE.ShaderChunk.normal_fragment_begin.replace('normal *= faceDirection;', '').replaceAll('* faceDirection', '')); };
+    if (n === 'agua') { m.vertexColors = false; m.color.set('#2c6a68'); ex = s => { s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_maps>', `{ vec2 q = vMun.xz; float t = uTiempo; vec2 g = vec2(sin(q.x * 1.7 + q.y * .6 + t * 1.6) + sin(q.x * 3.9 - q.y * 2.3 + t * 2.7) * .6 + sin(q.y * 7.1 + q.x * 5.3 - t * 3.9) * .4, sin(q.y * 1.9 - q.x * .8 + t * 1.3) + sin(q.y * 4.3 + q.x * 1.7 - t * 2.2) * .6); normal = normalize((viewMatrix * vec4(normalize(vec3(g.x, 0., g.y) * .045 * smoothstep(260., 30., length(vMun - cameraPosition)) + vec3(0., 1., 0.)), 0.)).xyz); }`); }; }
     if (n === 'nieve') ex = s => { s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb = mix(diffuseColor.rgb * 2.75, vColor.rgb, .92);'); };
     return mats[n] = conSol(m, ex);
   }
@@ -125,7 +132,10 @@ export async function modelo(n) {
 /* ---------- sol y cielo ---------- */
 export const sol = new THREE.DirectionalLight(0xffffff, 3); sol.castShadow = true; escena.add(sol, sol.target);
 sol.shadow.bias = -.0004; sol.shadow.normalBias = .05;
-const PAL = [ // mañana, mediodía dorado, atardecer
+const PAL = FR ? [ // amanecer, día, atardecer
+  { sol: [1, .80, .58], I: 4.8, cenit: [.15, .29, .56], hor: [.80, .73, .76], amb: .6, neb: .00013 },
+  { sol: [1, .92, .78], I: 5.3, cenit: [.10, .27, .62], hor: [.62, .76, .90], amb: .64, neb: .00008 },
+  { sol: [1, .53, .27], I: 4.1, cenit: [.13, .17, .44], hor: [.96, .56, .44], amb: .55, neb: .00012 }] : [ // mañana, mediodía dorado, atardecer
   { sol: [1, .86, .66], I: 5.2, cenit: [.13, .27, .54], hor: [.62, .74, .88], amb: .62, neb: .00011 },
   { sol: [1, .88, .70], I: 5.2, cenit: [.12, .26, .56], hor: [.64, .75, .88], amb: .62, neb: .00010 },
   { sol: [1, .54, .27], I: 4.3, cenit: [.11, .16, .42], hor: [.92, .55, .42], amb: .5, neb: .00013 }];

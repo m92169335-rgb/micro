@@ -1,5 +1,5 @@
 // Mundo: relieve, montañas lejanas, bosque y nieve que cae.
-import { THREE, FARO, ponFaro, escena, camara, G, SOL, conSol, textura, mapaLuz, mat, modelo, clamp, suave, azar, TACTIL, calidad, via } from './nucleo.js';
+import { FR, THREE, FARO, ponFaro, escena, camara, G, SOL, conSol, textura, mapaLuz, mat, modelo, clamp, suave, azar, TACTIL, calidad, via } from './nucleo.js';
 /* Lector de PNG propio: el lienzo del navegador puede alterar los datos en modo privado. */
 async function png(u) {
   const b = new Uint8Array(await (await fetch(u)).arrayBuffer()), v = new DataView(b.buffer); let o = 8, W, H; const id = [];
@@ -12,7 +12,7 @@ async function png(u) {
   return { W, H, s };
 }
 export const ANCHO = 8192, FONDO = 4096, CEL = 4;
-const [pa, pl] = await Promise.all([png('./tex/altura.png'), png('./tex/lejos.png')]), NX = pa.W, NZ = pa.H;
+const [pa, pl] = await Promise.all([png(`./tex/${FR ? 'fr_' : ''}altura.png`), png(`./tex/${FR ? 'fr_' : ''}lejos.png`)]), NX = pa.W, NZ = pa.H;
 const alt = new Float32Array(NX * NZ); for (let i = 0; i < alt.length; i++) alt[i] = (pa.s[i * 3] * 256 + pa.s[i * 3 + 1]) / 65535 * 1800 - 100;
 /** Altura del suelo en metros. */
 export function H(x, z) {
@@ -21,19 +21,25 @@ export function H(x, z) {
 }
 const tMasc = textura('mascara', false, false); tMasc.flipY = false;
 export const bocas = [new THREE.Vector4(), new THREE.Vector4()], bocasY = new THREE.Vector4();   // portales del túnel: x, z, dirección
-const tRoca = textura('roca');
+const tRoca = textura('roca'), tHier = FR ? textura('fr_hierba') : null;
+/** Cultivos de Francia: rojo lavanda, verde trigo, azul girasol. */
+const pc0 = FR ? await png('./tex/fr_campo.png') : null; let tCam = null; if (FR) { const d = new Uint8Array(pc0.W * pc0.H * 4); for (let i = 0; i < pc0.W * pc0.H; i++) { d[i * 4] = pc0.s[i * 3]; d[i * 4 + 1] = pc0.s[i * 3 + 1]; d[i * 4 + 2] = pc0.s[i * 3 + 2]; d[i * 4 + 3] = 255; } tCam = new THREE.DataTexture(d, pc0.W, pc0.H); tCam.minFilter = THREE.LinearMipmapLinearFilter; tCam.magFilter = THREE.LinearFilter; tCam.generateMipmaps = true; tCam.anisotropy = 4; tCam.needsUpdate = true; }
+/** Qué cultivo hay en un punto: 0 lavanda, 1 trigo, 2 girasol, -1 nada. */
+export function cultivo(x, z) { if (!pc0) return -1; const k = (Math.round(clamp(z / CEL, 0, pc0.H - 1)) * pc0.W + Math.round(clamp(x / CEL, 0, pc0.W - 1))) * 3; for (let i = 0; i < 3; i++) if (pc0.s[k + i] > 150) return i; return -1; }
+/** ¿Este punto cae en un camino de tierra? */
+let datV = null; export function enVereda(x, z) { datV ??= x2V.getImageData(0, 0, VER, VER).data; for (let i = 0; i < 2; i++) { const R = verR[i], a = (x - R.x) / R.z, b = (z - R.y) / R.w; if (a > 0 && b > 0 && a < 1 && b < 1) return datV[((i * VER / 2 + (b * VER / 2 | 0)) * VER + (a * VER | 0)) * 4] > 30; } return false; }
 export const alud = { value: new THREE.Vector4(0, 0, 0, 0) };
 /** Veredas pisadas en la nieve de los dos pueblos: un lienzo, mitad de arriba Edelmatt y mitad de abajo Hohgrat. */
 const VER = 1024, cVer = document.createElement('canvas'); cVer.width = cVer.height = VER; const x2V = cVer.getContext('2d'); x2V.fillRect(0, 0, VER, VER); const tVer = new THREE.CanvasTexture(cVer); tVer.flipY = false; tVer.anisotropy = 4;
-const verR = [new THREE.Vector4(690, 2240, 420, 210), new THREE.Vector4(6920, 2420, 380, 190)];
+const verR = FR ? [new THREE.Vector4(690, 1870, 420, 210), new THREE.Vector4(6880, 2205, 640, 320)] : [new THREE.Vector4(690, 2240, 420, 210), new THREE.Vector4(6920, 2420, 380, 190)];
 export function vereda(z, pts, ancho = 2) { const R = verR[z], m = VER / R.z, y0 = z * VER / 2; x2V.save(); x2V.beginPath(); x2V.rect(0, y0, VER, VER / 2); x2V.clip(); x2V.strokeStyle = '#fff'; x2V.lineWidth = ancho * m; x2V.lineCap = x2V.lineJoin = 'round'; x2V.filter = 'blur(1.6px)'; x2V.beginPath(); const P = pts.map(([x, y]) => [(x - R.x) * m, y0 + (y - R.y) * m]); x2V.moveTo(...P[0]); if (P.length === 1) x2V.lineTo(P[0][0] + .1, P[0][1]); for (let i = 1; i < P.length; i++) { const a = P[i], b = P[i + 1]; b ? x2V.quadraticCurveTo(a[0], a[1], (a[0] + b[0]) / 2, (a[1] + b[1]) / 2) : x2V.lineTo(...a); } x2V.stroke(); x2V.restore(); tVer.needsUpdate = true; }
 const glSol = `vec3(${SOL.x.toFixed(4)},${SOL.y.toFixed(4)},${SOL.z.toFixed(4)})`;
 const matSuelo = lejos => {
   const m = new THREE.MeshStandardMaterial({ roughness: .86, side: THREE.FrontSide });
   m.onBeforeCompile = s => { ponFaro(s);
-    Object.assign(s.uniforms, { tLuz: G.luz, tMasc: { value: tMasc }, tRoca: { value: tRoca }, uBoca: { value: bocas }, uBocaY: { value: bocasY }, uCueva: G.cueva, tVer: { value: tVer }, uVer: { value: verR } });
+    Object.assign(s.uniforms, { tLuz: G.luz, tMasc: { value: tMasc }, tRoca: { value: tRoca }, uBoca: { value: bocas }, uBocaY: { value: bocasY }, uCueva: G.cueva, tVer: { value: tVer }, uVer: { value: verR }, tHier: { value: tHier }, tCam: { value: tCam }, uT: G.tiempo });
     s.vertexShader = 'varying vec3 vP; varying vec3 vN0;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvP = position; vN0 = normal;');
-    s.fragmentShader = FARO + `varying vec3 vP; varying vec3 vN0; uniform sampler2D tLuz, tMasc, tRoca; uniform vec4 uBoca[2], uBocaY; uniform float uCueva; float solAqui, vAO; vec3 nMundo; float vRoca; vec3 gBulto; uniform sampler2D tVer; uniform vec4 uVer[2];
+    s.fragmentShader = FARO + `varying vec3 vP; varying vec3 vN0; uniform sampler2D tLuz, tMasc, tRoca; uniform vec4 uBoca[2], uBocaY; uniform float uCueva; float solAqui, vAO; vec3 nMundo; float vRoca; vec3 gBulto; uniform sampler2D tVer, tHier, tCam; uniform vec4 uVer[2]; uniform float uT; float surc = 0.;
       float h1(vec2 p){ p = mod(p, 1024.); vec3 q = fract(p.xyx * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
       // ruido con su pendiente exacta: (valor, d/dx, d/dy). Así el relieve sale liso, sin cuadritos.
       vec3 nd(vec2 p){ vec2 i = floor(p), f = fract(p), u = f * f * (3. - 2. * f), d = 6. * f * (1. - f); float a = h1(i), b = h1(i + vec2(1, 0)), c = h1(i + vec2(0, 1)), e = h1(i + 1.), k = a - b - c + e; return vec3(a + (b - a) * u.x + (c - a) * u.y + k * u.x * u.y, d * vec2(b - a + k * u.y, c - a + k * u.x)); }
@@ -54,14 +60,28 @@ const matSuelo = lejos => {
       vRoca = smoothstep(-.035, .035 + dist * .00002, pend - .315 + (lu - .75) * .13);
       vec3 roca = mix(vec3(.27, .262, .262), vec3(.34, .305, .27), n1(vP.xz * .011 + vP.y * .013)) * mix(vec3(lu), r1, .5) * (.62 + .62 * ru2); roca *= (.8 + .3 * smoothstep(.2, .9, N.y)) * mix(1.15, .5, smoothstep(.35, .95, pena));
       
-      vec3 nieve = vec3(.925, .945, .975) * (.96 + .05 * ru);
+      ${FR ? `      { vec3 gm = normalize(cross(dFdx(vP), dFdy(vP))); vRoca = max(vRoca, smoothstep(.72, .5, min(abs(gm.y), N.y))); }
+      // Francia: pasto alpino que se vuelve campo seco, cultivos en surcos y nieve solo en lo alto
+      float E = smoothstep(1900., 3900., vP.x + (n1(vP.xz * .0021) - .5) * 1100.), seco = smoothstep(.25, .75, n1(vP.xz * .0065) * .6 + n1(vP.xz * .031) * .4);
+      vec3 th = mix(texture2D(tHier, vP.xz * .31).rgb, texture2D(tHier, mat2(.8, .6, -.6, .8) * vP.xz * .047).rgb, .3 + .5 * smoothstep(8., 70., dist)) * 2.75; th = mix(vec3(1.), th, 1. - smoothstep(200., 900., dist) * .7);
+      vec3 nieve = mix(mix(vec3(.105, .165, .040), vec3(.21, .25, .075), ru), mix(vec3(.20, .215, .07), vec3(.40, .335, .165), seco * .75 + ru * .25), E) * th;
+      nieve = mix(nieve, vec3(.10, .135, .055), ${lejos ? '.75 * smoothstep(.45, .6, n1(vP.xz * .0043) * .6 + n1(vP.xz * .013) * .4)' : '0.'});
+      float plan = 0.; ${lejos ? '' : `{ vec3 cm = texture2D(tCam, uvL).rgb; plan = smoothstep(.3, .7, max(cm.r, max(cm.g, cm.b))); if (plan > .001) {
+        float V = -vP.x * .970296 + vP.z * .241922, v = V / 1.7, w = fwidth(v), a = smoothstep(.22, .75, w), on = .5 + .5 * cos(v * 6.28318), ma = n1(vP.xz * .4) * .5 + n1(vP.xz * 2.3) * .5; vec3 tierra = vec3(.36, .275, .185) * (.8 + .4 * ma);
+        float kL = mix(smoothstep(.25, .75, on + (ma - .5) * .5), .8, a), kT = mix(smoothstep(.05, .5, on + (ma - .3) * .7), .9, a), on2 = n1(vP.xz * .035 + vec2(uT * .35, 0.));
+        vec3 cu = mix(tierra, mix(vec3(.225, .135, .47), vec3(.36, .235, .66), ma * .6 + on2 * .4), kL) * cm.r + mix(tierra, mix(vec3(.55, .385, .13), vec3(.78, .60, .27), ma * .4 + on2 * .6), kT) * cm.g + mix(tierra * .8, mix(vec3(.23, .28, .07), vec3(.82, .52, .04), smoothstep(.35, .6, ma)), kT) * cm.b;
+        nieve = mix(nieve, cu / max(.001, cm.r + cm.g + cm.b), plan); surc = -sin(v * 6.28318) * .55 * plan * (1. - a); } }`}
+      float pie = vP.y - (610. + 1100. * smoothstep(1500., 3600., vP.x)) + (ru - .5) * 190.; float nv = smoothstep(-35., 45., pie + 60. * (N.y - .8)); nieve = mix(nieve, vec3(.90, .93, .97), nv);
+      { float ag = 219. + (vP.z > 2420. ? -.018 : -.03) * (vP.z - 2420.), pl = smoothstep(4.2, 2.2, abs(vP.y - ag)) * step(3500., vP.x) * step(vP.x, 4500.); nieve = mix(nieve, vec3(.50, .46, .38) * (.7 + .6 * n1(vP.xz * 1.9)), pl); vRoca *= 1. - pl; }
+      vRoca *= 1. - plan; roca = mix(roca, roca * vec3(1.65, 1.45, 1.2) + vec3(.05, .042, .03), .35 + .65 * E);` : `vec3 nieve = vec3(.925, .945, .975) * (.96 + .05 * ru);`}
       vec3 o1 = nd(vP.xz * .021), o2 = nd(mat2(.86, .5, -.5, .86) * vP.xz * vec2(.06, .2)), o3 = nd(mat2(.86, .5, -.5, .86) * vP.xz * vec2(.32, 1.15)); mat2 gi = mat2(.86, -.5, .5, .86);
-      vec2 gn = o1.yz * .021 * 2.2 + gi * (o2.yz * vec2(.06, .2)) * .75 * fd + gi * (o3.yz * vec2(.32, 1.15)) * .07 * cerca; gBulto = mix(vec3(gn.x, 0., gn.y), -vec3(.62 * gg.y, .55 * gg.z, .78 * gg.y) * 3.4, vRoca);
+      vec2 gn = o1.yz * .021 * 2.2 + gi * (o2.yz * vec2(.06, .2)) * .75 * fd + gi * (o3.yz * vec2(.32, 1.15)) * .07 * cerca; ${FR ? 'gn = gn * .6 + vec2(-.970296, .241922) * surc;' : ''} gBulto = mix(vec3(gn.x, 0., gn.y), -vec3(.62 * gg.y, .55 * gg.z, .78 * gg.y) * 3.4, vRoca);
       ${lejos ? '' : `{ vec2 vu = (vP.xz - uVer[0].xy) / uVer[0].zw; float k = 0.; if (vu.x > 0. && vu.x < 1. && vu.y > 0. && vu.y < 1.) k = texture2D(tVer, vec2(vu.x, vu.y * .5)).r; else { vu = (vP.xz - uVer[1].xy) / uVer[1].zw; if (vu.x > 0. && vu.x < 1. && vu.y > 0. && vu.y < 1.) k = texture2D(tVer, vec2(vu.x, .5 + vu.y * .5)).r; }
+        ${FR ? `k = smoothstep(.15, .6, k + (ru - .5) * .35 * step(.01, k)); nieve = mix(nieve, vec3(.60, .50, .36) * (.72 + .45 * n1(vP.xz * 3.1) * n1(vP.xz * .7 + 5.) + .12 * ru), k * .93); vRoca *= 1. - k; }` : `
         // huellas de botas: un óvalo por celda, girado al azar, con su borde hundido
         k = smoothstep(.12, .7, k); if (k > .01 && dist < 34.) { float ti = 0.; vec2 gt = vec2(0.); for (int c = 0; c < 2; c++) { vec2 q = vP.xz * 1.9 + float(c) * 17.37, id = floor(q), f = fract(q) - .5; float r = h1(id + float(c) * 31.), an = (r - .5) * 2.4 + float(c) * 1.3, co = cos(an), si = sin(an); f += (vec2(h1(id + 3.), h1(id + 9.)) - .5) * .3; vec2 o = vec2(co * f.x + si * f.y, -si * f.x + co * f.y) / vec2(.31, .125); float d = length(o), m = smoothstep(1.12, .78, d) * step(1. - k * .6, h1(id + 21.)); ti = max(ti, m); float w = smoothstep(.62, .95, d) * smoothstep(1.35, 1., d) * step(1. - k * .6, h1(id + 21.)); vec2 e = o / max(d, .01) / vec2(.31, .125); gt += normalize(vec2(co * e.x - si * e.y, si * e.x + co * e.y)) * w; }
-          float ce = 1. - smoothstep(10., 34., dist); nieve *= 1. - ti * .13 * ce; gBulto.xz += gt * .5 * ce * (1. - vRoca); } nieve *= mix(vec3(1.), vec3(.90, .91, .93), k); }`}
-      vec3 col = mix(nieve, roca, vRoca); col = mix(col, vec3(.11, .15, .14), bos * .5 * smoothstep(150., 700., dist)); col = mix(col, col * .82, bos * .6);
+          float ce = 1. - smoothstep(10., 34., dist); nieve *= 1. - ti * .13 * ce; gBulto.xz += gt * .5 * ce * (1. - vRoca); } nieve *= mix(vec3(1.), vec3(.90, .91, .93), k); }`}`}
+      vec3 col = mix(nieve, roca, vRoca); col = mix(col, ${FR ? 'vec3(.085, .12, .045)' : 'vec3(.11, .15, .14)'}, bos * .5 * smoothstep(150., 700., dist)); col = mix(col, col * .82, bos * .6);
       diffuseColor.rgb = col;`)
       .replace('#include <normal_fragment_maps>', `
       { vec3 g = gBulto - nMundo * dot(gBulto, nMundo); nMundo = normalize(nMundo - g); normal = normalize((viewMatrix * vec4(nMundo, 0.)).xyz); }`)
@@ -69,7 +89,7 @@ const matSuelo = lejos => {
 { float nl = dot(nMundo, ${glSol}); reflectedLight.directDiffuse *= mix(1., clamp((nl * .84 + .16) / max(nl, .1), 1., 1.8), 1. - vRoca); }`)
       .replace('#include <aomap_fragment>', `reflectedLight.indirectDiffuse *= vAO * (1. - uCueva * .9); reflectedLight.indirectSpecular *= .35 * vAO; FARO(vP, nMundo)`);
   };
-  m.customProgramCacheKey = () => 'suelo' + lejos; return m;
+  m.customProgramCacheKey = () => 'suelo' + lejos + FR; return m;
 };
 const mSuelo = matSuelo(false), mLejos = matSuelo(true);
 
@@ -106,29 +126,33 @@ export function losasListas(todo) {
 }
 /* ---------- bosque ---------- */
 export let nArboles = 0; const RCS = [85, 150, 210], uRC = { value: 210 }; let RC = 210, calA = -1; const cerca = [], celdas = new Map(); let ult = new THREE.Vector3(1e9, 0, 0);
+/** En los Alpes, abetos; al bajar a la Provenza, encinas, olivos, pinos piñoneros y cipreses. */
+const especie = (x, r) => { const E = suave(1900, 3700, x + (azar() - .5) * 900); if (azar() > E) return 0; return r < .42 ? 1 : r < .64 ? 2 : r < .86 ? 3 : 4; };
 export async function bosque() {
   const im = tMasc.image, c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const x2 = c.getContext('2d', { willReadFrequently: true }); x2.drawImage(im, 0, 0); const d = x2.getImageData(0, 0, c.width, c.height).data;
-  const mod = await modelo('pinos'), gA = n => { const o = mod.getObjectByName(n), l = []; o.traverse(k => k.isMesh && l.push(k)); return l; };
-  const paso = TACTIL ? 9.5 : 8, T = 256, porLosa = new Map();
+  const mod = await modelo(FR ? 'fr_arboles' : 'pinos'), gA = n => { const o = mod.getObjectByName(n), l = []; o.traverse(k => k.isMesh && l.push(k)); return l; };
+  const paso = TACTIL ? 9.5 : 8, T = FR ? 400 : 256, porLosa = new Map();
   for (let z = 8; z < FONDO - 8; z += paso) for (let x = 8; x < ANCHO - 8; x += paso) {
     const a = x + (azar() - .5) * paso * .95, b = z + (azar() - .5) * paso * .95, r = azar(), k = (Math.round(b / 4) * im.width + Math.round(a / 4)) * 4; if (d[k + 1] / 255 < .25 + r * .7) continue;
-    const e = (.62 + azar() * .62) * (d[k + 1] > 200 ? 1 : .75), t = { x: a, y: H(a, b) - .3, z: b, e, g: azar() * 6.28, v: azar() * 3 | 0, c: .8 + azar() * .35 }; nArboles++;
-    const q = (a / T | 0) + (b / T | 0) * 64; (porLosa.get(q) || porLosa.set(q, []).get(q)).push(t); const w = (a / 64 | 0) + (b / 64 | 0) * 256; (celdas.get(w) || celdas.set(w, []).get(w)).push(t);
+    const e = (.62 + azar() * .62) * (d[k + 1] > 200 ? 1 : .75), t = { x: a, y: H(a, b) - .3, z: b, e, g: azar() * 6.28, v: FR ? especie(a, azar()) : azar() * 3 | 0, c: .8 + azar() * .35 }; nArboles++;
+    const q = (a / T | 0) + (b / T | 0) * 64 + (FR ? t.v * 4096 : 0); (porLosa.get(q) || porLosa.set(q, []).get(q)).push(t); const w = (a / 64 | 0) + (b / 64 | 0) * 256; (celdas.get(w) || celdas.set(w, []).get(w)).push(t);
   }
+  // Francia: en cada zona se quedan los árboles que más hay; así el teléfono dibuja menos grupos.
+  if (FR) { const z = new Map(); for (const [q, l] of porLosa) { const k = q % 4096; (z.get(k) || z.set(k, []).get(k)).push(l); } porLosa.clear(); for (const [k, g] of z) { g.sort((a, b) => b.length - a.length); g.forEach((l, i) => { const m = i < 2 && l.length > 7 || !i ? l : g[0]; if (m !== l) for (const t of l) { t.v = g[0][0].v; m.push(t); } }); g.forEach((l, i) => { if (!i || i < 2 && l.length > 7) porLosa.set(k + l[0].v * 4096, l); }); } }
   // Lejos se dibuja un pino simple y cerca uno detallado; el sombreador oculta el que no toca.
   const oculta = (base, lejos) => { const m = base.clone(); conSol(m, lejos ? s => { s.vertexShader = s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n if (distance(instanceMatrix[3].xz, uOjo.xz) < uRC) transformed *= 0.;'); s.uniforms.uRC = uRC; s.vertexShader = 'uniform float uRC;\n' + s.vertexShader; } : s => { s.vertexShader = s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n { float D = distance(instanceMatrix[3].xz, uOjo.xz); if (D >= uRC) transformed *= 0.; float b = position.y * position.y * .0009; transformed.x += sin(uTiempo * 1.3 + instanceMatrix[3].x * .1) * b; transformed.z += cos(uTiempo * 1.1 + instanceMatrix[3].z * .1) * b; }'); s.uniforms.uRC = uRC; s.vertexShader = 'uniform float uRC;\n' + s.vertexShader; }); return m; };
-  const mp = oculta(mat('pino'), true), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0), P = new THREE.Vector3(), col = new THREE.Color();
+  const mp = { pino: oculta(mat('pino'), true), hoja: oculta(mat('hoja'), true) }, M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0), P = new THREE.Vector3(), col = new THREE.Color();
   const pon = (t, k) => M.compose(P.set(t.x, t.y, t.z), Q.setFromAxisAngle(Y, t.g), E.set(t.e * k, t.e * k, t.e * k));
-  const gl = gA('pinoL').find(m => m.material === mat('pino')).geometry;
+  const ESP = FR ? ['abeto', 'encina', 'olivo', 'paraguas', 'cipres'] : ['pinoA', 'pinoB', 'pinoC'], ESC = FR ? [1, 1, 1, 1, 1] : [1, 1.27, .8], GL = (FR ? ESP.map(n => n + 'L') : ['pinoL']).map(n => { const m = gA(n).find(k => k.material === mat('pino') || k.material === mat('hoja')); return { g: m.geometry, m: m.material === mat('pino') ? mp.pino : mp.hoja, c: m.material === mat('pino') }; });
   // Pino mini para el fondo del valle: 10 triángulos con los mismos colores promedio.
-  const mini = (() => { gl.computeBoundingBox(); const B = gl.boundingBox, R = Math.max(B.max.x, B.max.z) * .92, h = B.max.y, A = Object.keys(gl.attributes), c = gl.attributes.color, pr = [0, 0, 0]; for (let i = 0; i < c.count; i++) { pr[0] += c.getX(i) / c.count; pr[1] += c.getY(i) / c.count; pr[2] += c.getZ(i) / c.count; }
-    const l = [[R, h * .62, h * .1], [R * .66, h * .55, h * .45]].map(([r, a, y]) => new THREE.ConeGeometry(r, a, 5, 1, true).translate(0, y + a / 2, 0).toNonIndexed()), n = l.map(g => g.attributes.position.count), N = n[0] + n[1], G2 = new THREE.BufferGeometry(); for (const k of A) { if (k === 'color') { const w = new Float32Array(N * c.itemSize).fill(1); for (let i = 0; i < N; i++) w.set(pr, i * c.itemSize); G2.setAttribute(k, new THREE.BufferAttribute(w, c.itemSize)); } else { const s = l[0].attributes[k]; if (!s) continue; const w = new Float32Array(N * s.itemSize); w.set(l[0].attributes[k].array); w.set(l[1].attributes[k].array, n[0] * s.itemSize); G2.setAttribute(k, new THREE.BufferAttribute(w, s.itemSize)); } } return G2; })();
+  const mini = GL.map(({ g: gl, c: cono }) => { gl.computeBoundingBox(); const B = gl.boundingBox, R = Math.max(B.max.x, B.max.z) * .92, h = B.max.y, A = Object.keys(gl.attributes), c = gl.attributes.color, pr = [0, 0, 0]; for (let i = 0; i < c.count; i++) { pr[0] += c.getX(i) / c.count; pr[1] += c.getY(i) / c.count; pr[2] += c.getZ(i) / c.count; }
+    const l = !cono ? [new THREE.CylinderGeometry(R * .55, R, h * .5, 5, 1, true).translate(0, h * .5, 0).toNonIndexed(), new THREE.ConeGeometry(R * .56, h * .26, 5, 1, true).translate(0, h * .88, 0).toNonIndexed()] : [[R, h * .62, h * .1], [R * .66, h * .55, h * .45]].map(([r, a, y]) => new THREE.ConeGeometry(r, a, 5, 1, true).translate(0, y + a / 2, 0).toNonIndexed()), n = l.map(g => g.attributes.position.count), N = n[0] + n[1], G2 = new THREE.BufferGeometry(); for (const k of A) { if (k === 'color') { const w = new Float32Array(N * c.itemSize).fill(1); for (let i = 0; i < N; i++) w.set(pr, i * c.itemSize); G2.setAttribute(k, new THREE.BufferAttribute(w, c.itemSize)); } else { const s = l[0].attributes[k]; if (!s) continue; const w = new Float32Array(N * s.itemSize); w.set(l[0].attributes[k].array); w.set(l[1].attributes[k].array, n[0] * s.itemSize); G2.setAttribute(k, new THREE.BufferAttribute(w, s.itemSize)); } } return G2; }); const ele = l => GL[FR ? l[0].v : 0], cual = l => mini[FR ? l[0].v : 0];
   const lejosL = [];
-  for (const l of porLosa.values()) { const im2 = new THREE.InstancedMesh(gl, mp, l.length); l.forEach((t, i) => { im2.setMatrixAt(i, pon(t, [1, 1.27, .8][t.v])); im2.setColorAt(i, col.setScalar(t.c)); }); im2.computeBoundingSphere(); im2.matrixAutoUpdate = false; escena.add(im2); lejosL.push(im2); }
-  const md = {}; ['pinoA', 'pinoB', 'pinoC'].forEach((n, v) => cerca.push(gA(n).map(m => { const q = new THREE.InstancedMesh(m.geometry, md[m.material.uuid] ??= oculta(m.material, false), 1100); q.castShadow = q.receiveShadow = true; q.frustumCulled = false; q.count = 0; q.setColorAt(0, col.setScalar(1)); escena.add(q); return q; })));
+  for (const l of porLosa.values()) { const e0 = ele(l), im2 = new THREE.InstancedMesh(e0.g, e0.m, l.length); im2.userData = { g: e0.g, mi: cual(l) }; l.forEach((t, i) => { im2.setMatrixAt(i, pon(t, ESC[t.v])); im2.setColorAt(i, col.setScalar(t.c)); }); im2.computeBoundingSphere(); im2.matrixAutoUpdate = false; escena.add(im2); lejosL.push(im2); }
+  const md = {}; ESP.forEach((n, v) => cerca.push(gA(n).map(m => { const q = new THREE.InstancedMesh(m.geometry, md[m.material.uuid] ??= oculta(m.material, false), 1100); q.castShadow = q.receiveShadow = true; q.frustumCulled = false; q.count = 0; q.setColorAt(0, col.setScalar(1)); escena.add(q); return q; })));
   bosqueCerca = () => {
-    const p = camara.position; if (calA !== calidad.n) { calA = calidad.n; uRC.value = RC = RCS[calA]; ult.x = 1e9; } if (Math.hypot(p.x - ult.x, p.z - ult.z) < 22) return; ult.copy(p); const dm = [450, 700, 1100][calidad.n]; for (const m of lejosL) { const c = m.boundingSphere.center; m.geometry = Math.hypot(c.x - p.x, c.z - p.z) > dm ? mini : gl; } const n = [0, 0, 0], R = RC + 26, a = (p.x / 64 | 0), b = (p.z / 64 | 0);
-    for (let j = b - 4; j <= b + 4; j++) for (let i = a - 4; i <= a + 4; i++) for (const t of celdas.get(i + j * 256) || []) { if (Math.hypot(t.x - p.x, t.z - p.z) > R || n[t.v] >= 1100) continue; pon(t, t.v === 2 ? 1.35 : 1); col.setScalar(t.c); for (const q of cerca[t.v]) { q.setMatrixAt(n[t.v], M); q.setColorAt(n[t.v], col); } n[t.v]++; }
+    const p = camara.position; if (calA !== calidad.n) { calA = calidad.n; uRC.value = RC = RCS[calA]; ult.x = 1e9; } if (Math.hypot(p.x - ult.x, p.z - ult.z) < 22) return; ult.copy(p); const dm = [450, 700, 1100][calidad.n] * (FR ? .7 : 1); for (const m of lejosL) { const c = m.boundingSphere.center; m.geometry = Math.hypot(c.x - p.x, c.z - p.z) > dm ? m.userData.mi : m.userData.g; } const n = ESP.map(() => 0), R = RC + 26, a = (p.x / 64 | 0), b = (p.z / 64 | 0);
+    for (let j = b - 4; j <= b + 4; j++) for (let i = a - 4; i <= a + 4; i++) for (const t of celdas.get(i + j * 256) || []) { if (Math.hypot(t.x - p.x, t.z - p.z) > R || n[t.v] >= 1100) continue; pon(t, !FR && t.v === 2 ? 1.35 : 1); col.setScalar(t.c); for (const q of cerca[t.v]) { q.setMatrixAt(n[t.v], M); q.setColorAt(n[t.v], col); } n[t.v]++; }
     cerca.forEach((l, v) => l.forEach(q => { q.count = n[v]; q.instanceMatrix.needsUpdate = true; q.instanceColor.needsUpdate = true; }));
   };
 }
@@ -136,9 +160,9 @@ export let bosqueCerca = () => { };
 export function arbolesCerca(x, z, r) { const l = []; for (let j = -1; j < 2; j++) for (let i = -1; i < 2; i++) for (const t of celdas.get((x / 64 | 0) + i + ((z / 64 | 0) + j) * 256) || []) if (Math.hypot(t.x - x, t.z - z) < r) l.push(t); return l; }
 /* ---------- nevada alrededor de la cámara ---------- */
 const NC = TACTIL ? 2600 : 5000, pc = new Float32Array(NC * 3); for (let i = 0; i < NC * 3; i++) pc[i] = Math.random();
-const copos = new THREE.Points(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(pc, 3)), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { t: G.tiempo, n: G.nevada, o: { value: new THREE.Vector3() }, v: { value: new THREE.Vector3() }, c: G.colSol, px: { value: 1 }, mn: { value: 0 } },
+const copos = new THREE.Points(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(pc, 3)), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { t: G.tiempo, n: FR ? G.polvo : G.nevada, o: { value: new THREE.Vector3() }, v: { value: new THREE.Vector3() }, c: G.colSol, px: { value: 1 }, mn: { value: 0 } },
   vertexShader: `uniform float t, n, px, mn; uniform vec3 o, v; varying float a; void main(){ vec3 B = vec3(46., 30., 46.); vec3 p = position * B + v + vec3(sin(t * .8 + position.y * 40.) * .7, 0., cos(t * .7 + position.x * 40.) * .7); p = mod(p - o, B) - B * .5 + o; vec4 q = viewMatrix * vec4(p, 1.); gl_Position = projectionMatrix * q; gl_PointSize = min(px * (26. + 22. * fract(position.x * 77.)) / max(.6, -q.z), px * 9.); a = step(position.z, n * .98) * smoothstep(23., 12., length(q.xyz)) * smoothstep(.5 + mn, 1.6 + mn, length(q.xyz)); }`,
-  fragmentShader: 'uniform vec3 c; varying float a; void main(){ float d = length(gl_PointCoord - .5); gl_FragColor = vec4(mix(vec3(.8, .87, 1.), c, .35) * 1.05, a * smoothstep(.5, .12, d) * .85); }' }));
+  fragmentShader: `uniform vec3 c; varying float a; void main(){ float d = length(gl_PointCoord - .5); gl_FragColor = vec4(${FR ? 'mix(vec3(.72, .60, .42), vec3(.62, .48, .85), step(.5, fract(gl_FragCoord.x * .013)))' : 'mix(vec3(.8, .87, 1.), c, .35) * 1.05'}, a * smoothstep(.5, .12, d) * ${FR ? '.6' : '.85'}); }` }));
 copos.frustumCulled = false; copos.renderOrder = 5; escena.add(copos);
 export const viento = new THREE.Vector3(1.2, 0, .5); 
-export function nieva(dt, lejos = 0) { const u = copos.material.uniforms; u.mn.value = lejos; copos.visible = G.nevada.value > .01 && G.cueva.value < .5; u.o.value.copy(camara.position); u.v.value.x += viento.x * dt; u.v.value.y -= (1.5 + viento.length() * .12) * dt; u.v.value.z += viento.z * dt; u.px.value = innerHeight / 700 * Math.min(devicePixelRatio, 2); }
+export function nieva(dt, lejos = 0) { const u = copos.material.uniforms; u.mn.value = lejos; copos.visible = (FR ? G.polvo : G.nevada).value > .01 && G.cueva.value < .5; u.o.value.copy(camara.position); u.v.value.x += viento.x * dt; u.v.value.y -= ((FR ? .25 : 1.5) + viento.length() * .12) * dt; u.v.value.z += viento.z * dt; u.px.value = innerHeight / 700 * Math.min(devicePixelRatio, 2); }

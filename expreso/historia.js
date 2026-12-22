@@ -1,22 +1,20 @@
 // La historia del primer viaje: Edelmatt → Hohgrat.
-import { THREE, $, escena, modelo, mat, pinta, uvCaja, G, clamp, lerp, suave, hacia, V3, azar, clima, camara, TACTIL } from './nucleo.js';
+import { MUNDO, THREE, $, escena, modelo, mat, pinta, uvCaja, G, clamp, lerp, suave, hacia, V3, azar, clima, camara, TACTIL } from './nucleo.js';
 import { mergeGeometries } from './lib/extras.js';
 import { J, di, meta, aviso, franja, carta, funde, hasta, espera, cosa, ponMarca, aPie, aTren, heroe, suelo, porCuadro, guarda, limite, LIMITES, cambiaCam, pide } from './juego.js'; import * as C from './cabina.js'; import { pelicula } from './dron.js';
 import { punto, rumbo, K, uTren } from './via.js';
 import { H, viento, vereda } from './mundo.js';
 import { tren, humo, loco, c1 } from './tren.js';
 import { Persona, Bicho } from './gente.js';
+import { pon, solido, redondo, letrero, senales, toma, arranca } from './comun.js';
 import * as S from './sonido.js';
 const gente = {}, vacas = []; let perro, cosasM, nombreP = 'Barry'; const Z1 = [728, 2284, 1010, 2434], Z2 = [6955, 2440, 7268, 2592];
 const P1 = { x: punto(320).x, z: punto(320).z }, P2 = punto(K.fin - 16);
 /* ---------- armar los pueblos ---------- */
-const pon = (o, x, z, f = 0, y, e = 1) => { const c = o.clone(true); c.position.set(x, y ?? H(x, z), z); c.rotation.y = f; c.scale.setScalar(e); escena.add(c); c.updateMatrixWorld(true); c.traverse(k => k.matrixAutoUpdate = k.name === 'bandera'); return c; };
-const solido = (x, z, a, b, f, h = 9) => J.solidos.push({ x, z, a, b, f, h, y: H(x, z) }), redondo = (x, z, r) => J.solidos.push({ x, z, r });
-function letrero(tx, x, z, f, y) { const o = pon(cosasM.getObjectByName('letrero'), x, z, f, y), c = document.createElement('canvas'); c.width = 512; c.height = 112; const g = c.getContext('2d'); g.fillStyle = '#23507a'; g.fillRect(0, 0, 512, 112); g.strokeStyle = g.fillStyle = '#fff'; g.lineWidth = 6; g.strokeRect(9, 9, 494, 94); g.font = '700 58px "Josefin Sans", Futura, sans-serif'; g.textAlign = 'center'; g.fillText(tx, 256, 78); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; for (const s of [1, -1]) { const m = new THREE.Mesh(new THREE.PlaneGeometry(3.4, .74), new THREE.MeshStandardMaterial({ map: t, roughness: .5 })); m.position.set(0, 2.1, s * .057); if (s < 0) m.rotation.y = Math.PI; o.add(m); m.updateMatrixWorld(true); } return o; }
 export async function prepara() {
   const [casas, est, igl, ref, cos] = await Promise.all(['casas', 'estacion', 'iglesia', 'refugio', 'cosas'].map(n => modelo(n))); cosasM = cos; const C = n => casas.getObjectByName(n), Q = n => cos.getObjectByName(n), h = Math.PI / 2, yA = punto(320).y + .42;
   // Edelmatt
-  pon(est, P1.x, P1.z - 10.2, 0, yA - .6); solido(P1.x, P1.z - 10.2, 8.7, 4.1, 0); letrero('Edelmatt', P1.x - 24, P1.z - 6.4, 0, yA); letrero('Edelmatt', P1.x + 24, P1.z - 6.4, 0, yA);
+  pon(est, P1.x, P1.z - 10.2, 0, yA - .6); solido(P1.x, P1.z - 10.2, 8.7, 4.1, 0); letrero(cosasM, 'Edelmatt', P1.x - 24, P1.z - 6.4, 0, yA); letrero(cosasM, 'Edelmatt', P1.x + 24, P1.z - 6.4, 0, yA);
   const E = 1.22; for (const [n, x, z, f, a, b] of [['chaletA', 800, 2384, -h + .12, 4.7, 3.9], ['chaletB', 780, 2360, -.35, 5.7, 4.7], ['chaletC', 806, 2342, -h + .2, 3.9, 3.4], ['chaletB', 832, 2330, -h + .1, 5.7, 4.7], ['chaletA', 862, 2322, -h - .1, 4.7, 3.9], ['chaletC', 888, 2318, -h - .2, 3.9, 3.4], ['chaletA', 958, 2348, Math.PI + .35, 4.7, 3.9], ['chaletC', 966, 2371, Math.PI + .1, 3.9, 3.4], ['chaletB', 948, 2392, Math.PI - .2, 5.7, 4.7], ['chaletC', 772, 2392, -.2, 3.9, 3.4], ['chaletA', 748, 2372, -.4, 4.7, 3.9], ['chaletA', 836, 2300, -h, 4.7, 3.9], ['chaletB', 984, 2336, Math.PI + .4, 5.7, 4.7]]) { pon(C(n), x, z, f, H(x, z) - .1, E); solido(x, z, a * E, b * E, f); }
   pon(igl, 922, 2326, -h - .12); solido(922, 2328, 9.7, 4, -h - .12, 14); pon(Q('aguada'), 911, P1.z - 5.4, 0); redondo(911, P1.z - 5.4, 2);
   const lamp = [[P1.x - 15, P1.z - 7], [P1.x + 15, P1.z - 7], [822, 2388], [850, 2362], [880, 2350], [918, 2362], [936, 2352], [800, 2356], [960, 2372], [846, 2330]]; for (const [x, z] of lamp) { pon(Q('farola'), x, z, 0, suelo(x, z)); redondo(x, z, .15); }
@@ -26,7 +24,7 @@ export async function prepara() {
   pon(Q('muneco'), 893, 2391, -.6); redondo(893, 2391, .55); pon(Q('trineo'), 890.5, 2389, .7); pon(Q('trineo'), 806, 2391, 1.4);
   const mP = await modelo('pinos'); pinoNavidad(mP, 866, 2378); pinos(mP, [[818, 2394], [786, 2340], [846, 2318], [905, 2308], [938, 2330], [940, 2362], [958, 2382], [788, 2372], [760, 2384], [874, 2306], [812, 2322], [972, 2354], [992, 2360], [756, 2340], [820, 2306], [1000, 2390], [986, 2398], [738, 2392]]);
   // Hohgrat
-  const y2 = punto(K.fin).y; pon(ref, P2.x, P2.z - 14.4, 0, H(P2.x, P2.z - 14.4) + .05); solido(P2.x, P2.z - 14.4, 6.2, 4.2, 0); letrero('Hohgrat', P2.x - 22, P2.z - 6.4, 0, y2 + .42); letrero('Hohgrat', P2.x + 22, P2.z - 6.4, 0, y2 + .42);
+  const y2 = punto(K.fin).y; pon(ref, P2.x, P2.z - 14.4, 0, H(P2.x, P2.z - 14.4) + .05); solido(P2.x, P2.z - 14.4, 6.2, 4.2, 0); letrero(cosasM, 'Hohgrat', P2.x - 22, P2.z - 6.4, 0, y2 + .42); letrero(cosasM, 'Hohgrat', P2.x + 22, P2.z - 6.4, 0, y2 + .42);
   for (const [n, x, z, f, a, b] of [['chaletC', 7168, 2536, Math.PI + .3, 3.9, 3.4], ['chaletA', 7034, 2530, -.4, 4.7, 3.9]]) { pon(C(n), x, z, f, undefined, E); solido(x, z, a * E, b * E, f); }
   for (const [x, z] of [[P2.x - 14, P2.z - 7], [P2.x + 14, P2.z - 7], [P2.x + 18, P2.z - 24], [7060, 2520], [7150, 2548]]) { pon(Q('farola'), x, z, 0, suelo(x, z)); redondo(x, z, .15); }
   for (const [x, z, e] of [[7012, 2466, 2.2], [7006, 2472, 1.3], [7018, 2460, 1], [7204, 2492, 1.8], [7210, 2499, 1.1], [7226, 2530, 2.4], [6990, 2540, 1.6]]) { pon(Q('roca'), x, z, azar() * 6, H(x, z) - .2 * e, e); redondo(x, z, e * .95); } pon(Q('banca'), P2.x + 9, P2.z - 6.3, 0, suelo(P2.x + 9, P2.z - 6.3)); pon(Q('trineo'), 7160, 2543, .3);
@@ -35,7 +33,7 @@ export async function prepara() {
   vereda(0, [[P1.x - 26, P1.z - 9], [P1.x + 30, P1.z - 9]], 6); vereda(0, [[P1.x, P1.z - 14], [858, 2392], [866, 2384]], 4); vereda(0, [[866, 2378]], 13); vereda(0, [[866, 2378], [840, 2372], [815, 2362], [792, 2364], [764, 2376]], 2.6); vereda(0, [[866, 2378], [858, 2358], [846, 2340], [836, 2316]], 2.4); vereda(0, [[866, 2378], [890, 2366], [912, 2348], [922, 2338]], 3.2); vereda(0, [[890, 2368], [920, 2374], [946, 2370], [962, 2364]], 2.4); vereda(0, [[858, 2394], [830, 2396], [806, 2393], [776, 2396]], 2.2); vereda(0, [[866, 2384], [894, 2392], [936, 2396]], 2.2); vereda(0, [[852, 2350], [870, 2336], [888, 2328]], 1.8);
   vereda(1, [[P2.x - 26, P2.z - 9], [P2.x + 26, P2.z - 9]], 5); vereda(1, [[P2.x + 14, P2.z - 10], [7150, 2550], [7164, 2542]], 2); vereda(1, [[P2.x - 14, P2.z - 10], [7070, 2540], [7042, 2534]], 2);
   // señales de velocidad
-  for (const [s, , v] of LIMITES.slice(1)) { const p = punto(s, V3(), 3.6), o = pon(Q('disco'), p.x, p.z, -rumbo(s), H(p.x, p.z)); const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'); g.fillStyle = '#f8f5ec'; g.fillRect(0, 0, 128, 128); g.fillStyle = '#111'; g.font = '700 84px "Josefin Sans", Futura, sans-serif'; g.textAlign = 'center'; g.fillText(v, 64, 94); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const m = new THREE.Mesh(new THREE.CircleGeometry(.43, 24), new THREE.MeshStandardMaterial({ map: t })); m.position.set(-.045, 2.7, 0); m.rotation.y = -h; o.add(m); m.updateMatrixWorld(true); }
+  senales(Q('disco'));
   // gente
   const G1 = [['anselmo', P1.x + 4, P1.z - 5, -h, 1], ['elsa', 919, 2352, -h, .97], ['bruno', 846, 2354, -.6, 1.05], ['nico', 895, 2389.4, 2.6, .74], ['matteo', P2.x + 3.2, P2.z - 7.9, -h, 1.02], ['vecina', 812, 2366, -.8, .96]]; for (const [n, x, z, f, e] of G1) { gente[n] = new Persona(n, e).pon(x, suelo(x, z), z, f); }
   perro = new Bicho('perro'); perro.g.position.set(7196, H(7196, 2497), 2497); perro.g.scale.setScalar(1.12); for (let i = 0; i < 4; i++) { const v = new Bicho('vaca'), s = K.vacas + [0, 2.6, -2.2, 9][i], l = [-.3, 1.1, .9, 7][i]; punto(s, v.g.position, l); v.l0 = l; v.s = s; v.l = l; v.yaw = [1.4, 1.9, -1.2, .4][i]; vacas.push(v); }
@@ -74,9 +72,8 @@ export function portada() {
   tren.s = K.via0 + 20; tren.v = 6; tren.acel = .35; J.animo = 100; G.hora.value = .15; clima.nub = .5;
   J.cine = t => { if (tren.s > K.via1 - 6) { tren.s = K.via0 + 20; J.negro = 1; } J.negro = J.modo === 'titulo' ? hacia(J.negro, tren.s > K.via1 - 24 ? 1 : 0, 2.2, .02) : J.negro; tren.v = 6; const a = Math.sin(t * .05) * .5 + .5, p = punto(K.via0 + 215, V3(), 82 + a * 14); p.y = Math.max(H(p.x, p.z) + 6, punto(K.via0 + 190).y - 9 + a * 5); J.sCine = tren.s; J.radioCine = 60; J.focoCine = c1.position; const m = punto(lerp(K.via0 + 150, tren.s, .5), V3(), 0, -6); return { p, m, f: 42 }; };
   const va = async e => { S.enciende(); S.musica('titulo', .5); $('#portada').style.pointerEvents = 'none'; await funde(1, .8); $('#portada').style.pointerEvents = ''; J.sCine = null; tren.v = 0; tren.acel = 0; const g = guarda.lee(); if (!e) { guarda.pon({ etapa: 0, postales: [] }); tengo.clear(); POST.forEach(p => p.o.visible = p.c.on = true); cuenta(); } J.cine = null; if (e >= 2) llegada(true); else if (e === 1) { subirTodos(); acor.visible = false; maneja(); } else inicio(); };
-  $('#verAnim').onclick = async () => { S.enciende(); $('#portada').style.pointerEvents = 'none'; await funde(1, .5); setTimeout(() => funde(0, .5)); await pelicula(J, C.M, funde); $('#portada').style.pointerEvents = ''; portada(); }; $('#jugar').onclick = () => va(0); $('#continuar').onclick = () => va(guarda.lee().etapa || 0); S.musica('titulo', .5);
+  $('#jugar').onclick = () => va(0); $('#viaje2').onclick = async () => { S.enciende(); $('#portada').style.pointerEvents = 'none'; await funde(1, .7); cruce(); }; $('#continuar').onclick = () => va(guarda.lee().etapa || 0); S.musica('titulo', .5);
 }
-const toma = (de, a, s, m0, m1, f = 42) => { const t0 = J.t; J.cine = t => { const k = suave(0, 1, (t - t0) / s) * .6 + clamp((t - t0) / s) * .4; return { p: V3().lerpVectors(de, a, k), m: V3().lerpVectors(m0, m1 || m0, k), f }; }; J.focoCine = m0; };
 /* ---------- 1. Edelmatt ---------- */
 async function inicio() {
   document.body.classList.remove('titulo'); J.modo = 'cine'; tren.s = 330; tren.girado = 0; tren.freno = 1; J.zona = Z1; const y = punto(330).y; J.radioCine = 70;
@@ -99,12 +96,6 @@ async function inicio() {
 function subirTodos() { const pas = 1.3875, x = i => -5.55 + (i + .5) * pas; for (const [n, i, z] of [['elsa', 5, .82], ['nico', 5, -.82], ['bruno', 4, -.82]]) { const p = gente[n], s = i % 2 ? 1 : -1; c1.add(p.g); p.abordo = true; p.fuera = false; p.g.visible = true; p.pose = 'sentado'; p.mira = null; p.pon(x(i) - .1 * s, 1.74 - .74 * p.g.scale.y, z, s > 0 ? Math.PI : 0); } }
 /* ---------- 2. El viaje ---------- */
 let al = null;
-/** Primer arranque: seis pasos cortitos. Si sales de la cabina o el tren ya camina, se salta. */
-async function arranca() {
-  const ya = () => J.cam !== 1 || tren.v > 1.5, P = [['horno', 'caldera', 'Abre la puerta del horno', () => C.M.horno], ['carbon', 'carbon', 'Echa carbón al fuego', () => C.M.paladas > 0], ['marcha', 'conducir', 'Pon la marcha adelante: sube la palanca verde', () => tren.marcha === 1], ['freno', null, 'Suelta el freno: baja la palanca amarilla', () => C.M.freno < .1], ['vapor', null, 'Dale vapor: sube la palanca roja', () => tren.v > 1.5]];
-  for (const [n, v, txt, ok] of P) { if (ya() || ok()) continue; if (v) { await espera(n === 'marcha' ? 2.1 : 0); if (ya()) break; C.vista(v); } meta(txt); pide(n); await hasta(() => ok() || ya()); }
-  if (J.cam !== 1 && tren.v < 1.5) { pide('vapor'); aviso(TACTIL ? 'Sube la palanca de vapor' : 'Mantén la flecha arriba para dar vapor', 5); await hasta(() => tren.v > 1.5); } pide(null); meta('Lleva el tren a Hohgrat');
-}
 async function maneja(desde) {
   document.body.classList.remove('titulo'); guarda.pon({ etapa: 1 }); ponMarca(null); if (!desde) { tren.s = 330; tren.v = 0; J.animo = 100; G.hora.value = .15; } Object.assign(C.M, { emerg: 0, purga: 0, iny: 0, tiro: 0, horno: 0 }, desde ? { freno: 0, fuego: Math.max(.7, C.M.fuego), agua: Math.max(.6, C.M.agua), presion: Math.max(.85, C.M.presion) } : { freno: 1, fuego: .45, agua: .7, presion: .66, ventana: 0, faro: 0, luz: 0, calor: 0, limpia: 0, radio: 1, paladas: 0 }); tren.marcha = desde ? 1 : 0; aTren(desde ? J.cam : 1); pide(null); J.quieto = false; J.cine = null; S.musica('viaje', .34); funde(0, .8);
   if (!desde) {
@@ -159,8 +150,13 @@ async function llegada(cont) {
   await funde(1, .7); const el = gente.elsa, ma = gente.matteo, dx = P2.x, dz = P2.z - 9.2; el.va = null; el.pon(dx - 1.6, suelo(dx - 1.6, dz + 1.9), dz + 1.9, .7); ma.fuera = false; ma.pon(dx + .3, suelo(dx + .3, dz), dz, Math.PI + .6); J.radioCine = 16; toma(V3(dx + 5.2, suelo(dx, dz) + 1.7, dz + 5.4), V3(dx + 4.0, suelo(dx, dz) + 1.65, dz + 4.4), 14, V3(dx - .5, suelo(dx, dz) + 1.15, dz + .8), null, 36); await funde(0, .8); await di('matteo', '¿Elsa? ¿Eres tú?'); el.vel = 1.6; el.va = V3(dx - .28, 0, dz + .42); ma.yaw = Math.PI + .7; await hasta(() => !el.va); el.yaw = .7; el.pose = 'abraza'; ma.pose = 'abraza'; await di('elsa', 'Veinte años, tonto. ¡Veinte años!'); await di('matteo', 'Tomás me decía: “Algún día llegará un tren con mi gorra”. Y mira… llegó.');
   await funde(1, .8); J.cine = null; J.radioCine = 60; J.sCine = tren.s; const f = punto(tren.s + 16, V3(), 15); toma(V3(f.x, y + 5, f.z + 4), V3(f.x + 9, y + 15, f.z + 15), 13, V3(P2.x + 2, y + 5, P2.z - 4), V3(P2.x + 8, y + 11, P2.z - 30), 48); await funde(0, 1); await franja('El abuelo nunca llegó a España.', 3); await franja('Pero su tren sí va a llegar.', 3.4); final();
 }
+/** Viaje de noche a Francia: la animación, y al terminar se carga el otro país. */
+async function cruce() {
+  subirTodos(); gente.elsa.abordo = false; for (const n in gente) gente[n].fuera = !gente[n].abordo; gente.elsa.g.visible = false; sigue = false; perro.fuera = true; J.cine = null; J.sCine = null; J.modo = 'titulo'; J.quieto = true; ponMarca(null); meta(''); document.body.classList.remove('pie', 'tren', 'titulo'); heroe.g.visible = false;
+  setTimeout(() => funde(0, .6)); await pelicula(J, C.M, funde, espera, franja, ['Esa misma noche, el tren cruzó la frontera…', 'entre rayos, túneles y montañas.', 'Y al otro lado, los esperaba Francia.']); guarda.pon({ mundo: 'fr', llega: 1 }); try { history.replaceState(null, '', '#francia'); } catch { } location.reload();
+}
 function final() {
-  const est = n => '★'.repeat(n) + '☆'.repeat(3 - n); $('#final ul').innerHTML = [['Pasajeros contentos', est(J.estAni)], ['Parada en la estación', est(J.estPar)], ['Postales', `${tengo.size} de ${POST.length}`], ['Amigo nuevo', nombreP]].map(([a, b]) => `<li><span>${a}</span><b>${b}</b></li>`).join(''); $('#final p').textContent = 'Próxima parada: Francia (todavía la estoy construyendo).'; $('#final').classList.add('on'); S.fx.logro(); guarda.pon({ etapa: 2 });
+  const est = n => '★'.repeat(n) + '☆'.repeat(3 - n); $('#final ul').innerHTML = [['Pasajeros contentos', est(J.estAni)], ['Parada en la estación', est(J.estPar)], ['Postales', `${tengo.size} de ${POST.length}`], ['Amigo nuevo', nombreP]].map(([a, b]) => `<li><span>${a}</span><b>${b}</b></li>`).join(''); $('#final p').textContent = 'Próxima parada: Francia. Hay que cruzar la frontera de noche.'; $('#sigue').hidden = false; $('#sigue').onclick = async () => { $('#final').classList.remove('on'); await funde(1, .7); cruce(); }; $('#final').classList.add('on'); S.fx.logro(); guarda.pon({ etapa: 2 });
   $('#explora').onclick = async () => { $('#final').classList.remove('on'); J.cine = null; J.sCine = null; gente.elsa.pose = gente.matteo.pose = null; aPie(P2.x + 5, P2.z - 6.5, Math.PI / 2); S.musica('titulo', .25); sigue = true; J.quieto = false; meta(tengo.size < POST.length ? 'Explora y busca postales' : 'Explora Hohgrat'); ponMarca(null); J.fin = true; };
   J.termino = true;
 }

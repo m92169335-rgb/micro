@@ -1,5 +1,5 @@
 // La vía: riel, balasto, viaducto, túnel, galería, andenes y postes.
-import { THREE, escena, via, mat, pinta, uvCaja, conSol, clamp, lerp, suave, azar, V3, G } from './nucleo.js';
+import { FR, THREE, escena, via, mat, pinta, uvCaja, conSol, clamp, lerp, suave, azar, V3, G } from './nucleo.js';
 import { mergeGeometries } from './lib/extras.js';
 import { H, bocas, bocasY } from './mundo.js';
 const P = via.p, S = [0]; for (let i = 1; i < P.length; i++) S.push(S[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][2] - P[i - 1][2]));
@@ -23,8 +23,8 @@ const T = 160, dur = pinta(uvCaja(new THREE.BoxGeometry(.24, .16, 2.1)), '#5b423
 for (let a = 0; a < LARGO - 1; a += T) {
   const b = Math.min(LARGO, a + T), r = [];
   for (const l of [-.56, .56]) { r.push(pinta(barre(a, b, 4, [[l - .07, -.16], [l - .035, -.12], [l - .035, 0], [l + .035, 0], [l + .035, -.12], [l + .07, -.16]]), '#7d7f84')); }
-  mete(mergeGeometries(r), 'metal', a, b, 700); mete(pinta(barre(a, b, 4, [[-2.5, -.75], [-1.45, -.23], [1.45, -.23], [2.5, -.75]]), '#aeb0b4'), 'balasto', a, b, 900);
-  mete(pinta(barre(a, b, 4, [[-2.6, -.72], [-2.1, -.42], [-1.35, -.2], [-1.2, -.22]]), '#eef4fa'), 'nieve', a, b, 700); mete(pinta(barre(a, b, 4, [[1.2, -.22], [1.35, -.2], [2.1, -.42], [2.6, -.72]]), '#eef4fa'), 'nieve', a, b, 700);
+  mete(mergeGeometries(r), 'metal', a, b, 700); mete(pinta(barre(a, b, 4, [[-2.5, -.75], [-1.45, -.23], [1.45, -.23], [2.5, -.75]]), FR ? '#c9bda6' : '#aeb0b4'), 'balasto', a, b, 900);
+  if (!FR) mete(pinta(barre(a, b, 4, [[-2.6, -.72], [-2.1, -.42], [-1.35, -.2], [-1.2, -.22]]), '#eef4fa'), 'nieve', a, b, 700); if (!FR) mete(pinta(barre(a, b, 4, [[1.2, -.22], [1.35, -.2], [2.1, -.42], [2.6, -.72]]), '#eef4fa'), 'nieve', a, b, 700);
   const n = Math.floor((b - a) / .72), im = new THREE.InstancedMesh(dur, mat('madera'), n); for (let i = 0; i < n; i++) { const s = a + i * .72; im.setMatrixAt(i, M.compose(punto(s, V3(), 0, -.23), Q.setFromAxisAngle(Y, -rumbo(s)), E1)); } im.receiveShadow = true; im.computeBoundingSphere(); escena.add(im); trozos.push([im, a, b, 230]);
 }
 export function trozosVisibles(s) { for (const [o, a, b, v] of trozos) o.visible = s > a - v && s < b + v; }
@@ -49,7 +49,7 @@ export function trozosVisibles(s) { for (const [o, a, b, v] of trozos) o.visible
   }
   mete(mergeGeometries(g), 'piedra', 0, 0, 1e9, true);
   const l = []; for (const z of [-1, 1]) l.push(pinta(barre(a, K.via1 + 6, 4, [[z * 2.72 - .22, -.95], [z * 2.72 - .22, .32], [z * 2.72 + .22, .32], [z * 2.72 + .22, -.95]]), '#b3a796')); mete(mergeGeometries(l), 'piedra', 0, 0, 1e9, true);
-  for (const z of [-1, 1]) nv.push(pinta(barre(a, K.via1 + 6, 4, [[z * 2.72 - .27, .3], [z * 2.72 - .2, .46], [z * 2.72, .52], [z * 2.72 + .2, .46], [z * 2.72 + .27, .3]]), '#f1f6fb')); mete(mergeGeometries(nv), 'nieve', 0, 0);
+  if (!FR) { for (const z of [-1, 1]) nv.push(pinta(barre(a, K.via1 + 6, 4, [[z * 2.72 - .27, .3], [z * 2.72 - .2, .46], [z * 2.72, .52], [z * 2.72 + .2, .46], [z * 2.72 + .27, .3]]), '#f1f6fb')); mete(mergeGeometries(nv), 'nieve', 0, 0); }
 }
 /* ---------- túnel ---------- */
 const HERR = []; for (let i = 0; i <= 14; i++) { const w = Math.PI * i / 14; HERR.push([-Math.cos(w) * 3, 3.1 + Math.sin(w) * 3]); } HERR.unshift([-3, -.7]); HERR.push([3, -.7]);
@@ -69,11 +69,11 @@ export const uTren = { value: 0 };
     for (let k = 0; k < 15; k++) { const w = Math.PI * (k + .5) / 15, c = k === 7, b = new THREE.BoxGeometry(c ? 1.25 : .85, .66, c ? 2.1 : 1.85); b.rotateZ(w); b.translate(Math.cos(w) * (3.42 + (c ? .1 : 0)), 3.1 + Math.sin(w) * (3.42 + (c ? .1 : 0)), 0); g.push(pinta(uvCaja(b), k % 2 ? '#b9ae9e' : '#c9beae')); }
     for (const x of [-4.3, 4.3]) { const b = new THREE.BoxGeometry(1.3, 11.4, 2.1); b.translate(x, 3.3, 0); g.push(pinta(uvCaja(b), '#b1a696')); } { const b = new THREE.BoxGeometry(15, .55, 2.2); b.translate(0, 9.5, 0); g.push(pinta(uvCaja(b), '#c2b7a6')); }
     M.compose(p, Q.setFromAxisAngle(Y, -r + Math.PI / 2), E1); mete(mergeGeometries(g).applyMatrix4(M), 'piedra', 0, 0, 1e9, true);
-    const n = new THREE.CapsuleGeometry(.75, 13.6, 6, 14).rotateZ(Math.PI / 2).scale(1, .75, 1.5).translate(0, 10, 0); mete(pinta(uvCaja(n), '#f1f6fb').applyMatrix4(M), 'nieve', 0, 0);
+    const n = new THREE.CapsuleGeometry(.75, 13.6, 6, 14).rotateZ(Math.PI / 2).scale(1, .75, 1.5).translate(0, 10, 0); if (!FR) mete(pinta(uvCaja(n), '#f1f6fb').applyMatrix4(M), 'nieve', 0, 0);
   });
 }
 /* ---------- galería contra avalanchas ---------- */
-{
+if (!FR) {
   const a = K.gal0, b = K.gal1, g = [pinta(barre(a, b, 4, [[-3.4, -1.5], [-3.4, 5.4], [-4.4, 5.4]], {}), '#9d9384'), pinta(barre(a, b, 4, [[-3.4, -1.5], [-3.4, 5.4]], { dentro: true }), '#8f8678'), pinta(barre(a, b, 4, [[-14, 7.6], [-3.6, 6.1], [3.9, 5.3], [3.9, 4.7], [-3.5, 5.3]], {}), '#8d8375'), pinta(barre(a, b, 4, [[-14, 7.6], [-3.6, 6.1], [3.9, 5.3], [3.9, 4.7], [-3.5, 5.3]], { dentro: true }), '#8d8375')];
   for (let s = a + .6; s <= b; s += 6.95) for (const [x, w] of [[3.2, .75]]) { const c = new THREE.BoxGeometry(w, 7, w); c.applyMatrix4(M.compose(punto(s, V3(), x, 1.4), Q.setFromAxisAngle(Y, -rumbo(s)), E1)); g.push(pinta(uvCaja(c), '#b1a696')); }
   mete(mergeGeometries(g), 'piedra', 0, 0, 1e9, true); mete(pinta(barre(a - .3, b + .3, 4, [[-26, 12.5], [-15, 9.2], [-3.6, 7.0], [3.6, 6.1], [4.15, 5.7], [4.0, 5.2]]), '#f1f6fb'), 'nieve', 0, 0, 1e9, true);
@@ -83,15 +83,17 @@ export const ANDENES = [{ s0: 268, s1: 372, a: 1.62, b: 7.4, y: .42 }, { s0: K.f
 for (const A of ANDENES) {
   const c = (A.s0 + A.s1) / 2, l = A.s1 - A.s0, w = A.b - A.a, g = []; M.compose(punto(c, V3(), -(A.a + A.b) / 2, 0), Q.setFromAxisAngle(Y, -rumbo(c)), E1);
   let b = new THREE.BoxGeometry(l, 2.4, w); b.translate(0, A.y - 1.26, 0); g.push(pinta(uvCaja(b), '#8f877b')); b = new THREE.BoxGeometry(l, .12, .5); b.translate(0, A.y - .06, w / 2 - .2); g.push(pinta(uvCaja(b), '#d8d0c0')); mete(mergeGeometries(g).applyMatrix4(M), 'piedra', 0, 0);
-  b = new THREE.BoxGeometry(l - .2, .1, w - .75); b.translate(0, A.y - .035, -.36); mete(pinta(uvCaja(b), '#e9f0f7').applyMatrix4(M), 'nieve', 0, 0);
+  b = new THREE.BoxGeometry(l - .2, .1, w - .75); b.translate(0, A.y - .035, -.36); mete(pinta(uvCaja(b), FR ? '#d6c7aa' : '#e9f0f7').applyMatrix4(M), FR ? 'piedra' : 'nieve', 0, 0);
 }
 /* ---------- postes de telégrafo ---------- */
 {
   const l = [], ca = []; let ant = null;
   for (let s = 40; s < LARGO - 20; s += 46) {
-    if (s > K.via0 - 12 && s < K.tun1 + 10 || s > K.gal0 - 20 && s < K.gal1 + 20 || ANDENES.some(A => s > A.s0 - 8 && s < A.s1 + 8)) { ant = null; continue; }
+    if (FR && s > K.via0 - 12 && s < K.via1 + 12 || FR && s > K.tun0 - 10 && s < K.tun1 + 10 || !FR && s > K.via0 - 12 && s < K.tun1 + 10 || s > K.gal0 - 20 && s < K.gal1 + 20 || ANDENES.some(A => s > A.s0 - 8 && s < A.s1 + 8)) { ant = null; continue; }
     const p = punto(s, V3(), 4.6), y = H(p.x, p.z), r = -rumbo(s), g = [new THREE.CylinderGeometry(.09, .13, 7.4, 7).translate(0, 3.2, 0), new THREE.BoxGeometry(.1, .12, 1.7).translate(0, 6.3, 0), new THREE.BoxGeometry(.1, .12, 1.3).translate(0, 5.8, 0)].map(q => pinta(uvCaja(q), '#4d3a2b')); const G2 = mergeGeometries(g); G2.applyMatrix4(M.compose(V3(p.x, y, p.z), Q.setFromAxisAngle(Y, r), E1)); l.push(G2);
     const pts = [[-.75, 6.42], [.75, 6.42], [-.55, 5.92], [.55, 5.92]].map(([z, h]) => V3(0, h, z).applyMatrix4(M)); if (ant) pts.forEach((b, k) => { const a = ant[k]; let c = a; for (let i = 1; i <= 8; i++) { const t = i / 8, d = a.clone().lerp(b, t); d.y -= Math.sin(t * Math.PI) * .55; ca.push(c.x, c.y, c.z, d.x, d.y, d.z); c = d; } }); ant = pts;
   }
   mete(mergeGeometries(l), 'madera', 0, 0, 1e9, true); const g = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(ca, 3)); escena.add(new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: 0x15181c, transparent: true, opacity: .55 })));
 }
+/* ---------- río de Francia ---------- */
+if (FR) { const R = via.rio, p = [], ix = []; R.forEach(([x, y, z], i) => { const a = R[Math.max(0, i - 1)], b = R[Math.min(R.length - 1, i + 1)], r = Math.atan2(b[2] - a[2], b[0] - a[0]); for (const l of [-21, 21]) p.push(x - Math.sin(r) * l, y - .9, z + Math.cos(r) * l); if (i) { const k = i * 2; ix.push(k - 2, k - 1, k, k - 1, k + 1, k); } }); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setIndex(ix); g.computeVertexNormals(); if (g.attributes.normal.getY(0) < 0) g.setIndex(ix.reverse()), g.computeVertexNormals(); mete(g, 'agua', 0, 0); }

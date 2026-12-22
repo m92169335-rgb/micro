@@ -1,5 +1,5 @@
 // Sonido: muestras propias del tren (herramientas/sonidos.py), efectos hechos en el momento y música de Kevin MacLeod.
-import { clamp, G } from './nucleo.js';
+import { FR, clamp, G } from './nucleo.js';
 let A, mas, ruido, sil = false; export const son = { vol: 1 }; const pistas = {}, bucle = {}, buf = {}, vueltas = {}; let busT, busC, filT, ecoT, ecoV, sil0 = null;
 export function enciende() {
   if (A) { A.resume(); return; } const C = window.AudioContext || window.webkitAudioContext; if (!C) return; A = new C(); mas = A.createGain(); mas.gain.value = sil ? 0 : 1; const cp = A.createDynamicsCompressor(); mas.connect(cp).connect(A.destination);
@@ -11,7 +11,7 @@ export function enciende() {
   const con = A.createConvolver(), h = A.createBuffer(2, A.sampleRate * 2.4, A.sampleRate); for (let c = 0; c < 2; c++) { const q = h.getChannelData(c); let l = 0; for (let i = 0; i < q.length; i++) { const u = i / q.length; l += ((Math.random() * 2 - 1) - l) * (.5 - .4 * u); q[i] = l * (1 - u) ** 3.2; } } con.buffer = h; ecoT = A.createGain(); ecoT.gain.value = 0; filT.connect(ecoT); busC.connect(ecoT); ecoT.connect(con).connect(mas);
   const va = A.createDelay(2), vg = A.createGain(); va.delayTime.value = .9; vg.gain.value = .2; ecoV = A.createGain(); ecoV.connect(va).connect(vg).connect(mas); // eco de la montaña
   carga();
-  for (const n of ['titulo', 'viaje', 'acordeon', 'carta']) { const e = new Audio(`./musica/${n}.mp3`); e.loop = true; e.preload = 'auto'; e.crossOrigin = 'anonymous'; const g = A.createGain(); g.gain.value = 0; A.createMediaElementSource(e).connect(g).connect(mas); pistas[n] = { e, g }; }
+  for (const n of FR ? ['acordeon', 'fr_viaje', 'fr_fiesta', 'carta'] : ['titulo', 'viaje', 'acordeon', 'carta']) { const e = new Audio(`./musica/${n}.mp3`); e.loop = true; e.preload = 'auto'; e.crossOrigin = 'anonymous'; const g = A.createGain(); g.gain.value = 0; A.createMediaElementSource(e).connect(g).connect(mas); pistas[n] = { e, g }; }
 }
 export function musica(n, vol = .5) { if (!A) { musica.pend = [n, vol]; return; } for (const k in pistas) { const p = pistas[k], v = k === n ? vol : 0; p.g.gain.cancelScheduledValues(A.currentTime); p.g.gain.setTargetAtTime(v, A.currentTime, v ? .8 : .6); if (v) p.e.play().catch(() => { }); else setTimeout(() => { if (p.g.gain.value < .02) p.e.pause(); }, 3200); } }
 export const mudo = m => { sil = m; if (mas) mas.gain.setTargetAtTime(m ? 0 : 1, A.currentTime, .05); };
@@ -25,7 +25,7 @@ export const fx = {
   chuf: (k, n, v) => { const q = clamp(v / 20); fx.uno('chuf' + (n * 7 + (n >> 2)) % 4, (n % 4 ? .8 : 1) * (.22 + .85 * k), .94 + q * .22 - k * .05, 1.15 - q * .72, busT); },
   clac: (k, n) => { fx.uno('junta' + n % 2, .5 * k, .92 + Math.random() * .1, 0, busT); }, tabla: () => { soplo(260, 1.4, .07, .07); soplo(900, 1, .03, .03); }, paso: () => { soplo(1500 + Math.random() * 700, .8, .11, .055); soplo(420, 1, .08, .05); },
   campana: () => fx.uno('campana', .5, 1, 0, busT), iglesia: () => { for (const [f, v, d] of [[196, .1, 4], [392, .06, 3], [470, .05, 2.2], [588, .03, 2]]) nota(f, d, v); },
-  cencerro: () => { nota(820 + Math.random() * 90, .35, .035, 'triangle'); nota(1330, .2, .015, 'triangle'); }, muu: () => { const o = nota(150, 1.3, .1, 'sawtooth', .15, 108); if (o) nota(300, 1.2, .03, 'triangle', .15, 214); },
+  cencerro: () => { nota(820 + Math.random() * 90, .35, .035, 'triangle'); nota(1330, .2, .015, 'triangle'); }, bee: (f = 1) => { const T = 300 * f * (.9 + Math.random() * .25); for (let i = 0; i < 7; i++) nota(T * (i % 2 ? 1.06 : .97), .11, .05, 'sawtooth', .02, T * .96, i * .075); soplo(900 * f, 2, .5, .03); }, muu: () => { const o = nota(150, 1.3, .1, 'sawtooth', .15, 108); if (o) nota(300, 1.2, .03, 'triangle', .15, 214); },
   ladra: () => { for (const r of [0, .24]) { nota(330, .13, .16, 'sawtooth', .008, 135, r); nota(210, .15, .14, 'square', .008, 95, r); } soplo(800, 1, .12, .12); },
   toma: () => { [784, 988, 1175].forEach((f, i) => nota(f, .4, .07, 'triangle', .01, 0, i * .08)); }, logro: () => { [523, 659, 784, 1046].forEach((f, i) => nota(f, .7, .08, 'triangle', .01, 0, i * .12)); }, clic: () => nota(520, .07, .04, 'triangle'), cava: () => soplo(900 + Math.random() * 500, .7, .16, .12), susto: () => { nota(420, .4, .05, 'triangle', .02, 250); }, trueno: (v = .9) => { if (buf.trueno) fx.uno('trueno', v, 1, 0, mas); else soplo(90, .4, 3.5, .9, 'lowpass', .5); }, carga: () => soplo(3000, .5, .6, .08, 'highpass', .02),
 };
