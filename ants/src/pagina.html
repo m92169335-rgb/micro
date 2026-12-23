@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><title>ANTS</title><meta name="claude:search" content="ANTS es un juego 3D de aventura en tercera persona. Controlas una hormiga realista que camina, corre, salta y trepa troncos, rocas, hojas y hongos en un bosque gigante para encontrar cinco gotas de miel. Se juega con teclado y mouse, control de Xbox o pantalla táctil."><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<style>
+*{box-sizing:border-box;margin:0;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;background:#17130d;color:#f6ead6;font-family:"Avenir Next","Segoe UI",system-ui,sans-serif}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+#carga{position:fixed;inset:0;display:grid;place-content:center;gap:14px;background:#17130d;text-align:center;z-index:9}#carga div{width:220px;height:3px;background:#3b3022}#carga i{display:block;height:100%;width:3%;background:#e89a2c;transition:width .3s}#carga p{color:#c9b797}
+#menu{position:fixed;inset:0;display:none;align-items:flex-end;padding:max(6vh,28px) max(6vw,24px);background:linear-gradient(75deg,rgba(18,13,7,.86),rgba(18,13,7,.25) 55%,transparent)}
+.listo #menu{display:flex}.jugando #menu{display:none}
+h1{font-size:clamp(64px,13vw,168px);line-height:.85;letter-spacing:-.045em;font-weight:800}#menu p{margin:18px 0 22px;max-width:34ch;font-size:18px;line-height:1.45;color:#e6d5b8}
+button{font:inherit;color:inherit;border:0;cursor:pointer}#jugar{background:#e89a2c;color:#1d1305;font-weight:700;font-size:19px;padding:14px 38px;border-radius:6px}#jugar:hover{background:#ffb24a}#jugar:focus-visible{outline:3px solid #fff;outline-offset:3px}
+dl{display:grid;grid-template-columns:auto auto;gap:5px 22px;width:max-content;margin-top:26px;font-size:15px}dt{color:#c9b797}.tactil dl{display:none}
+#gotas,#toque,#palanca{display:none}.jugando #gotas{display:block;position:fixed;top:max(18px,env(safe-area-inset-top));left:max(22px,env(safe-area-inset-left));font-size:18px;text-shadow:0 1px 6px #000}#gotas b{color:#ffb84d;font-size:24px}
+#fin{position:fixed;left:50%;top:22%;transform:translateX(-50%);opacity:0;transition:opacity .8s;text-align:center;font-size:clamp(22px,4vw,38px);font-weight:700;text-shadow:0 2px 16px #000;pointer-events:none;width:90%}#fin.on{opacity:1}
+.jugando.tactil #toque{display:block}#toque button{position:fixed;width:70px;height:70px;border-radius:50%;background:rgba(20,14,8,.5);border:1.5px solid rgba(246,234,214,.5);font-size:14px;touch-action:none}#toque button.on{background:#e89a2c;color:#1d1305}
+#bs{right:calc(26px + env(safe-area-inset-right));bottom:calc(30px + env(safe-area-inset-bottom));width:84px!important;height:84px!important}#bc{right:calc(122px + env(safe-area-inset-right));bottom:calc(24px + env(safe-area-inset-bottom))}#bm{right:calc(34px + env(safe-area-inset-right));bottom:calc(126px + env(safe-area-inset-bottom))}#bp{right:calc(18px + env(safe-area-inset-right));top:max(14px,env(safe-area-inset-top));width:60px!important;height:44px!important;border-radius:8px!important}
+.jugando #palanca.on{display:block;position:fixed;width:112px;height:112px;margin:-56px;border-radius:50%;border:1.5px solid rgba(246,234,214,.45);pointer-events:none}#palanca i{position:absolute;inset:32px;border-radius:50%;background:rgba(246,234,214,.55)}
+@media(max-height:560px){#menu{padding-block:18px}h1{font-size:min(13vw,24vh)}#menu p{margin:10px 0 14px;font-size:15px}#jugar{padding:11px 30px}dl{display:none}}
+</style></head><body>
+<div id="menu"><div><h1>ANTS</h1><p>Tu hormiguero quedó destruido. Explora el bosque, trepa lo que quieras y encuentra las 5 gotas de miel.</p><button id="jugar">Jugar</button>
+<dl><dt>Moverse</dt><dd>WASD o palanca izquierda</dd><dt>Mirar</dt><dd>Mouse o palanca derecha</dd><dt>Correr</dt><dd>Shift o RT</dd><dt>Saltar</dt><dd>Espacio o A</dd><dt>Morder</dt><dd>Clic o X</dd><dt>Trepar</dt><dd>Camina contra la superficie</dd><dt>Pausa · Volver al inicio</dt><dd>Esc · R</dd></dl></div></div>
+<div id="gotas">Miel <b>0</b> de 5</div><div id="fin">Encontraste toda la miel.<br>La colonia puede empezar de nuevo.</div>
+<div id="palanca"><i></i></div><div id="toque"><button id="bs">Saltar</button><button id="bc">Correr</button><button id="bm">Morder</button><button id="bp">Pausa</button></div>
+<div id="carga"><p>Entrando al bosque</p><div><i></i></div></div>
+<!--DATOS-->
+<script type="module">/*JUEGO*/</script></body></html>
