@@ -76,13 +76,15 @@ export function choque(p, r) {
 const ejeX = () => (tec.d || 0) - (tec.a || 0) + ctl.x, ejeY = () => (tec.w || 0) - (tec.s || 0) + ctl.y;
 function camina(dt) {
   let x = ejeX() + (tec.fd || 0) - (tec.fa || 0), y = ejeY() + (tec.fw || 0) - (tec.fs || 0); const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; } const quieto = J.quieto || J.cine || dg || heroe.pose; const m = quieto ? 0 : Math.min(l, 1);
-  const vm = m * (tec.sh || ctl.corre ? 5.6 : 2.7); vel = hacia(vel, vm, 9, dt);
+  const vm = m * (tec.sh || ctl.corre ? 5.6 : 2.7) * (J.vel || 1); vel = hacia(vel, vm, 9, dt);
   if (m > .05) { const an = Math.atan2(y, x) + ctl.yaw - Math.PI / 2 + Math.PI, dy = an - heroe.yaw; heroe.yaw += Math.atan2(Math.sin(dy), Math.cos(dy)) * (1 - Math.exp(-11 * dt)); }
   if (vel > .02) { pos.x += Math.cos(heroe.yaw) * vel * dt; pos.z -= Math.sin(heroe.yaw) * vel * dt; choque(pos, .32); const L = J.zona; if (L) { const cx = clamp(pos.x, L[0], L[2]), cz = clamp(pos.z, L[1], L[3]); if (cx !== pos.x || cz !== pos.z) { pos.x = cx; pos.z = cz; if (!(J.t < J.frio)) { J.frio = J.t + 6; aviso(FR ? 'Por allá ya no hay nada. Mejor quédate en el pueblo.' : 'Hace mucho frío por allá. Mejor quédate en el pueblo.', 2.4); } } } const p = Math.floor(heroe.f / Math.PI); if (p !== pasoN) { pasoN = p; S.fx.paso(); if (vel > 2) T.humo(V3(pos.x, pos.y + .05, pos.z), V3(0, .4, 0), .1, .5, .7, .25, 1.05, 0); } }
   const s = suelo(pos.x, pos.z); pos.y = hacia(pos.y, s, 14, dt); heroe.g.position.copy(pos); heroe.anima(dt, vel);
   let b = null, bd = 1e9; if (!quieto) for (const c of J.cosas) { if (!c.on) continue; const d = Math.hypot(c.p.x - pos.x, c.p.z - pos.z); if (d < (c.r || 2.3) && d < bd) { b = c; bd = d; } } if (b !== J.cerca) { J.cerca = b; const a = $('#accion'); a.style.display = b ? 'flex' : 'none'; if (b) a.querySelector('span').textContent = b.txt; } else if (quieto && $('#accion').style.display !== 'none') $('#accion').style.display = 'none';
   heroe.mira = b ? V3(b.p.x, b.p.y + .8, b.p.z) : null;
 }
+/** Modo desarrollador: vuela hacia donde miras y atraviesa todo. */
+function vuela(dt) { const x = clamp(ejeX() + (tec.fd || 0) - (tec.fa || 0), -1, 1), y = clamp(ejeY() + (tec.fw || 0) - (tec.fs || 0), -1, 1), a = ctl.yaw + Math.PI, c = Math.cos(ctl.pitch), s = Math.sin(a), k = Math.cos(a), v = J.quieto || J.cine || dg ? 0 : 22 * (J.vel || 1) * dt; pos.x += (k * y * c + s * x) * v; pos.z += (-s * y * c + k * x) * v; pos.y = Math.max(H(pos.x, pos.z) + .1, pos.y - Math.sin(ctl.pitch) * y * v); if (Math.hypot(x, y) > .1) { const d = a - Math.atan2(x, y) - heroe.yaw; heroe.yaw += Math.atan2(Math.sin(d), Math.cos(d)) * (1 - Math.exp(-9 * dt)); } vel = 0; heroe.g.position.copy(pos); heroe.anima(dt, 0); $('#accion').style.display = 'none'; J.cerca = null; }
 /** Agrega algo con lo que se puede interactuar. */
 export function cosa(p, txt, fn, r) { const c = { p, txt, fn, r, on: true }; J.cosas.push(c); return c; }
 /* ---------- cámaras ---------- */
@@ -146,7 +148,7 @@ function oye() {
 /* ---------- ciclo ---------- */
 export const porCuadro = []; J.aluMira = null;
 export function logica(dt) {
-  J.t += dt; G.tiempo.value = J.t; if (J.modo === 'tren') conduce(dt); else if (J.modo === 'pie') { tren.freF = 1; tren.v = 0; camina(dt); } else T.fisica(dt);
+  J.t += dt; G.tiempo.value = J.t; if (J.modo === 'tren') conduce(dt); else if (J.modo === 'pie') { tren.freF = 1; tren.v = 0; J.vuela ? vuela(dt) : camina(dt); } else T.fisica(dt);
   T.coloca(J.t); if (J.modo !== 'tren') { tren.fuerza = tren.marcha = 1; tren.resbala = tren.emerg = 0; } const s = tren.s; G.cueva.value = J.modo === 'pie' ? 0 : clamp(Math.min((s + 2 - K.tun0) / 10, (K.tun1 + 24 - s) / 14)); if (heroe.g.parent === T.loco) { heroe.g.visible = J.camV !== 1; heroe.anima(dt); }
   T.vapor(dt, 1); T.mueveHumo(dt, M.viento); for (const f of porCuadro) f(dt);
   if (dg) { if (dg.n < dg.texto.length) { dg.n = Math.min(dg.texto.length, dg.n + dt * 52); dD.querySelector('p').textContent = dg.texto.slice(0, dg.n | 0); } else if (dg.auto && J.t > dg.auto && !dg.op) { cierra(0); } } if (tAv && J.t > tAv) { tAv = 0; $('#aviso').classList.remove('on'); }
@@ -167,7 +169,7 @@ export function ajusta(m) {
   if (n0 !== calidad.n || p !== calidad.px || e !== calidad.eco) { medidas(); guarda.pon({ px: calidad.px, eco: calidad.eco }); }
 }
 function ciclo(ms) {
-  requestAnimationFrame(ciclo); if (J.manual) return; const real = (ms - ant) / 1000, dt = Math.min(.05, real); ant = ms; if (J.taller) { J.taller(dt); vista(dt); return; } if (J.pausa || document.hidden) return; logica(dt); vista(dt); oye();
+  requestAnimationFrame(ciclo); if (J.manual) return; const real = (ms - ant) / 1000, dt = Math.min(.05, real); ant = ms; if (J.taller) { J.taller(dt); vista(dt); return; } if (J.pausa || document.hidden) return; { const r = J.ritmo || 1; for (let i = 0; i < Math.max(1, r); i++) logica(dt * Math.min(1, r)); } vista(dt); oye();
   // Ajusta la nitidez a lo que aguanta el aparato: baja si va lento, y vuelve a subir. Nunca menos de un punto por píxel.
   // Los tirones sueltos (cargar, compilar) no cuentan: se usa el cuadro de en medio de cada tanda.
   tq.push(real); if (tq.length >= 60) { const m = tq.sort((x, y) => x - y)[30]; tq = []; if (J.t > 4) ajusta(m); }

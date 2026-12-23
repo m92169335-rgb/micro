@@ -59,7 +59,7 @@
 <script type="module">
 let ep = /^#mundo/.test(location.hash); if (!location.hash) try { ep = JSON.parse(localStorage.getItem('expreso1')).mundo === 'ep'; } catch { }
 if (ep) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = './epico/estilo.css'; document.head.append(l); document.body.innerHTML = '<canvas id="lienzo"></canvas><div id="ui"></div><div id="cargando"><b>El Último Expreso</b><div><i id="barra"></i></div><p>Preparando el mundo…</p></div>'; }
-import(ep ? './epico/juego.js' : './juego.js');
+import(ep ? './epico/juego.js' : './juego.js'); import('./dev.js');
 </script>
 </body>
 </html>
