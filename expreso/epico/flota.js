@@ -1,0 +1,16 @@
+// Coches: tres modelos de Blender por coche (completo, ligero y lejano), ruedas que giran y luces de freno.
+import * as M from './motor.js'; import { THREE, escena, camara } from './motor.js';
+const F = {}, Cc = new THREE.Color(), ORO = new THREE.Vector3(-.86, .5, 0).normalize(), Q = new THREE.Quaternion(), RM = new THREE.Matrix4(), CM = new THREE.Matrix4(), TOPE = 46;
+export const tiene = t => M.hay(t + '_l');
+const tanda = (L, tope) => L.map(({ m, g }) => { const I = new THREE.InstancedMesh(g, M.mat(m), tope); I.castShadow = !/faro|foco|vidrio/.test(m); I.receiveShadow = true; I.frustumCulled = false; I.count = 0; I.visible = false; I.lk = m === 'laca'; if (I.lk) I.setColorAt(0, Cc.set('#fff')); escena.add(I); return I; });
+export function prepara(t) { if (F[t]) return; if (!tiene(t)) { F[t] = { b: tanda(M.piezas(t), TOPE), n: 0 }; return; } const { cuerpo, rueda, ejes } = M.partesCoche(t); F[t] = { a: tanda(cuerpo, 14), r: tanda(rueda, 56), ejes, b: tanda(M.piezas(t + '_l'), TOPE), c: tanda(M.piezas(t + '_m'), TOPE), n: 0, nr: 0, na: 0, nc: 0 }; }
+const pinta = (T, i, m, c) => { for (const I of T) { I.setMatrixAt(i, m); if (I.lk) I.setColorAt(i, Cc.set(c)); } };
+/** L: [{ t, x, y, z, yaw, pi, ro, gi, st, c }] ya filtrados. Los más cercanos llevan el modelo completo. */
+export function pintaFlota(L) { const p = camara.position, q = M.calidad.n, Ra = [17, 30, 44][q], Na = [4, 8, 14][q]; for (const k in F) { const f = F[k]; f.n = f.na = f.nr = f.nc = 0; } for (const v of L) v.D = Math.hypot(v.x - p.x, v.y - p.y, v.z - p.z); L.sort((a, b) => a.D - b.D); let na = 0;
+  for (const v of L) { const f = F[v.t] || (prepara(v.t), F[v.t]), m = CM.copy(M.matriz(v.x, v.y, v.z, v.yaw, 1, 1, 1, v.pi || 0, v.ro || 0)); if (f.a && v.D < Ra && na < Na) { na++; pinta(f.a, f.na++, m, v.c); f.ejes.forEach((e, i) => { RM.copy(M.matriz(e.x, e.y, e.z, (e.z > 0 ? Math.PI : 0) + (i < 2 ? (v.st || 0) * .5 : 0), 1, 1, 1, (v.gi || 0) * (e.z > 0 ? 1 : -1))).premultiply(m); pinta(f.r, f.nr++, RM); }); } else if (f.c && v.D > 95) { if (f.nc < TOPE) pinta(f.c, f.nc++, m, v.c); } else if (f.n < TOPE) pinta(f.b, f.n++, m, v.c); }
+  for (const k in F) { const f = F[k]; for (const [T, n] of [[f.a, f.na], [f.r, f.nr], [f.b, f.n], [f.c, f.nc]]) if (T) for (const I of T) { I.count = n; I.visible = n > 0; if (n) { I.instanceMatrix.needsUpdate = true; if (I.instanceColor) I.instanceColor.needsUpdate = true; } } } }
+/** Volante y luces del coche que alguien maneja de cerca. */
+export function viste(v) { v.vol = v.o.getObjectByName(v.tipo + '_vol') || null; const R = []; v.o.traverse(o => { if (o.isMesh && o.userData.m === 'faroR') R.push(o); }); if (R.length) { const b = M.mat('faroR'), m = v.fr = b.clone(); m.onBeforeCompile = b.onBeforeCompile; m.customProgramCacheKey = b.customProgramCacheKey; m.base = b; for (const o of R) o.material = m; } }
+export function anima(v, frena) { if (v.vol) v.vol.quaternion.setFromAxisAngle(ORO, v.st * 2.3); if (v.fr) v.fr.emissiveIntensity = Math.max(v.fr.base.emissiveIntensity, .25) * (frena ? 3.4 : 1); }
+/** Dónde van los ojos de quien maneja: adelante, arriba y al lado. */
+export const OJOS = { sedan: [.15, 1.16, -.37], taxi: [.15, 1.16, -.37], patrulla: [.15, 1.16, -.37], compacto: [0, 1.19, -.37], deportivo: [.06, .97, -.37], suv: [.16, 1.41, -.37] };

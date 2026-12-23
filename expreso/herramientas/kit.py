@@ -86,7 +86,7 @@ class Pieza:
 def terminar(ruta, ao=1.2, rayos=18, fuerza=.75, angulo=38):
     vs, ps = [], []
     for p in Pieza.todas:
-        k = len(vs); p.bm.verts.index_update(); vs += [v.co.copy() for v in p.bm.verts]; vid = [i for i, m in enumerate(p.mats) if m in ('vidrio', 'foco', 'fuego', 'ventana')]
+        k = len(vs); p.bm.verts.index_update(); vs += [v.co.copy() for v in p.bm.verts]; vid = [i for i, m in enumerate(p.mats) if m.startswith('vidrio') or m in ('foco', 'fuego', 'ventana')]
         ps += [[k+v.index for v in f.verts] for f in p.bm.faces if f.material_index not in vid]
     arbol = BVHTree.FromPolygons(vs, ps); rr = random.Random(1); dirs = []
     while len(dirs) < rayos:
