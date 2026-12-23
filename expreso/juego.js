@@ -159,12 +159,12 @@ export function vista(dt) {
 let ant = 0, tq = [], techo = 2, fps = 0, bien = 0, paciencia = 10;
 /** Ajusta la calidad a lo que aguanta el aparato y lo recuerda para la próxima vez. */
 export function ajusta(m) {
-  fps = Math.round(1 / m); const p = calidad.px, e = calidad.eco;
+  fps = Math.round(1 / m); const p = calidad.px, e = calidad.eco, n0 = calidad.n;
   // A 30 exactos no se toca: suele ser el ahorro de batería del teléfono, no falta de fuerza.
-  if (m > 1 / 27) { bien = 0; paciencia = Math.min(80, paciencia * 1.5); if (calidad.px > .6) { calidad.px = Math.max(.6, calidad.px * clamp(Math.sqrt(1 / 45 / m), .7, .92)); techo = p; } else calidad.eco = 1; }
+  if (m > 1 / 27) { bien = 0; paciencia = Math.min(80, paciencia * 1.5); if (op.cal == null && calidad.n > 0) { calidad.n--; guarda.pon({ auto: calidad.n }); pinta(); } else if (calidad.px > .6) { calidad.px = Math.max(.6, calidad.px * clamp(Math.sqrt(1 / 45 / m), .7, .92)); techo = p; } else calidad.eco = 1; }
   else if (m < 1 / 52 && calidad.px < Math.min(1, techo - .1)) calidad.px = Math.min(1, techo - .1, calidad.px + .1);
   else if (m < 1 / 52 && ++bien > paciencia) { bien = 0; if (calidad.eco) calidad.eco = 0; else techo = Math.min(2, techo + .1); } // si lleva rato sobrado, vuelve a intentar más nitidez
-  if (p !== calidad.px || e !== calidad.eco) { medidas(); guarda.pon({ px: calidad.px, eco: calidad.eco }); }
+  if (n0 !== calidad.n || p !== calidad.px || e !== calidad.eco) { medidas(); guarda.pon({ px: calidad.px, eco: calidad.eco }); }
 }
 function ciclo(ms) {
   requestAnimationFrame(ciclo); if (J.manual) return; const real = (ms - ant) / 1000, dt = Math.min(.05, real); ant = ms; if (J.taller) { J.taller(dt); vista(dt); return; } if (J.pausa || document.hidden) return; logica(dt); vista(dt); oye();
@@ -173,10 +173,10 @@ function ciclo(ms) {
   tq.push(real); if (tq.length >= 60) { const m = tq.sort((x, y) => x - y)[30]; tq = []; if (J.t > 4) ajusta(m); }
 }
 /* ---------- menús ---------- */
-const CAL = ['bajos', 'medios', 'altos'], op = guarda.lee(); calidad.n = op.cal ?? (TACTIL ? 0 : 1); calidad.px = clamp(op.px ?? 1, .6, 1); calidad.eco = op.eco ? 1 : 0; let sonido = op.son ?? true; S.mudo(!sonido);
+const CAL = ['bajos', 'medios', 'altos'], op = guarda.lee(); calidad.n = op.cal ?? op.auto ?? (TACTIL ? 0 : 1); calidad.px = clamp(op.px ?? 1, .6, 1); calidad.eco = op.eco ? 1 : 0; let sonido = op.son ?? true; S.mudo(!sonido);
 const pinta = () => { $('#opSon').textContent = 'Sonido: ' + (sonido ? 'sí' : 'no'); $('#opCal').textContent = 'Gráficos: ' + CAL[calidad.n]; $('#fluidez').textContent = fps ? `Fluidez: ${fps > 49 ? 'muy buena' : fps > 27 ? 'buena' : fps > 19 ? 'regular' : 'mala'} (${fps} cuadros por segundo)` : ''; }; pinta();
 export function pausar(v = !J.pausa) { if (J.taller || J.modo === 'titulo' || $('#final').classList.contains('on')) return; J.pausa = v; tq = []; pinta(); $('#pausa').classList.toggle('on', v); S.pausaAudio(v); if (v) $('#seguir').focus(); }
-toca($('#pausaB'), () => pausar(true)); $('#seguir').onclick = () => pausar(false); $('#opSon').onclick = () => { sonido = !sonido; S.mudo(!sonido); guarda.pon({ son: sonido }); pinta(); }; $('#opCal').onclick = () => { calidad.n = (calidad.n + 1) % 3; calidad.px = 1; calidad.eco = 0; techo = 2; fps = 0; tq = []; medidas(); guarda.pon({ cal: calidad.n, px: 1, eco: 0 }); pinta(); vista(0); };
+toca($('#pausaB'), () => pausar(true)); $('#seguir').onclick = () => pausar(false); $('#opSon').onclick = () => { sonido = !sonido; S.mudo(!sonido); guarda.pon({ son: sonido }); pinta(); }; $('#opCal').onclick = () => { calidad.n = (calidad.n + 1) % 3; calidad.px = 1; calidad.eco = 0; techo = 2; fps = 0; tq = []; medidas(); op.cal = calidad.n; guarda.pon({ cal: calidad.n, px: 1, eco: 0 }); pinta(); vista(0); };
 /** Cambia de país sin repetir nada: cada viaje conserva su propio avance. */
 export function viaja(m) { guarda.pon({ mundo: m, llega: m === 'fr' && !guarda.lee().etF ? 2 : 0 }); try { history.replaceState(null, '', m === 'fr' ? '#francia' : '#suiza'); } catch { } location.reload(); }
 if (FR) $('#viajaP').textContent = 'Volver a Suiza'; $('#viajaP').onclick = () => viaja(FR ? 'ch' : 'fr');

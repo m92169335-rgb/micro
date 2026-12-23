@@ -34,33 +34,41 @@ const VER = 1024, cVer = document.createElement('canvas'); cVer.width = cVer.hei
 const verR = FR ? [new THREE.Vector4(690, 1870, 420, 210), new THREE.Vector4(6880, 2205, 640, 320)] : [new THREE.Vector4(690, 2240, 420, 210), new THREE.Vector4(6920, 2420, 380, 190)];
 export function vereda(z, pts, ancho = 2) { const R = verR[z], m = VER / R.z, y0 = z * VER / 2; x2V.save(); x2V.beginPath(); x2V.rect(0, y0, VER, VER / 2); x2V.clip(); x2V.strokeStyle = '#fff'; x2V.lineWidth = ancho * m; x2V.lineCap = x2V.lineJoin = 'round'; x2V.filter = 'blur(1.6px)'; x2V.beginPath(); const P = pts.map(([x, y]) => [(x - R.x) * m, y0 + (y - R.y) * m]); x2V.moveTo(...P[0]); if (P.length === 1) x2V.lineTo(P[0][0] + .1, P[0][1]); for (let i = 1; i < P.length; i++) { const a = P[i], b = P[i + 1]; b ? x2V.quadraticCurveTo(a[0], a[1], (a[0] + b[0]) / 2, (a[1] + b[1]) / 2) : x2V.lineTo(...a); } x2V.stroke(); x2V.restore(); tVer.needsUpdate = true; }
 const glSol = `vec3(${SOL.x.toFixed(4)},${SOL.y.toFixed(4)},${SOL.z.toFixed(4)})`;
+/** Ruido ya calculado: cada punto guarda sus cuatro esquinas, así el teléfono lee una vez en lugar de hacer cuatro cuentas. */
+const tRui = (() => { const n = 512, v = new Uint8Array(n * n), d = new Uint8Array(n * n * 4); let s = 4711; for (let i = 0; i < v.length; i++) { s = Math.imul(s ^ s >>> 15, 0x2c1b3c6d) + 0x9e3779b9 | 0; let q = Math.imul(s ^ s >>> 13, 0x297a2d39); q ^= q >>> 16; v[i] = q & 255; }
+  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const k = (j * n + i) * 4, a = (i + 1) % n, b = (j + 1) % n; d[k] = v[j * n + i]; d[k + 1] = v[j * n + a]; d[k + 2] = v[b * n + i]; d[k + 3] = v[b * n + a]; }
+  const t = new THREE.DataTexture(d, n, n); t.needsUpdate = true; return t; })();
 const matSuelo = lejos => {
   const m = new THREE.MeshStandardMaterial({ roughness: .86, side: THREE.FrontSide });
   m.onBeforeCompile = s => { ponFaro(s);
-    Object.assign(s.uniforms, { tLuz: G.luz, tMasc: { value: tMasc }, tRoca: { value: tRoca }, uBoca: { value: bocas }, uBocaY: { value: bocasY }, uCueva: G.cueva, tVer: { value: tVer }, uVer: { value: verR }, tHier: { value: tHier }, tCam: { value: tCam }, uT: G.tiempo });
+    Object.assign(s.uniforms, { tLuz: G.luz, tMasc: { value: tMasc }, tRoca: { value: tRoca }, tRui: { value: tRui }, uBoca: { value: bocas }, uBocaY: { value: bocasY }, uCueva: G.cueva, tVer: { value: tVer }, uVer: { value: verR }, tHier: { value: tHier }, tCam: { value: tCam }, uT: G.tiempo });
     s.vertexShader = 'varying vec3 vP; varying vec3 vN0;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvP = position; vN0 = normal;');
-    s.fragmentShader = FARO + `varying vec3 vP; varying vec3 vN0; uniform sampler2D tLuz, tMasc, tRoca; uniform vec4 uBoca[2], uBocaY; uniform float uCueva; float solAqui, vAO; vec3 nMundo; float vRoca; vec3 gBulto; uniform sampler2D tVer, tHier, tCam; uniform vec4 uVer[2]; uniform float uT; float surc = 0.;
+    s.fragmentShader = FARO + `varying vec3 vP; varying vec3 vN0; uniform sampler2D tLuz, tMasc, tRoca; uniform highp sampler2D tRui; uniform vec4 uBoca[2], uBocaY; uniform float uCueva; float solAqui, vAO; vec3 nMundo; float vRoca; vec3 gBulto; uniform sampler2D tVer, tHier, tCam; uniform vec4 uVer[2]; uniform float uT; float surc = 0.;
       float h1(vec2 p){ p = mod(p, 1024.); vec3 q = fract(p.xyx * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
       // ruido con su pendiente exacta: (valor, d/dx, d/dy). Así el relieve sale liso, sin cuadritos.
-      vec3 nd(vec2 p){ vec2 i = floor(p), f = fract(p), u = f * f * (3. - 2. * f), d = 6. * f * (1. - f); float a = h1(i), b = h1(i + vec2(1, 0)), c = h1(i + vec2(0, 1)), e = h1(i + 1.), k = a - b - c + e; return vec3(a + (b - a) * u.x + (c - a) * u.y + k * u.x * u.y, d * vec2(b - a + k * u.y, c - a + k * u.x)); }
+      vec3 nd(vec2 p){ vec2 i = floor(p), f = fract(p), u = f * f * (3. - 2. * f), d = 6. * f * (1. - f); vec4 q = texelFetch(tRui, ivec2(i) & 511, 0); float a = q.x, b = q.y, c = q.z, e = q.w, k = a - b - c + e; return vec3(a + (b - a) * u.x + (c - a) * u.y + k * u.x * u.y, d * vec2(b - a + k * u.y, c - a + k * u.x)); }
       float n1(vec2 p){ return nd(p).x; }
       vec3 grieta(vec2 p, vec2 e){ vec3 n = nd(p * e); float s = n.x * 2. - 1., v = 1. - abs(s); return vec3(v * v, -4. * v * sign(s) * n.yz * e); }
-      vec3 sin2(vec2 p, vec2 a, vec2 b, float s){ float k = n1(p * .9 + s * 7.) * 6., i = floor(k), f = smoothstep(.3, .7, fract(k)); return mix(textureGrad(tRoca, p + sin(vec2(3., 7.) * (i + s)) * .5, a, b).rgb, textureGrad(tRoca, p + sin(vec2(3., 7.) * (i + 1. + s)) * .5, a, b).rgb, f); }
-      vec3 roc(vec3 q, vec3 N, float s){ vec3 A = abs(N), a = dFdx(q), b = dFdy(q), w = pow(A, vec3(5.)); w /= w.x + w.y + w.z; w = max(w - .08, 0.); w /= w.x + w.y + w.z; vec3 c = vec3(0.); if (w.x > 0.) c += sin2(q.zy, a.zy, b.zy, s) * w.x; if (w.y > 0.) c += sin2(q.xz, a.xz, b.xz, s) * w.y; if (w.z > 0.) c += sin2(q.xy, a.xy, b.xy, s) * w.z; return c; }\n` + s.fragmentShader
+      vec3 sin2(vec2 p, vec2 a, vec2 b, float s){ float k = n1(p * .9 + s * 7.) * 6., i = floor(k), f = smoothstep(.3, .7, fract(k)); vec3 c = vec3(0.); if (f < .999) c += textureGrad(tRoca, p + sin(vec2(3., 7.) * (i + s)) * .5, a, b).rgb * (1. - f); if (f > .001) c += textureGrad(tRoca, p + sin(vec2(3., 7.) * (i + 1. + s)) * .5, a, b).rgb * f; return c; }
+      vec3 roc(vec3 q, vec3 a, vec3 b, vec3 N, float s){ vec3 A = abs(N), w = pow(A, vec3(5.)); w /= w.x + w.y + w.z; w = max(w - .08, 0.); w /= w.x + w.y + w.z; vec3 c = vec3(0.); if (w.x > 0.) c += sin2(q.zy, a.zy, b.zy, s) * w.x; if (w.y > 0.) c += sin2(q.xz, a.xz, b.xz, s) * w.y; if (w.z > 0.) c += sin2(q.xy, a.xy, b.xy, s) * w.z; return c; }\n` + s.fragmentShader
       .replace('#include <map_fragment>', `
       ${lejos ? 'nMundo = normalize(vN0); solAqui = 1.; vAO = 1.; float bos = 0.;' : `
       for (int i = 0; i < 2; i++) { vec2 d = vP.xz - uBoca[i].xy; float a = dot(d, uBoca[i].zw), l = abs(dot(d, vec2(-uBoca[i].w, uBoca[i].z))), y = vP.y - (i == 0 ? uBocaY.x : uBocaY.y); if (a > -5. && a < 34. && l < 4.6 && y > -.45 && y < 8.4) discard; }
       vec2 uvL = (vP.xz / 4. + .5) / vec2(2049., 1025.); vec3 lz = texture2D(tLuz, uvL).rgb, mk = texture2D(tMasc, uvL).rgb; nMundo.xz = lz.rg * 2. - 1.; nMundo.y = sqrt(max(.02, 1. - dot(nMundo.xz, nMundo.xz))); solAqui = smoothstep(.06, .9, lz.b) * (1. - uCueva); nMundo = normalize(mix(normalize(vN0), nMundo, smoothstep(70., 220., length(vP - cameraPosition)))); vAO = mix(.42, 1., min(1., mk.r * 1.08)); float bos = mk.g;`}
       float dist = length(vP - cameraPosition), cerca = 1. - smoothstep(60., 260., dist); vec3 N = nMundo;
       float ru = n1(vP.xz * .045) * .5 + n1(vP.xz * .19) * .3 + n1(vP.xz * .83) * .2, ru2 = n1(vec2(vP.x * .35 + vP.z * .35, vP.y * 2.2 + n1(vP.xz * .02) * 30.) * .06);
-      // Roca con detalle parejo a cualquier distancia: dos escalas vecinas que se funden, sin repetición visible.
-      float lg = clamp(log(dist / 22. + .001) / 1.2528, 0., 3.), i0 = min(floor(lg), 2.), e0 = .23 * pow(3.5, -i0); vec3 rA = roc(vP * e0, N, i0), rB = roc(vP * e0 / 3.5, N, i0 + 1.), r1 = mix(rA, rB, lg - i0) * 2.75;
-      float lu = dot(r1, vec3(.33)), pend = 1. - N.y + (ru - .5) * .24 + (ru2 - .5) * .12;
-      vec2 pq = vec2(vP.x * .62 + vP.z * .78, vP.y * .55) + n1(vP.xz * .03) * 6.; float fd = 1. - smoothstep(250., 1100., dist); vec3 gg = grieta(pq, vec2(.075, .05)) * .55 + grieta(pq + 9., vec2(.21, .13)) * .3 * fd + grieta(pq + 5., vec2(.6, .34)) * .15 * cerca; float pena = gg.x;
-      vRoca = smoothstep(-.035, .035 + dist * .00002, pend - .315 + (lu - .75) * .13);
-      vec3 roca = mix(vec3(.27, .262, .262), vec3(.34, .305, .27), n1(vP.xz * .011 + vP.y * .013)) * mix(vec3(lu), r1, .5) * (.62 + .62 * ru2); roca *= (.8 + .3 * smoothstep(.2, .9, N.y)) * mix(1.15, .5, smoothstep(.35, .95, pena));
+      float pend = 1. - N.y + (ru - .5) * .24 + (ru2 - .5) * .12, fd = 1. - smoothstep(250., 1100., dist), emp = 0.; vec3 r1 = vec3(.75), gg = vec3(0.), roca = vec3(.25), dX = dFdx(vP), dY = dFdy(vP); vRoca = 0.;
+      ${FR ? 'emp = smoothstep(.72, .5, min(abs(normalize(cross(dX, dY)).y), N.y));' : ''}
+      // La roca es lo más caro: solo se calcula donde de verdad puede asomarse.
+      if (emp > 0. || pend > .315 - .15) {
+        // Detalle parejo a cualquier distancia: dos escalas vecinas que se funden, sin repetición visible.
+        float lg = clamp(log(dist / 22. + .001) / 1.2528, 0., 3.), i0 = min(floor(lg), 2.), e0 = .23 * pow(3.5, -i0), fu = smoothstep(.25, .75, lg - i0); r1 = vec3(0.);
+        if (fu < .999) r1 += roc(vP * e0, dX * e0, dY * e0, N, i0) * (1. - fu); if (fu > .001) r1 += roc(vP * e0 / 3.5, dX * e0 / 3.5, dY * e0 / 3.5, N, i0 + 1.) * fu; r1 *= 2.75; float lu = dot(r1, vec3(.33));
+        vRoca = max(emp, smoothstep(-.035, .035 + dist * .00002, pend - .315 + (lu - .75) * .13));
+        if (vRoca > 0.) { vec2 pq = vec2(vP.x * .62 + vP.z * .78, vP.y * .55) + n1(vP.xz * .03) * 6.; gg = grieta(pq, vec2(.075, .05)) * .55; if (fd > 0.) gg += grieta(pq + 9., vec2(.21, .13)) * .3 * fd; if (cerca > 0.) gg += grieta(pq + 5., vec2(.6, .34)) * .15 * cerca;
+          roca = mix(vec3(.27, .262, .262), vec3(.34, .305, .27), n1(vP.xz * .011 + vP.y * .013)) * mix(vec3(lu), r1, .5) * (.62 + .62 * ru2); roca *= (.8 + .3 * smoothstep(.2, .9, N.y)) * mix(1.15, .5, smoothstep(.35, .95, gg.x)); } }
       
-      ${FR ? `      { vec3 gm = normalize(cross(dFdx(vP), dFdy(vP))); vRoca = max(vRoca, smoothstep(.72, .5, min(abs(gm.y), N.y))); }
+      ${FR ? `
       // Francia: pasto alpino que se vuelve campo seco, cultivos en surcos y nieve solo en lo alto
       float E = smoothstep(1900., 3900., vP.x + (n1(vP.xz * .0021) - .5) * 1100.), seco = smoothstep(.25, .75, n1(vP.xz * .0065) * .6 + n1(vP.xz * .031) * .4);
       vec3 th = mix(texture2D(tHier, vP.xz * .31).rgb, texture2D(tHier, mat2(.8, .6, -.6, .8) * vP.xz * .047).rgb, .3 + .5 * smoothstep(8., 70., dist)) * 2.75; th = mix(vec3(1.), th, 1. - smoothstep(200., 900., dist) * .7);
