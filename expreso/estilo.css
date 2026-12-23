@@ -50,7 +50,6 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:3px 14px;font-size:15px}dt{fo
 @media(max-height:430px){#animo{padding:7px 10px 4px}#caras svg{width:16px}#carta article{padding:20px 24px 14px}#carta p{font-size:16px;margin-bottom:12px}#pausa>div,#final>div{padding:16px 20px;gap:8px}}
 @media(orientation:portrait){#ruta{top:calc(78px + var(--st));width:70vw}#animo{position:absolute;left:0;bottom:calc(100% + 16px);white-space:nowrap}.tren #dialogo{top:calc(124px + var(--st))}.tren #dialogo.baja{top:calc(232px + var(--st))}#peligro{top:calc(128px + var(--st))}#mandos{flex-wrap:wrap-reverse;justify-content:flex-end;width:152px}#vaporB{margin-top:30px}#mandos #cam{order:-1}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important}}
-
 /* cabina: los controles son los de verdad, en 3D */
 #mini,#puestos,#sal{display:none}.encab #reloj,.encab #vaporB,.encab #silba,.encab #frenoB{display:none!important}
 .encab #mini{display:block;padding:10px 14px 7px;border-radius:6px;background:var(--ink);font-weight:600;font-size:15px;line-height:1.1;white-space:nowrap}#mini b{font-size:24px}#mini em{font-style:normal;color:var(--oro)}#mini.mal{animation:pulsa .3s infinite}
@@ -66,10 +65,8 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:3px 14px;font-size:15px}dt{fo
 .encab #ruta{display:none}#mini small{display:block;font-size:13px;margin-top:3px;opacity:.85}
 .encab #puestos{left:calc(14px + var(--sl));bottom:auto;top:auto;bottom:calc(84px + var(--sb));transform:none;border-radius:8px}#puestos button{border-radius:6px;min-height:44px}.encab #animo{display:flex;align-items:center}.encab #caras{margin:0}
 @media(orientation:portrait){.encab.tren #dialogo{top:calc(84px + var(--st))}}
-
 #peligro.persigue{background:#5b4a8f}#peligro.persigue.bien{background:#2f7d4f}#cuadroF{width:100%;border:6px solid #b98d3f;border-radius:3px}.francia #portada{background:linear-gradient(75deg,#2b1c48cc 0,#2b1c4855 38%,#2b1c4800 62%)}[hidden]{display:none!important}
 .anima #franja{bottom:calc(5vh + 44px + var(--sb))}.anima #pausaB{display:none!important}#continuar[hidden]+#jugar{background:var(--rojo);color:#fff}.francia #continuar[hidden]~#jugar{background:#f4f6fb;color:#12293b}.francia #continuar[hidden]~#viaje2{background:var(--rojo);color:#fff}
-
 /* boletos y taller */
 .btn.oro{background:var(--oro);color:var(--ink);display:inline-flex;align-items:center;justify-content:center;gap:7px}.btn.oro svg{width:22px;margin:-3px 0 0 5px}
 #bol{position:fixed;z-index:20;right:calc(68px + var(--sr));top:calc(14px + var(--st));display:none;gap:6px;align-items:center;height:42px;padding:3px 13px 0 11px;border-radius:21px;background:var(--ink);font-weight:700}#bol svg{width:21px;margin-top:-3px;color:var(--oro)}.pie #bol,.tren #bol{display:flex}.titulo #bol,.cine #bol{display:none}
@@ -84,16 +81,8 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:3px 14px;font-size:15px}dt{fo
 #tComprar{flex:none}#tComprar:disabled{background:#ffffff24;color:#fffc;box-shadow:none;cursor:default}
 @media(max-height:430px){#tPanel{padding:10px 14px;gap:7px;top:calc(8px + var(--st));bottom:calc(8px + var(--sb))}#tPanel h2{font-size:25px}.cosa{min-height:50px;padding:6px 10px 3px}#tComprar{min-height:44px;padding:9px 20px 5px}#tTabs button{min-height:40px}}
 @media(orientation:portrait){#tPanel{left:0;right:0;top:auto;bottom:0;width:auto;height:53vh;border-radius:14px 14px 0 0;padding-bottom:calc(16px + var(--sb))}.cosa{min-height:56px}}
-
 /* En la cabina el centro queda libre para ver el paisaje: ánimo arriba, puestos junto a la velocidad. */
 .altimon #puestos button:first-child{display:none}
 @media(orientation:landscape){.encab #puestos{left:calc(188px + var(--sl));bottom:calc(14px + var(--sb))}.encab #animo{position:fixed;top:calc(14px + var(--st));right:calc(142px + var(--sr,0px));height:46px;padding-block:0;border-radius:23px}}
-
 /* ---------- elegir juego ---------- */
-#elige{position:fixed;inset:0;z-index:95;display:flex;background:#07121b;gap:4px}#elige button{position:relative;flex:1 1 0;overflow:hidden;text-align:left;transition:flex-grow .45s cubic-bezier(.2,.8,.2,1);touch-action:manipulation}#elige img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:transform .7s cubic-bezier(.2,.8,.2,1)}#elige button::after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,#07121bf7 0,#07121bcc 38%,#07121b80 62%,#07121b00 92%)}
-#elige span{position:absolute;z-index:1;left:0;right:0;bottom:0;padding:0 calc(26px + var(--sr)) calc(30px + var(--sb)) calc(26px + var(--sl));display:grid;gap:10px;justify-items:start}#elige b{font-size:clamp(34px,5.4vw,76px);line-height:.92;max-width:8ch;text-wrap:balance}#elige i{font-style:normal;font-size:clamp(16px,1.6vw,20px);line-height:1.3;max-width:34ch}#elige u{text-decoration:none;background:#f4f8fb;color:#12293b;font-weight:700;font-size:18px;padding:14px 30px 10px;border-radius:6px;margin-top:6px}
-#elige [data-j=libre] b{font-family:Anton,Impact,"Arial Narrow Bold",sans-serif;font-weight:400;text-transform:uppercase;color:#ffd23c;letter-spacing:.005em;line-height:1}#elige [data-j=libre] u{background:#ffd23c;color:#14110a}#elige [data-j=tren] u{background:var(--rojo);color:#fff}
-@media (hover:hover){#elige button:hover{flex-grow:1.35}#elige button:hover img{transform:scale(1.04)}}#elige button:focus-visible{outline-offset:-6px}.eligiendo #cargando,.eligiendo #portada{display:none!important}
-@media (orientation:portrait){#elige{flex-direction:column}#elige b{font-size:clamp(38px,12vw,64px);max-width:none}}@media (max-height:460px){#elige span{gap:5px;padding-bottom:calc(14px + var(--sb))}#elige i{font-size:15px;line-height:1.2}#elige u{padding:11px 24px 7px}}
 .libre #tit h1{font-family:Anton,Impact,"Arial Narrow Bold",sans-serif;font-weight:400;text-transform:uppercase;line-height:1;color:#ffd23c}.libre #cargando b{font-family:Anton,Impact,"Arial Narrow Bold",sans-serif;font-weight:400;text-transform:uppercase;color:#ffd23c}
-@media (max-height:460px){#tit .btn{min-height:44px;padding-block:11px 7px}#tit{grid-template-columns:auto auto auto;gap:8px 12px;padding-bottom:calc(16px + var(--sb))}#tit>:not(.btn){grid-column:1/4}#tit .btn{width:auto}#tit h1{font-size:64px}}@media (prefers-reduced-motion:reduce){#elige button,#elige img{transition:none}}

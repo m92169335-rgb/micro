@@ -14,7 +14,7 @@ a = pieza('suelo_piedra'); fondo(a, '#8d887e'); y = -4.   # losetas de tres tama
 for f in range(8):
     x = -4.; k = f % 3
     while x < 3.99:
-        w = min(4-x, (1.0, 1.5, .75)[(k+int(rr.random()*3)) % 3]); w = 4-x if 4-x-w < .4 else w; cuadro(a, x+.012, x+w-.012, y+.012, y+.988, rr.uniform(-.004, .004), gris(), .022, 'piedra', rr.uniform(-.003, .003)); x += w
+        w = min(4-x, (1.0, 1.5, .75)[(k+int(rr.random()*3)) % 3]); w = 4-x if 4-x-w < .4 else w; cuadro(a, x+.006, x+w-.006, y+.006, y+.994, rr.uniform(-.004, .004), gris(), .013, 'piedra', rr.uniform(-.002, .002)); x += w
     y += 1
 a = pieza('suelo_tabla'); fondo(a, '#4a3a28', 'madera')
 for i in range(32):
@@ -37,4 +37,10 @@ a = pieza('bordillo')   # 8 m a lo largo de x; alto 1 hacia abajo; el frente mir
 for i in range(6): w = 8/6; a.caja(G((-4+w*(i+.5), -.49, -.16)), (w-.014, .34, 1.02), 'piedra', gris(.96, .05), .02, (0, 0, 0))
 a = pieza('bloque'); a.caja(G((0, .5, 0)), (1, 1, 1), 'mate', '#ffffff', .035, (0, 0, 0))
 a = pieza('foco_b'); a.bola(G((0, .5, 0)), .5, 'mate', '#ffffff', 10)
+a = pieza('lona')   # tela que cubre una estatua, con pliegues
+bm = bmesh.new(); n, m = 40, 14; rad = lambda k, j: (.35+1.0*min(1, k*3.2) if k < .3 else 1.3+.95*((k-.3)/.7)**1.25)*(1+(.13*k)*math.sin(j*9/n*6.283)+.05*k*math.sin(j*4/n*6.283+1))
+R = [[bm.verts.new(G((math.cos(j/n*6.283)*rad(k/m, j), 5.7*(1-k/m)-.25*(k/m)*(1-k/m), math.sin(j/n*6.283)*rad(k/m, j)))) for j in range(n)] for k in range(m+1)]
+for k in range(m):
+    for j in range(n): bm.faces.new([R[k][j], R[k][(j+1) % n], R[k+1][(j+1) % n], R[k+1][j]]).smooth = True
+bm.faces.new(R[0][::-1]); bmesh.ops.recalc_face_normals(bm, faces=bm.faces); a._mete(bm, 'tela', '#b3202a', 0)
 terminar(OUT+'/ep_suelos.glb', .25, 8, .35, 20)

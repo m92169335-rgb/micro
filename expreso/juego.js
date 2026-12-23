@@ -183,7 +183,7 @@ toca($('#pausaB'), () => pausar(true)); $('#seguir').onclick = () => pausar(fals
 export const alLibre = () => { guarda.pon({ mundo: 'li' }); try { history.replaceState(null, '', '#libre'); } catch { } location.reload(); };
 export const alMundo = () => { guarda.pon({ mundo: 'ep' }); try { history.replaceState(null, '', '#mundo'); } catch { } location.reload(); };
 export function viaja(m) { guarda.pon({ mundo: m, llega: m === 'fr' && !guarda.lee().etF ? 2 : 0 }); try { history.replaceState(null, '', m === 'fr' ? '#francia' : '#suiza'); } catch { } location.reload(); }
-for (const b of ['#viaje3', '#viajaM']) $(b).onclick = alMundo; for (const b of ['#otroJ', '#otroP']) $(b).onclick = () => window.cambiaJuego();
+for (const b of ['#viaje3', '#viajaM']) $(b).onclick = alMundo;
 if (FR) $('#viajaP').textContent = 'Volver a Suiza'; $('#viajaP').onclick = () => viaja(FR ? 'ch' : 'fr');
 $('#reinicia').onclick = $('#otra').onclick = () => { guarda.pon(FR ? { etF: 0, postalesF: [], cuadro: 0, llega: 0 } : { etapa: 0, postales: [] }); location.reload(); }; document.addEventListener('visibilitychange', () => { if (document.hidden && J.modo !== 'titulo') pausar(true); }); addEventListener('resize', () => { medidas(); ul = {}; });
 medidas(); paso(.92, FR ? 'Sembrando la lavanda…' : 'Poniendo la nieve…');
