@@ -16,12 +16,12 @@ if(J.modo==='veh'){haciaP(E,ruta(E,W),{v:20});return}
 if(J.marca)haciaP(E,J.marca.p,{r:1});usa(E)};`);
 exports.to=new Function(comun+calles+`const E=__ep;const W=[[-405,450],[-405,694],[-200,700],[0,702],[0,780],[0,838]];
 E.J.piloto=e=>{const J=E.J;J.__e=e;if(J.quieto||J.cine){return}const z=E.zona(),B=z.prueba.bala(),K=z.prueba.K,m=document.querySelector('#metaE span').textContent;e.x=e.y=e.gas=e.fre=e.ex=0;
-const cv=document.querySelector('#mini.on #bCV');
+const cv=document.querySelector('#juegoM.on #bCV');
 if(J.modo==='tren'){let lim=999;for(let k=0;k<60;k++){const l=z.prueba.limite(B.s+k*40);lim=Math.min(lim,Math.sqrt(l*l+2*11*k*40))}const g=K.est+z.prueba.via().L+46-B.s;lim=Math.min(lim,Math.sqrt(Math.max(0,2*12*(g-1.2)))+(g>0?.8:0));e.gas=B.v<lim-3?1:0;e.fre=B.v>lim+.5?1:0;e.ex=lim>285&&B.v>200?1:0;return}
 if(/Baja del coche/.test(m)){e.fre=J.veh&&J.veh.v>.5?1:0;if(J.veh&&J.veh.v<1)E.bajar();return}
 if(J.modo==='veh'){const d=haciaP(E,ruta(E,W),{v:18});if(W.length===1&&d<16){e.gas=0;e.fre=J.veh.v>.3?1:0}return}
 if(J.marca){let p=J.marca.p;if(/andén|directora/.test(m)&&J.pos.z<925)p={x:0,z:930};haciaP(E,p,{r:1.6})}usa(E)};`);
-exports.ib=new Function(comun+calles+`const E=__ep;E.J.piloto=e=>{const J=E.J;J.__e=e;const K=E.zona().prueba.K;if(document.querySelector('#mini.on')&&K.rit){const B=K.rit.B();for(const o of K.rit.N)if(!o.e&&Math.abs(o.b-B)<.1)K.rit.toca(o.c);return}if(J.quieto||J.cine)return;e.x=e.y=e.gas=e.fre=0;const p=J.marca?.p;if(!p)return;
+exports.ib=new Function(comun+calles+`const E=__ep;E.J.piloto=e=>{const J=E.J;J.__e=e;const K=E.zona().prueba.K;if(document.querySelector('#juegoM.on')&&K.rit){const B=K.rit.B();for(const o of K.rit.N)if(!o.e&&Math.abs(o.b-B)<.1)K.rit.toca(o.c);return}if(J.quieto||J.cine)return;e.x=e.y=e.gas=e.fre=0;const p=J.marca?.p;if(!p)return;
 if(J.modo==='veh'){const v=J.veh,d=Math.hypot(p.x-v.x,p.z-v.z);haciaP(E,p,{v:/náufragos/.test(document.querySelector('#metaE span').textContent)&&d<45?9:99});if(v.d.w>3)e.gas=1;return}haciaP(E,p,{r:2.2});usa(E)};`);
 exports.ma=new Function(comun+`const E=__ep;E.J.piloto=e=>{const J=E.J,Z=E.zona().prueba,K=Z.K,t=Z.tren();J.__e=e;if(J.quieto||J.cine)return;e.x=e.y=e.gas=e.fre=e.ex=0;
 if(J.modo==='tren'){e.gas=1;let q=K.it.find(i=>!i.ya&&i.t==='aro'&&i.s>t.s+10),tx=q?q.x:0,ty=q?q.y-2:0;const r=K.rocas.find(r=>!r.ya&&r.s>t.s&&r.t>.1);if(r){tx=r.x>0?r.x-10:r.x+10;ty=K.oy}e.x=Math.max(-1,Math.min(1,(tx-K.ox)*.5));e.y=Math.max(-1,Math.min(1,(ty-K.oy)*.5));e.ex=K.en>.6?1:0;return}
