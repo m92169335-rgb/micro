@@ -1,0 +1,55 @@
+module.exports=async(p,foto)=>{const MAX=+(process.env.MAX||75),INV=process.env.INV!=='0',F=+(process.env.FASE||0);
+await p.evaluate(async([INV])=>{window.__sin=1;await R.empieza();const L=window.__log=[];const obs=(s,a)=>new MutationObserver(()=>{const t=document.querySelector(s).textContent;if(t&&L[L.length-1]?.slice(5)!==a+t)L.push(String(__J.t|0).padStart(4)+' '+a+t)});
+const ini=()=>{obs('#metaE span','').observe(document.querySelector('#metaE span'),{childList:true});obs('#avisoE','  ~').observe(document.querySelector('#avisoE'),{childList:true})};ini();window.INV=INV;
+window.robot=E=>{const J=E.J,li=window.__li;if(!li)return;if(!J.rob){obs('#bandaL','  ##').observe(document.querySelector('#bandaL'),{childList:true,subtree:true,characterData:true});J.rob=(e,K)=>{J.inven=INV;const G=E.G,yo=J.veh||J.pos;K.fuego=K.apunta=0;K.nitro=0;if(J.quieto||J.cine)return;
+ const {npcs,pol,P,seis}=li;if(pol.est&&INV){window.__tp=(window.__tp||0)+1;if(window.__tp>25*30){pol.quita();window.__tp=0;L.push('     (robot: policía quitada tras 25 s)')}}
+ let ob=null,m=1e9;for(const q of npcs)if(!q.muerto&&!q.aliado&&!q.civil&&q.tipo!=='poli'){const g=q.p.g.position,d=Math.hypot(g.x-yo.x,g.z-yo.z);if(d<m){m=d;ob=g}}
+ let ov=null,mv=1e9;for(const v of E.vehs)if(v.enemigo&&!v.quemado&&!v.roto&&!v.off){const d=Math.hypot(v.x-yo.x,v.z-yo.z);if(d<mv){mv=d;ov=v}}
+ const ap=(t,y)=>{const c=E.M.camara.position;J.cy=Math.atan2(-(t.z-c.z),t.x-c.x)+Math.PI;J.cp=-Math.atan2(t.y+y-c.y,Math.hypot(t.x-c.x,t.z-c.z))};
+ const ir=(x,z)=>{const a=Math.atan2(-(z-yo.z),x-yo.x),d=a-(J.cy+Math.PI);e.y=Math.cos(d);e.x=-Math.sin(d);e.corre=1};
+ const mk=J.marca?.p,mo=J.enMision;if(J.veh&&/^(Sube|Toma)/.test(document.querySelector('#metaE span').textContent)&&mk&&Math.hypot(mk.x-yo.x,mk.z-yo.z)>4){E.bajar(true);return}
+ if(!J.veh){const ar=ov&&(ov.cl==='heli'||ov.tipo==='blindado')&&G.armas.lanza&&(G.armas.lanza.c||G.armas.lanza.r)?'lanza':['fusil','sub','escopeta','pistola','bate'].find(n=>G.armas[n]&&(n==='bate'||G.armas[n].c||G.armas[n].r))||'puno';
+  const ta=ar==='lanza'?ov:(m<(ar==='bate'||ar==='puno'?99:48)?ob:null);if(G.arma!==ar&&(ta||ar==='lanza'))li.equipa(ar);
+  if(ta&&!(window.__ig>0)){ap(ta,ar==='lanza'?(ov.cl==='heli'?1.5:.8):1.2);const d=Math.hypot(ta.x-yo.x,ta.z-yo.z);const cu=ar==='bate'||ar==='puno';if(cu?d>1.6:d>(ar==='lanza'?70:22)||!P.obj&&ar!=='lanza'){ir(ta.x,ta.z)}K.apunta=cu?0:1;K.fuego=cu?(d<2.2?1:0):(J.apu>.6?((J.t*8|0)%2||ar==='sub'||ar==='fusil'?1:0):0);}
+  else if(mk){J.cy=Math.atan2(-(mk.z-yo.z),mk.x-yo.x)+Math.PI;const d=Math.hypot(mk.x-yo.x,mk.z-yo.z);const g=d>150?seis.guia({x:yo.x,z:yo.z,y:yo.y},mk.x,mk.z):[mk.x,mk.z];if(d>.8)ir(g[0],g[1]);}
+  // atorado: brinca de lugar un poco
+  window.__st=window.__st||[0,0,0];if(Math.hypot(yo.x-__st[0],yo.z-__st[1])<.6&&(mk||ta)){__st[2]++;if(__st[2]>75&&(e.x||e.y)){__st[2]=0;const t=ta||mk;const D=Math.hypot(t.x-yo.x,t.z-yo.z),k=Math.min(6,D-.5)/D;J.pos.x+=(t.x-yo.x)*k;J.pos.z+=(t.z-yo.z)*k;window.__br=(window.__br||0)+1}}else window.__st=[yo.x,yo.z,0];
+  if(J.cerca&&!ta&&mk&&(Math.hypot(mk.x-yo.x,mk.z-yo.z)<9)&&(!/coche|Tomar el/.test(J.cerca.t)||/ub[ea]|oma|scapa/.test(document.querySelector('#metaE span').textContent)))E.accion();
+ }else{const v=J.veh,t=ov&&mv<400&&!/Llega|Lleva|Ve al|Recoge/.test(document.querySelector('#metaE span').textContent)?ov:mk;if(/Baja|a pie|liberar/i.test((J.marca?.t||''))&&mk&&Math.hypot(mk.x-v.x,mk.z-v.z)<16||/^Baja y/.test(document.querySelector('#metaE span').textContent)){e.fre=1;e.gas=0;if(Math.abs(v.v)<3)E.bajar();return}
+  if(t){let g;if(v.cl==='coche'){v.tgR=(v.tgR||0)-1;if(v.tgR<0||!v.wR||Math.hypot(v.wR[0]-v.x,v.wR[1]-v.z)<9){v.tgR=10;v.wR=seis.guia(v,t.x,t.z)}g=v.wR}else g=[t.x,t.z];const a=Math.atan2(-(g[1]-v.z),g[0]-v.x);let d=a-v.yaw;d=Math.atan2(Math.sin(d),Math.cos(d));const D=Math.hypot(g[0]-v.x,g[1]-v.z);const ta=/Síguelo/.test(document.querySelector('#metaE span').textContent)||/noche/.test(document.querySelector('#metaE span').textContent)||J.marca?.t==='Muy cerca'||J.marca?.t==='Muy lejos';let vt=Math.abs(d)>.9?8:Math.abs(d)>.35?15:t===ov?48:40;vt=Math.min(vt,9+D*.55);if(/etén|lcanza/.test(document.querySelector('#metaE span').textContent)&&t===ov)vt=Math.max(vt,20);if(/Revisa|Habla|Recoge al|Lleva al|Llévalo/.test(document.querySelector('#metaE span').textContent)){const dd=Math.hypot(t.x-v.x,t.z-v.z);vt=Math.min(vt,dd<9?0:dd*.5)}
+   if(J.marca&&/Muy|^$/.test(J.marca.t)&&window.__sig){const dd=Math.hypot(t.x-v.x,t.z-v.z);vt=dd<50?0:Math.min(vt,(dd-45)*.8)}window.__sig=/Síguelo|notando|Se te va/.test(document.querySelector('#metaE span').textContent);
+   e.x=Math.max(-1,Math.min(1,-d*2.4));e.gas=v.v<vt?1:0;e.fre=v.v>vt+3?1:0;if(!vt&&v.v<.5)e.fre=0;
+   if(v.rR>0){v.rR--;e.gas=0;e.fre=1;e.x=-e.x}else if(Math.abs(v.v)<1.2&&vt>3){v.aR=(v.aR||0)+1;if(v.aR>45){v.aR=0;v.rR=35;v.nR=(v.nR||0)+1;if(v.nR%4===0){v.x=g[0];v.z=g[1];window.__br=(window.__br||0)+1}}}else v.aR=0;
+   if(v.vida!==undefined&&INV)v.vida=Math.max(v.vida,60);}
+  if(ov&&mv<55){K.fuego=1}else if(ob&&m<30)K.fuego=1;}
+ }}
+ if(!J.enMision&&J.actos.some(a=>/^Empezar/.test(a.t))&&!window.__emp){window.__emp=1;{const q=li.MIS[E.G.his];E.ponHeroe(q.x,q.z,0);li.empiezaMision(+(window.FASE||0))}}}
+},[INV]);await p.evaluate(f=>{window.FASE=f},F);const t=Date.now(),h0=+(process.argv[2].match(/-m(\d+)/)||[0,0])[1];let r='sigue',n=0,mal=0;
+await p.evaluate(()=>{const o=R.anda;R.anda2=o});
+while(Date.now()-t<MAX*1000){const q=await p.evaluate(async h0=>{const a=await R.anda(6,robot);const G=__ep.G;return [a,G.his,(window.__li?.act?.fase),document.querySelector('#bandaL.mal.on')?1:0]},h0);if(q[3])mal++;if(process.env.FO&&n++%(+process.env.FO)===0){await p.evaluate(()=>{__sin=0;__ep.cuadro(.016);__ep.cuadro(.016);__sin=1});await foto('m_'+process.argv[2]+'_'+n)}if(q[1]>h0&&!(await p.evaluate(()=>__J.enMision))){r='GANADA';break}if(mal>=+(process.env.MAL||3)){r='PERDIDA x'+mal;break}}
+console.log(process.argv[2],r,await p.evaluate(()=>`t=${__J.t|0}s fase=${__li.act.fase} brincos=${window.__br||0} pos=${[(__J.veh||__J.pos)].map(q=>[q.x|0,q.y|0,q.z|0])} modo=${__J.modo} arma=${__ep.G.arma} npcs=${__li.npcs.filter(q=>!q.muerto&&!q.aliado&&!q.civil).map(q=>[q.p.g.position.x|0,q.p.g.position.z|0,q.modo,q.vida|0]).slice(0,4).join('/')}\n`+__log.join('\n')))};
+
+module.exports.instala=p=>p.evaluate(()=>{window.INV=true;const INV=true;window.__log=window.__log||[];const L=window.__log;const obs=()=>({observe(){}});window.robot=E=>{const J=E.J,li=window.__li;if(!li)return;if(!J.rob){obs('#bandaL','  ##').observe(document.querySelector('#bandaL'),{childList:true,subtree:true,characterData:true});J.rob=(e,K)=>{J.inven=INV;const G=E.G,yo=J.veh||J.pos;K.fuego=K.apunta=0;K.nitro=0;if(J.quieto||J.cine)return;
+ const {npcs,pol,P,seis}=li;if(pol.est&&INV){window.__tp=(window.__tp||0)+1;if(window.__tp>25*30){pol.quita();window.__tp=0;L.push('     (robot: policía quitada tras 25 s)')}}
+ let ob=null,m=1e9;for(const q of npcs)if(!q.muerto&&!q.aliado&&!q.civil&&q.tipo!=='poli'){const g=q.p.g.position,d=Math.hypot(g.x-yo.x,g.z-yo.z);if(d<m){m=d;ob=g}}
+ let ov=null,mv=1e9;for(const v of E.vehs)if(v.enemigo&&!v.quemado&&!v.roto&&!v.off){const d=Math.hypot(v.x-yo.x,v.z-yo.z);if(d<mv){mv=d;ov=v}}
+ const ap=(t,y)=>{const c=E.M.camara.position;J.cy=Math.atan2(-(t.z-c.z),t.x-c.x)+Math.PI;J.cp=-Math.atan2(t.y+y-c.y,Math.hypot(t.x-c.x,t.z-c.z))};
+ const ir=(x,z)=>{const a=Math.atan2(-(z-yo.z),x-yo.x),d=a-(J.cy+Math.PI);e.y=Math.cos(d);e.x=-Math.sin(d);e.corre=1};
+ const mk=J.marca?.p,mo=J.enMision;if(J.veh&&/^(Sube|Toma)/.test(document.querySelector('#metaE span').textContent)&&mk&&Math.hypot(mk.x-yo.x,mk.z-yo.z)>4){E.bajar(true);return}
+ if(!J.veh){const ar=ov&&(ov.cl==='heli'||ov.tipo==='blindado')&&G.armas.lanza&&(G.armas.lanza.c||G.armas.lanza.r)?'lanza':['fusil','sub','escopeta','pistola','bate'].find(n=>G.armas[n]&&(n==='bate'||G.armas[n].c||G.armas[n].r))||'puno';
+  const ta=ar==='lanza'?ov:(m<(ar==='bate'||ar==='puno'?99:48)?ob:null);if(G.arma!==ar&&(ta||ar==='lanza'))li.equipa(ar);
+  if(ta&&!(window.__ig>0)){ap(ta,ar==='lanza'?(ov.cl==='heli'?1.5:.8):1.2);const d=Math.hypot(ta.x-yo.x,ta.z-yo.z);const cu=ar==='bate'||ar==='puno';if(cu?d>1.6:d>(ar==='lanza'?70:22)||!P.obj&&ar!=='lanza'){ir(ta.x,ta.z)}K.apunta=cu?0:1;K.fuego=cu?(d<2.2?1:0):(J.apu>.6?((J.t*8|0)%2||ar==='sub'||ar==='fusil'?1:0):0);}
+  else if(mk){J.cy=Math.atan2(-(mk.z-yo.z),mk.x-yo.x)+Math.PI;const d=Math.hypot(mk.x-yo.x,mk.z-yo.z);const g=d>150?seis.guia({x:yo.x,z:yo.z,y:yo.y},mk.x,mk.z):[mk.x,mk.z];if(d>.8)ir(g[0],g[1]);}
+  // atorado: brinca de lugar un poco
+  window.__st=window.__st||[0,0,0];if(Math.hypot(yo.x-__st[0],yo.z-__st[1])<.6&&(mk||ta)){__st[2]++;if(__st[2]>75&&(e.x||e.y)){__st[2]=0;const t=ta||mk;const D=Math.hypot(t.x-yo.x,t.z-yo.z),k=Math.min(6,D-.5)/D;J.pos.x+=(t.x-yo.x)*k;J.pos.z+=(t.z-yo.z)*k;window.__br=(window.__br||0)+1}}else window.__st=[yo.x,yo.z,0];
+  if(J.cerca&&!ta&&mk&&(Math.hypot(mk.x-yo.x,mk.z-yo.z)<9)&&(!/coche|Tomar el/.test(J.cerca.t)||/ub[ea]|oma|scapa/.test(document.querySelector('#metaE span').textContent)))E.accion();
+ }else{const v=J.veh,t=ov&&mv<400&&!/Llega|Lleva|Ve al|Recoge/.test(document.querySelector('#metaE span').textContent)?ov:mk;if(/Baja|a pie|liberar/i.test((J.marca?.t||''))&&mk&&Math.hypot(mk.x-v.x,mk.z-v.z)<16||/^Baja y/.test(document.querySelector('#metaE span').textContent)){e.fre=1;e.gas=0;if(Math.abs(v.v)<3)E.bajar();return}
+  if(t){let g;if(v.cl==='coche'){v.tgR=(v.tgR||0)-1;if(v.tgR<0||!v.wR||Math.hypot(v.wR[0]-v.x,v.wR[1]-v.z)<9){v.tgR=10;v.wR=seis.guia(v,t.x,t.z)}g=v.wR}else g=[t.x,t.z];const a=Math.atan2(-(g[1]-v.z),g[0]-v.x);let d=a-v.yaw;d=Math.atan2(Math.sin(d),Math.cos(d));const D=Math.hypot(g[0]-v.x,g[1]-v.z);const ta=/Síguelo/.test(document.querySelector('#metaE span').textContent)||/noche/.test(document.querySelector('#metaE span').textContent)||J.marca?.t==='Muy cerca'||J.marca?.t==='Muy lejos';let vt=Math.abs(d)>.9?8:Math.abs(d)>.35?15:t===ov?48:40;vt=Math.min(vt,9+D*.55);if(/etén|lcanza/.test(document.querySelector('#metaE span').textContent)&&t===ov)vt=Math.max(vt,20);if(/Revisa|Habla|Recoge al|Lleva al|Llévalo/.test(document.querySelector('#metaE span').textContent)){const dd=Math.hypot(t.x-v.x,t.z-v.z);vt=Math.min(vt,dd<9?0:dd*.5)}
+   if(J.marca&&/Muy|^$/.test(J.marca.t)&&window.__sig){const dd=Math.hypot(t.x-v.x,t.z-v.z);vt=dd<50?0:Math.min(vt,(dd-45)*.8)}window.__sig=/Síguelo|notando|Se te va/.test(document.querySelector('#metaE span').textContent);
+   e.x=Math.max(-1,Math.min(1,-d*2.4));e.gas=v.v<vt?1:0;e.fre=v.v>vt+3?1:0;if(!vt&&v.v<.5)e.fre=0;
+   if(v.rR>0){v.rR--;e.gas=0;e.fre=1;e.x=-e.x}else if(Math.abs(v.v)<1.2&&vt>3){v.aR=(v.aR||0)+1;if(v.aR>45){v.aR=0;v.rR=35;v.nR=(v.nR||0)+1;if(v.nR%4===0){v.x=g[0];v.z=g[1];window.__br=(window.__br||0)+1}}}else v.aR=0;
+   if(v.vida!==undefined&&INV)v.vida=Math.max(v.vida,60);}
+  if(ov&&mv<55){K.fuego=1}else if(ob&&m<30)K.fuego=1;}
+ }}
+ if(!J.enMision&&J.actos.some(a=>/^Empezar/.test(a.t))&&!window.__emp){window.__emp=1;{const q=li.MIS[E.G.his];E.ponHeroe(q.x,q.z,0);li.empiezaMision(+(window.FASE||0))}}}
+});

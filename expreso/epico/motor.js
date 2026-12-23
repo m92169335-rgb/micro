@@ -59,6 +59,8 @@ export function veZonas(p, k = 1) { for (const z of zonas) z.g.visible = Math.hy
 
 /* ---------- choques ---------- */
 const SOL = new Map(), CS = 40; export function solido(s) { const a = s.r ?? Math.hypot(s.a, s.b), x0 = Math.floor((s.x - a) / CS), x1 = Math.floor((s.x + a) / CS), z0 = Math.floor((s.z - a) / CS), z1 = Math.floor((s.z + a) / CS); s.y0 ??= -1e3; s.y1 ??= 1e3; for (let i = x0; i <= x1; i++) for (let j = z0; j <= z1; j++) { const k = i * 4096 + j; (SOL.get(k) || SOL.set(k, []).get(k)).push(s); } return s; }
+/** Quita el obstáculo que esté justo ahí. */
+export function apaga(x, z) { for (const s of SOL.get(Math.floor(x / CS) * 4096 + Math.floor(z / CS)) || []) if (Math.abs(s.x - x) < .05 && Math.abs(s.z - z) < .05) s.off = true; }
 export function choque(p, r, y = 0) { let n = 0; const L = SOL.get(Math.floor(p.x / CS) * 4096 + Math.floor(p.z / CS)); if (!L) return 0; for (const s of L) { if (s.off || y > s.y1 - .3 || y + 1.5 < s.y0) continue; if (s.r) { const dx = p.x - s.x, dz = p.z - s.z, d = Math.hypot(dx, dz), m = s.r + r; if (d < m && d > .001) { p.x = s.x + dx / d * m; p.z = s.z + dz / d * m; n = 1; } continue; } const c = Math.cos(s.f || 0), e = Math.sin(s.f || 0), dx = p.x - s.x, dz = p.z - s.z; let u = dx * c - dz * e, v = dx * e + dz * c; const a = s.a + r, b = s.b + r; if (Math.abs(u) < a && Math.abs(v) < b) { if (a - Math.abs(u) < b - Math.abs(v)) u = Math.sign(u) * a; else v = Math.sign(v) * b; p.x = s.x + u * c + v * e; p.z = s.z - u * e + v * c; n = 1; } } return n; }
 /** Altura del techo de un sólido pisable (andenes, muelles, rampas). */
 const PISOS = []; export const piso = o => { PISOS.push(o); return o; };

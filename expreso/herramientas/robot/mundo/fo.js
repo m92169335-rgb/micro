@@ -1,0 +1,10 @@
+// fotos jugando: QUE=pelea|coche|poli|moto|heli|drift
+module.exports=async(p,foto)=>{await p.evaluate(()=>{window.__sin=1;return R.empieza()});for(let i=0;i<10;i++)await p.evaluate(()=>R.anda(1));await require('./lm.js').instala(p);
+const ve=async n=>{await p.evaluate(()=>{__sin=0;__ep.cuadro(.016);__ep.cuadro(.016);__sin=1});await foto('f_'+n)};
+for(const q of process.env.QUE.split(',')){console.log(q,await p.evaluate(async q=>{window.__emp=1;const E=__ep,J=__J,li=__li;J.rob=null;J.inven=true;li.pol.quita();if(J.veh)E.bajar(true);try{
+if(q==='pelea'){li.daArma('fusil',300);li.equipa('fusil');const g=li.L.carr;E.ponHeroe(g.x,g.z,0);li.pol.off=true;const q2=[];li.trabajo(li.guarida);const G=li.L.guar;E.ponHeroe(G.x-14,G.z,0);for(let i=0;i<30;i++){await R.anda(.4,robot);if(J.apu>.8&&li.npcs.filter(n=>!n.muerto).length>1&&J.t>14)break}}
+if(q==='poli'){li.pol.off=false;const c=li.seis.enCalle(J.pos.x,J.pos.z,20,150),v=E.coche('deportivo',c.x,c.z,c.yaw,'#e8b04a',true);E.subir(v);li.pol.pon(3);J.rob=(e,K)=>{const w=li.seis.guia(v,v.x+Math.cos(v.yaw)*300,v.z-Math.sin(v.yaw)*300);let d=Math.atan2(-(w[1]-v.z),w[0]-v.x)-v.yaw;d=Math.atan2(Math.sin(d),Math.cos(d));e.x=-d*2;e.gas=v.v<16?1:0;e.fre=0};await R.anda(14);J.cy=2.4;J.arr=J.t+9}
+if(q==='drift'){li.pol.off=true;const c=li.seis.enCalle(J.pos.x,J.pos.z,20,150),v=E.coche('deportivo',c.x,c.z,c.yaw,'#c8282f',true);E.subir(v);J.rob=(e,K)=>{e.gas=1;e.x=0};await R.anda(2.2);J.rob=(e,K)=>{e.gas=1;e.x=.9;e.ex=1};await R.anda(.9)}
+if(q==='moto'){const c=li.seis.enCalle(J.pos.x,J.pos.z,20,150),v=E.coche('motoc',c.x,c.z,c.yaw,'#c8282f',true);E.subir(v);J.rob=(e,K)=>{e.gas=1;e.x=0};await R.anda(1.5);J.rob=(e,K)=>{e.gas=1;e.x=.5};await R.anda(.5)}
+if(q==='heli'){const h=li.L.heli;E.subir(h);J.rob=(e,K)=>{e.ex=1;e.gas=1;e.y=1};await R.anda(9)}
+return [J.modo,(J.veh||J.pos).x|0,(J.veh||J.pos).y|0,(J.veh||J.pos).z|0,J.veh?.v|0,li.npcs.length,li.pol.u.length].join(' ')}catch(e){return e.stack.slice(0,300)}},q));await ve(process.argv[2]+'_'+q)}};

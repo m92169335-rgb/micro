@@ -17,7 +17,7 @@
 <section id="portada">
   <h1>El Último<br>Expreso</h1>
   <p>De los Alpes a España, en el tren de tu abuelo.</p>
-  <div><button id="continuar" class="btn rojo" hidden>Continuar</button><button id="jugar" class="btn">Viaje 1: Suiza</button><button id="viaje2" class="btn">Viajar directo a Francia</button><button id="viaje3" class="btn">Nuevo: la vuelta al mundo</button><button id="tallerT" class="btn oro">Taller <svg viewBox="0 0 24 24"><use href="#iBol"/></svg><b class="bolN">0</b></button></div>
+  <div><button id="continuar" class="btn rojo" hidden>Continuar</button><button id="jugar" class="btn">Viaje 1: Suiza</button><button id="viaje2" class="btn">Viajar directo a Francia</button><button id="viaje3" class="btn">La vuelta al mundo</button><button id="viaje4" class="btn rojo">Nuevo: Sin Fronteras</button><button id="tallerT" class="btn oro">Taller <svg viewBox="0 0 24 24"><use href="#iBol"/></svg><b class="bolN">0</b></button></div>
 </section>
 
 <div id="meta" aria-live="polite"><svg viewBox="0 0 24 24"><path d="M5 21V4h11l-2 4 2 4H7v9z"/></svg><span></span></div>
@@ -57,7 +57,7 @@
 <section id="taller" aria-label="Taller"><div id="tMira"></div><div id="tPanel"><header><h2>Taller</h2><span class="saldo"><svg viewBox="0 0 24 24"><use href="#iBol"/></svg><b class="bolN">0</b></span><button id="tCerrar" aria-label="Cerrar el taller"><svg viewBox="0 0 24 24"><path d="m6 4.6 6 6 6-6L19.4 6l-6 6 6 6-1.4 1.4-6-6-6 6L4.6 18l6-6-6-6z"/></svg></button></header><nav id="tTabs"></nav><div id="tLista"></div><button id="tComprar" class="btn rojo"></button></div></section>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="iBol" viewBox="0 0 24 24"><path d="M2 6h20v4a2 2 0 0 0 0 4v4H2v-4a2 2 0 0 0 0-4zm13 2v2h2V8zm0 3v2h2v-2zm0 3v2h2v-2z"/></symbol></svg>
 <script type="module">
-let ep = /^#mundo/.test(location.hash); if (!location.hash) try { ep = JSON.parse(localStorage.getItem('expreso1')).mundo === 'ep'; } catch { }
+let ep = /^#(mundo|libre)/.test(location.hash), li = /^#libre/.test(location.hash); if (!location.hash) try { const m = JSON.parse(localStorage.getItem('expreso1')).mundo; ep = m === 'ep' || m === 'li'; li = m === 'li'; } catch { } if (li) document.body.dataset.modo = 'libre';
 if (ep) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = './epico/estilo.css'; document.head.append(l); document.body.innerHTML = '<canvas id="lienzo"></canvas><div id="ui"></div><div id="cargando"><b>El Último Expreso</b><div><i id="barra"></i></div><p>Preparando el mundo…</p></div>'; }
 import(ep ? './epico/juego.js' : './juego.js'); import('./dev.js');
 </script>
