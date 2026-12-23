@@ -1,0 +1,40 @@
+E = lee
+# motores: uno tranquilo y uno acelerado; el juego los mezcla según las vueltas
+L('motor', filt(E('4-186940-A-44'), 28, 9000), .1, 3, .4, -17)
+L('motorA', filt(E('4-186962-A-44'), 35, 11000), 1.2, 2.9, .5, -16)
+L('diesel', filt(E('5-243773-B-44'), 28, 8000), .2, 4, .5, -17)
+L('moto', filt(E('3-119455-A-44'), 35, 11000), .2, 4, .5, -17)
+L('lancha', filt(E('bl/boat'), 25, 7000), 5, 14, 1.5, -18)
+L('jet', filt(E('5-215449-A-47'), 40, 9000), .3, 4, .6, -16)
+L('tren', filt(E('5-188945-A-45'), 40, 9000), .1, 4.2, .6, -17)
+# ambientes
+L('mar', filt(E('bl/waves'), 60, 11000), 4, 26, 3, -19, plano=False, kb=64)
+L('ciudad', filt(E('bl/city'), 50), 1, 19, 3, -19, kb=64)
+L('charla', filt(E('bl/coffee-shop'), 90), .5, 13, 2, -19, kb=64)
+L('pajaros', filt(E('bl/birds'), 500, 13000), 10, 40, 3, -23, plano=False, kb=64)
+L('grillos', filt(E('bl/summer-night'), 400), 2, 18, 2, -22, kb=64)
+L('viento', filt(E('bl/wind'), 40, 9000), .5, 11, 2, -18, kb=64)
+L('lluvia', filt(E('bl/rain'), 60), 24, 16, 2, -19, kb=64)
+L('publico', filt(E('5-221567-A-22'), 120, 10000), .4, 3.4, .7, -17)
+L('derrumbe', filt(E('5-156999-B-19'), 22, 1600), .1, 4, .7, -15)
+# pasos, uno por uno
+serie('asfalto', filt(E('5-244310-A-25'), 90, 9000), 5, .26, sep=.3)
+serie('nieve', filt(E('5-263491-A-25'), 120), 5, .34, sep=.3)
+serie('grava', filt(E('4-218304-B-25'), 110), 5, .3, sep=.3)
+serie('madera', filt(E('4-198962-B-25'), 45, 7000), 5, .28, sep=.3)
+serie('pasto', filt(E('4-117630-A-25'), 160, 6000), 5, .3, sep=.3)
+# toques
+toque('claxon0', filt(E('2-54086-A-43'), 120), 0, 1.0); toque('claxon1', filt(E('4-178402-A-43'), 120, 9000), 0, .9)
+toque('aplauso', filt(E('5-221568-A-22'), 110), 0, 4.8, baja=1.6); toque('aplauso1', filt(E('3-138114-A-22'), 110), 0, 4.8, baja=1.8)
+toque('campanas', filt(E('3-139109-A-46'), 60), 0, 4.95, baja=1.6, kb=96); toque('iglesia', filt(E('3-87936-A-46'), 60), 0, 4.95, baja=1.8)
+toque('vaca', filt(E('3-163727-A-3'), 60), 0, 2.4, baja=.4); toque('risa', filt(E('3-118487-A-26'), 150), 0, 2.2, baja=.4)
+toque('trueno0', E('4-161519-A-19'), 0, 4.9, baja=1.8); toque('trueno1', filt(E('5-156999-A-19'), 25), 0, 4.9, baja=2)
+toque('vidrio', filt(E('3-203371-A-39'), 200), 0, 1.6, baja=.8); toque('chapuzon', filt(E('4-174797-A-15'), 60), 0, 1.4, baja=.6)
+toque('cohete', filt(E('2-117616-A-48'), 40), 0, 2.4, baja=.8); toque('avion', filt(E('5-235956-A-47'), 40, 9000), 0, 4.95, sube=.6, baja=1.6)
+L('sirena', filt(E('2-70936-A-42'), 200, 7000), .05, 4, .4, -18, plano=False)
+def suelto(n, x, k, dur, **a): serie(n, x, k, dur, **a)
+suelto('ladra', filt(E('2-118964-A-0'), 150), 2, .4, sep=.25, antes=.02)
+def trozo(n, x, dur, pico=.8):
+    "El pedazo más fuerte."
+    m = int(dur * SR); c = np.cumsum(np.concatenate([[0], x ** 2])); q = c[m:] - c[:-m]; toque(n, x, q.argmax() / SR, dur, pico, .04, .25)
+trozo('oveja', filt(E('3-197408-B-8'), 250, 8000), 1.1); trozo('oveja1', filt(E('3-140199-C-8'), 250, 8000), 1.1)
