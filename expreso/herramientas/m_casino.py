@@ -57,6 +57,7 @@ def fuera():
     pt = [(6.2*(1 if i % 2 == 0 else .42)*sen(i*math.pi/5), 6.2*(1 if i % 2 == 0 else .42)*cosn(i*math.pi/5)) for i in range(10)]; a.pr([(x, y+42.5) for x, y in pt], -1, 1, '#ffd23c', 'neonA', 'z', .1); a.pr([(x*1.15, y*1.15+42.5) for x, y in pt], -.7, .7, ORO, 'metal', 'z', .1)
     # ---------- esfera de luces, pedestal, fuente, dados y león
     a = P('cas_base'); a.t((0, 0, 0), [(0, 0), (22, 0), (21, 3), (17.4, 5), (17, 7), (0, 7)], '#1b1e26', 'laca', 48); a.aro((0, 3.1, 0), 21.1, .25, '#2fd6ff', 'y', 48, 'neonA'); a.aro((0, 6.4, 0), 17.4, .25, '#b062ff', 'y', 48, 'neonA')
+    a = P('cas_esfera'); a.o((0, 0, 0), 1, '#ffffff', 'mate', 64)
     a = P('cas_fuente'); q0 = lambda k, e: [(x*k+ (e if x > 0 else -e), z*k+(e if z > 0 else -e)) for x, z in ((-56, -15), (56, -15), (56, 15), (-56, 15))]
     for x, w, z, d in ((0, 116, -16.5, 1.6), (0, 116, 16.5, 1.6), (-57.2, 1.6, 0, 34.6), (57.2, 1.6, 0, 34.6)): a.b(w, .9, d, MAR, x, 0, z, 'piedra', .08); a.b(w+.3, .14, d+.3, ORO, x, .9, z, 'metal', .02)
     a.b(114, .1, 32, '#1c7fa8', 0, .52, 0, 'cristal', 0); [a.b(.16, .08, 31, ('#2fd6ff', '#7dffb0')[i % 2], -52+i*8, .56, 0, 'neonA', 0) for i in range(14)]
@@ -76,7 +77,7 @@ def dentro():
         for j in range(32):
             x, z = -W/2+1+i*2, -1-j*2
             if abs(x) < 4.5 and z > -45: continue
-            a.b(1.985, .04, 1.985, ('#5e1020', '#741629', '#4a0c1a')[(i*3+j*5) % 3], x, -.04, z, 'tela', 0); a.t((x, 0, z), [(0, 0), (.62, 0), (0, .004)] if (i+j) % 2 else [(0, 0), (.3, 0), (0, .004)], (ORO2, '#c2405a')[(i+j) % 2], 'tela', 4 if (i+j) % 2 else 10)
+            a.b(1.985, .04, 1.985, ('#5e1020', '#741629', '#4a0c1a')[(i*3+j*5) % 3], x, -.04, z, 'tela', 0); a.t((x, 0, z), [(0, 0), (.62, 0), (0, .004)] if (i+j) % 2 else [(0, 0), (.3, 0), (0, .004)], ('#a87a34', '#8f2338')[(i+j) % 2], 'tela', 4 if (i+j) % 2 else 10)
     for i in range(8):
         for j in range(39): a.b(1.13, .04, 1.13, (MAR, '#d9ccb4', '#fbf5e8')[(i*5+j*3) % 3], -4.02+i*1.15, -.03, -.6-j*1.15, 'piedra', 0)
     for s in (-1, 1): a.b(.14, .03, 45, ORO, s*4.66, 0, -22.5, 'metal', 0)
