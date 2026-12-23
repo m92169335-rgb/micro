@@ -178,7 +178,9 @@ const pinta = () => { $('#opSon').textContent = 'Sonido: ' + (sonido ? 'sí' : '
 export function pausar(v = !J.pausa) { if (J.taller || J.modo === 'titulo' || $('#final').classList.contains('on')) return; J.pausa = v; tq = []; pinta(); $('#pausa').classList.toggle('on', v); S.pausaAudio(v); if (v) $('#seguir').focus(); }
 toca($('#pausaB'), () => pausar(true)); $('#seguir').onclick = () => pausar(false); $('#opSon').onclick = () => { sonido = !sonido; S.mudo(!sonido); guarda.pon({ son: sonido }); pinta(); }; $('#opCal').onclick = () => { calidad.n = (calidad.n + 1) % 3; calidad.px = 1; calidad.eco = 0; techo = 2; fps = 0; tq = []; medidas(); op.cal = calidad.n; guarda.pon({ cal: calidad.n, px: 1, eco: 0 }); pinta(); vista(0); };
 /** Cambia de país sin repetir nada: cada viaje conserva su propio avance. */
+export const alMundo = () => { guarda.pon({ mundo: 'ep' }); try { history.replaceState(null, '', '#mundo'); } catch { } location.reload(); };
 export function viaja(m) { guarda.pon({ mundo: m, llega: m === 'fr' && !guarda.lee().etF ? 2 : 0 }); try { history.replaceState(null, '', m === 'fr' ? '#francia' : '#suiza'); } catch { } location.reload(); }
+for (const b of ['#viaje3', '#viajaM']) $(b).onclick = alMundo;
 if (FR) $('#viajaP').textContent = 'Volver a Suiza'; $('#viajaP').onclick = () => viaja(FR ? 'ch' : 'fr');
 $('#reinicia').onclick = $('#otra').onclick = () => { guarda.pon(FR ? { etF: 0, postalesF: [], cuadro: 0, llega: 0 } : { etapa: 0, postales: [] }); location.reload(); }; document.addEventListener('visibilitychange', () => { if (document.hidden && J.modo !== 'titulo') pausar(true); }); addEventListener('resize', () => { medidas(); ul = {}; });
 medidas(); paso(.92, FR ? 'Sembrando la lavanda…' : 'Poniendo la nieve…');

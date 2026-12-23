@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>El Último Expreso</title>
-<meta name="claude:search" content="Juego 3D de aventura en tren por los Alpes suizos nevados. Manejas una locomotora de vapor con acelerador, freno y silbato, cruzas un viaducto y un túnel, escapas de una avalancha y te bajas en las estaciones a explorar a pie, llevar pasajeros y encontrar la carta del abuelo.">
+<meta name="claude:search" content="Juego 3D de aventura en tren: Suiza, Francia, España, París, Tokio, Ibiza, el fondo del mar y Los Ángeles, con mundo abierto para manejar coches, avión, yate y submarino. Manejas una locomotora de vapor con acelerador, freno y silbato, cruzas un viaducto y un túnel, escapas de una avalancha y te bajas en las estaciones a explorar a pie, llevar pasajeros y encontrar la carta del abuelo.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#16324a">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Josefin+Sans:wght@400;600;700&display=swap">
@@ -17,7 +17,7 @@
 <section id="portada">
   <h1>El Último<br>Expreso</h1>
   <p>De los Alpes a España, en el tren de tu abuelo.</p>
-  <div><button id="continuar" class="btn rojo" hidden>Continuar</button><button id="jugar" class="btn">Viaje 1: Suiza</button><button id="viaje2" class="btn">Viajar directo a Francia</button><button id="tallerT" class="btn oro">Taller <svg viewBox="0 0 24 24"><use href="#iBol"/></svg><b class="bolN">0</b></button></div>
+  <div><button id="continuar" class="btn rojo" hidden>Continuar</button><button id="jugar" class="btn">Viaje 1: Suiza</button><button id="viaje2" class="btn">Viajar directo a Francia</button><button id="viaje3" class="btn">Nuevo: la vuelta al mundo</button><button id="tallerT" class="btn oro">Taller <svg viewBox="0 0 24 24"><use href="#iBol"/></svg><b class="bolN">0</b></button></div>
 </section>
 
 <div id="meta" aria-live="polite"><svg viewBox="0 0 24 24"><path d="M5 21V4h11l-2 4 2 4H7v9z"/></svg><span></span></div>
@@ -50,12 +50,16 @@
 <div id="carta"><article><h2></h2><p></p><button class="btn rojo">Guardar</button></article></div>
 <div id="franja"><p></p></div>
 
-<div id="pausa"><div><h2>Pausa</h2><button class="btn rojo" id="seguir">Seguir</button><div class="fila"><button class="btn" id="opSon">Sonido: sí</button><button class="btn" id="opCal">Gráficos: medios</button></div><p id="fluidez"></p><button class="btn oro" id="tallerP">Taller <svg viewBox="0 0 24 24"><use href="#iBol"/></svg><b class="bolN">0</b></button><button class="btn" id="viajaP">Viajar directo a Francia</button><button class="btn" id="reinicia">Empezar de nuevo</button>
+<div id="pausa"><div><h2>Pausa</h2><button class="btn rojo" id="seguir">Seguir</button><div class="fila"><button class="btn" id="opSon">Sonido: sí</button><button class="btn" id="opCal">Gráficos: medios</button></div><p id="fluidez"></p><button class="btn oro" id="tallerP">Taller <svg viewBox="0 0 24 24"><use href="#iBol"/></svg><b class="bolN">0</b></button><button class="btn" id="viajaP">Viajar directo a Francia</button><button class="btn" id="viajaM">Ir a la vuelta al mundo</button><button class="btn" id="reinicia">Empezar de nuevo</button>
   <dl id="teclas"><dt>WASD</dt><dd>caminar, también en la cabina</dd><dt>Ratón</dt><dd>arrastra para mirar; toca o jala los controles</dd><dt>↑ / ↓</dt><dd>más o menos vapor</dd><dt>← / →</dt><dd>marcha atrás o adelante</dd><dt>Espacio</dt><dd>freno</dd><dt>H</dt><dd>silbato</dd><dt>1, 2, 3</dt><dd>conducir, caldera, carbón</dd><dt>C</dt><dd>cámara</dd><dt>E</dt><dd>hablar, subir, cavar</dd></dl>
   <small>Música: “Frost Waltz”, “Frost Waltz (Alternate)”, “Parisian”, “Feather Waltz”, “Cattails” y “Bushwick Tarantella”, de Kevin MacLeod (<a href="https://incompetech.com">incompetech.com</a>), licencia <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Texturas: Poly Haven.</small></div></div>
 <div id="final"><div><small>Fin del primer viaje</small><h2>Suiza</h2><img id="cuadroF" alt="El cuadro que pintó Camille" hidden><ul></ul><p></p><div><button class="btn rojo" id="sigue" hidden>Viajar a Francia</button><button class="btn oro" id="tallerF">Taller <svg viewBox="0 0 24 24"><use href="#iBol"/></svg><b class="bolN">0</b></button><button class="btn" id="explora">Seguir explorando</button><button class="btn" id="otra">Jugar otra vez</button></div></div></div>
 <section id="taller" aria-label="Taller"><div id="tMira"></div><div id="tPanel"><header><h2>Taller</h2><span class="saldo"><svg viewBox="0 0 24 24"><use href="#iBol"/></svg><b class="bolN">0</b></span><button id="tCerrar" aria-label="Cerrar el taller"><svg viewBox="0 0 24 24"><path d="m6 4.6 6 6 6-6L19.4 6l-6 6 6 6-1.4 1.4-6-6-6 6L4.6 18l6-6-6-6z"/></svg></button></header><nav id="tTabs"></nav><div id="tLista"></div><button id="tComprar" class="btn rojo"></button></div></section>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="iBol" viewBox="0 0 24 24"><path d="M2 6h20v4a2 2 0 0 0 0 4v4H2v-4a2 2 0 0 0 0-4zm13 2v2h2V8zm0 3v2h2v-2zm0 3v2h2v-2z"/></symbol></svg>
-<script type="module" src="./juego.js"></script>
+<script type="module">
+let ep = /^#mundo/.test(location.hash); if (!location.hash) try { ep = JSON.parse(localStorage.getItem('expreso1')).mundo === 'ep'; } catch { }
+if (ep) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = './epico/estilo.css'; document.head.append(l); document.body.innerHTML = '<canvas id="lienzo"></canvas><div id="ui"></div><div id="cargando"><b>El Último Expreso</b><div><i id="barra"></i></div><p>Preparando el mundo…</p></div>'; }
+import(ep ? './epico/juego.js' : './juego.js');
+</script>
 </body>
 </html>
