@@ -301,4 +301,117 @@ def hojas():
                 hoja((c[0]-.012, c[1], c[2]+.03), 0, .03, .014, .0, 0)
     cam = bpy.data.objects.new('c', bpy.data.cameras.new('c')); sc.collection.objects.link(cam); sc.camera = cam; cam.data.type = 'ORTHO'; cam.data.ortho_scale = 4; cam.location = (1, -1, 5); l = bpy.data.objects.new('l', bpy.data.lights.new('l', 'SUN')); l.data.energy = 2.6; l.rotation_euler = (.6, .5, 0); sc.collection.objects.link(l); w = bpy.data.worlds.new('w'); sc.world = w; w.use_nodes = True; w.node_tree.nodes['Background'].inputs[0].default_value = (1, 1, 1, 1); w.node_tree.nodes['Background'].inputs[1].default_value = .55
     sc.render.engine = 'CYCLES'; sc.cycles.samples = 24; sc.cycles.use_denoising = False; sc.render.film_transparent = True; sc.render.resolution_x = sc.render.resolution_y = 512; sc.render.image_settings.file_format = 'PNG'; sc.render.image_settings.color_mode = 'RGBA'; sc.view_settings.view_transform = 'Standard'; sc.render.filepath = OUT+'/ep_hojas.png'; bpy.ops.render.render(write_still=True)
+def cuartos():
+    """Interiores a los que se entra. Origen: el umbral de la puerta (z=0); el cuarto queda hacia z negativa."""
+    DOR, NEG = '#d9a441', '#1b1e22'
+    def caja(n, W, D, H, piso, muro, techo='#e9e4da', mp='madera', zoc='#5a3a26'):
+        a = P(n)
+        if mp == 'madera':
+            k = int(W/.22); [a.b(W/k-.006, .04, D, piso if (i*7) % 3 else HexM(piso, .86 if i % 2 else 1.1), -W/2+(i+.5)*W/k, -.04, -D/2, 'madera', .004) for i in range(k)]
+        else:
+            k, m = int(W/.8), int(D/.8); [a.b(W/k-.012, .04, D/m-.012, HexM(piso, (.9, 1, 1.07)[(i*5+j*3) % 3]), -W/2+(i+.5)*W/k, -.04, -(j+.5)*D/m, 'piedra', .006) for i in range(k) for j in range(m)]
+        a.b(W, .02, D, '#4a4038', 0, -.07, -D/2, bis=0)
+        for x in (-1, 1): a.b(.16, H, D+.3, muro, x*(W/2+.08), 0, -D/2, 'yeso', 0); a.b(.03, .14, D, zoc, x*(W/2-.015), 0, -D/2, 'madera', .006); a.b(.06, .08, D, techo, x*(W/2-.03), H-.08, -D/2, 'yeso', .02)
+        a.b(W, H, .16, muro, 0, 0, -D-.08, 'yeso', 0); a.b(W, .14, .03, zoc, 0, 0, -D+.015, 'madera', .006); a.b(W, .08, .06, techo, 0, H-.08, -D+.03, 'yeso', .02)
+        w = W/2-.62; [a.b(w, H, .16, muro, s*(.62+w/2), 0, .08, 'yeso', 0) for s in (-1, 1)]; a.b(1.24, H-2.25, .16, muro, 0, 2.25, .08, 'yeso', 0)
+        a.b(W+.32, .1, D+.32, techo, 0, H, -D/2, 'yeso', 0)
+        a.b(1.24, 2.25, .06, '#3b2a1e', 0, 0, .13, 'madera'); [a.b(.42, .8, .02, '#55402d', x, y, .09, 'madera', .015) for x in (-.29, .29) for y in (.2, 1.2)]; a.o((.48, 1.05, .06), .04, DOR, 'metal'); [a.b(.1, 2.3, .1, zoc, s*.67, 0, .02, 'madera') for s in (-1, 1)]; a.b(1.44, .1, .1, zoc, 0, 2.25, .02, 'madera'); a.b(1.3, .015, .8, '#4b3f36', 0, 0, -.55, 'tela', .005)
+        return a
+    def HexM(h, k): return '#%02x%02x%02x' % tuple(min(255, int(int(h[i:i+2], 16)*k)) for i in (1, 3, 5))
+    def bombilla(a, x, z, H, L=.7, c='#ffd9a0', pant='#22262b'):
+        a.c((x, H, z), (x, H-L, z), .008, col='#111111', seg=5); a.t((x, H-L-.2, z), [(.2, 0), (.19, .02), (.06, .17), (.04, .22), (0, .22)], pant, 'metal', 18, tapas=False); a.o((x, H-L-.13, z), .065, c, 'foco', 10)
+    def cuadro(a, x, y, z, w, h, cs, eje='z', s=1):
+        rot = (0, 0, 0) if eje == 'z' else (0, 90*s, 0); a.b(w+.08, h+.08, .04, '#2b2320', x, y-.04, z, 'madera', .01, rot); d = .025
+        for i, c in enumerate(cs):
+            u = -w/2+(i+.5)*w/len(cs); hh = h*(1-.12*(i % 3)); a.b(w/len(cs), hh, .012, c, x+(u if eje == 'z' else d*s), y, z+(d if eje == 'z' else -u*s), 'mate', 0, rot)
+    def maceta(a, x, z, h=1.2, c='#b8603c'):
+        a.t((x, 0, z), [(0, 0), (.16, 0), (.22, .34), (.235, .36), (.235, .4), (.2, .4), (.19, .35), (0, .35)], c, 'piedra', 16)
+        for i in range(11):
+            q = i*2.4; r = .22+.2*rr.random(); y = h*(.62+.4*rr.random()); m = (x+r*.4*math.cos(q), .35+(y-.35)*.6, z+r*.4*math.sin(q)); e = (x+r*math.cos(q), y, z+r*math.sin(q)); a.c((x, .35, z), m, .009, .007, '#4d6b34', seg=4); a.c(m, e, .05, .004, ('#4f8a3a', '#3c7434', '#6b9c45')[i % 3], 'planta', 4)
+    def silla(a, x, z, ang, col, y0=.45):
+        q = math.radians(ang); R = lambda u, v: (x+u*math.cos(q)+v*math.sin(q), z-u*math.sin(q)+v*math.cos(q))
+        cx, cz = R(0, 0); a.b(.42, .06, .42, col, cx, y0-.06, cz, 'cuero', .025, (0, ang, 0), 2)
+        for u in (-.17, .17):
+            for v in (-.17, .17): X, Z = R(u*1.1, v*1.1); X0, Z0 = R(u, v); a.c((X, 0, Z), (X0, y0-.05, Z0), .016, col='#3a2a1e', mat='madera', seg=6)
+        cx, cz = R(0, -.2); a.b(.42, .34, .035, col, cx, y0+.14, cz, 'cuero', .02, (0, ang, 0), 2)
+        for u in (-.16, .16): X, Z = R(u, -.2); a.c((X, y0-.05, Z), (X, y0+.2, Z), .013, col='#3a2a1e', mat='madera', seg=6)
+    def mesa(a, x, z, r=.42, top='#8a5a36'):
+        a.t((x, 0, z), [(0, 0), (.24, 0), (.24, .02), (.04, .05), (.03, .7), (0, .7)], NEG, 'metal', 14); a.t((x, .7, z), [(0, 0), (r-.02, 0), (r, .015), (r, .035), (r-.01, .045), (0, .045)], top, 'madera', 26)
+    def botella(a, x, y, z, c, h=.3): a.t((x, y, z), [(0, 0), (.036, 0), (.038, .01), (.038, h*.58), (.014, h*.76), (.013, h*.95), (.017, h*.96), (.017, h), (0, h)], c, 'laca', 9)
+    def caja_reg(a, x, y, z, ang=0): a.b(.36, .1, .34, NEG, x, y, z, bis=.02, rot=(0, ang, 0)); a.b(.3, .24, .03, NEG, x, y+.12, z+(.03 if ang == 0 else -.03), bis=.01, rot=(-14, ang, 0)); a.b(.26, .18, .012, '#7fd0ff', x, y+.15, z+(-.0 if ang == 180 else .05), 'ventanaV', 0, (-14, ang, 0))
+    # ---------- armería
+    a = caja('cuarto_arma', 9, 8, 3.2, '#4b4f55', '#6f756c', '#c9c6bd', 'piedra', NEG)
+    a.b(5.6, .9, .7, '#4a3426', -.6, 0, -4.6, 'madera', .02); a.b(5.7, .05, .8, '#20242a', -.6, .9, -4.6, 'laca', .012); [a.b(.86, .5, .02, '#6a4c36', -.6-2.3+i*.92, .2, -4.24, 'madera', .015) for i in range(6)]
+    a.b(3.2, .32, .55, '#a9d3e0', -1.6, .95, -4.62, 'vidrio', .005); [a.b(.02, .34, .02, DOR, x, .95, z, 'metal') for x in (-3.2, 0) for z in (-4.35, -4.9)]; caja_reg(a, 1.5, .95, -4.6)
+    a.b(8.4, 1.9, .05, '#8d6a43', 0, 1.0, -7.95, 'madera', .01)
+    for i in range(29): [a.c((-4+i*.285, 1.12+j*.28, -7.93), (-4+i*.285, 1.12+j*.28, -7.915), .008, col='#2b2018', seg=5) for j in range(7)]
+    a.b(8.2, .06, .42, '#3a3f45', 0, .62, -7.75, 'metal'); [a.b(.36, .2, .26, ('#5f6b3e', '#8a5a2c', '#7a2a26', '#3f5566')[i % 4], -3.7+i*.52, .68, -7.75, bis=.012) for i in range(15)]
+    for i in range(3): a.b(1.15, .55, .7, '#5f6b3e', 3.6, i*.57, -6.5+(.06 if i % 2 else 0), 'madera', .012); [a.b(1.18, .07, .72, '#49532f', 3.6, i*.57+y, -6.5+(.06 if i % 2 else 0), 'madera', .008) for y in (.06, .42)]
+    for s, z in ((-1, -2.2), (1, -2.6)):
+        a.b(.05, 1.8, 2.8, '#8d6a43', s*4.46, .9, z, 'madera', .01); a.b(.34, .05, 2.6, '#3a3f45', s*4.32, 1.0, z, 'metal'); a.b(.34, .05, 2.6, '#3a3f45', s*4.32, 1.75, z, 'metal')
+        for i in range(8): a.b(.22, .16+.1*(i % 3), .22, ('#7a2a26', '#2f3a40', '#5f6b3e', '#c9a24a')[i % 4], s*4.32, 1.05, z-1.1+i*.31, bis=.012); a.t((s*4.32, 1.8, z-1.1+i*.31), [(0, 0), (.08, 0), (.08, .2), (.06, .23), (0, .23)], ('#3f5566', '#5f6b3e', '#8a8f96')[i % 3], 'metal', 12)
+    for r, c in ((.42, '#f3efe4'), (.32, NEG), (.22, '#f3efe4'), (.12, '#c8282f')): a.c((2.9, 2.35, -7.9), (2.9, 2.35, -7.88+.01*(1-r)), r, col=c, seg=28)
+    [(a.b(1.5, .06, .16, '#d7dadd', x, 3.12, z, 'metal'), a.b(1.4, .03, .1, '#e8f2ff', x, 3.09, z, 'foco', 0)) for x in (-2.4, 1.6) for z in (-2, -5.6)]
+    # ---------- casa
+    a = caja('cuarto_casa', 11, 9, 3, '#a9764a', '#dcd3c2'); a.b(3.6, .03, 2.5, '#7d3038', -2.6, 0, -3.1, 'tela', .008); a.b(3.2, .034, 2.1, '#c79a55', -2.6, 0, -3.1, 'tela', .008); a.b(2.9, .038, 1.8, '#7d3038', -2.6, 0, -3.1, 'tela', .008)
+    a.b(2.5, .3, .95, '#3f5f78', -2.6, .12, -1.35, 'tela', .06, seg=2); a.b(2.5, .5, .26, '#3f5f78', -2.6, .4, -.98, 'tela', .09, seg=3); [a.b(.24, .5, .95, '#3f5f78', -2.6+s*1.3, .12, -1.35, 'tela', .08, seg=3) for s in (-1, 1)]; [a.b(1.12, .16, .74, '#4b708c', -2.6+s*.58, .4, -1.45, 'tela', .05, seg=3) for s in (-1, 1)]; [a.b(.42, .4, .13, c, -2.6+x, .54, -1.2, 'tela', .06, (16, r, 0), 3) for x, c, r in ((-.95, '#d9952b', 14), (.92, '#7d3038', -14))]
+    a.b(1.3, .05, .65, '#6b4429', -2.6, .38, -3.1, 'madera', .015); [a.b(.05, .38, .05, '#4a2f1d', -2.6+x, 0, -3.1+z, 'madera') for x in (-.58, .58) for z in (-.26, .26)]; a.b(.3, .035, .22, '#c8282f', -2.9, .43, -3.05, bis=.005, rot=(0, 18, 0)); a.b(.27, .03, .2, '#efe8da', -2.9, .465, -3.05, bis=.005, rot=(0, 30, 0)); a.t((-2.2, .43, -3.2), [(0, 0), (.09, 0), (.15, .07), (.14, .07), (.085, .02), (0, .02)], '#e8e2d4', 'laca', 18); [a.o((-2.2+.05*math.cos(i*2.1), .49, -3.2+.05*math.sin(i*2.1)), .045, ('#c8282f', '#e0902a', '#6b9c45')[i], 'laca', 10) for i in range(3)]
+    a.b(2.6, .42, .45, '#4a2f1d', -2.6, .08, -5.1, 'madera', .015); a.b(1.9, 1.08, .06, NEG, -2.6, .62, -5.1, 'laca', .01); a.b(1.82, 1.0, .01, '#5fb4ff', -2.6, .66, -5.065, 'ventanaV', 0); a.b(6.2, 2.98, .12, '#cfc4b0', -2.4, 0, -5.4, 'yeso', 0); cuadro(a, -2.6, 1.95, -5.3, 1.5, .55, ('#e0a45a', '#c86a4a', '#7a4a6b', '#3b5f8a', '#22385c'))
+    a.b(2.0, .3, 2.2, '#6b4429', -3.9, .08, -7.6, 'madera', .03); a.b(1.94, .24, 2.1, '#f1ece2', -3.9, .36, -7.6, 'tela', .08, seg=3); a.b(2.02, .16, 1.45, '#2f4a6b', -3.9, .48, -7.2, 'tela', .07, seg=3); [a.b(.74, .15, .42, '#ffffff', -3.9+s*.46, .59, -8.35, 'tela', .07, (12, 0, 0), 3) for s in (-1, 1)]; a.b(2.1, .8, .08, '#4a2f1d', -3.9, .3, -8.8, 'madera', .03)
+    for x in (-5.15, -2.6): a.b(.45, .5, .42, '#6b4429', x, 0, -8.6, 'madera', .015); a.t((x, .5, -8.6), [(0, 0), (.09, 0), (.09, .02), (.03, .05), (.03, .22), (0, .22)], DOR, 'metal', 14); a.t((x, .7, -8.6), [(.17, 0), (.12, .22), (.115, .22), (.165, 0)], '#ffcf8f', 'foco', 18, tapas=False)
+    a.b(1.9, 2.2, .6, '#7a5236', -.3, 0, -8.65, 'madera', .015); [a.b(.9, 2.05, .02, '#8d6242', -.3+s*.46, .08, -8.34, 'madera', .012) for s in (-1, 1)]; [a.b(.02, .3, .03, DOR, -.3+s*.06, 1.0, -8.32, 'metal') for s in (-1, 1)]
+    a.b(.65, .9, 3.6, '#e9e4da', 5.15, 0, -6.6, 'laca', .012); a.b(.7, .05, 3.7, '#3a3f45', 5.14, .9, -6.6, 'piedra', .012); [(a.b(.02, .7, .56, '#d6cfc0', 4.815, .12, -8.1+i*.6, 'laca', .012), a.b(.03, .02, .3, DOR, 4.79, .74, -8.1+i*.6, 'metal')) for i in range(6)]; a.b(.36, .75, 3.6, '#e9e4da', 5.3, 1.6, -6.6, 'laca', .012); a.b(.5, .02, .55, NEG, 5.12, .95, -6.2, 'laca', .005); [a.t((5.12+x, .97, -6.2+z), [(.07, 0), (.085, .008), (.09, 0)], '#5a6066', 'metal', 14, tapas=False) for x in (-.11, .11) for z in (-.13, .13)]; a.t((5.1, .97, -6.33), [(0, 0), (.1, 0), (.11, .1), (.115, .1), (0, .1)], '#c8282f', 'laca', 18)
+    a.b(.72, 1.95, .75, '#c9ced2', 5.1, 0, -4.35, 'metal', .03, seg=2); a.b(.02, .012, .7, '#5a6066', 4.735, 1.25, -4.35); [a.b(.03, .4, .03, '#5a6066', 4.71, y, -4.1, 'metal') for y in (.7, 1.35)]
+    mesa(a, 2.6, -6.3, .6); [silla(a, 2.6+.72*math.sin(math.radians(q)), -6.3+.72*math.cos(math.radians(q)), q+180, '#b8443e') for q in (0, 120, 240)]; a.t((2.6, .745, -6.3), [(0, 0), (.05, 0), (.07, .1), (.04, .19), (.05, .22), (0, .2)], '#3f7a8a', 'laca', 16); [a.c((2.6, .94, -6.3), (2.6+.1*math.cos(i*1.3), 1.2, -6.3+.1*math.sin(i*1.3)), .005, col='#4d7b34', seg=4) for i in range(5)]; [a.o((2.6+.1*math.cos(i*1.3), 1.21, -6.3+.1*math.sin(i*1.3)), .04, ('#e94f8a', '#ffd23c', '#ffffff')[i % 3], 'mate', 8) for i in range(5)]
+    for z in (-1.9, -3.6):
+        a.b(.05, 1.5, 1.3, '#dff0ff', 5.48, .85, z, 'ventanaV', 0); [a.b(.08, 1.6, .06, '#f5f1e8', 5.45, .8, z+u, 'madera') for u in (-.66, 0, .66)]; [a.b(.08, .06, 1.38, '#f5f1e8', 5.45, y, z, 'madera') for y in (.8, 1.6, 2.36)]; a.c((5.4, 2.5, z-.95), (5.4, 2.5, z+.95), .016, col=DOR, mat='metal')
+        for s in (-1, 1): [a.b(.06+.02*(k % 2), 2.35, .085, '#c86a4a', 5.4, .12, z+s*(.62+k*.075), 'tela', .025) for k in range(4)]
+    maceta(a, .9, -1.0, 1.5); maceta(a, -5.05, -4.9, 1.3, '#3f5f78'); a.b(.32, 2.0, 1.6, '#6b4429', -5.32, 0, -3.1, 'madera', .012); [a.b(.05, .24+.05*(k % 3), .13-.03*(k % 2), ('#7d3038', '#2f4a6b', '#c9a24a', '#41583f', '#efe8da')[(k+j) % 5], -5.13, .1+j*.48, -3.75+k*.145, bis=.004) for j in range(4) for k in range(10)]
+    bombilla(a, 2.6, -6.3, 3, 1.05); bombilla(a, -2.6, -3.1, 3, .55, pant='#c86a4a'); bombilla(a, 2.4, -2.2, 3, .5)
+    # ---------- café
+    a = caja('cuarto_cafe', 10, 8, 3.3, '#c9bda6', '#39574c', '#ece6d8', 'piedra', '#2b1d14'); [a.b(.02, 1.05, .32, '#8a5a36', s*4.98, .14, -.3-i*.345, 'madera', .01) for s in (-1, 1) for i in range(22)]
+    a.b(6.2, 1.0, .65, '#5a3a26', -1.2, 0, -5.3, 'madera', .02); [a.b(.56, .72, .02, '#74502f', -1.2-2.78+i*.62, .16, -4.965, 'madera', .015) for i in range(10)]; a.b(6.4, .06, .8, '#efe9de', -1.2, 1.0, -5.3, 'laca', .015)
+    a.b(1.7, .42, .55, '#cfe4ea', -3.2, 1.06, -5.3, 'vidrio', .01); a.b(1.7, .03, .55, DOR, -3.2, 1.48, -5.3, 'metal'); [(a.b(.3, .015, .3, '#ffffff', -3.85+i*.44, 1.07, -5.25, 'laca'), a.o((-3.85+i*.44, 1.13, -5.25), (.1, .06, .08), ('#c98a45', '#7a4a2a', '#e8a0b0', '#e0b060')[i], 'mate', 12)) for i in range(4)]
+    a.b(.8, .5, .5, '#c9ced2', -.6, 1.06, -5.3, 'metal', .04, seg=2); a.b(.84, .05, .52, '#c8282f', -.6, 1.52, -5.3, 'laca', .015); [a.c((-.6+x, 1.22, -5.03), (-.6+x, 1.22, -4.9), .03, col=NEG, seg=10) for x in (-.2, .2)]; [a.t((-.7+i*.1, 1.57, -5.3), [(0, 0), (.03, 0), (.04, .07), (.03, .07), (0, .01)], '#ffffff', 'laca', 12) for i in range(4)]; caja_reg(a, 1.2, 1.06, -5.3)
+    for j in range(3): a.b(6.4, .05, .3, '#74502f', -1.2, 1.35+j*.52, -7.8, 'madera', .01); [botella(a, -4.1+i*.31, 1.4+j*.52, -7.8, ('#7a2a26', '#2f6b4f', '#c98a2f', '#d9d3c4', '#24395f')[(i*3+j) % 5], .27+.05*((i+j) % 3)) for i in range(19) if (i+j) % 6]
+    a.b(1.9, 1.15, .05, '#1d2422', 3.6, 1.5, -7.93, bis=.01); a.b(2.0, 1.25, .04, '#74502f', 3.6, 1.45, -7.95, 'madera'); [a.b(.5+.5*rr.random(), .045, .01, ('#f3efe4', '#ffd23c')[i == 0], 3.35, 2.45-i*.14, -7.9, bis=0) for i in range(7)]
+    for i in range(5): x = -3.6+i*1.2; a.t((x, 0, -4.45), [(0, 0), (.2, 0), (.2, .02), (.03, .05), (.025, .7), (0, .7)], NEG, 'metal', 14); a.t((x, .7, -4.45), [(0, 0), (.18, 0), (.2, .03), (.18, .08), (0, .09)], '#b8443e', 'cuero', 18); a.aro((x, .28, -4.45), .15, .012, DOR, 'y', 14, 'metal')
+    for x, z in ((3.4, -2.0), (3.4, -4.7), (-3.3, -1.9)):
+        mesa(a, x, z); [silla(a, x+s*.68, z, -90*s, '#2f5a4c') for s in (-1, 1)]; a.t((x+.1, .745, z+.08), [(0, 0), (.07, 0), (.075, .008), (0, .006)], '#ffffff', 'laca', 14); a.t((x+.1, .75, z+.08), [(0, 0), (.03, 0), (.042, .06), (.034, .06), (.028, .02), (0, .02)], '#ffffff', 'laca', 12); a.t((x-.1, .745, z-.1), [(0, 0), (.04, 0), (.04, .07), (0, .07)], '#ffcf8f', 'foco', 10); bombilla(a, x, z, 3.3, 1.1, pant='#b8443e')
+    [bombilla(a, -3.4+i*2.2, -5.0, 3.3, .85, pant=DOR) for i in range(3)]; maceta(a, 4.5, -7.2, 1.7, '#c9a24a'); maceta(a, -4.5, -.6, 1.4, '#c9a24a'); cuadro(a, 4.95, 1.6, -3.3, 1.0, .7, ('#d9952b', '#b8443e', '#2f5a4c'), 'x', -1); cuadro(a, -4.95, 1.6, -3.6, 1.2, .8, ('#22385c', '#3b5f8a', '#7fb0c8', '#efe8da'), 'x', 1)
+    # ---------- ropa
+    a = caja('cuarto_ropa', 10, 8, 3.3, '#d6c3a3', '#efe9e0', '#ffffff', 'madera', '#ffffff'); RO = ('#2f4a6b', '#7d2f33', '#c9b48a', '#41583f', '#1f2632', '#b5702f', '#e94f8a', '#5f7f8c', '#ffffff', '#ffd23c')
+    def percha(x0, z0, L, eje):
+        f = (lambda u: (x0+u, z0)) if eje == 'x' else (lambda u: (x0, z0+u)); [a.u([(f(s*L/2)[0], 0, f(s*L/2)[1]), (f(s*L/2)[0], 1.55, f(s*L/2)[1])], .018, DOR, 'metal') for s in (-1, 1)]; p, q = f(-L/2), f(L/2); a.c((p[0], 1.55, p[1]), (q[0], 1.55, q[1]), .018, col=DOR, mat='metal')
+        n = int(L/.115)
+        for i in range(1, n):
+            X, Z = f(-L/2+i*L/n); c = RO[(i//3*7+int(x0*3)) % 10]; h = .72+.1*(i//3 % 3); ry = 90 if eje == 'x' else 0; ry += rr.uniform(-7, 7); a.b(.46, h, .055, c, X, 1.44-h, Z, 'tela', .025, (0, ry, 0), 2); a.b(.2, .05, .05, c, X, 1.43, Z, 'tela', .02, (0, ry, 0))
+    percha(-3.6, -2.4, 2.0, 'z'); percha(3.6, -2.4, 2.0, 'z'); percha(-3.4, -7.4, 2.6, 'x'); percha(-1.0, -3.6, 1.7, 'x')
+    for j in range(4):
+        a.b(.42, .04, 2.6, '#c9a678', 4.76, .5+j*.5, -5.6, 'madera', .01)
+        for k in range(6): [a.b(.32, .05, .34, RO[(k*3+j*2) % 10] if m < 3 else RO[(k*3+j*2+4) % 10], 4.75, .54+j*.5+m*.056, -6.65+k*.42, 'tela', .02) for m in range(3+(k+j) % 3)]
+    a.b(2.2, .95, .6, '#ffffff', 1.4, 0, -6.6, 'laca', .02); a.b(2.3, .05, .7, '#c9a678', 1.4, .95, -6.6, 'madera', .015); caja_reg(a, 1.9, 1.0, -6.6); [a.b(.26, .34, .12, c, .6+i*.3, 1.0, -6.6, bis=.008) for i, c in enumerate(('#c8282f', '#1b1e22'))]
+    a.b(1.1, 2.2, .05, DOR, -4.0+.1, .1, -5.55, 'metal'); a.b(1.0, 2.1, .03, '#dfe8ee', -4.0+.1, .15, -5.52, 'cristal', 0)
+    a.t((-1.0, 0, -5.9), [(0, 0), (.5, 0), (.5, .14), (.48, .16), (0, .16)], '#ffffff', 'laca', 28); a.t((1.6, 0, -2.4), [(0, 0), (.55, 0), (.55, .14), (.53, .16), (0, .16)], '#ffffff', 'laca', 28)
+    for x, z, c, c2 in ((-1.0, -5.9, '#7d2f33', '#1f2632'), (1.6, -2.4, '#2f4a6b', '#c9b48a')):
+        [a.t((x+s*.09, .16, z), [(0, 0), (.05, 0), (.045, .1), (.065, .42), (.085, .8), (.08, .86), (0, .86)], c2, 'tela', 12) for s in (-1, 1)]; a.t((x, .98, z), [(0, 0), (.15, 0), (.17, .1), (.14, .25), (.18, .45), (.17, .56), (.06, .62), (.05, .68), (0, .68)], c, 'tela', 18); a.o((x, 1.8, z), (.085, .115, .1), '#e9e4da', 'laca', 14); [(a.c((x+s*.17, 1.52, z), (x+s*.27, 1.22, z+.02), .05, .042, c, 'tela', 10), a.c((x+s*.27, 1.22, z+.02), (x+s*.22, .98, z+.12), .04, .03, '#e9e4da', 'laca', 10)) for s in (-1, 1)]
+    a.b(1.5, .42, .5, '#c86a4a', -1.2, 0, -1.4, 'cuero', .07, seg=3); [bombilla(a, x, z, 3.3, .6, '#fff2dc', DOR) for x in (-2.6, .4, 3.2) for z in (-2.2, -5.4)]; maceta(a, 2.6, -7.4, 1.6, '#ffffff'); [a.b(.62, 1.1, .02, c, -.2+i*.75, 1.6, -7.96, bis=0) for i, c in enumerate(('#e94f8a', '#ffd23c'))]
+    # ---------- disco
+    a = caja('cuarto_disco', 14, 12, 4.4, '#23262e', '#2a2440', '#15171c', 'piedra', '#3a2f5c')
+    for k in range(4): a.b(14, .05, .05, ('#ff4f9a', '#2fd6ff')[k % 2], 0, 1.1+k*.75, -11.95, 'neonA', 0)
+    a.b(6.2, .5, 2.2, '#1b1e26', 0, 0, -10.6, 'laca', .02); a.b(3.0, 1.0, .75, '#12141a', 0, .5, -10.1, 'laca', .02); a.b(2.8, .06, .02, '#2fd6ff', 0, .9, -9.72, 'neonA', 0); a.b(2.8, .06, .02, '#ff4f9a', 0, .7, -9.72, 'neonA', 0); [(a.t((x, 1.5, -10.1), [(0, 0), (.2, 0), (.2, .03), (0, .035)], '#3a3f45', 'metal', 24), a.t((x, 1.535, -10.1), [(0, 0), (.06, 0), (0, .004)], '#ff4f9a', 'neonA', 14)) for x in (-.7, .7)]; a.b(.5, .06, .4, '#3a3f45', 0, 1.5, -10.1, 'metal')
+    for s in (-1, 1):
+        a.b(1.1, 2.4, .9, '#0f1115', s*4.3, 0, -10.9, bis=.02); [(a.t((s*4.3, y, -10.44), [(.4, 0), (.42, .03), (.34, .02), (.12, -.06), (0, -.04)], '#33383f', eje=(0, 0, 1), seg=24, tapas=False)) for y in (.55, 1.4)]; a.t((s*4.3, 2.05, -10.44), [(.16, 0), (.17, .02), (0, -.03)], '#8a9096', 'metal', 18, (0, 0, 1), tapas=False)
+        a.b(.08, 3.2, .08, ('#b062ff', '#2fd6ff')[s > 0], s*6.9, .5, -2.0, 'neonA', 0); a.b(.08, 3.2, .08, ('#2fd6ff', '#ff4f9a')[s > 0], s*6.9, .5, -9.6, 'neonA', 0)
+    a.b(.75, 1.05, 5.6, '#1b1e26', -5.8, 0, -5.8, 'laca', .02); a.b(.9, .06, 5.8, '#b062ff', -5.78, 1.05, -5.8, 'laca', .015); a.b(.02, .05, 5.4, '#ff4f9a', -5.41, .2, -5.8, 'neonA', 0); a.b(.02, .05, 5.4, '#ff4f9a', -5.41, .9, -5.8, 'neonA', 0)
+    for j in range(3): a.b(.26, .05, 5.4, '#3a2f5c', -6.85, 1.3+j*.5, -5.8, 'laca'); [botella(a, -6.85, 1.35+j*.5, -8.3+i*.3, ('#2fd6ff', '#ff4f9a', '#ffd23c', '#7dffb0', '#c98a2f')[(i*3+j) % 5], .3) for i in range(17)]
+    for i in range(5): z = -7.8+i; a.t((-5.0, 0, z), [(0, 0), (.2, 0), (.2, .02), (.03, .05), (.025, .74), (0, .74)], '#8a9096', 'metal', 14); a.t((-5.0, .74, z), [(0, 0), (.18, 0), (.2, .03), (.18, .08), (0, .09)], '#ff4f9a', 'cuero', 18)
+    for z in (-3.4, -7.2): a.b(.95, .42, 2.6, '#5a2f8a', 6.2, 0, z, 'cuero', .06, seg=3); a.b(.26, .6, 2.6, '#5a2f8a', 6.6, .36, z, 'cuero', .08, seg=3); mesa(a, 5.1, z, .36, '#15171c'); a.t((5.1, .745, z), [(0, 0), (.05, 0), (.06, .1), (0, .1)], '#ff4f9a', 'foco', 12)
+    a.o((0, 3.55, -5.6), .42, '#dfe8f2', 'metal', 18); a.c((0, 4.4, -5.6), (0, 3.95, -5.6), .012, col='#8a9096', seg=5); [a.c((x, 4.38, z), (x*.94, 4.05, z*.98), .1, .13, '#15171c', 'metal', 12) for x in (-3, 3) for z in (-3.6, -7.6)]
+    for n, k in (('pista_a', 0), ('pista_b', 1)):
+        b = P(n)
+        for i in range(8):
+            for j in range(6):
+                if (i+j) % 2 == k: b.b(.86, .05, .86, ('#ff4f9a', '#2fd6ff', '#ffd23c', '#7dffb0', '#b062ff')[(i*2+j) % 5], -3.15+i*.9, .0, -3.4-j*.9, 'neonA', .01)
+    terminar(OUT+'/ep_cuartos.glb', .5, 14, .6, 40)
 limpiar(); globals()[CUAL]()

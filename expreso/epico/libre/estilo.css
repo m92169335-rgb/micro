@@ -18,3 +18,7 @@
 #bots #bTiro svg,#bots #bRec svg{fill:none}
 
 .libre.tactil[data-v] #armaL{right:calc(92px + var(--sr));top:calc(66px + var(--st));padding:6px 10px 3px}
+
+#radL{left:50%;bottom:calc(86px + var(--sb));transform:translate(-50%,8px);display:flex;align-items:center;gap:9px;background:#0c1c29e0;border-radius:6px;padding:8px 15px;font-size:19px;opacity:0;transition:.25s}#radL.on{opacity:1;transform:translate(-50%,0)}#radL svg{width:24px}
+.tactil[data-v=coche] #bRad{display:grid!important}#bots #bRad{right:calc(276px + var(--sr));bottom:calc(20px + var(--sb));width:54px;height:54px}#bots #bRad svg,#bots #bNit svg{fill:none}
+[data-d] #mapita{display:none}

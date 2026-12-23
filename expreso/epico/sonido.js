@@ -10,9 +10,13 @@ export function enciende(lista = []) {
   R('llanta', 'bandpass', 1050, 7); R('rueda', 'lowpass', 420, .4); R('estela', 'bandpass', 900, .5);
   const O = (n, tipo, f, k, c) => { const g = A.createGain(), b = A.createBiquadFilter(); g.gain.value = 0; b.type = 'lowpass'; b.frequency.value = c; const os = k.map(m => { const o = A.createOscillator(); o.type = tipo; o.frequency.value = f * m; o.start(); o.connect(b); o.m = m; return o; }); b.connect(g).connect(mas); lz[n] = { g, b, os }; }; O('iman', 'sine', 110, [1, 1.5, 2.02, 3], 2000);
   for (const [n, u] of [['silbato', 'silbato'], ['campana', 'campana'], ['trueno', 'trueno'], ['vapor', 'vapor'], ['chuf0', 'chuf0'], ['chuf1', 'chuf1'], ['chuf2', 'chuf2'], ['chuf3', 'chuf3']]) fetch(`./sonidos/${u}.mp3`).then(r => r.arrayBuffer()).then(b => A.decodeAudioData(b)).then(b => buf[n] = b).catch(() => { });
-  for (const n of lista) { const e = new Audio(`./musica/${n}.mp3`); e.loop = true; e.preload = 'auto'; e.crossOrigin = 'anonymous'; const g = A.createGain(); g.gain.value = 0; A.createMediaElementSource(e).connect(g).connect(mus); pistas[n] = { e, g }; } if (pend) musica(...pend);
+  for (const n of lista) pista(n, 'auto'); if (pend) musica(...pend);
 }
-export function musica(n, vol = .35) { if (!A) { pend = [n, vol]; return; } for (const k in pistas) { const p = pistas[k], v = k === n ? vol : 0; p.g.gain.setTargetAtTime(v, A.currentTime, .7); if (v) p.e.play().catch(() => { }); else setTimeout(() => { if (p.g.gain.value < .02) p.e.pause(); }, 3000); } }
+function pista(n, pre = 'metadata') { if (pistas[n]) return; const e = new Audio(`./musica/${n}.mp3`); e.loop = true; e.preload = pre; e.crossOrigin = 'anonymous'; const g = A.createGain(); g.gain.value = 0; A.createMediaElementSource(e).connect(g).connect(mus); pistas[n] = { e, g }; }
+let fondo = [null, .3], rad = null; export const enFondo = () => fondo; export function musica(n, vol = .35) { fondo = [n, vol]; if (!A) { pend = [n, vol]; return; } if (!rad) suena(n, vol); }
+/** Radio del coche: manda sobre la música del lugar. radio(null) la apaga. */
+export function radio(n, vol = .4) { if (!A || rad === n) return; const a = rad; rad = n; if (n) { pista(n); const e = pistas[n].e; if (n !== a && !e.currentTime) try { e.currentTime = 20 + Math.random() * 60; } catch { } suena(n, vol); } else suena(...fondo); }
+function suena(n, vol) { if (n) pista(n); for (const k in pistas) { const p = pistas[k], v = k === n ? vol : 0; p.g.gain.setTargetAtTime(v, A.currentTime, .7); if (v) p.e.play().catch(() => { }); else setTimeout(() => { if (p.g.gain.value < .02) p.e.pause(); }, 3000); } }
 /** Segundo exacto de la canción, para juegos de ritmo. */
 export const tiempo = n => { const e = pistas[n]?.e; return e && !e.paused && e.currentTime > 0 ? e.currentTime : null; }; export const desde0 = n => { const e = pistas[n]?.e; if (e) try { e.currentTime = 0; } catch { } };
 export const mudo = m => { sil = m; if (mas) mas.gain.setTargetAtTime(m ? 0 : 1, A.currentTime, .05); }, pausa = p => A && (p ? A.suspend() : A.resume());
