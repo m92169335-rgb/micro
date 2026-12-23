@@ -3,7 +3,7 @@ import { FR, THREE, escena, modelo, G, V3, clamp, lerp, hacia, azar, mat } from 
 import { J, porCuadro, aviso, enCabina } from './juego.js';
 import { punto, rumbo, K, PARADAS } from './via.js'; import { H, cultivo, arbolesCerca } from './mundo.js'; import { viaCerca, fuera } from './detalle.js';
 import { tren } from './tren.js'; import { Persona } from './gente.js'; import { gana } from './boletos.js'; import * as S from './sonido.js'; import { mergeGeometries } from './lib/extras.js';
-const [mp, mg, ma] = await Promise.all([modelo('paisaje'), modelo('paisanos'), modelo(FR ? 'fr_arboles' : 'pinos')]); Persona.suma(mg);
+const [mp, ma] = await Promise.all([modelo('paisaje'), modelo(FR ? 'fr_arboles' : 'pinos')]);
 const Q = n => mp.getObjectByName(n) || ma.getObjectByName(n), h = Math.PI / 2, Y = V3(0, 1, 0), M4 = new THREE.Matrix4(), q4 = new THREE.Quaternion(), e3 = V3(), v = V3(), w = V3();
 if (!FR) Q('castillo').add(Q('castilloNieve')); else Q('castilloNieve').visible = false;
 /* ---------- zonas: grupos que aparecen y desaparecen según por dónde va el tren ---------- */

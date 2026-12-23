@@ -42,7 +42,7 @@ const DATOS = FR ? [
   { n: 'Seeblick', q: ['ines', 'otto'], d: ['¡Uf! Creí que la nieve había tapado la vía.', 'Oímos la avalancha desde aquí. ¡Qué manejada!'] }];
 const viaj = {}; export const resienta = () => { for (const n in viaj) if (viaj[n].abordo) sienta(n, viaj[n].k); };
 export async function ponParadas(cosasM) {
-  const [m, mv] = await Promise.all([modelo('parada'), modelo('viajeros')]); Object.assign(NOM, { rosa: 'Rosa', hugo: 'Hugo', ines: 'Inés', otto: 'Otto' }); Persona.suma(mv);
+  const m = await modelo('parada'); Object.assign(NOM, { rosa: 'Rosa', hugo: 'Hugo', ines: 'Inés', otto: 'Otto' });
   if (FR) m.getObjectByName('nieveParada').visible = false;
   DATOS.forEach((D, i) => {
     const s = PARADAS[i], c = s - 7, p = punto(c), r = rumbo(c), o = m.clone(true); o.position.copy(p); o.rotation.y = -r; escena.add(o); o.updateMatrixWorld(true); o.traverse(k => k.matrixAutoUpdate = false); D.s = s; D.o = o;

@@ -1,0 +1,14 @@
+# Hoja de fotos de las personas con Blender. Uso: ve_personas.py <carpeta> <salida.png> <cara|cuerpo> 0,1,2
+import sys, json, base64, bpy, math, numpy as np
+D, OUT, MODO, L = sys.argv[1], sys.argv[2], sys.argv[3], [int(i) for i in sys.argv[4].split(',')]
+C = ['#e2ab86', '#3a2417', '#2d4f7c', '#39424f', '#3a2618', '#c8352c', '#f4f1ea', '#15120f', '#5a4632', '#b8655a', '#c9a24a', '#6b4a2e', '#8a3a30']
+lin = lambda h: [((int(h[i:i+2], 16)/255+.055)/1.055)**2.4 for i in (1, 3, 5)]
+bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene
+for k, i in enumerate(L):
+    r = json.load(open(f'{D}/p{i}_{sys.argv[5] if len(sys.argv) > 5 else "alto"}.json')); g = lambda a, t, n: np.frombuffer(base64.b64decode(r[a]), t).reshape(-1, n); P = g('p', '<i2', 3)/1e4; Z = g('z', 'u1', 4); I = g('i', '<u2', 3); V = np.stack([P[:, 0], -P[:, 2], P[:, 1]], -1)
+    me = bpy.data.meshes.new('m'); me.from_pydata(V.tolist(), [], I.tolist()); at = me.color_attributes.new('Col', 'FLOAT_COLOR', 'POINT'); pal = np.array([lin(c) for c in C]); col = pal[Z[:, 0]]*(Z[:, 1:2]/255*.75+.25); rb = Z[:, 2:3]/255*.35; col = col*(1-rb*np.array([0, .5, .5])); at.data.foreach_set('color', np.c_[col, np.ones(len(col))].astype('f4').ravel()); me.shade_smooth()
+    m = bpy.data.materials.new('m'); m.use_nodes = True; b = m.node_tree.nodes['Principled BSDF']; a = m.node_tree.nodes.new('ShaderNodeVertexColor'); a.layer_name = 'Col'; m.node_tree.links.new(a.outputs[0], b.inputs['Base Color']); b.inputs['Roughness'].default_value = .6; me.materials.append(m); ob = bpy.data.objects.new('m', me); sc.collection.objects.link(ob); ob.location = (0, k*(.36 if MODO == 'cara' else .8), 0); ob.rotation_euler = (0, 0, math.radians(-28))
+n = len(L); an = (.36 if MODO == 'cara' else .8); cam = bpy.data.objects.new('c', bpy.data.cameras.new('c')); sc.collection.objects.link(cam); sc.camera = cam; cam.data.type = 'ORTHO'; H = .42 if MODO == 'cara' else 1.95; cam.data.ortho_scale = max(an*n, H); cam.location = (4, an*(n-1)/2, 1.62 if MODO == 'cara' else .9); cam.rotation_euler = (math.radians(90), 0, math.radians(90))
+for d, e, r in (((40, 0, 40), 3.2, 1), ((55, 0, 140), 1.0, 1)): l = bpy.data.objects.new('l', bpy.data.lights.new('l', 'SUN')); l.data.energy = e; l.data.angle = .3; l.rotation_euler = [math.radians(x) for x in d]; sc.collection.objects.link(l)
+w = bpy.data.worlds.new('w'); sc.world = w; w.use_nodes = True; w.node_tree.nodes['Background'].inputs[0].default_value = (.55, .62, .7, 1); w.node_tree.nodes['Background'].inputs[1].default_value = .7
+sc.render.engine = 'CYCLES'; sc.cycles.samples = 20; sc.cycles.use_denoising = False; sc.render.resolution_x = 1600; sc.render.resolution_y = int(1600*H/(an*n)); sc.view_settings.view_transform = 'Standard'; sc.render.filepath = OUT; bpy.ops.render.render(write_still=True)

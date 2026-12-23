@@ -1,16 +1,16 @@
 // Personas y animales: piezas articuladas que se animan por código.
-import { FR, THREE, escena, modelo, mat, clamp, lerp, hacia, V3 } from './nucleo.js';
+import { FR, THREE, escena, camara, modelo, mat, clamp, lerp, hacia, V3 } from './nucleo.js';
 import { mergeGeometries } from './lib/extras.js';
-const [mg, mp, mv, mf] = await Promise.all([modelo('gente'), modelo('perro'), modelo(FR ? 'fr_oveja' : 'vaca'), FR ? modelo('fr_gente') : null]);
+import { hazPersonas } from './personas.js';
+const [PER, mp, mv] = await Promise.all([hazPersonas(THREE), modelo('perro'), modelo(FR ? 'fr_oveja' : 'vaca')]);
 // Una sola malla por articulación: menos trabajo para el celular.
-const otros = []; const junta = m => { const L = []; m.traverse(o => { if (o.isGroup && o.children.some(c => c.isMesh)) L.push(o); }); for (const o of L) { const h = o.children.filter(c => c.isMesh && !c.name); if (h.length < 2) continue; const g = mergeGeometries(h.map(c => c.geometry)); if (!g) continue; h.forEach(c => o.remove(c)); const q = new THREE.Mesh(g, mat(m === mg || m === mf || otros.includes(m) ? 'tela' : 'pelo')); q.castShadow = q.receiveShadow = true; o.add(q); } }; [mg, mp, mv, mf].filter(Boolean).forEach(junta);
+const junta = m => { const L = []; m.traverse(o => { if (o.isGroup && o.children.some(c => c.isMesh)) L.push(o); }); for (const o of L) { const h = o.children.filter(c => c.isMesh && !c.name); if (h.length < 2) continue; const g = mergeGeometries(h.map(c => c.geometry)); if (!g) continue; h.forEach(c => o.remove(c)); const q = new THREE.Mesh(g, mat('pelo')); q.castShadow = q.receiveShadow = true; o.add(q); } }; [mp, mv].forEach(junta);
 export const NOM = { anselmo: 'Anselmo', elsa: 'Elsa', bruno: 'Bruno', nico: 'Nico', matteo: 'Matteo', vecina: 'Heidi', heroe: 'Tú', carta: 'Abuelo Tomás', colette: 'Colette', camille: 'Camille', emile: 'Émile', lucie: 'Lucie', margot: 'Margot', jacques: 'Jacques' };
 export class Persona {
-  static suma(m) { otros.push(m); junta(m); }
-  constructor(n, esc = 1) { this.n = n; this.g = new THREE.Group(); this.m = (mg.getObjectByName(n) || mf?.getObjectByName(n) || otros.map(o => o.getObjectByName(n)).find(Boolean)).clone(true); this.g.add(this.m); this.g.scale.setScalar(esc); escena.add(this.g); const f = k => this.m.getObjectByName(n + '_' + k); this.p = Object.fromEntries(['torso', 'cabeza', 'brazoD', 'brazoI', 'anteD', 'anteI', 'piernaD', 'piernaI', 'pantD', 'pantI'].map(k => [k, f(k)])); this.f = Math.random() * 6; this.k = 0; this.yaw = 0; this.pose = null; this.mira = null; this.w = 0; this.falda = ['elsa', 'vecina', 'colette', 'lucie', 'margot', 'rosa'].includes(n); }
+  constructor(n, esc = 1) { const q = PER.crea(n); this.n = n; this.g = new THREE.Group(); this.m = q.raiz; this.q = q.malla; this.p = q.p; this.g.add(this.m, q.malla); this.g.scale.setScalar(esc); escena.add(this.g); this.f = Math.random() * 6; this.k = 0; this.yaw = 0; this.pose = null; this.mira = null; this.w = 0; this.falda = q.falda; }
   pon(x, y, z, yaw) { this.g.position.set(x, y, z); if (yaw !== undefined) { this.yaw = yaw; this.g.rotation.y = yaw; } return this; }
   anima(dt, v = 0) {
-    const p = this.p, c = clamp(v / 1.5), r = clamp((v - 2.2) / 2.6); this.k = hacia(this.k, c, 10, dt); this.f += dt * (v > .05 ? 3.2 + v * 1.75 : 0); this.w += dt; const w = this.w, a = Math.sin(this.f), b = Math.cos(this.f), k = this.k, A = (.52 + r * .4) * k * (this.falda ? .5 : 1), res = Math.sin(w * 1.7 + this.g.id);
+    PER.cerca(this.q, camara.position.x, camara.position.z); const p = this.p, c = clamp(v / 1.5), r = clamp((v - 2.2) / 2.6); this.k = hacia(this.k, c, 10, dt); this.f += dt * (v > .05 ? 3.2 + v * 1.75 : 0); this.w += dt; const w = this.w, a = Math.sin(this.f), b = Math.cos(this.f), k = this.k, A = (.52 + r * .4) * k * (this.falda ? .5 : 1), res = Math.sin(w * 1.7 + this.g.id);
     const pose = this.pose, L = (o, x, y, z, q = 12) => { o.rotation.x = hacia(o.rotation.x, x, q, dt); o.rotation.y = hacia(o.rotation.y, y, q, dt); o.rotation.z = hacia(o.rotation.z, z, q, dt); }, q = k > .3 ? 40 : 10;
     if (pose === 'sentado') { this.m.position.y = .84; for (const l of 'DI') { L(p['pierna' + l], 0, 0, 1.45); L(p['pant' + l], 0, 0, -1.4); } L(p.brazoD, -.1, 0, .5); L(p.brazoI, .1, 0, .5); L(p.anteD, 0, 0, .9); L(p.anteI, 0, 0, .9); L(p.torso, res * .01, 0, -.03); }
     else {
