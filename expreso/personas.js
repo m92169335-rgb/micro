@@ -22,10 +22,10 @@ vec3 pinta(float z, out float ru){ vec3 c = vC; float ao = vZ.y / 255., w = fwid
   const VG = `attribute vec4 iA; attribute vec3 iS, iH, iT, iB; attribute vec4 aL, aM; uniform float uT;
 mat2 gR(float a){ float c = cos(a), s = sin(a); return mat2(c, s, -s, c); }
 void gira(inout vec3 p, inout vec3 n){ float f = uT * iA.z + iA.x, an = iA.y, s = sin(f), c = cos(f); 
- float rk = -(max(0., -c) * aL.x + max(0., c) * aL.y) * .95 * an; mat2 K = gR(rk); p.y -= .49; p.xy = K * p.xy; p.y += .49; n.xy = K * n.xy;
- float rl = s * .5 * an * (aL.z - aL.w); K = gR(rl); p.y -= .9; p.xy = K * p.xy; p.y += .9; n.xy = K * n.xy;
- float g = (1. - an) * iA.w, e = (aM.x + aM.y) * (.2 + .15 * an) + aM.x * g * (1.1 + .4 * sin(uT * 2.3 + iA.x * 3.)); K = gR(e); p.y -= 1.14; p.xy = K * p.xy; p.y += 1.14; n.xy = K * n.xy;
- float ra = -s * .48 * an * (aM.z - aM.w) + aM.z * g * .35 + sin(uT * 1.3 + iA.x) * .03 * (aM.z + aM.w); K = gR(ra); p.y -= 1.39; p.xy = K * p.xy; p.y += 1.39; n.xy = K * n.xy; p.y += abs(c) * .035 * an; }
+ float si0 = step(1.5, iA.w) - step(2.5, iA.w) + step(3.5, iA.w), rk = -(max(0., -c) * aL.x + max(0., c) * aL.y) * .95 * an - si0 * 1.45 * (aL.x + aL.y); mat2 K = gR(rk); p.y -= .49; p.xy = K * p.xy; p.y += .49; n.xy = K * n.xy;
+ float rl = s * .5 * an * (aL.z - aL.w) + si0 * 1.5 * (aL.z + aL.w); K = gR(rl); p.y -= .9; p.xy = K * p.xy; p.y += .9; n.xy = K * n.xy;
+ float q = iA.w, si = step(1.5, q) - step(2.5, q) + step(3.5, q), te = step(2.5, q) - step(3.5, q), g = (1. - an) * (step(.5, q) - step(1.5, q) + step(3.5, q) * .5), e = te * aM.x * 2.15 + si * .55 * (aM.x + aM.y) + (aM.x + aM.y) * (.2 + .15 * an) + aM.x * g * (1.1 + .4 * sin(uT * 2.3 + iA.x * 3.)); K = gR(e); p.y -= 1.14; p.xy = K * p.xy; p.y += 1.14; n.xy = K * n.xy;
+ float ra = si * .75 * (aM.z + aM.w) + te * aM.z * .75 - s * .48 * an * (aM.z * (1. - te) - aM.w) + aM.z * g * .35 + sin(uT * 1.3 + iA.x) * .03 * (aM.z + aM.w); K = gR(ra); p.y -= 1.39; p.xy = K * p.xy; p.y += 1.39; n.xy = K * n.xy; p.y += abs(c) * .035 * an; }
 `, VB = '\n{ float z = aZ.x; if (z < .5) vC = iS; else if (z < 1.5) vC = iH; else if (abs(z - 2.) < .5 || z > 11.5) vC = iT; else if (abs(z - 3.) < .5) vC = iB; else if (abs(z - 9.) < .5) vC = iS * vec3(.86, .5, .47); }\ntransformed = gP;', VN = 'vec3 gP = position; gira(gP, objectNormal);';
   const V = (x, y, z) => new THREE.Vector3(x, y, z), HU = [['cadera', -1, 0, .84, 0], ['torso', 0, 0, .9, 0], ['cabeza', 1, -.012, 1.47, 0], ['brazoD', 1, 0, 1.392, 1], ['brazoI', 1, 0, 1.392, -1], ['anteD', 3, 0, 1.14, 1], ['anteI', 4, 0, 1.14, -1], ['piernaD', 0, 0, .9, 1], ['piernaI', 0, 0, .9, -1], ['pantD', 7, 0, .49, 1], ['pantI', 8, 0, .49, -1]];
   const N = NOMBRES, ojo = V(0, 0, 0);

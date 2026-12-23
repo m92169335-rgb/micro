@@ -414,4 +414,111 @@ def cuartos():
             for j in range(6):
                 if (i+j) % 2 == k: b.b(.86, .05, .86, ('#ff4f9a', '#2fd6ff', '#ffd23c', '#7dffb0', '#b062ff')[(i*2+j) % 5], -3.15+i*.9, .0, -3.4-j*.9, 'neonA', .01)
     terminar(OUT+'/ep_cuartos.glb', .5, 14, .6, 40)
+def semaforo_(nm, g):
+    a = P(nm)
+    a.t((0, 0, 0), [(0, 0), (.2, 0), (.2, .08), (.11, .2), (.075, .5), (.06, 5.1), (0, 5.15)], '#2b3035', 'metal', 14); a.u([(0, 4.9, 0), (0, 5.35, .7*g), (0, 5.5, 2*g), (0, 5.5, 3.6*g)], .05, '#2b3035', 'metal', 8)
+    for z, y in ((3.4*g, 4.35), (0, 2.6)):
+        a.b(.26, 1.02, .34, '#15181b', 0 if z else .22, y, z, 'mate', .05, seg=2); a.b(.03, 1.2, .56, '#15181b', (-.02 if z else .2)-.02, y-.09, z, 'mate', .02)
+        for i in range(3): yy = y+.18+i*.33; a.t(((.13 if z else .35), yy, z), [(.13, 0), (.14, .0), (.14, .16), (.125, .16)], '#15181b', 'mate', 14, (1, 0, 0), tapas=False); a.t(((.12 if z else .34), yy, z), [(0, 0), (.12, 0), (0, .03)], ('#12361f', '#3d3010', '#3d1210')[i], 'laca', 14, (1, 0, 0))
+def piezas():
+    """Puentes, muelles, estaciones, foros y señales del mundo abierto."""
+    PI, PO = '#cfc3a8', '#b9ac90'; BL, GR = '#eef1f4', '#8c9399'
+    # pirámide de cristal: 35.4 m por lado, 21 de alto
+    a = P('piramide'); S, H = 17.7, 21; ap = (0, H, 0); E = [(-S, 0, S), (S, 0, S), (S, 0, -S), (-S, 0, -S)]; mz = lambda p, q, t: tuple(p[i]+(q[i]-p[i])*t for i in range(3))
+    for k in range(4):
+        A, B = E[k], E[(k+1) % 4]; bm = bmesh.new(); f = bm.faces.new([bm.verts.new(G(q)) for q in (A, B, ap)]); a.p._mete(bm, 'vidrioC', '#a9cfe0', 0); a.c(A, ap, .11, col='#dfe6ea', mat='metal', seg=6); a.c(A, B, .14, col='#dfe6ea', mat='metal', seg=6)
+        for i in range(1, 12): t = i/12; a.c(mz(A, B, t), mz(A, ap, t), .045, col='#eef4f7', mat='metal', seg=4); a.c(mz(A, B, t), mz(ap, B, t), .045, col='#eef4f7', mat='metal', seg=4)
+        for i in range(1, 12): t = i/12; a.c(mz(A, ap, t), mz(B, ap, t), .025, col='#eef4f7', mat='metal', seg=4)
+    a.b(36.6, .35, 36.6, '#d8cfba', 0, -.25, 0, 'piedra', .04); a.b(5, 3.2, 2.4, '#dfe6ea', 0, 0, 17.4, 'metal', .03); a.b(4.4, 2.7, .1, '#2c3b45', 0, .1, 18.62, 'cristal', .01); a.b(.08, 2.7, .14, '#dfe6ea', 0, .1, 18.62, 'metal'); a.b(6, .16, 3.6, '#eef1f4', 0, 3.2, 17.9, 'metal', .03)
+    # puente de piedra: tramo de 10 m (z), tablero en y=0
+    a = P('puente_t')
+    for s in (-1, 1):
+        a.b(.62, .3, 10, PI, s*8.6, 0, 0, 'piedra', .03); a.b(.6, .2, 10, PI, s*8.6, .98, 0, 'piedra', .05); a.b(.95, .34, 10, PO, s*8.75, -.36, 0, 'piedra', .06); [a.b(.34, .3, .42, PO, s*9.0, -.64, -4.6+i*.92, 'piedra', .04) for i in range(11)]
+        a.b(.82, 1.32, .8, PI, s*8.6, 0, -5, 'piedra', .04); a.b(.92, .12, .9, PI, s*8.6, 1.3, -5, 'piedra', .03)
+        for i in range(17): a.t((s*8.6, .3, -4.25+i*.53), [(.11, 0), (.11, .05), (.07, .09), (.12, .24), (.1, .36), (.055, .5), (.1, .62), (.1, .68)], PI, 'piedra', 7, tapas=False)
+    # arco de 30 m entre pilas
+    a = P('puente_a'); n = 18
+    for s in (-1, 1):
+        x0, x1 = sorted((s*8.1, s*8.9)); pts = [(-15, 0), (15, 0)]+[(15-30*i/n, -.9-3.1*(1-math.sqrt(max(0, 1-((15-30*i/n)/15.2)**2)))) for i in range(n+1)]
+        a.pr([(z, y) for z, y in pts], x0, x1, PO, 'piedra', 'x', .02)
+        for i in range(n): z = 15-30*(i+.5)/n; y = -.9-3.1*(1-math.sqrt(max(0, 1-(z/15.2)**2))); q = math.degrees(math.atan2(z, math.sqrt(max(1, 231-z*z))*4.8)); a.b(.14, .78, 1.55, (PI, '#c6b999')[i % 2], s*8.97, y-.08, z, 'piedra', .03, (q, 0, 0))
+    a = P('puente_p'); a.pr([(-3.2, -17), (3.2, -17), (2.6, -.4), (-2.6, -.4)], -8.7, 8.7, PO, 'piedra', 'x', .05)
+    for s in (-1, 1): a.t((s*8.7, -17, 0), [(0, 0), (3.1, 0), (2.7, 12.4), (2.95, 12.5), (2.95, 12.9), (2.2, 13.3), (0, 14.4)], PI, 'piedra', 18); a.t((s*8.9, -3.4, 0), [(0, 0), (.3, 0), (.75, 1.2), (.8, 2.9), (0, 2.9)], PI, 'piedra', 14)
+    # muelle del río: 13 m, frente hacia +z, corona en y=11.2
+    a = P('muelle_m'); 
+    for j in range(7):
+        y = 3.6+j*.98; o = (j % 2)*1.1
+        for i in range(-3, 4):
+            w = 2.12; x = i*2.17+o; l, r = max(-6.5, x-w/2), min(6.5, x+w/2)
+            if r-l > .2: a.b(r-l, .94, .22, HM(PO, .86+.22*h1(i, j)), (l+r)/2, y, 1.0, 'piedra', .035)
+    a.b(13, .42, 1.1, PI, 0, 10.75, .8, 'piedra', .06); a.b(13, .2, .3, PO, 0, 10.45, 1.12, 'piedra', .04); a.aro((-3.2, 6.6, 1.2), .22, .035, HI, 'z', 14, 'metal'); a.c((-3.2, 6.82, 1.05), (-3.2, 6.82, 1.24), .05, col=HI, mat='metal'); [a.c((4.4+s*.24, 3.4, 1.3), (4.4+s*.24, 11.3, 1.3), .028, col='#5a4a3a', mat='metal', seg=6) for s in (-1, 1)]; [a.c((4.16, 3.7+i*.36, 1.3), (4.64, 3.7+i*.36, 1.3), .018, col='#5a4a3a', mat='metal', seg=5) for i in range(21)]
+    # techo de la estación de Tokio: 13 m en x
+    a = P('techo_e'); R = 16; pt = lambda q, r=R: (r*math.sin(q), r*math.cos(q)); n = 14
+    for i in range(n):
+        q0, q1 = -.95+1.9*i/n, -.95+1.9*(i+1)/n; (z0, y0), (z1, y1), (z2, y2), (z3, y3) = pt(q0), pt(q1), pt(q1, R+.14), pt(q0, R+.14); vd = i in (3, 4, 9, 10); a.pr([(z0, y0), (z1, y1), (z2, y2), (z3, y3)], -6.46, 6.46, '#bfe0f0' if vd else BL, 'vidrioC' if vd else 'laca', 'x', 0)
+        if i % 2 == 0: z, y = pt(q0, R-.12); a.c((-6.5, y, z), (6.5, y, z), .07, col='#c9d2da', mat='metal', seg=6)
+    for x in (-6.5, 0):
+        L = [pt(-.95+1.9*i/16, R-.1) for i in range(17)]; M2 = [pt(-.95+1.9*i/16, R-.95) for i in range(17)]; a.u([(x, y, z) for z, y in L], .1, '#d6dde4', 'metal', 6); a.u([(x, y, z) for z, y in M2], .08, '#d6dde4', 'metal', 6)
+        for i in range(16): p, q = (L[i], M2[i+1]) if i % 2 else (M2[i], L[i+1]); a.c((x, p[1], p[0]), (x, q[1], q[0]), .035, col='#c9d2da', mat='metal', seg=4)
+    a.b(8, .12, .5, '#5a6670', 0, 14.05, -2.4, 'metal'); a.b(7.8, .05, .36, '#e8f4ff', 0, 14.0, -2.4, 'foco', 0)
+    a = P('col_e'); a.t((0, 0, 0), [(0, 0), (.62, 0), (.62, .3), (.42, .45), (.36, 1), (.34, 7.4), (.5, 7.9), (.85, 8.4), (0, 8.4)], '#eef2f6', 'laca', 20); a.t((0, 1.1, 0), [(.37, 0), (.4, .02), (.4, .5), (.37, .52)], '#c8102e', 'laca', 20, tapas=False)
+    # techo de la terminal: 25 m en z, radio 70
+    a = P('techo_t'); R = 70; n = 22; pt = lambda q, r=R: (r*math.sin(q), r*math.cos(q))
+    for i in range(n):
+        q0, q1 = -.72+1.44*i/n, -.72+1.44*(i+1)/n; p = [pt(q0), pt(q1), pt(q1, R+.4), pt(q0, R+.4)]; vd = i % 4 == 1; a.pr([(x, y) for x, y in p], -12.44, 12.44, '#bfe0f0' if vd else BL, 'vidrioC' if vd else 'laca', 'z', 0)
+        if i % 2 == 0: x, y = pt(q0, R-.15); a.c((x, y, -12.5), (x, y, 12.5), .12, col='#c9d2da', mat='metal', seg=6)
+    for z in (-12.5, 0):
+        L = [pt(-.72+1.44*i/26, R-.15) for i in range(27)]; M2 = [pt(-.72+1.44*i/26, R-1.7*math.sin(math.pi*i/26)-.2) for i in range(27)]; a.u([(x, y, z) for x, y in L], .16, '#dfe4e8', 'metal', 6); a.u([(x, y, z) for x, y in M2], .13, '#dfe4e8', 'metal', 6)
+        for i in range(26): p, q = (L[i], M2[i+1]) if i % 2 else (M2[i], L[i+1]); a.c((*p, z), (*q, z), .055, col='#c9d2da', mat='metal', seg=4)
+    a = P('apoyo_t'); a.b(1.7, 1.2, 1.7, '#c9cdd0', 0, 0, 0, 'piedra', .12, seg=2); a.t((0, 1.2, 0), [(0, 0), (.5, 0), (.4, .2), (.32, 1.1), (0, 1.4)], '#dfe4e8', 'metal', 16)
+    a = P('mostrador'); a.pr([(-.5, 0), (.5, 0), (.55, 1.0), (.62, 1.05), (.62, 1.12), (-.2, 1.12), (-.2, .8), (-.5, .8)], -3, 3, '#f2f2ee', 'laca', 'x', .02); a.b(5.9, .2, .03, '#c8282f', 0, .5, .54, 'laca', .005); [(a.b(.5, .36, .03, NG, x, 1.2, .1, bis=.01, rot=(-8, 0, 0)), a.b(.45, .3, .01, '#8fd0ff', x, 1.23, .075, 'ventanaV', 0, (-8, 0, 0)), a.b(.06, .1, .06, NG, x, 1.12, .1)) for x in (-2, 0, 2)]; [a.b(.9, .12, .8, '#8a9096', x, .82, -.1, 'metal', .02) for x in (-1, 1)]
+    a = P('tablero_v'); a.b(6.6, 3.0, .28, NG, 0, .6, 0, bis=.03); [a.c((x, 0, 0), (x, .7, 0), .07, col=GR, mat='metal') for x in (-2.8, 2.8)]
+    for s in (-1, 1):
+        a.b(6.2, .34, .01, '#ffd23c', 0, 3.12, s*.146, 'ventanaV', 0)
+        for j in range(8): [a.b(w, .15, .01, c, s*x, .85+j*.28, s*.146, 'ventanaV', 0) for x, w, c in ((-2.6, .6, '#ffffff'), (-1.2+.2*(j % 3), 1.3+.4*((j*5) % 3), '#ffe9a8'), (1.2, .7, '#ffffff'), (2.5, .8, ('#7dffb0', '#7dffb0', '#ff8a6a')[j % 3]))]
+    a = P('asientos'); a.b(8.8, .08, .1, GR, 0, .3, 0, 'metal'); [a.u([(x, 0, .32), (x, .3, 0), (x, 0, -.32)], .03, GR, 'metal') for x in (-4, -1.4, 1.4, 4)]
+    for i in range(14): x = -4.1+i*.63; a.b(.55, .07, .5, '#1f3358', x, .4, .05, 'cuero', .03, (-4, 0, 0), 2); a.b(.55, .55, .06, '#1f3358', x, .5, -.24, 'cuero', .03, (-12, 0, 0), 2)
+    # señales de juego
+    a = P('anillo'); a.aro((0, 0, 0), 1, .05, '#ffffff', 'z', 48, 'mate', seg=8)
+    a = P('aro_neon'); a.aro((0, 0, 0), 7.4, .13, '#ffffff', 'z', 44, 'neonA', seg=6); a.aro((0, 0, .32), 7.75, .2, '#39424e', 'z', 44, 'metal', seg=6); [a.b(.5, .7, .7, '#39424e', 7.8*math.cos(t), 7.8*math.sin(t)-.35, .3, 'metal', .05) for t in [i*math.pi/4 for i in range(8)]]
+    E5 = lambda R, r: [((r if i % 2 else R)*math.cos(i*math.pi/5+math.pi/2), (r if i % 2 else R)*math.sin(i*math.pi/5+math.pi/2)) for i in range(10)]
+    a = P('estrella'); L = E5(.55, .24); 
+    for s in (-1, 1):
+        for i in range(10): bm = bmesh.new(); q = [(*L[i], 0), (*L[(i+1) % 10], 0), (0, 0, s*.17)]; bm.faces.new([bm.verts.new(G(v)) for v in (q if s > 0 else q[::-1])]); a.p._mete(bm, 'neonY', '#ffc22e' if i % 2 else '#ffb000', 0)
+    a = P('estrella_p'); a.t((0, -.02, 0), [(0, 0), (2.5, 0), (2.5, .03), (0, .035)], '#6b2f33', 'piedra', 36); bm = bmesh.new(); vs = [bm.verts.new(G((x, .03, y))) for x, y in E5(2.1, .9)]; bm.faces.new(vs); bmesh.ops.recalc_face_normals(bm, faces=bm.faces); a.p._mete(bm, 'metal', '#e8b04a', 0); a.t((0, .03, 0), [(0, 0), (.42, 0), (0, .012)], '#fff0c0', 'metal', 20)
+    a = P('salvavidas'); a.aro((0, .12, 0), .5, .13, '#ff5a2a', 'y', 24, 'laca', seg=10); [a.aro((0, .12, 0), .5, .137, '#ffffff', 'y', 4, 'laca', (q, q+22), 10) for q in (0, 90, 180, 270)]
+    a = P('poste_m'); a.t((0, 0, 0), [(0, 0), (.4, 0), (.36, 11.6), (.3, 12.2), (0, 12.3)], '#6f573d', 'madera', 12); [a.aro((0, 10.7+i*.1, 0), .39, .055, '#cdb98f', 'y', 14, 'tela', seg=5) for i in range(4)]; a.t((0, 12.2, 0), [(0, 0), (.38, 0), (.38, .08), (.1, .3), (0, .3)], '#e8ecee', 'metal', 14)
+    # foro de cine 68 x 48 x 17.5
+    a = P('foro'); a.b(68, 16.6, 48, '#ddd5c4', 0, 0, 0, 'yeso', .05); a.b(69, .9, 49, '#8c8578', 0, 16.4, 0, 'yeso', .08); a.b(68.3, 1.2, 48.3, '#7c7468', 0, 0, 0, 'piedra', .03)
+    for i in range(12):
+        x = -34+68*i/11; [a.b(.9, 16, .35, '#cfc6b2', x, .4, s*24.1, 'yeso', .05) for s in (-1, 1)]
+    for i in range(8): z = -24+48*i/7; [a.b(.35, 16, .9, '#cfc6b2', s*34.1, .4, z, 'yeso', .05) for s in (-1, 1)]
+    a.b(15.4, 11.6, .5, '#4a525a', 0, 0, 24.1, 'metal', .05); [a.b(7.1, 11, .16, '#7c8893', s*3.62, .1, 24.42, 'metal', .02) for s in (-1, 1)]; [a.b(.1, 10.8, .06, '#5f6a74', -6.9+i*.62, .2, 24.52, 'metal', .01) for i in range(23)]; a.b(18, .3, 2.6, '#a3231d', 0, 12, 25.2, 'laca', .03); [a.c((x, 14, 24.2), (x, 12.2, 26.2), .06, col=GR, mat='metal') for x in (-8, 8)]
+    a.b(1.3, 2.4, .12, '#a3231d', 13, 0, 24.3, 'laca', .02); a.b(.5, .5, .3, '#ff5b4d', 13, 2.9, 24.4, 'foco'); [a.t((x, 17.3, z), [(0, 0), (1.3, 0), (1.3, 1.1), (1.7, 1.2), (1.7, 1.5), (0, 2)], '#b9bec2', 'metal', 14) for x in (-22, 0, 22) for z in (-12, 10)]; [a.b(6, 1.8, 3.4, '#a9aeb2', x, 17.3, 0, 'metal', .06) for x in (-11, 12)]
+    # remolque de camerinos
+    a = P('remolque'); a.b(11.6, 2.75, 3.6, '#f4f1ea', 0, .62, 0, 'laca', .22, seg=3); a.b(11.64, .55, 3.64, '#ffffff', 0, 1.0, 0, 'vivo', .02); a.b(11.2, .3, 3.2, NG, 0, .42, 0, 'metal'); [a.t((x, .42, s*1.62-(.14 if s > 0 else -.14)), [(0, -.14), (.36, -.14), (.42, -.1), (.42, .1), (.36, .14), (0, .14)], '#1a1c1e', 'mate', 18, (0, 0, 1)) for x in (-1, 0, 3.4) for s in (-1, 1)]
+    [a.b(1.5, .8, .06, '#2c3b45', x, 1.9, s*1.81, 'cristal', .02) for x in (-4.2, -2, 4.3) for s in (-1, 1)]; [a.b(1.64, .94, .04, '#c9ced2', x, 1.83, s*1.79, 'metal', .02) for x in (-4.2, -2, 4.3) for s in (-1, 1)]; a.b(.95, 2.05, .06, '#ffffff', .8, .75, -1.82, 'vivo', .02); a.o((.8, 2.3, -1.87), (.18, .18, .03), '#e8b04a', 'metal', 10); [a.b(1.2, .2, .35, GR, .8, i*.2, -2.75+i*.33, 'metal', .01) for i in range(3)]; a.b(6, .06, 2.2, '#ffffff', -2, 3.1, -2.8, 'vivo', .01, (8, 0, 0)); [a.c((x, 0, -3.8), (x, 2.95, -3.8), .03, col=GR, mat='metal') for x in (-4.9, .9)]; a.c((-5.8, .55, 0), (-7.4, .5, 0), .09, col=NG, mat='metal'); a.b(1.6, .35, 1.2, '#c9ced2', 3, 3.35, 0, 'metal', .05)
+    # torre de luces, torre de salvavidas, puesto de muelle, pedestal y fondo pintado
+    a = P('torre_l'); [a.c((s*.55, 0, t*.55), (s*.28, 8.6, t*.28), .045, col=HI, mat='metal', seg=6) for s in (-1, 1) for t in (-1, 1)]
+    for j in range(7):
+        w0, w1 = .55-.27*j/7, .55-.27*(j+1)/7; y0, y1 = j*8.6/7, (j+1)*8.6/7; [(a.c((w0*s, y0, w0*t), (-w1*s if e else w1*s, y1, w1*t if e else -w1*t), .02, col=HI, mat='metal', seg=4)) for s, t, e in ((-1, 1, 1), (1, -1, 1), (1, 1, 0), (-1, -1, 0))]
+    a.b(3.6, .1, .8, HI, 0, 8.6, 0, 'metal'); [(a.t((x, 9.2+y, .1), [(.0, -.3), (.36, -.25), (.46, .2), (.46, .28)], '#3a3f45', 'metal', 16, (0, 0, 1), tapas=False), a.t((x, 9.2+y, .3), [(0, 0), (.42, 0), (0, .04)], '#fff3cf', 'foco', 16, (0, 0, 1))) for x in (-1.3, 0, 1.3) for y in (0, .95)]; [a.b(3.6, .06, .06, HI, 0, y, -.15, 'metal') for y in (9.2, 10.15)]
+    a = P('torre_s'); [a.c((s*1.7, 0, t*1.7), (s*1.35, 2.5, t*1.35), .12, col='#ffffff', mat='madera', seg=8) for s in (-1, 1) for t in (-1, 1)]; [a.c((s*1.6, .5, -1.6), (-s*1.4, 2.3, -1.45), .05, col='#ffffff', mat='madera', seg=6) for s in (-1, 1)]; a.b(5.2, .18, 5.2, '#d9cbb0', 0, 2.42, 0, 'madera', .02); a.b(3, 2.3, 2.8, '#3f9ad6', .2, 2.6, 0, 'madera', .03); [a.b(3.04, .03, 2.84, '#2f7fb4', .2, 2.8+i*.24, 0, 'madera', .005) for i in range(9)]; a.pr([(-2.3, 4.85), (2.3, 4.85), (2.3, 4.98), (0, 5.8), (-2.3, 4.98)], -1.9, 2.3, '#ffffff', 'madera', 'x', .02)
+    a.b(.06, 1.0, 1.9, '#24343f', -1.32, 3.5, 0, 'cristal', .01); [a.c((x, 2.6, z), (x, 3.5, z), .04, col='#ffffff', mat='madera', seg=6) for x in (-2.5, 2.5) for z in (-2.5, 0, 2.5)]; [a.b(.07, .07, 5, '#ffffff', x, 3.5, 0, 'madera') for x in (-2.5, 2.5)]; a.b(5, .07, .07, '#ffffff', 0, 3.5, 2.5, 'madera'); [a.b(1.1, .07, .22, '#d9cbb0', 0, .3+i*.35, -4.4+i*.32, 'madera') for i in range(7)]; [a.c((s*.55, 0, -4.7), (s*.55, 2.5, -2.55), .05, col='#ffffff', mat='madera', seg=6) for s in (-1, 1)]; a.aro((-1.38, 3.2, 1.15), .26, .07, '#ff5a2a', 'x', 16, 'laca', seg=6); a.c((1.4, 5.4, 0), (1.4, 7.6, 0), .03, col='#ffffff'); a.b(1.1, .6, .02, '#c8282f', 1.95, 6.9, 0, 'planta', 0)
+    a = P('puesto_m'); a.b(9, 1.1, 5, '#f6efdf', 0, 0, 0, 'madera', .03); [a.b(.62, .9, .04, '#ffffff', -4.15+i*.69, .1, 2.52, 'vivo' if i % 2 else 'madera', .01) for i in range(13)]; a.b(9.3, .1, 1, '#b07a48', 0, 1.1, 2.35, 'madera', .02); a.b(9, 4, .15, '#f6efdf', 0, 0, -2.42, 'madera'); [a.b(.15, 4, 5, '#f6efdf', s*4.42, 0, 0, 'madera') for s in (-1, 1)]
+    for i in range(12): a.pr([(-2.7, 4.75), (2.2, 4.35), (3.5, 3.75), (3.5, 3.45), (3.46, 3.45), (3.44, 3.68), (2.18, 4.28), (-2.7, 4.65)], -4.8+i*.8, -4.0+i*.8, '#ffffff', 'vivo' if i % 2 else 'madera', 'x', 0)
+    a.b(5, 1.0, .16, '#ffffff', 0, 4.7, 1.6, 'vivo', .04); [a.o((-2.5+i*.5, 5.75, 1.7), .08, '#ffe9a8', 'foco', 8) for i in range(11)]
+    for j in range(2):
+        a.b(8.4, .06, .4, '#b07a48', 0, 1.8+j*.8, -2.15, 'madera'); [a.o((-3.8+i*.63, 2.02+j*.8, -2.1), .17, ('#ff6b8a', '#ffd23c', '#48b9b8', '#8a5a2c', '#b06bff')[(i+j*2) % 5], 'tela', 9) for i in range(13)]
+    a = P('pedestal'); a.b(7.4, .25, 7.4, '#cfc7b6', 0, 0, 0, 'piedra', .04); a.b(6.4, .25, 6.4, '#d9d2c4', 0, .25, 0, 'piedra', .04); a.b(5.4, .5, 5.4, '#e3dccd', 0, .5, 0, 'piedra', .1, seg=2); a.b(4.4, 1.9, 4.4, '#efe9dc', 0, 1.0, 0, 'piedra', .03); a.b(5.0, .32, 5.0, '#e3dccd', 0, 2.88, 0, 'piedra', .1, seg=2); [a.b(3.4, 1.2, .05, '#e3dccd', 0, 1.3, s*2.21, 'piedra', .03) for s in (-1,)]; [a.b(.05, 1.2, 3.4, '#e3dccd', s*2.21, 1.3, 0, 'piedra', .03) for s in (-1, 1)]
+    a = P('fondo_az'); a.b(.3, 22, 44, '#79b7dd', 0, 0, 0, 'mate', .02); a.pr([(-22, 0)]+[(-22+44*i/22, 4.5+2.6*math.sin(i*.55)+1.7*math.sin(i*1.4)) for i in range(23)]+[(22, 0)], -.32, -.16, '#c98a5a', 'mate', 'x', 0); a.pr([(-22, 0)]+[(-22+44*i/22, 2.4+1.3*math.sin(i*.8+2)) for i in range(23)]+[(22, 0)], -.4, -.32, '#a8683f', 'mate', 'x', 0); a.t((-.17, 16, -9), [(0, 0), (2.2, 0), (0, .02)], '#fff3cf', 'vivo', 30, (-1, 0, 0)); [a.c((.2, 0, z), (.2, 22, z), .08, col=GR, mat='metal', seg=6) for z in (-20, -10, 0, 10, 20)]; [a.c((4.5, 0, z), (.3, 15, z), .08, col=GR, mat='metal', seg=6) for z in (-20, -10, 0, 10, 20)]
+    # semáforo y palomas
+    for nm, sg in (('semaforo', 1), ('semaforo_i', -1)): semaforo_(nm, sg)
+    a = P('luz_s'); a.t((0, 0, 0), [(0, 0), (.125, 0), (0, .04)], '#ffffff', 'neonA', 14, (1, 0, 0))
+    a = P('paloma'); a.o((0, .13, 0), (.13, .075, .07), '#8b93a0', 'mate', 12); a.o((.1, .2, 0), (.05, .07, .045), '#4f7a72', 'laca', 10); a.o((.125, .255, 0), .037, '#6a7484', 'mate', 10); a.c((.155, .255, 0), (.185, .245, 0), .012, .003, '#3a3330', seg=5); [a.o((.14, .262, s*.03), .007, '#ff8a3c', 'laca', 6) for s in (-1, 1)]; a.b(.15, .012, .07, '#5b6472', -.17, .125, 0, bis=.004, rot=(0, 0, 8)); [a.c((.01, 0, s*.025), (0, .08, s*.025), .006, col='#c8605a', seg=4) for s in (-1, 1)]
+    for n, s in (('ala_d', 1), ('ala_i', -1)): a = P(n); a.pr([(-.09, 0), (.07, 0), (.08, .1), (.02, .22), (-.03, .3), (-.08, .27), (-.12, .12)], -.006, .006, '#79828f', 'mate', 'z', 0)
+    terminar(OUT+'/ep_piezas.glb', .8, 10, .55, 40)
+NG = '#1b1e22'
+def HM(h, k): return '#%02x%02x%02x' % tuple(min(255, int(int(h[i:i+2], 16)*k)) for i in (1, 3, 5))
+def h1(i, j): v = math.sin(i*127.1+j*311.7)*43758.5; return v-math.floor(v)
 limpiar(); globals()[CUAL]()

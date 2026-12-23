@@ -1,0 +1,8 @@
+// semáforos, gente sentada y palomas: cuenta coches parados en rojo y toma fotos
+module.exports=async(p,foto)=>{await p.evaluate(()=>{window.__sin=1;return R.empieza()});await p.evaluate(()=>R.anda(1));await p.addStyleTag({content:'#ui{display:none!important}'});const PR=process.env.PRE||'sm';
+const [i,j]=(process.env.E||'4,4').split(',').map(Number);
+const r=await p.evaluate(async([i,j])=>{const J=__J,E=__ep;if(J.veh)E.bajar(true);J.quieto=false;const C=E.trafico.find(v=>v.C)?.C||E.gentio.an[0].C;const [x,z]=C.esquina(i,j);const q=C.c/2+3.5;E.ponHeroe(x-q-6,z-q,-Math.PI/5);J.cp=.1;let par=0,mal=0,mx=0;for(let k=0;k<700;k++){J.salto=true;E.cuadro(.04);if(k%20==0)await 0;if(k%25==0){for(const v of E.trafico)if(v.C&&!v.g){const I=v.i+[1,0,-1,0][v.k],Jj=v.j+[0,1,0,-1][v.k];const b=E.bar;if(v.vv<.2)par++;}}}
+const s=E.gentio.an.filter(o=>o.quieto&&!o.off);return {par,sentados:s.filter(o=>o.sitio).length,platican:s.filter(o=>!o.sitio).length,x,z}},[i,j]);console.log(JSON.stringify(r));
+const sh=async(n,f)=>{await p.evaluate(async([f])=>{const J=__J,E=__ep;await (new Function('J','E','return ('+f+')(J,E)'))(J,E);J.negro=0;__sin=0;E.cuadro(.001);J.negro=0;E.cuadro(.001);__sin=1},[f]);await foto(PR+n)};
+await sh(0,'()=>{}');await sh(1,`(J,E)=>{const s=E.gentio.an.find(o=>o.sitio&&!o.off);if(s){E.ponHeroe(s.x+Math.cos(s.yaw)*4,s.z-Math.sin(s.yaw)*4,s.yaw+Math.PI);J.cp=.1;for(let k=0;k<4;k++){J.salto=true;E.cuadro(.03)}}}`);
+await sh(2,`(J,E)=>{const s=E.gentio.an.find(o=>o.quieto&&!o.sitio&&!o.off&&o.h===1);if(s){E.ponHeroe(s.x+4,s.z+3,2.5);J.cp=.1;for(let k=0;k<4;k++){J.salto=true;E.cuadro(.03)}}}`);};
