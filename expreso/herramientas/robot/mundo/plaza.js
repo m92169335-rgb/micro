@@ -1,0 +1,3 @@
+module.exports=async p=>{await p.evaluate(()=>{window.__sin=1;return R.empieza()});for(let i=0;i<30&&!await p.evaluate(()=>!!window.__li);i++){await p.waitForTimeout(300);await p.evaluate(()=>R.anda(.3))}await p.evaluate(()=>R.anda(1));
+console.log(await p.evaluate(()=>{const M=__ep.M,o=[];for(let z=-700;z<=-410;z+=8){let s='';for(let x=670;x<=980;x+=6){const y=M.suelo(x,z);s+=M.choque({x,z},1.6,y)?'#':(M.calleEn?.(x,z)?'=':'.')}o.push(String(z).padStart(5)+' '+s)}return o.join('\n')}));
+console.log(await p.evaluate(()=>JSON.stringify([[720,-473],[820,-470],[900,-470],[915,-460],[820,-650]].map(([x,z])=>[[x,z],__li.seis.guia({x,z,y:30,v:5},1296,500).map(Math.round)]))))};
