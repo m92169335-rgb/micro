@@ -1,6 +1,6 @@
 <!DOCTYPE html>
-<html lang="es-MX"><head><meta charset="utf-8"><title>Automatiza tu Negocio</title>
-<meta name="claude:search" content="Página de Automatiza tu Negocio, agencia de Aguascalientes que configura WhatsApp con IA y hace marketing para negocios locales. Al abrir muestra un video corto de presentación. El visitante prueba un chat de ejemplo frente a un local cerrado de noche, marca lo que necesita entre cuatro opciones y manda su pedido por WhatsApp. Diseño sobrio en negro, grises y blanco.">
+<html lang="es-MX"><head><meta charset="utf-8"><title>CANMA</title>
+<meta name="claude:search" content="Página de CANMA, negocio privado de Aguascalientes que configura WhatsApp con IA y hace marketing para negocios locales. Al abrir muestra un video corto de presentación. El visitante prueba un chat de ejemplo frente a un local cerrado de noche, marca lo que necesita entre cuatro opciones y manda su pedido por WhatsApp. Diseño sobrio en negro, grises y blanco.">
 <meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="WhatsApp que contesta a toda hora, redes, flyers e identidad de marca para negocios de Aguascalientes.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
 <style>
@@ -32,17 +32,18 @@ input,select,textarea{width:100%;min-height:52px;padding:13px 16px;border:1px so
 @media(max-width:480px){.hero{gap:16px;padding-top:22px}.giros{width:100%}.giros button{flex:auto;padding:8px 6px;font-size:14px}.fin button{width:100%}.pant{height:420px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
 #intro{display:none;position:fixed;inset:0;z-index:9;background:#000;opacity:1;transition:opacity .5s}.intro #intro{display:block}.intro{overflow:hidden}#intro.va{opacity:0}#intro video{width:100%;height:100%;object-fit:contain;display:block;cursor:pointer}#intro div{position:absolute;inset:auto 0 max(22px,env(safe-area-inset-bottom));display:flex;justify-content:center;gap:10px}#intro button{background:#3a3a3ceb;color:#fff;min-height:46px;padding:10px 20px;font-size:16px}#intro button:hover{background:#48484a}
+header b svg{display:block;height:20px}footer{background:var(--claro);color:var(--gris);padding:0 0 34px;font-size:14px}
 header nav{display:flex;gap:22px}header nav button{background:none;color:#f5f5f7;padding:12px 0;font-size:15px;font-weight:400;text-decoration:underline;border-radius:4px}
 [hidden]{display:none!important}
 </style></head><body>
 <div id="intro" role="dialog" aria-label="Video de presentación"><video id="vid" src="video.mp4" muted playsinline preload="auto" aria-label="Son las 3:07 de la mañana, tu negocio ya cerró y un cliente te escribe. Tu WhatsApp contesta solo. También hacemos tus redes, publicaciones, flyers y logo."></video><div><button id="son">Activar sonido</button><button id="salta">Saltar</button></div></div>
 <script>{let v;try{v=localStorage.getItem('video-visto')}catch{}if(!v&&!matchMedia('(prefers-reduced-motion:reduce)').matches)document.documentElement.classList.add('intro')}</script>
-<div id="calle"><div class="w"><header><b>Automatiza tu Negocio</b><nav><button type="button" id="ver">Ver video</button><a href="#pedido">Pedir precio</a></nav></header>
+<div id="calle"><div class="w"><header><b><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 100" fill="currentColor" role="img" aria-label="CANMA"><path d="M87.16 16.54A50 50 0 1 0 87.16 83.46L73.41 71.08A31.5 31.5 0 1 1 73.41 28.92Z"/><path d="M128 0H148L182 100H162L138 27L114 100H94Z"/><path d="M198 0H218L270 70V0H288V100H268L216 30V100H198Z"/><path d="M312 0H332L366 62L400 0H420V100H402V34L373 86H359L330 34V100H312Z"/><path d="M466 0H486L520 100H500L476 27L452 100H432Z"/></svg></b><nav><button type="button" id="ver">Ver video</button><a href="#pedido">Pedir precio</a></nav></header>
 <div class="hero"><h1>Son las 3 de la mañana y tu negocio ya contestó</h1><p>Hacemos que tu WhatsApp conteste solo, aunque estés dormido. Estamos en Aguascalientes.</p><a class="b c" href="#pedido">Pedir precio</a><div class="giros" id="giros" role="group" aria-label="Elige un negocio de ejemplo"></div></div></div>
 <div class="cortina"><div class="local w"><div class="rotulo" id="rotulo"></div><div class="tel"><div class="pant"><div><span id="tn"></span><span>3:07 a. m.</span></div><div id="chat" aria-live="polite"></div><div id="pregs"></div></div></div><div class="cerrado">Cerrado</div></div></div><p class="nota">Es un ejemplo. Toca una pregunta y mira cómo contesta.</p></div>
 <main>
 <section id="pedido" class="gris"><form id="f" class="w"><h2>¿Qué necesitas?</h2><div class="serv" id="serv"></div><div class="dos"><label>Tu nombre<input id="nombre" autocomplete="name" required></label><label>Tu negocio<input id="negocio" autocomplete="organization" placeholder="Por ejemplo: Estética Lupita" required></label></div><div class="fin"><button>Pedir precio por WhatsApp</button><p id="aviso" role="status">Preguntar es gratis.</p></div></form></section>
-</main>
+</main><footer><p class="w" style="max-width:none">CANMA, Corporación de Automatizaciones Nacionales de México, Aguascalientes. Negocio privado.</p></footer>
 
 <script>{
 const TEL=''; // Tu WhatsApp con lada, por ejemplo 524491234567. Vacío: el cliente elige el contacto.
@@ -57,7 +58,7 @@ const giro=g=>{clearTimeout(tm);const[n,q]=N[g];$('rotulo').textContent=$('tn').
 for(const g in N){const b=document.createElement('button');b.textContent=g;b.onclick=()=>giro(g);$('giros').append(b)}giro('Estética');
 $('serv').innerHTML=S.map(([a,b],i)=>`<label for="s${i}"><input type="checkbox" id="s${i}"${i?'':' checked'}><b>${a}</b><span>${b}</span></label>`).join('');
 const v=i=>$(i).value.trim();
-$('f').onsubmit=e=>{e.preventDefault();const l=S.filter((_,i)=>$('s'+i).checked).map(x=>x[0]);const a=document.createElement('a');a.href='https://wa.me/'+TEL+'?text='+encodeURIComponent(`Hola, quiero saber el precio.\n\nNombre: ${v('nombre')}\nNegocio: ${v('negocio')}\n\nMe interesa:\n${(l.length?l:['Que me orienten']).map(x=>'- '+x).join('\n')}`);a.target='_blank';a.rel='noopener';document.body.append(a);a.click();a.remove();$('aviso').textContent='Se abrió WhatsApp. Solo falta que toques enviar.'};
+$('f').onsubmit=e=>{e.preventDefault();const l=S.filter((_,i)=>$('s'+i).checked).map(x=>x[0]);const a=document.createElement('a');a.href='https://wa.me/'+TEL+'?text='+encodeURIComponent(`Hola, CANMA. Quiero saber el precio.\n\nNombre: ${v('nombre')}\nNegocio: ${v('negocio')}\n\nMe interesa:\n${(l.length?l:['Que me orienten']).map(x=>'- '+x).join('\n')}`);a.target='_blank';a.rel='noopener';document.body.append(a);a.click();a.remove();$('aviso').textContent='Se abrió WhatsApp. Solo falta que toques enviar.'};
 
 // video de presentacion
 {const h=document.documentElement,I=$('intro'),V=$('vid'),blanco=[[8,10],[12,13],[14,15],[16.4,99]];let espera,raf;

@@ -2,6 +2,7 @@
 (function () {
   const S = globalThis.SCORE, UI = globalThis.UI, { ev, T, W, H, BEAT } = S, CX = W / 2;
   const cl = (x) => Math.max(0, Math.min(1, x)), mix = (a, b, k) => a + (b - a) * k, k3 = (x) => 1 - Math.pow(1 - cl(x), 3), expo = (x) => (x >= 1 ? 1 : 1 - Math.pow(2, -10 * cl(x))), pop = (x) => { x = cl(x); return x >= 1 ? 1 : 1 + 2.2 * Math.pow(x - 1, 3) + 1.2 * Math.pow(x - 1, 2); };
+  const LOGO = ["M87.16 16.54A50 50 0 1 0 87.16 83.46L73.41 71.08A31.5 31.5 0 1 1 73.41 28.92Z", "M128 0H148L182 100H162L138 27L114 100H94Z", "M198 0H218L270 70V0H288V100H268L216 30V100H198Z", "M312 0H332L366 62L400 0H420V100H402V34L373 86H359L330 34V100H312Z", "M466 0H486L520 100H500L476 27L452 100H432Z"];
   const N = '#000', B = '#f5f5f7', T1 = '#1d1d1f', G2 = '#a1a1a6', F = '"Inter Display", Inter, sans-serif';
   const txt = (c, s, x, y, size, color = B, o = {}) => UI.text(c, s, x, y, { size, weight: 600, color, align: 'center', font: F, spacing: -size * 0.035, ...o });
   // palabras que suben una tras otra
@@ -68,9 +69,9 @@
   function servicios(c, t) { const n = t < ev.c2 ? 'c1' : t < ev.c3 ? 'c2' : t < ev.c4 ? 'c3' : 'c4', cla = n === 'c1' || n === 'c3', t0 = ev[n]; fondo(c, cla ? '#fff' : N); camara(c, 1 + 0.06 * Math.exp(-(t - t0) * 8) + (t - t0) * 0.03, () => D[n](c, t)); frase(c, [{ c1: 'Tus redes', c2: 'Publicaciones', c3: 'Tus flyers', c4: 'Tu logo' }[n]], 400, 148, t, t0 - 0.25, cla ? T1 : B); }
   function final(c, t) {
     const a = t - ev.abre, u = expo(a / 1.1 + 0.03); fondo(c, '#fff');
-    frase(c, ['Automatiza', 'tu Negocio'], 830, 178, t, ev.abre + 0.35, T1, 0.1);
-    if (t > ev.marca) { c.globalAlpha = k3((t - ev.marca) / 0.4); txt(c, 'Aguascalientes', CX, 1130, 60, '#6e6e73', { weight: 500 }); c.globalAlpha = 1; }
-    if (t > ev.precio) { const p = pop((t - ev.precio) / 0.35), l = 1 + 0.025 * Math.max(0, Math.sin((t - ev.precio) * Math.PI * 2)); c.save(); c.translate(CX, 1330); c.scale(p * l, p * l); rr(c, -300, -78, 600, 156, 78, T1); txt(c, 'Pide tu precio', 0, 23, 66, '#fff'); c.restore(); }
+    LOGO.forEach((d, i) => { const t0 = ev.abre + 0.3 + i * 0.09, k = expo((t - t0) / 0.5); if (t < t0) return; c.save(); c.translate(CX - 440, 760); c.scale(880 / 520, 880 / 520); c.beginPath(); c.rect(-10, -2, 540, 104); c.clip(); c.translate(0, (1 - k) * 105); c.fillStyle = T1; c.fill(new Path2D(d)); c.restore(); });
+    if (t > ev.marca) { c.globalAlpha = k3((t - ev.marca) / 0.4); txt(c, 'Automatizamos tu negocio.', CX, 1050, 74, T1); txt(c, 'Corporación de Automatizaciones Nacionales', CX, 1510, 36, '#6e6e73', { weight: 500, spacing: -0.4 }); txt(c, 'de México, Aguascalientes', CX, 1558, 36, '#6e6e73', { weight: 500, spacing: -0.4 }); c.globalAlpha = 1; }
+    if (t > ev.precio) { const p = pop((t - ev.precio) / 0.35), l = 1 + 0.025 * Math.max(0, Math.sin((t - ev.precio) * Math.PI * 2)); c.save(); c.translate(CX, 1240); c.scale(p * l, p * l); rr(c, -300, -78, 600, 156, 78, T1); txt(c, 'Pide tu precio', 0, 23, 66, '#fff'); c.restore(); }
     if (u < 0.999) { const pie = mix(H + 40, -60, u); const g = c.createLinearGradient(0, pie, 0, pie + 260); g.addColorStop(0, 'rgba(0,0,0,.35)'); g.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = g; c.fillRect(0, pie, W, 260); cortina(c, pie, 0.5); }
   }
   globalThis.Studio.film({ fadeOut: 0, post: { paper: 0, vignette: 0, grain: 0 }, draw(c, t) {

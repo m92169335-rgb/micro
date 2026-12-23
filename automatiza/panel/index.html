@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="es-MX"><head><meta charset="utf-8"><title>Panel de Automatiza tu Negocio</title>
+<html lang="es-MX"><head><meta charset="utf-8"><title>Panel de CANMA</title>
 <meta name="claude:search" content="Panel privado de una agencia de automatización y marketing. El dueño pega el pedido que llegó por WhatsApp y el panel lo guía paso a paso: llamar, mandar el precio, hacer el trabajo y terminar. Es un CRM muy sencillo en negro, grises y blanco.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
@@ -7,7 +7,7 @@
 :root{color-scheme:light dark;--bg:light-dark(#fff,#000);--ink:light-dark(#1d1d1f,#f5f5f7);--sub:light-dark(#6e6e73,#a1a1a6);--line:light-dark(#d2d2d7,#38383a);--borde:light-dark(#86868b,#7c7c80);--campo:light-dark(#fff,#1c1c1e);--suave:light-dark(#f5f5f7,#1c1c1e);--boton:light-dark(#e8e8ed,#2c2c2e)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,BlinkMacSystemFont,Inter,"Segoe UI",sans-serif;letter-spacing:-.011em;-webkit-font-smoothing:antialiased;overflow-x:clip}h1,h2{font-weight:600;letter-spacing:-.03em;line-height:1.12;margin:0}h1{font-size:20px}h2{font-size:28px}p{margin:0}
-#cab{background:#000;color:#f5f5f7}#cab>div{min-height:62px;display:flex;align-items:center}h1{font-size:18px}.w{width:min(680px,100% - 36px);margin-inline:auto}
+#cab{background:#000;color:#f5f5f7}#cab>div{min-height:62px;display:flex;align-items:center}h1{font-size:18px}h1 svg{display:block;height:20px}.w{width:min(680px,100% - 36px);margin-inline:auto}
 main{padding:34px 0 100px;display:grid;gap:26px}h2{font-size:34px}h3{margin:0;font-size:19px;font-weight:600;letter-spacing:-.02em}.sub{color:var(--sub)}
 button,input,select,textarea{font:inherit;color:inherit;letter-spacing:inherit}button,.b{min-height:48px;border:0;border-radius:99px;padding:11px 22px;font-weight:500;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;background:var(--boton);color:var(--ink)}
 .k{background:var(--ink);color:var(--bg);min-height:58px;font-size:18px;width:100%}.k:disabled{opacity:.4;cursor:default}.x{background:transparent;color:var(--sub);padding-inline:0;justify-self:start}.x::before{content:"";width:9px;height:9px;border-left:2px solid;border-bottom:2px solid;transform:rotate(45deg);margin-inline:3px 9px}.borra{background:transparent;color:var(--sub);text-decoration:underline;justify-self:center}
@@ -18,10 +18,10 @@ button,input,select,textarea{font:inherit;color:inherit;letter-spacing:inherit}b
 .tot{display:grid;gap:4px;border-top:1px solid var(--line);padding-top:20px;font-size:24px;font-weight:600;letter-spacing:-.03em}pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;font-size:16px;background:var(--suave);padding:20px;border-radius:16px;margin:12px 0}details{border-top:1px solid var(--line);padding:16px 0 0}summary{cursor:pointer;font-weight:500;min-height:32px}.dent{display:grid;gap:18px;padding-top:16px}.g{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 #av{position:fixed;inset:auto 16px 20px;margin:auto;width:fit-content;max-width:calc(100% - 32px);background:#2c2c2e;color:#fff;padding:12px 22px;border-radius:99px;font-weight:500;box-shadow:0 6px 30px #0005}#av:empty{display:none}
 </style></head><body>
-<div id="cab"><div class="w"><h1>Automatiza tu Negocio</h1></div></div><main class="w" id="m"><p>Abriendo tus clientes.</p></main><div id="av" role="status"></div>
+<div id="cab"><div class="w"><h1><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 100" fill="currentColor" role="img" aria-label="CANMA"><path d="M87.16 16.54A50 50 0 1 0 87.16 83.46L73.41 71.08A31.5 31.5 0 1 1 73.41 28.92Z"/><path d="M128 0H148L182 100H162L138 27L114 100H94Z"/><path d="M198 0H218L270 70V0H288V100H268L216 30V100H198Z"/><path d="M312 0H332L366 62L400 0H420V100H402V34L373 86H359L330 34V100H312Z"/><path d="M466 0H486L520 100H500L476 27L452 100H432Z"/></svg></h1></div></div><main class="w" id="m"><p>Abriendo tus clientes.</p></main><div id="av" role="status"></div>
 <script>{
 const $=(s,r=document)=>r.querySelector(s),esc=x=>String(x??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),M=$('#m');
-const SV={wa:'WhatsApp que contesta solo',redes:'Instagram, TikTok y Google Maps',pub:'Publicaciones y flyers cada mes',marca:'Logotipo y marca'},VIEJO={msj:'wa',ig:'redes',tt:'redes',maps:'redes',fly:'pub'},YO='Automatiza tu Negocio';
+const SV={wa:'WhatsApp que contesta solo',redes:'Instagram, TikTok y Google Maps',pub:'Publicaciones y flyers cada mes',marca:'Logotipo y marca'},VIEJO={msj:'wa',ig:'redes',tt:'redes',maps:'redes',fly:'pub'},YO='CANMA';
 // etapa guardada: [paso, lo que te toca]
 const ET={Interesado:[1,'Llámale'],'Por cotizar':[2,'Mándale el precio'],Cotizado:[2,'Pregúntale si acepta'],'En proceso':[3,'Haz su trabajo'],Activo:[4,'Terminado'],'No siguió':[0,'Dijo que no']};
 let db,C=[],A={},ver='lista',cid=null,listo={},pend={},tAv,desc=0;
