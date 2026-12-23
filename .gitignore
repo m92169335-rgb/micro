@@ -4,3 +4,4 @@ musica_candidatas/
 entrega/zopilote-itch.zip
 entrega/*.mp4
 entrega/fotos/
+__pycache__/
