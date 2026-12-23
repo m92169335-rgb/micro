@@ -22,3 +22,8 @@
 #radL{left:50%;bottom:calc(86px + var(--sb));transform:translate(-50%,8px);display:flex;align-items:center;gap:9px;background:#0c1c29e0;border-radius:6px;padding:8px 15px;font-size:19px;opacity:0;transition:.25s}#radL.on{opacity:1;transform:translate(-50%,0)}#radL svg{width:24px}
 .tactil[data-v=coche] #bRad{display:grid!important}#bots #bRad{right:calc(276px + var(--sr));bottom:calc(20px + var(--sb));width:54px;height:54px}#bots #bRad svg,#bots #bNit svg{fill:none}
 [data-d] #mapita{display:none}
+
+.icoA,#armaL::before{display:inline-block;width:74px;height:28px;background:url(../../tex/armas.png) 0 0/74px auto no-repeat;vertical-align:middle;margin-right:10px}#armaL::before{content:'';display:block;margin:0 0 2px auto}#armaL:not([data-a])::before,#armaL[data-a=puno]::before,.libre[data-v] #armaL::before{display:none}
+[data-a=pistola]{--i:1}[data-a=revolver]{--i:2}[data-a=sub]{--i:3}[data-a=escopeta]{--i:4}[data-a=fusil]{--i:5}[data-a=preciso]{--i:6}[data-a=lanza]{--i:7}.icoA,#armaL::before{background-position-y:calc(var(--i,0)*-28px)}
+#visorL{inset:0;z-index:-1;opacity:0;pointer-events:none;background:radial-gradient(circle at center,#0000 0 calc(min(50vh,50vw)*.86),#000 calc(min(50vh,50vw)*.875))}#visorL.on{opacity:1}#visorL i,#visorL u{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:#0a0c0e}#visorL i:nth-child(1){width:min(86vh,86vw);height:1.5px}#visorL i:nth-child(2){height:min(86vh,86vw);width:1.5px}#visorL u{width:5px;height:5px;border-radius:50%;background:#ff3b30}
+@media (max-width:820px),(max-height:460px){#armaL::before{zoom:.8;margin-bottom:0}.libre #armaL{padding:5px 11px 3px}}
