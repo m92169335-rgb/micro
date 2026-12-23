@@ -1,0 +1,7 @@
+// mide el manejo en piso plano: aceleración, frenado, curva, volantazo y freno de mano
+module.exports=async p=>{console.log(JSON.stringify(await p.evaluate(async()=>{const F=await import('./epico/fisica.js');const o={};const D={sedan:{vm:46,ac:6.8,l:2.2,w:1},deportivo:{vm:76,ac:12.5,l:2.25,w:1},suv:{vm:50,ac:8,l:2.45,w:1.1},bus:{vm:27,ac:5,l:5.5,w:1.3},motoc:{vm:66,ac:13.5,l:1.1,w:.42}};
+for(const t in D){const nv=(f=0)=>({tipo:t,d:D[t],x:0,z:0,yaw:0,vx:f,vz:0,v:f}),h=1/60,E=(x,g,f,ex)=>({x,gas:g,fre:f,ex}),go=(v,e,s,fn)=>{let k=0;for(;k<s;k+=h){F.rueda(v,h,e,1,1);v.x+=v.vx*h;v.z+=v.vz*h;if(fn&&fn(v))break}return k};const r={};
+let v=nv();r.a100=+go(v,E(0,1,0,0),30,v=>v.v>=27.8).toFixed(1);go(v,E(0,1,0,0),40);r.max=v.v*3.6|0;v=nv(27.8);go(v,E(0,0,1,0),9,v=>v.v<.5);r.frena=v.x|0;
+for(const s of [8,14,22,32]){v=nv(Math.min(s,D[t].vm*.9));v.mar=2;const s0=v.v;let mx=0;go(v,E(1,0,0,0),2.2,v=>{v.b=Math.atan2(v.des,Math.abs(v.v));mx=Math.max(mx,v.b);if(v.v<s0)0;});r['g'+s]=[+(v.wg).toFixed(2),'R'+(Math.hypot(v.vx,v.vz)/Math.abs(v.wg)|0),+mx.toFixed(2),(v.v*3.6|0)]}
+v=nv(25);v.mar=3;let mx=0;go(v,E(1,1,0,0),.7);go(v,E(-1,1,0,0),.7);go(v,E(0,1,0,0),1.5,v=>{mx=Math.max(mx,v.des)});r.slalom=[+v.wg.toFixed(2),+mx.toFixed(1),+v.des.toFixed(2)];
+v=nv(18);go(v,E(1,0,0,1),.9);const y=v.yaw,be=Math.atan2(v.des,v.v);go(v,E(0,1,0,0),1.6);r.mano=[+y.toFixed(2),'b'+be.toFixed(2),'fin',+v.wg.toFixed(2),+v.des.toFixed(1),v.v*3.6|0];v=nv();go(v,E(1,0,1,0),2);r.rev=[+v.v.toFixed(1),+v.wg.toFixed(2)];o[t]=r}return o})).replace(/\},/g,'},\n'))};

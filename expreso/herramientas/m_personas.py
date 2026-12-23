@@ -91,11 +91,13 @@ def cara_libre(p, zf=1.712, an=.062, ba=1.6): # hueco de la cara
 def pelo(c, p, est):
     x, y, z = p[..., 0], p[..., 1], p[..., 2]; q = par(p)
     ore = eli(q, (.0, .087, 1.636), (.026, .03, .036))
-    if est in ('corto', 'lado', 'canoso', 'rapado', 'rizo', 'bajo'):
-        e = dict(bajo=.009, corto=.012, lado=.014, canoso=.009, rapado=.0045, rizo=.02)[est]; d = c.craneo(p, e); d = smin(d, eli(p, (-.045, 0, 1.645), (.062, .068+e*.4, .066)), .03)
+    if est in ('corto', 'lado', 'canoso', 'rapado', 'rizo', 'bajo', 'moderno'):
+        e = dict(bajo=.009, corto=.012, lado=.014, canoso=.009, rapado=.0045, rizo=.02, moderno=.0055)[est]; d = c.craneo(p, e); d = smin(d, eli(p, (-.045, 0, 1.645), (.062, .068+e*.4, .066)), .03)
         d = smax(d, -cara_libre(p, 1.722 if est == 'canoso' else 1.712, .066), .008); d = smax(d, -ore, .006); d = smax(d, 1.585+.25*np.maximum(x+.07, 0)-z, .01)
         if est == 'corto': d = smin(d, eli(p, (.05, 0, 1.757), (.05, .062, .022), 14), .022)
         if est == 'lado': d = smin(d, une(eli(p, (.048, -.018, 1.762), (.05, .05, .024), 12), eli(p, (.02, .044, 1.755), (.06, .032, .022)), k=.012), .014); d = smax(d, -cono(p, (.085, .03, 1.765), (-.02, .036, 1.792), .003, .002), .006)
+        if est == 'moderno': # lados cortos y arriba más largo, peinado hacia un lado
+            u = smin(eli(p, (.018, .004, 1.752), (.087, .061, .034), 7), eli(p, (.066, -.008, 1.772), (.034, .05, .021), 22), .016); s_ = y*120+x*70+np.sin(x*31+y*24)*2.6; u = u-.0026*np.sin(s_)-.0016*np.sin(s_*2.3+z*90)-.001*np.sin(x*260-y*310); return smin(d-.0006*np.sin(np.arctan2(y, z-1.62)*150+x*60), smax(u, 1.728-z-.12*x, .004), .006)
         if est == 'rizo': d = d+.005*(np.sin(x*150)*np.sin(y*150+1)*np.sin(z*150+2))-.002
         return d-(0 if est in ('rapado', 'rizo') else hebra(p))
     if est == 'bob': d = une(c.craneo(p, .015), eli(p, (-.028, 0, 1.63), (.09, .098, .1)), k=.03); d = smax(d, 1.548+.12*x-z, .012); d = smax(d, -cara_libre(p, 1.703, .058, 1.6), .006); f = eli(p, (.045, 0, 1.735), (.058, .066, .04)); d = smin(d, smax(f, 1.696-z+.25*np.abs(y), .006), .01); return smax(d, -eli(p, (.0, 0, 1.52), (.08, .06, .075)), .01)-hebra(p, 1, .001)
@@ -145,7 +147,7 @@ def base(o, est, largos=1):
     o.pon(iri(.0066, .0003), IRIS, ((.08, -.045, 1.64), (.092, .045, 1.661)), .0012, 200, 'cabeza'); o.pon(iri(.0031, .0008), NEGRO, ((.082, -.04, 1.644), (.092, .04, 1.657)), .0008, 100, 'cabeza')
     o.pon(lambda p: lon(par(p)-A((c.OJ[0]+.0146, c.OJ[1]+.0018, c.OJ[2]+.003)))-.0011, BLANCO, ((.08, -.04, 1.648), (.092, .04, 1.659)), .0006, 40, 'cabeza')
     o.pon(c.labios, LABIO, ((.07, -.03, 1.57), (.105, .03, 1.596)), .0014, 420, 'cabeza'); o.pon(c.ceja_, PELO, ((.06, -.058, 1.66), (.1, .058, 1.683)), .0014, 260, 'cabeza'); o.pon(c.pestana, NEGRO, ((.06, -.055, 1.645), (.095, .055, 1.665)), .0008, 220, 'cabeza')
-    if est: o.pon(lambda p: pelo(c, p, est), PELO, ((-.215, -.14, 1.26), (.12, .14, 1.81)), .0045, 3000, 'pelo')
+    if est: o.pon(lambda p: pelo(c, p, est), PELO, ((-.215, -.14, 1.26), (.12, .14, 1.82)), .0045 if est != 'moderno' else .0029, 3000, 'pelo')
     h = c.hx+.05; o.pon(c.mano, PIEL, ((-.03, -h-.045, .73), (.1, h+.045, .97)), .0042, 1700, 'brazo')
 def pantalon(o, zona=ABAJO, e=.012, bajo=.058, seg=1500):
     c = o.c; f = lambda p: smax(smin(smax(c.torso(p)-e*.8, p[..., 2]-1.02, .006), c.pierna_(p, e, bajo), .03)-.0042*pliegue(p, 1)*(suave(.25, .1, p[..., 2])+suave(.12, 0, np.abs(p[..., 2]-.5))*.8+suave(.1, 0, np.abs(p[..., 2]-.86))*.6), .055-p[..., 2], .004); o.pon(f, zona, ((-.19, -.24, .04), (.2, .24, 1.04)), .009, seg, 'abajo'); return f
@@ -238,10 +240,27 @@ def p8(): # saco y cola de caballo
 def p9(): # uniforme con gorra
     o = Obra(Cuerpo(hom=1.05, quij=1.08, edad=.35)); base(o, 'bajo'); s = arriba(o, BLANCO, .009, .95, .3, seg=800); cuello_doblado(o, BLANCO, .054, .036, .018, 1.49); corbata(o, s, NEGRO); f = arriba(o, ARRIBA, .02, .84, abre=lambda z: -.004+np.maximum(z-1.24, 0)*.3, puno=.043, pl=.0025); solapa(o, f, ARRIBA, 1.24); botones(o, f, [1.2, 1.1, 1.0], .045); botones(o, f, [1.2, 1.1, 1.0], -.045)
     c = o.c; o.pon(lambda p: smax(np.abs(c.brazo_(p, .015, .043))-.0035, np.minimum(np.abs(p[..., 2]-.965), np.abs(p[..., 2]-.99))-.0055, .002), METAL, ((-.05, -.31, .94), (.09, .31, 1.01)), .0042, 700, 'brazo'); o.pon(lambda p: smax(np.abs(f(p)-.003)-.004, np.maximum(np.maximum(np.abs(p[..., 0]+.012)-.024, np.abs(par(p)[..., 1]-.112)-.042), 1.38-p[..., 2]), .003), METAL, ((-.05, -.18, 1.37), (.04, .18, 1.52)), .0045, 400, 'torso'); pantalon(o, e=.011, bajo=.055); zapatos(o); gorra(o, 'jefe'); return o
-CREA = [p0, p1, p2, p3, p4, p5, p6, p7, p8, p9]
+def p10(): # protagonista: chamarra de piel abierta, playera, barba corta, reloj y cadena
+    o = Obra(Cuerpo(hom=1.0, pecho=1.04, cint=1.12, cad=.96, brazo=1.0, pierna=.96, cara=.97, quij=1.12, nariz=.98, ojo=1.0, ceja=1.12, cuello=1.02)); o.det = 1.75; c = o.c; base(o, 'moderno')
+    o.pon(lambda p: smax(smax(c.cabeza(p)-.0011, smin(p[..., 2]-(1.586+.62*np.maximum(par(p)[..., 1]-.034, 0)), np.maximum(np.abs(p[..., 2]-1.5995-.1*np.maximum(par(p)[..., 1]-.012, 0))-.0045, par(p)[..., 1]-.031), .004), .0015), np.maximum(-eli(p, (.103, 0, 1.5835), (.03, .0265, .0105)), np.maximum(.006-p[..., 0], 1.527-.1*p[..., 0]+.35*np.abs(p[..., 1])-p[..., 2])), .002)+.0005*np.sin(p[..., 1]*1500)*np.sin(p[..., 2]*1400), EXTRA, ((-.02, -.085, 1.49), (.125, .085, 1.65)), .0026, 1500, 'cabeza')
+    s = arriba(o, BLANCO, .009, .95, .3, seg=900, pl=.0055); o.pon(lambda p: smax(np.abs(np.hypot(np.hypot(p[..., 0]+.014, p[..., 1])-.064, p[..., 2]-1.476+.55*np.maximum(p[..., 0], 0)))-.0045, -.01-0*p[..., 0], .001), BLANCO, ((-.1, -.09, 1.42), (.08, .09, 1.51)), .003, 420, 'torso')
+    f = arriba(o, ARRIBA, .021, .935, abre=lambda z: .026+.052*suave(1.12, 1.46, z), puno=.037, seg=3000, pl=.0052, h=.0075)
+    cuello_doblado(o, ARRIBA, .078, .05, .042, 1.488, .3); solapa_ = lambda lado: (lambda p: np.maximum(np.abs(p[..., 1]*lado-(.055+.075*suave(1.2, 1.44, p[..., 2])))-.034*suave(1.17, 1.36, p[..., 2]), np.maximum(1.18-p[..., 2], p[..., 2]-1.465)))
+    for l in (1, -1): capa_pecho(o, f, ARRIBA, solapa_(l), .0065, 420)
+    bor = lambda p: .026+.052*suave(1.12, 1.46, p[..., 2]) # cierre metálico en las dos orillas
+    capa_pecho(o, f, METAL, lambda p: np.maximum(np.abs(np.abs(p[..., 1])-bor(p)-.0065)-.0038+.0016*np.sign(np.sin(p[..., 2]*900)), np.maximum(.95-p[..., 2], p[..., 2]-1.2)), .003, 520)
+    capa_pecho(o, f, METAL, lambda p: np.maximum(np.abs((par(p)[..., 1]-.1)*.8+(p[..., 2]-1.09)*.6)-.0032, np.abs((p[..., 2]-1.09)*.8-(par(p)[..., 1]-.1)*.6)-.045), .003, 200)
+    o.pon(lambda p: smax(np.abs(f(p)-.002)-.0055, np.abs(p[..., 2]-.958)-.021, .004)+.0012*np.sin(np.arctan2(p[..., 1], p[..., 0])*70), ARRIBA, ((-.22, -.24, .92), (.24, .24, 1.0)), .005, 900, 'torso')
+    o.pon(lambda p: smax(np.abs(c.brazo_(p, .0145, .043))-.004, np.abs(p[..., 2]-.945)-.016, .003), ARRIBA, ((-.06, -.32, .92), (.1, .32, .97)), .004, 420, 'brazo')
+    m = c.mun(); o.pon(lambda p: np.minimum(np.maximum(np.abs(np.hypot((p[..., 0]-m[0])*.95, p[..., 1]-m[1])-.0315)-.0035, np.abs(p[..., 2]-m[2]-.002)-.0085), eli(p, (m[0]+.002, m[1]+.034, m[2]+.002), (.0185, .006, .0185))), METAL, ((-.03, .15, .87), (.08, .3, .94)), .003, 520, 'brazo')
+    o.pon(lambda p: eli(p, (m[0]+.002, m[1]+.0385, m[2]+.002), (.0145, .0035, .0145)), NEGRO, ((-.01, .2, .88), (.05, .3, .93)), .002, 120, 'brazo')
+    o.pon(lambda p: np.minimum(smax(np.abs(s(p)-.002)-.0016, np.abs(p[..., 2]-1.462+.62*np.maximum(p[..., 0], 0)+.0*p[..., 1])-.0016, .001), eli(p, (.108, 0, 1.392), (.004, .008, .012))), METAL, ((-.02, -.09, 1.36), (.14, .09, 1.47)), .0024, 420, 'torso')
+    pantalon(o, e=.004, bajo=.045, seg=2200); cinturon(o); o.pon(lambda p: smax(np.abs(c.pierna_(p, .004, .045)-.002)-.0025, np.maximum(np.abs(p[..., 0]+.075)-.042, np.abs(p[..., 2]-.835)-.05), .003), ABAJO, ((-.16, -.2, .76), (.0, .2, .9)), .005, 360, 'abajo')
+    zapatos(o, 'tenis'); return o
+CREA = [p0, p1, p2, p3, p4, p5, p6, p7, p8, p9, p10]
 def b64(a): return base64.b64encode(a.tobytes()).decode()
 def hace(i, cal, salida):
-    o = CREA[i](); T = []; G = [(d, *o.malla(d)) for d in o.P]; k0 = .16 if cal == 'bajo' else 1; av, af = [], []; n = 0
+    o = CREA[i](); T = []; G = [(d, *o.malla(d)) for d in o.P]; k0 = .16 if cal == 'bajo' else getattr(o, 'det', 1); av, af = [], []; n = 0
     for d, V, F in G: # quita lo que nadie ve
         W, H = decima(V, F, max(d['n']*k0, 16)); T.append((d, W, H))
     R = []
