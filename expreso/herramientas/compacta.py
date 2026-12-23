@@ -17,7 +17,7 @@ for f in glob.glob(sys.argv[1]+'/*.glb'):
             A = p['attributes']; N = {}
             x, a = leer(A['POSITION']); N['POSITION'] = pon(x.astype('f4'), 'VEC3', 5126, mm=dict(min=a['min'], max=a['max']))
             x, _ = leer(A['NORMAL']); y = np.zeros((len(x), 4), 'i1'); y[:, :3] = np.round(x*127); N['NORMAL'] = pon(y, 'VEC3', 5120, True)
-            x, _ = leer(A['TEXCOORD_0']); N['TEXCOORD_0'] = pon(np.clip(np.round(x*1000), -32767, 32767).astype('i2'), 'VEC2', 5122)
+            if g['materials'][p['material']]['name'].split('.')[0] in ('follaje', 'asfalto'): x, _ = leer(A['TEXCOORD_0']); N['TEXCOORD_0'] = pon(np.clip(np.round(x*1000), -32767, 32767).astype('i2'), 'VEC2', 5122)
             x, a = leer(A['COLOR_0']); x = x.astype('f8')/(1 if a['componentType'] == 5126 else np.iinfo(x.dtype).max); y = np.full((len(x), 4), 255, 'u1'); y[:, :3] = np.round(np.sqrt(np.clip(x[:, :3], 0, 1))*255); N['COLOR_0'] = pon(y, 'VEC4', 5121, True)
             x, _ = leer(p['indices']); p['indices'] = pon(x.astype('u2' if x.max() < 65535 else 'u4'), 'SCALAR', 5123 if x.max() < 65535 else 5125, tgt=34963); p['attributes'] = N
     g.update(bufferViews=views, accessors=accs, buffers=[dict(byteLength=len(out))], extensionsUsed=['KHR_mesh_quantization'], extensionsRequired=['KHR_mesh_quantization']); g['asset']['extras'] = 'compacto'
