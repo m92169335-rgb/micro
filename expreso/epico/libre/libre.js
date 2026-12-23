@@ -96,4 +96,4 @@ export async function empieza(zona) {
   await funde(0, .8); J.quieto = false; if (/^#libre-.*-m\d/.test(location.hash)) { const k = +location.hash.match(/-m(\d+)/)[1]; G.his = k; } pideMision();
   if (nue) { await espera(1); await di('Lola, reportera', 'Millonario, famoso, héroe de tres países… Hoy todo el mundo te conoce.'); await di('Lola, reportera', 'Esta noche París te da una fiesta. Ve al punto rojo y disfrútala. ¿Qué podría salir mal?'); aviso(TACTIL ? 'RT dispara · B golpea · A salta · Y usa y sube' : 'Clic: disparar · V: golpear · Q: cambiar de arma · Shift: correr', 6); }
 }
-window.__li = { Cu, Pil, P, pol, npcs, act, ui, L, MIS, K, corre, empiezaMision, daArma, equipa, trabajo, carrera, guarida, taxi, cam, seis: { persigue, sinRumbo, guia, enCalle } };
+window.__li = { Cu, Pil, P, pol, npcs, act, ui, L, MIS, K, corre, empiezaMision, daArma, equipa, trabajo, carrera, guarida, taxi, cam, seis: { persigue, sinRumbo, guia, enCalle, manejaA } };

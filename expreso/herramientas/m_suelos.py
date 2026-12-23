@@ -33,6 +33,10 @@ for _ in range(110):   # matitas
     x, z = rr.uniform(-3.9, 3.9), rr.uniform(-3.9, 3.9); q = rr.random()*6.28; bm = bmesh.new()
     for k in range(3): d = q+k*2.1; w, l = .018, rr.uniform(.06, .13); bm.faces.new([bm.verts.new(G(p)) for p in ((x-w*math.sin(d), 0, z+w*math.cos(d)), (x+w*math.sin(d), 0, z-w*math.cos(d)), (x+math.cos(d)*l*.5, l, z+math.sin(d)*l*.5))])
     a._mete(bm, 'planta', gris(.95, .1), 0)
+def lejano(n, mat, F):   # versión de lejos: las mismas losas, sin cantos
+    a = pieza(n+'_l')
+    for x0, x1, z0, z1, c in F: bm = bmesh.new(); bm.faces.new([bm.verts.new(G(p)) for p in ((x0, -.01, z1), (x1, -.01, z1), (x1, -.01, z0), (x0, -.01, z0))]); a._mete(bm, mat, c, 0)
+lejano('suelo_piedra', 'piedra', [(-4+i*4, i*4, -4+j*2, -2+j*2, gris(.9, .05)) for i in range(2) for j in range(4)]); lejano('suelo_tabla', 'madera', [(-4, 4, -4+j*2, -2+j*2, gris(.8, .06)) for j in range(4)]); lejano('suelo_pasto', 'planta', [(-4, 4, -4, 4, '#fafafa')])
 a = pieza('bordillo')   # 8 m a lo largo de x; alto 1 hacia abajo; el frente mira a +z
 for i in range(6): w = 8/6; a.caja(G((-4+w*(i+.5), -.49, -.16)), (w-.014, .34, 1.02), 'piedra', gris(.96, .05), .02, (0, 0, 0))
 a = pieza('bloque'); a.caja(G((0, .5, 0)), (1, 1, 1), 'mate', '#ffffff', .035, (0, 0, 0))
