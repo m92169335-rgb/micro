@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { comun, GLSL } from './luz.js';
 const V3 = THREE.Vector3, C = (r, g, b) => new V3(r, g, b);
 const uv = v => ({ value: v });
-export const aire = { ...comun, tCas: uv([null, null, null]), mCas: uv([new THREE.Matrix4(), new THREE.Matrix4(), new THREE.Matrix4()]), rCas: uv(new V3(30, 130, 620)), cAlto: uv(C(.2, .4, .9)), cHor: uv(C(.6, .7, .9)), cBruma: uv(C(.6, .7, .9)), uLamp: uv(1), uNoche: uv(0), uAbierto: uv(1), tAlt: uv(null), uLado: uv(1024), uN: uv(512), uSonS: uv(0), uAgua: uv(-1e4), uMoja: uv(0), uDens: uv(.0006), uCaida: uv(.02), uViento: uv(1), uNube: uv(.5), uLuna: uv(0), uCasa: uv(new THREE.Vector4(0, 0, 1, 0)), uCasaT: uv(new THREE.Vector4(-1, -1, 0, 0)), uCasaL: uv(new V3()) };
+export const aire = { ...comun, tCas: uv([null, null, null]), mCas: uv([new THREE.Matrix4(), new THREE.Matrix4(), new THREE.Matrix4()]), rCas: uv(new V3(30, 130, 620)), cAlto: uv(C(.2, .4, .9)), cHor: uv(C(.6, .7, .9)), cBruma: uv(C(.6, .7, .9)), uLamp: uv(1), uNoche: uv(0), uAbierto: uv(1), tAlt: uv(null), uLado: uv(1024), uN: uv(512), uSonS: uv(0), uAgua: uv(-1e4), uMoja: uv(0), uDens: uv(.0006), uCaida: uv(.02), uViento: uv(1), uNube: uv(.5), uLuna: uv(0), uCasa: uv(new THREE.Vector4(0, 0, 1, 0)), uCasaT: uv(new THREE.Vector4(-1, -1, 0, 0)), uCasaL: uv(new V3()), uCorte: uv(1e4), uAbre: uv(-1e4), uPulso: uv(0) };
 const pcf = GLSL.slice(GLSL.indexOf('float pcf('), GLSL.indexOf('float sombraSol('));
 export const GLSL_EXT = /* glsl */`
 precision highp sampler3D;
@@ -14,11 +14,13 @@ vec3 celda0(vec3 p){ if(uSonS>.5) p.y-=suelo(p.xz); return (p-sMin)/sTam; }
 float dentro(vec3 c){ vec3 a=abs(c-.5)-.5; return uAbierto<.5?1.:1.-smoothstep(0.,.12,max(max(a.x,a.y),a.z)); }
 vec3 rebote(){ return cSol*max(-dSol.y,0.)*.55+cAlto*.6; }
 // adentro de una casa no hay cielo: la luz es la de sus lamparas
+// apagon: por encima de uCorte no hay luz. uAbre: hasta que altura estan abiertas las celdas. uPulso: golpe de luz de toda la prision
+uniform float uCorte,uAbre,uPulso; float hayLuz(vec3 p){ return mix(1.,.012,smoothstep(-.6,.6,p.y-uCorte))*(1.+uPulso); }
 uniform vec4 uCasa,uCasaT; uniform vec3 uCasaL; float encasa(vec3 p){ vec2 d=p.xz-uCasa.xy, q=abs(vec2(d.x*uCasa.z-d.y*uCasa.w, d.x*uCasa.w+d.y*uCasa.z)); return smoothstep(.0,.25,uCasaT.x-.12-q.x)*smoothstep(.0,.25,uCasaT.y-.12-q.y)*step(uCasaT.z,p.y)*step(p.y,uCasaT.w); }
 vec3 sondaA(vec3 p, vec3 n){ vec3 c=celda0(p+n*.45), u=clamp(c,0.,1.), q=n*n; float k=dentro(c); vec4 x=mix(vec4(0.,0.,0.,.92),cara(n.x>0.?0.:1.,u),k), y=mix(n.y>0.?vec4(0.,0.,0.,1.):vec4(0.,0.,0.,.22),cara(n.y>0.?2.:3.,u),k), z=mix(vec4(0.,0.,0.,.92),cara(n.z>0.?4.:5.,u),k);
-  vec3 lado=cHor*.42+cAlto*.30+rebote()*.085; float at=x.a*q.x+y.a*q.y+z.a*q.z; return (x.rgb*q.x+y.rgb*q.y+z.rgb*q.z)*uLamp + uAbierto*((cSol*.034+cHor*.13)*(1.-at)+lado*(x.a*q.x+z.a*q.z)+(n.y>0.?cAlto*.78+cHor*.22:rebote())*y.a*q.y); }
+  vec3 lado=cHor*.42+cAlto*.30+rebote()*.085; float at=x.a*q.x+y.a*q.y+z.a*q.z; return (x.rgb*q.x+y.rgb*q.y+z.rgb*q.z)*uLamp*hayLuz(p) + uAbierto*((cSol*.034+cHor*.13)*(1.-at)+lado*(x.a*q.x+z.a*q.z)+(n.y>0.?cAlto*.78+cHor*.22:rebote())*y.a*q.y); }
 vec3 sonda(vec3 p, vec3 n){ float c=encasa(p+n*.05); return c>.999?uCasaL*(.82-.24*n.y):mix(sondaA(p,n),uCasaL*(.82-.24*n.y),c); }
-vec3 sondaMediaA(vec3 p){ vec3 c=celda0(p), u=clamp(c,0.,1.); float k=dentro(c); vec4 m=mix(vec4(0.,0.,0.,.8),(cara(0.,u)+cara(1.,u)+cara(2.,u)+cara(4.,u)+cara(5.,u))*.2,k); return m.rgb*uLamp+uAbierto*m.a*(cAlto*.5+cHor*.5); }
+vec3 sondaMediaA(vec3 p){ vec3 c=celda0(p), u=clamp(c,0.,1.); float k=dentro(c); vec4 m=mix(vec4(0.,0.,0.,.8),(cara(0.,u)+cara(1.,u)+cara(2.,u)+cara(4.,u)+cara(5.,u))*.2,k); return m.rgb*uLamp*hayLuz(p)+uAbierto*m.a*(cAlto*.5+cHor*.5); }
 vec3 sondaMedia(vec3 p){ return mix(sondaMediaA(p),uCasaL*.7,encasa(p)); }
 ${pcf}
 float solLibre(vec3 p){ vec3 s=(mCas[1]*vec4(p,1.)).xyz; if(any(lessThan(s,vec3(.002)))||any(greaterThan(s,vec3(.998)))) return 1.; return step(s.z-.001, texture(tCas[1],s.xy).r); }
