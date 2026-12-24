@@ -206,7 +206,7 @@ def tronco(q, pts, r0, r1, mat='corteza', sec=8):
         for k in range(sec): e = (k+1) % sec; F.append((i*sec+k, i*sec+e, (i+1)*sec+e, (i+1)*sec+k))
     F.append(tuple(range((n-1)*sec, n*sec))); o = malla('tronco', V, F, mat); return P
 def arbol(nombre, semilla, alto, copa, hoja, tam=.4, ramas=9, porc=26, mat='corteza', forma='copa', lo=.22):
-    for nn, porc, tam in ((nombre, porc, tam), (nombre+'~', max(4, round(porc*.22)), tam*2.05)): _arbol(nn, semilla, alto, copa, hoja, tam, ramas, porc, mat, forma)
+    for nn, porc, tam in ((nombre, porc, tam), (nombre+'~', max(4 if lo > .2 else 2, round(porc*lo)), tam*(2.05 if lo > .2 else 2.9))): _arbol(nn, semilla, alto, copa, hoja, tam, ramas, porc, mat, forma)
 def _arbol(nombre, semilla, alto, copa, hoja, tam, ramas, porc, mat, forma):
     with grupo(nombre):
         q = random.Random(semilla); r = alto*.028; P = tronco(q, [(0, 0, -.3), (q.uniform(-.03, .03)*alto, q.uniform(-.03, .03)*alto, alto*.35), (q.uniform(-.07, .07)*alto, q.uniform(-.07, .07)*alto, alto*.7), (q.uniform(-.06, .06)*alto, 0, alto*.96)], r*1.5, r*.25, mat); C = []

@@ -90,7 +90,7 @@ def varios():
     with grupo('flores'):
         for i in range(12): x, y, h = R.uniform(-.5, .5), R.uniform(-.5, .5), R.uniform(.25, .5); malla('t', [(x-.006, y, 0), (x+.006, y, 0), (x+.004, y, h), (x-.004, y, h)], [(0, 1, 2, 3)], 'hoja|5f8a3f'); lathe('f', [(0, 0), (.045, .03), (.05, .05), (0, .035)], (x, y, h), None, 'hoja|'+R.choice(('d8432e', 'e8b43a', 'efe6d8')), seg=6)
 for q in (casa, granero, cosechador, varios): q()
-for i in range(3): arbol(f'abeto{i}', 20+i, 13+3*i, 3.1, ('hoja|35523a', 'hoja|2f4a2e', 'hoja|3d5a36')[i], .55, 24, 34, forma='cono')
+for i in range(3): arbol(f'abeto{i}', 20+i, 13+3*i, 3.1, ('hoja|35523a', 'hoja|2f4a2e', 'hoja|3d5a36')[i], .55, 24, 34, forma='cono', lo=.09)
 for i in range(3): arbol(f'alamo{i}', 40+i, 9+2*i, 2.5, ('hoja|8a9a3a', 'hoja|a9983a', 'hoja|6f8a38')[i], .34, 12, 80)
 for i in range(4): roca(f'roca{i}', 1, 'roca', 5+i, .75, 9)
 for n in ('abeto0', 'abeto1', 'abeto2', 'alamo0', 'alamo1', 'alamo2'): Z.solido(n, ('o', 0, 0, 0, 6, .4))
