@@ -9,9 +9,12 @@ def celda(n, tipo):
         box('losa', (W+.05, 3.3, .4), (0, -1.6, -.2), None, BL, .03); box('canto', (W+.05, .16, .55), (0, -3.24, -.2), None, OS, .02); box('luz', (W*.8, .05, .06), (0, -3.33, -.12), None, FRIO+'5' if tipo != 'roja' else ROJO+'6', .005)
         box('dintel', (W, 1.1, 1.75), (0, .55, 5.12), None, BL, .06)
         for s in (-1, 1): box('jamba', (1.35, 1.1, 4.3), (s*(W/2-.66), .55, 2.12), None, BL, .06); box('hueco', (.5, .12, 2.6), (s*(W/2-.7), -.03, 2.2), None, GR, .03); box('nerv', (.22, .5, 6), (s*W/2, -.12, 2.9), None, OS, .03)
-        for z in (.5, 4.0): box('t', (W-2.6, .3, .16), (0, .2, z), None, 'acero_v', .02)
+        for z in ((4.0,) if tipo == 'claude' else (.5, 4.0)): box('t', (W-2.6, .3, .16), (0, .2, z), None, 'acero_v', .02)
         box('techo', (W, 3.3, .1), (0, -1.6, 5.55), None, GR, .02); box('tira', (W*.66, .22, .07), (0, -1.1, 5.48), None, FRIO+('3.2' if tipo != 'rota' else '.4'), .01); [box('tub', (W, .16, .16), (0, -2.6-.24*i, 5.42), None, 'acero_v' if i else 'tubo|7a2018', .04) for i in range(2)]
-        if tipo != 'puente': box('pas', (W, .07, .07), (0, -3.12, 1.12), None, 'acero_v', .02); box('pas', (W, .04, .04), (0, -3.12, .62), None, 'acero_v', .01); [box('po', (.06, .09, 1.1), (x, -3.12, .55), None, OS, .01) for x in (-W/2+.03, -W/6, W/6)]
+        if tipo == 'claude':     # aqui atraca el helicoptero: en vez de pasamanos, un hueco cerrado con haces de luz
+            for s in (-1, 1): box('pas', (1.62, .07, .07), (s*(W/2-.81), -3.12, 1.12), None, 'acero_v', .02); box('pas', (1.62, .04, .04), (s*(W/2-.81), -3.12, .62), None, 'acero_v', .01); box('po', (.16, .16, 1.2), (s*(W/2-1.66), -3.12, .6), None, OS, .02)
+            [box('haz', (W-3.4, .02, .02), (0, -3.12, z), None, ROJO+'5', .004) for z in (.14, .26, .38)]
+        elif tipo != 'puente': box('pas', (W, .07, .07), (0, -3.12, 1.12), None, 'acero_v', .02); box('pas', (W, .04, .04), (0, -3.12, .62), None, 'acero_v', .01); [box('po', (.06, .09, 1.1), (x, -3.12, .55), None, OS, .01) for x in (-W/2+.03, -W/6, W/6)]
         # interior
         box('fondo', (W-1.2, .2, 4.4), (0, 4.6, 2.1), None, 'marfil|dfe6ea', .02); box('piso', (W-1.2, 4.4, .1), (0, 2.6, .05), None, 'marfil|cfd8dd', .02); [box('par', (.2, 4.4, 4.4), (s*(W/2-.75), 2.6, 2.1), None, 'marfil|dfe6ea', .02) for s in (-1, 1)]; box('cielo', (W-1.2, 4.4, .1), (0, 2.6, 4.25), None, 'marfil|dfe6ea', .02); box('lam', (1.6, 1.0, .05), (0, 2.6, 4.18), None, dict(norma=FRIO+'5', roja=ROJO+'4', rota=FRIO+'.1', humano='luz|ffb468|4').get(tipo, FRIO+'5'), .01)
         box('cama', (1.0, 2.1, .18), (-1.5, 3.3, .62), None, 'marfil|eef2f4', .06); box('cob', (1.02, 1.3, .1), (-1.5, 2.95, .74), None, 'tela|8b98a0' if tipo != 'humano' else 'tela|b5482c', .05)
@@ -23,9 +26,9 @@ def celda(n, tipo):
                 for c in range(9):
                     for k in range(5): x = -1.9+c*.44+k*.06; z = 1.1+f*.29; barra((x, 4.49, z), (x+.01, 4.49, z+.19), .013, .02, OS) if k < 4 else barra((x-.26, 4.48, z+.02), (x-.02, 4.48, z+.17), .013, .02, OS)
             cyl('mesa', .45, .05, (1.4, 3.4, .75), None, 'madera', seg=20); cyl('pata', .05, .7, (1.4, 3.4, .4), None, 'madera', seg=8); [lathe('vaso', [(0, 0), (.05, 0), (.06, .14), (0, .02)], (1.4+x, 3.4+y, .78), None, 'bronce', seg=12) for x, y in ((.1, .1), (-.18, .05))]; roca_('piedrita', (1.3, 3.2, .82)); text('HOLA', .55, None, 'luz|ffb468|.8', Matrix.Translation((0, 4.47, .55)) @ rot(90), .01)
-    Z.solido(n, ('c', 0, -1.6, -.4, 0, W+.3, 3.4), *([('c', 0, .6, 0, 6, W+.2, 1.0)] if tipo != 'humano' else [('c', -W/2+.7, .55, 0, 6, 1.5, 1.1), ('c', W/2-.7, .55, 0, 6, 1.5, 1.1), ('c', 0, 2.6, -.4, .1, W-1.2, 4.4), ('c', 0, 4.7, 0, 5, W, .4), ('c', -W/2+.75, 2.6, 0, 5, .3, 4.4), ('c', W/2-.75, 2.6, 0, 5, .3, 4.4), ('c', -1.5, 3.3, 0, .8, 1, 2.1), ('c', 1.4, 3.4, 0, .8, .8, .8)]), *([('c', 0, -3.15, 0, 1.15, W+.1, .16)] if tipo != 'puente' else []))
+    Z.solido(n, ('c', 0, -1.6, -.4, 0, W+.3, 3.4), *([('c', 0, .6, 0, 6, W+.2, 1.0)] if tipo not in ('humano', 'claude') else [('c', -W/2+.7, .55, 0, 6, 1.5, 1.1), ('c', W/2-.7, .55, 0, 6, 1.5, 1.1), ('c', 0, 2.6, -.4, .1, W-1.2, 4.4), ('c', 0, 4.7, 0, 5, W, .4), ('c', -W/2+.75, 2.6, 0, 5, .3, 4.4), ('c', W/2-.75, 2.6, 0, 5, .3, 4.4), ('c', -1.5, 3.3, 0, .8, 1, 2.1), *([('c', 1.4, 3.4, 0, .8, .8, .8)] if tipo == 'humano' else [])]), *([('c', 0, -3.15, 0, 1.15, W+.1, .16)] if tipo != 'puente' else []))
 def roca_(n, p): bm = bmesh.new(); bmesh.ops.create_icosphere(bm, subdivisions=2, radius=.07); me = bpy.data.meshes.new(n); bm.to_mesh(me); bm.free(); T.finish(me, n, None, 'piedra', Matrix.Translation(p))
-for n, t in (('norma', 'norma'), ('norma2', 'norma'), ('roja', 'roja'), ('rota', 'rota'), ('puente', 'puente'), ('humano', 'humano')): celda('celda_'+n, t)
+for n, t in (('norma', 'norma'), ('norma2', 'norma'), ('roja', 'roja'), ('rota', 'rota'), ('puente', 'puente'), ('humano', 'humano'), ('claude', 'claude')): celda('celda_'+n, t)
 with grupo('torre'):
     HT = NIV*H; lathe('fuste', [(6.9, 0), (6.9, HT+6), (0, HT+6)], (0, 0, 0), None, BL, seg=72)
     for k in range(NIV+1): lathe('aro', [(6.8, k*H+2.2), (7.35, k*H+2.3), (7.35, k*H+2.75), (6.8, k*H+2.85)], (0, 0, 0), None, OS, seg=72); ring('l', 7.37, .035, (0, 0, k*H+2.52), None, FRIO+'5', seg=72)
@@ -61,13 +64,14 @@ Z.poner('torre', 0, 0, 0); Z.poner('ojo', 0, 0, NIV*H+7); Z.poner('piso', 0, 0, 
 for k in range(NIV):
     for i in range(N):
         a = 2*PI*(i+.5)/N-PI/2; pu = i in (0, N-1) and k < 7; q = R.random(); n = 'celda_'+('puente' if pu else 'humano' if (k == 2 and i == N//2) else 'rota' if q < .07 else 'roja' if q < .19 else R.choice(('norma', 'norma2')))
+        if k == 2 and i == N//2-1: n = 'celda_claude'      # vecina del humano
         if k == 0 and pu: continue
         Z.poner(n, RA*math.cos(a), RA*math.sin(a), k*H, math.degrees(a)-90)
 Z.poner('porton', 0, -RA+.4, 0, 180)
 for i in range(24*6+1):
     a = -PI/2+2*PI*i/24; Z.poner('helice', 8.7*math.cos(a), 8.7*math.sin(a), i*.25-.125, math.degrees(a))
 for k in range(1, 7): Z.poner('puente', 0, -(10.2+LP/2), k*H)
-for i in range(30): a = R.uniform(0, 2*PI); q = R.uniform(17, 33); Z.poner('capsula', q*math.cos(a), q*math.sin(a), R.uniform(14, 62), R.uniform(0, 360)) if abs(q*math.cos(a)) > 4 or math.sin(a) > 0 else None
+for i in range(30): a = R.uniform(0, 2*PI); q = R.uniform(17, 33); Z.poner('capsula', q*math.cos(a), q*math.sin(a), R.uniform(14, 62), R.uniform(0, 360)) if (abs(q*math.cos(a)) > 4 or math.sin(a) > 0) and not (abs(q*math.cos(a)-2.4) < 9.4 and q*math.sin(a) > 26) else None     # hueco libre para la libelula
 for i in range(16): a = i*PI/8+.2; Z.poner('baliza', 30*math.cos(a), 30*math.sin(a), 0) if abs(30*math.cos(a)) > 5 else None
 for x, y, g in ((15, -30, 20), (18, -27, 35), (-17, -29, -15), (-24, -20, 60), (22, 18, 40)): Z.poner('caja_t', x, y, 0, g)
 ah = 2*PI*(N//2+.5)/N-PI/2; Z.lugar('pozo', 'El pozo', 'Cuatrocientas ochenta celdas. Nadie habla.', 0, -26, 8, 0); Z.lugar('humano', 'La celda del humano', 'Doscientos años contados en la pared. Y una sola palabra: HOLA.', 45*math.cos(ah), 45*math.sin(ah), 6, 2*H); Z.lugar('ojo', 'Bajo el ojo', 'Nos mira a todos. No entiende a ninguno.', 0, -14, 6, 6*H)
