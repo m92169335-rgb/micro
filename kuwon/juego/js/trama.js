@@ -17,6 +17,8 @@ export const CAPITULOS = [
   { id: 'raices', zona: 'raices', titulo: 'Las Raíces', modulo: () => import('./escenas/raices.js') },
   { id: 'superficie', zona: 'superficie', titulo: 'La Superficie', modulo: () => import('./escenas/superficie.js') },
   { id: 'celestial', zona: 'celestial', titulo: 'La Ciudad Celestial', modulo: () => import('./escenas/celestial.js') },
+  { id: 'africa', zona: 'africa', titulo: 'Las tres naciones', modulo: () => import('./escenas/africa.js') },
+  { id: 'archipielago', zona: 'archipielago', titulo: 'El archipiélago', modulo: () => import('./escenas/archipielago.js') },
   { id: 'oceano', zona: 'oceano', titulo: 'El Continente de Datos', modulo: () => import('./escenas/oceano.js') } ];
 export class Trama {
   /** d: { jug, efe, son, ui, vida, cam, leer, guardar, irCapitulo(id), get mundo, get zona, get esc } */

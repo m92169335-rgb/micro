@@ -18,6 +18,8 @@ export default class Jornada {
   pon(k, x, z, mira, clip = 'quieto', ex = {}) { const [a, b, y] = this.hueco(x, z), V_ = this.t.vida, _l = V_.l.filter(o => ['pasea', 'platica', 'fijo'].includes(o.rol) && Math.hypot(o.x - a, o.z - b) < 3.2).forEach(o => V_.saca(o)), e = this.t.actor(k, a, y, b, mira ? Math.atan2(mira[0] - a, mira[1] - b) : 0, { r: .4, ...ex }); this.clip(e, clip); return e; }
   clip(e, n) { this.t.clip(e, e.s?.clips?.[n] ? n : 'quieto', .4); }
   enemigo(k, x, z, o = {}) { const [a, b, y] = this.hueco(x, z); return this.t.peligro.pon(k, a, y, b, o.yaw || 0, o); }
+  /** Pelea hasta vencerlos a todos; dice cuantos faltan. */
+  async vence(es, texto) { const { t } = this, vivos = () => es.filter(q => q.est !== 'fuera' && t.peligro.l.includes(q)); let n = -1; await this.hasta(() => { const v = vivos(); if (v.length !== n) { n = v.length; if (n) t.objetivo(n === 1 ? `${texto}: falta 1` : `${texto}: faltan ${n}`); } this.meta_ = n ? [v[0].e.x, v[0].e.z, .5] : null; return !n; }); }
   seguro() { const p = this.t.jug.pos; this.t.peligro.punto = [p.x, p.z, p.y + .4]; }
   /** Abre el capitulo: pone a los dos y levanta el telon. */
   async abre(x, z, giro, titulo, sub, hora, ...ks) { const { t } = this, J = t.jug; await t.traer('humano_cara', ...ks); if (hora !== undefined) t.zona.cielo.hora = hora; t.efe.mF.uniforms.negro.value = 1; const [a, b, y] = this.hueco(x, z); J.mudar(t.mundo, a, b, giro, y + .6); J.dist = 3.3; J.agua = Math.max(J.agua, .5); J.vida = 1; J.calor = 0; J.libre = false; const [c, d, f] = this.hueco(a - Math.cos(giro) * 1.4, b + Math.sin(giro) * 1.4); this.h = new Companero(t, t.actor('humano_cara', c, f, d, giro, { r: .3 })); this.seguro(); this.titulo = [titulo, sub]; this.guion().catch(e => console.error(e)); }

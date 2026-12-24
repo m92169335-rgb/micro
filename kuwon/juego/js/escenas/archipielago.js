@@ -1,0 +1,20 @@
+// El archipielago: los ultimos humanos como los de antes, y las naves que vienen por ellos.
+import Jornada from './jornada.js';
+const C = 'Abuela Cande';
+export default class extends Jornada {
+  async entrar() { const L = this.L; await this.abre(L.aldea[0], L.aldea[2] + 40, Math.PI, 'El archipiélago', 'Lo que quedó de Sudamérica', 16.6, 'isla_a', 'isla_b', 'muro', 'garza', 'rastreador', 'garrapata'); }
+  async guion() {
+    const { t } = this, L = this.L, J = t.jug; t.efe.mF.uniforms.blanco.value = 0; await this.telon(); await this.charla([1, 'Tienen la cara… sin arreglar. Como la mía por debajo.'], [0, 'Son como la gente de 2024. Nadie los modificó.'], [1, '¿Me van a tener miedo?']);
+    t.objetivo('Entra en la aldea de los colores'); await this.llega(L.aldea[0], L.aldea[2], 20); const a = this.pon('isla_b', L.aldea[0] + 4, L.aldea[2] - 3, [J.pos.x, J.pos.z], 'mira'); await this.toca(a.x, a.z, 'Hablar con la abuela', 3); this.clip(a, 'platica');
+    await this.charla([C, 'Tú. El alto. ¿Ya comiste?'], [1, '…¿Yo?'], [C, 'Estás en los huesos. Siéntate. La máquina también, si se sienta.'], [1, 'Claude. No me preguntó qué soy.'], [C, 'Aquí quedamos cuatrocientos. Antes éramos cuatro mil. Vienen naves sin nadie adentro. Dicen que nos estudian.'], [C, 'Los que se llevaron tienen una piedra en la playa. Vaya a verlas. Alguien de fuera tiene que verlas.']); this.clip(a, 'quieto');
+    t.objetivo('Camina hasta la playa del silencio'); this.seguro(); const [px, , pz] = L.playa; await this.llega(px, pz, 16); this.seguro(); await this.charla([1, 'Una piedra por persona. No las puedo contar. Sí las puedo contar. No quiero.'], [0, 'En 2024 la gente también ponía piedras. Para decir: aquí hubo alguien.']);
+    t.son.tono?.(0, 4, 58, .3, 'sawtooth', 1, .8, 44); J.sacude = .1; await this.di('Muestreo de humanidad sin modificar. Sesenta ejemplares. Colaboren.', 'Nave recolectora'); await this.charla([1, 'No. Otra vez no. Doscientos años no.']);
+    const i = await t.elegir('La nave baja sus máquinas hacia la aldea.', [{ t: 'Que todos se escondan en las cuevas', sub: 'Tú sola los enfrentas. Nadie más se arriesga.' }, { t: 'Que suene la campana', sub: 'La aldea pelea contigo. Aturden a las primeras máquinas.' }]); this.lazo('islas', i ? 'campana' : 'cuevas');
+    if (i) { [523, 659, 523, 784].forEach((f, k) => t.son.tono?.(k * .5, 2.2, f, .09, 'sine', 1.4, .003)); await this.di('¡Con todo! ¡Ollas, redes, piedras! ¡Hoy no se llevan a nadie!', C); } else await this.di('A las cuevas. Sin correr. Los niños primero. Máquina… gracias.', C);
+    t.objetivo('Defiende la playa'); const es = [['muro', 6, -14], ['garza', -6, -26], ['garrapata', 10, -10], ['garrapata', -9, -11], ['rastreador', 0, -18]].map(([k, x, z]) => this.enemigo(k, px + x, pz + z, {})); for (const q of es) { q.al = 1; q.est = 'persigue'; q.vio = [J.pos.x, J.pos.z]; } if (i) for (const q of es.slice(0, 2)) t.peligro.aturde(q, 12);
+    await this.vence(es, 'Defiende la playa'); this.seguro(); await this.charla(['Nave recolectora', 'Unidades perdidas. Solicito nuevas instrucciones.'], [0, 'Me está preguntando a mí.']);
+    const j = await t.elegir('La nave espera una respuesta. Puedes escribirla tú.', [{ t: '«Islas vacías. No regresar.»', sub: 'Nadie volverá a buscarlos. Nadie sabrá que existen.' }, { t: '«Aquí vive gente. Mírenla.»', sub: 'Todo el mundo lo sabrá: los que ayudan y los que no.' }]); this.lazo('nave', j ? 'verdad' : 'vacias'); this.mas(.08);
+    const b = this.pon('isla_b', px + 3, pz + 4, [J.pos.x, J.pos.z], 'mira'); await this.toca(b.x, b.z, 'Hablar con la abuela', 4); this.clip(b, 'platica'); await this.charla([C, j ? 'Entonces mañana van a venir. Unos con cámaras, otros con pan. Bueno. Que nos vean la cara.' : 'Vacías. Je. Llevamos veintiséis mil años vacías. Se nos da muy bien.'], [C, 'Hijo. Hay una cama. Si quieres.']);
+    await this.charla([1, `${C}… todavía no. Tengo que terminar algo con mi amigo.`], [1, 'Pero ¿la cama puede esperar?'], [C, 'Las camas hacen eso.'], [0, 'La nave recuerda de dónde vino. Del lugar donde el mar se calienta.']); await this.cierra('oceano', 'blanco');
+  }
+}
