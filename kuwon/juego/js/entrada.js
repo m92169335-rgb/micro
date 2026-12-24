@@ -1,9 +1,9 @@
 // Teclado, raton y control de Xbox o PlayStation. Traduce botones a acciones del jugador; las teclas se pueden cambiar.
-export const TECLAS = { saltar: 'Space', rodar: 'KeyQ', patada: 'KeyF', agachar: 'KeyC', usar: 'KeyE', bloquear: 'KeyR', lanzar: 'KeyG', reparar: 'KeyT', gesto: 'KeyV', manos: 'Digit1', cuchilla: 'Digit2', pistola: 'Digit3', diario: 'KeyJ', foto: 'KeyB' };
-export const NOMBRE_ACCION = { saltar: 'Saltar o trepar', rodar: 'Rodar', patada: 'Patada', agachar: 'Agacharte o deslizarte', usar: 'Tocar y hablar', bloquear: 'Cubrirte', lanzar: 'Lanzar o soltar', reparar: 'Reparar tu cuerpo', gesto: 'Saludar', manos: 'Usar las manos', cuchilla: 'Usar la cuchilla', pistola: 'Usar la pistola', diario: 'Diario', foto: 'Tomar una foto' };
+export const TECLAS = { saltar: 'Space', rodar: 'KeyQ', patada: 'KeyF', agachar: 'KeyC', usar: 'KeyE', bloquear: 'KeyR', lanzar: 'KeyG', reparar: 'KeyT', gesto: 'KeyV', manos: 'Digit1', cuchilla: 'Digit2', pistola: 'Digit3', diario: 'KeyJ', foto: 'KeyB', hilo: 'KeyX' };
+export const NOMBRE_ACCION = { saltar: 'Saltar o trepar', rodar: 'Rodar', patada: 'Patada', agachar: 'Agacharte o deslizarte', usar: 'Tocar y hablar', bloquear: 'Cubrirte', lanzar: 'Lanzar o soltar', reparar: 'Reparar tu cuerpo', gesto: 'Saludar', manos: 'Usar las manos', cuchilla: 'Usar la cuchilla', pistola: 'Usar la pistola', diario: 'Diario', foto: 'Tomar una foto', hilo: 'Seguir el agua' };
 export const nombreTecla = c => c === 'Space' ? 'Espacio' : c.replace(/^Key|^Digit/, '').replace('Arrow', 'Flecha ').replace('ShiftLeft', 'Shift');
 // boton del control -> accion
-const PAD = { 0: 'saltar', 1: 'rodar', 2: 'golpe', 3: 'usar', 4: 'bloquear', 5: 'patada', 9: 'pausa', 8: 'mapa', 10: 'correr', 11: 'agachar', 12: 'gesto', 13: 'reparar', 14: 'armaAnt', 15: 'armaSig' }, ZM = .16;
+const PAD = { 0: 'saltar', 1: 'rodar', 2: 'golpe', 3: 'usar', 4: 'bloquear', 5: 'patada', 9: 'pausa', 8: 'mapa', 10: 'correr', 11: 'agachar', 12: 'hilo', 13: 'reparar', 14: 'armaAnt', 15: 'armaSig' }, ZM = .16;
 export class Entrada {
   /** al: { orden(nombre), menu() -> trama con menu o null } */
   constructor(jug, lienzo, al, propias = {}) {

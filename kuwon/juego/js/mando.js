@@ -21,7 +21,7 @@ export class Mando {
   }
   #pantalla() { const c = document.body.classList; return c.contains('fin') ? 'fin' : c.contains('viaje') ? 'viaje' : c.contains('mapa') ? 'mapa' : c.contains('pausa') ? 'pausa' : c.contains('jugando') ? 'juego' : c.contains('listo') ? 'inicio' : 'carga'; }
   #dice() {
-    const j = this.al.jug; if (j.palo && performance.now() - this.visto > (this.sala ? 1300 : 700)) this.#para(); if (!this.con) return; const p = this.#pantalla(), e = { t: 'e', p, agua: Math.round(j.agua * 50) / 50, aviso: this.al.trama()?.menu ? 'Elegir' : $('#aviso').classList.contains('ver') ? $('#aviso span').textContent : '', agachado: j.agachado, seguir: this.al.haySeguir() }; if (p === 'mapa') e.historia = !$('#volver').hidden; if (p === 'mapa') e.mundos = Object.entries(NOMBRES).filter(([id]) => this.al.abierto(id)).map(([id, n]) => [id, n.nombre]); if (p === 'carga') e.titulo = 'Cargando…'; const s = JSON.stringify(e); if (s !== this.ult) { this.ult = s; this.#manda(e); }
+    const j = this.al.jug; if (j.palo && performance.now() - this.visto > (this.sala ? 1300 : 700)) this.#para(); if (!this.con) return; const p = this.#pantalla(), e = { t: 'e', p, agua: Math.round(j.agua * 50) / 50, aviso: this.al.trama()?.menu ? 'Elegir' : $('#aviso').classList.contains('ver') ? $('#aviso span').textContent : '', agachado: j.agachado, mal: j.agua < .15 || j.vida < .35 ? 1 : 0, v: j.vehiculo?.act ? (j.vehiculo.act.T.vuela ? 2 : 1) : 0, seguir: this.al.haySeguir() }; if (p === 'mapa') e.historia = !$('#volver').hidden; if (p === 'mapa') e.mundos = Object.entries(NOMBRES).filter(([id]) => this.al.abierto(id)).map(([id, n]) => [id, n.nombre]); if (p === 'carga') e.titulo = 'Cargando…'; const s = JSON.stringify(e); if (s !== this.ult) { this.ult = s; this.#manda(e); }
   }
   /** El golpe se siente en la mano. */
   golpe(ms) { if (this.con) this.#manda({ t: 'golpe', v: ms }); }
@@ -32,7 +32,7 @@ export class Mando {
     else if (d.t === 'j') { j.paloMenu = juega ? +d.x || 0 : 0; j.palo = juega && (d.x || d.y) ? { x: Math.max(-1, Math.min(1, +d.x || 0)), z: Math.max(-1, Math.min(1, +d.y || 0)) } : null; }
     else if (d.t === 'c') { if (juega && j.libre) j.mover((+d.x || 0) * 2.6, (+d.y || 0) * 2.6); }
     else if (d.t === 'a') { this.apunta = j.apunta = juega && j.libre && !!d.v; }
-    else if (d.t === 'b') { if (!juega) return; if (this.al.trama()?.menu) { if (d.v === 'usar' || d.v === 'punetazo') this.al.trama().usar(); return; } if (j.al.cine) { if (d.v === 'saltar') this.al.orden('saltar'); else j.golpe(d.v); return; } if (!j.libre) { this.al.orden('saltar'); return; } if (d.v === 'usar') j.al.usar?.(); else if (d.v === 'agachar') j.agachar(); else if (d.v === 'saltar') j.saltar(); else if (d.v === 'rodar') j.rodar(); else if (d.v === 'punetazo' || d.v === 'patada') j.golpe(d.v); }
+    else if (d.t === 'b') { if (!juega) return; if (this.al.trama()?.menu) { if (d.v === 'usar' || d.v === 'punetazo') this.al.trama().usar(); return; } if (j.al.cine) { if (d.v === 'saltar') this.al.orden('saltar'); else j.golpe(d.v); return; } if (!j.libre) { this.al.orden('saltar'); return; } if (d.v === 'usar') j.al.usar?.(); else if (d.v === 'hilo') this.al.orden('hilo'); else if (d.v === 'agachar') j.agachar(); else if (d.v === 'saltar') j.saltar(); else if (d.v === 'rodar') j.rodar(); else if (d.v === 'punetazo' || d.v === 'patada') j.golpe(d.v); }
     else if (d.t === 'm') this.al.orden(d.v); else if (d.t === 'ir' && NOMBRES[d.v] && ['mapa', 'fin'].includes(this.#pantalla())) this.al.ir(d.v);
   }
 }

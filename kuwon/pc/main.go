@@ -45,6 +45,7 @@ func (l *linea) manda(b []byte) {
 }
 
 type puente struct {
+	archivos      fs.FS // el juego, para prestar las piezas del control
 	mu            sync.Mutex
 	juego, cel    *linea
 	estado        []byte // lo ultimo que dijo el juego, para el celular que llega despues
@@ -189,6 +190,18 @@ func (p *puente) abrirCelular() (string, error) {
 			w.Header().Set("Referrer-Policy", "no-referrer")
 			w.Write(control)
 		})
+		// las piezas de porcelana del control: solo esa carpeta sale al Wi-Fi
+		m.HandleFunc("GET /fotos/ui/{n}", func(w http.ResponseWriter, r *http.Request) {
+			n := "fotos/ui/" + path.Base(r.PathValue("n"))
+			b, err := fs.ReadFile(p.archivos, n)
+			if err != nil {
+				http.NotFound(w, r)
+				return
+			}
+			w.Header().Set("Content-Type", tipos[path.Ext(n)])
+			w.Header().Set("Cache-Control", "max-age=86400")
+			w.Write(b)
+		})
 		m.HandleFunc("GET /mando", func(w http.ResponseWriter, r *http.Request) {
 			if subtle.ConstantTimeCompare([]byte(r.URL.Query().Get("k")), []byte(p.clave)) != 1 {
 				http.Error(w, "codigo vencido", http.StatusForbidden)
@@ -210,9 +223,10 @@ func (f fallo) Error() string { return string(f) }
 const errSinRed = fallo("sin red")
 
 // fijos: el registro de Windows a veces dice que un .js es texto y el juego no abre
-var tipos = map[string]string{".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".json": "application/json", ".webp": "image/webp", ".jpg": "image/jpeg", ".png": "image/png", ".glb": "model/gltf-binary"}
+var tipos = map[string]string{".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".json": "application/json", ".webp": "image/webp", ".jpg": "image/jpeg", ".png": "image/png", ".woff2": "font/woff2", ".glb": "model/gltf-binary"}
 
 func (p *puente) rutas(archivos fs.FS) http.Handler {
+	p.archivos = archivos
 	m := http.NewServeMux()
 	m.HandleFunc("GET /", func(w http.ResponseWriter, r *http.Request) {
 		n := strings.TrimPrefix(r.URL.Path, "/")

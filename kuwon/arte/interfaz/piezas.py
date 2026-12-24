@@ -51,39 +51,39 @@ def placa(n, w, h, semilla, oro=False, grietas=2, ppu=300):
     for i in range(grietas): lado = R.choice([-1, 1]) if i else 1; x = lado * (w / 2 - .06); y = R.uniform(-.3, .3) * h; grieta(x, y, math.pi if lado > 0 else 0, R.uniform(.35, .6) * min(w, 2.4), .086, M['oro'], R, .009, d)
     if oro: prisma(contorno(.05, h * .46, .024), .08, .10, M['naranja'], .006).location.x = -w / 2 + .11
     saca(n, w + .16, h + .16, ppu)
-def tanque():
+def tanque(lleno=True, n_='tanque'):
     limpia(); M = mats(); R = random.Random(4); prisma(contorno(.62, 2.3, .30), -.06, .02, M['oscuro'], .03)
     for s in (1, -1): prisma([(x, y + s * .98) for x, y in contorno(.66, .36, .16)], 0, .24, M['porc'], .05); tubo([(-.30, s * .79, .13), (.30, s * .79, .13)], .022, M['oro'])
     grieta(.2, 1.05, math.pi, .5, .245, M['oro'], R, .009, lambda x, y: abs(x) < .28)
-    n = 24; ola = lambda x: .22 + .05 * math.sin(x * 9 + .6); C = [(-.215, -.78), (.215, -.78)] + [(.215 - .43 * i / n, ola(.215 - .43 * i / n)) for i in range(n + 1)]; prisma(C, .03, .15, M['agua'], .02); [malla('b', *esfera(R.uniform(-.15, .15), R.uniform(-.7, .1), .16, R.uniform(.010, .026)), M['vidrio']) for _ in range(9)]
+    if lleno: n = 24; ola = lambda x: .22 + .05 * math.sin(x * 9 + .6); C = [(-.215, -.78), (.215, -.78)] + [(.215 - .43 * i / n, ola(.215 - .43 * i / n)) for i in range(n + 1)]; prisma(C, .03, .15, M['agua'], .02); [malla('b', *esfera(R.uniform(-.15, .15), R.uniform(-.7, .1), .16, R.uniform(.010, .026)), M['vidrio']) for _ in range(9)]
     prisma(contorno(.50, 1.62, .10), .02, .20, M['vidrio'], .05)
     for x in (-.29, .29): tubo([(x, -.8, .1), (x, .8, .1)], .020, M['oro'])
     for i in range(5): tubo([(.20, -.55 + i * .28, .205), (.13, -.55 + i * .28, .205)], .006, M['porc'])
-    saca('tanque', .82, 2.5, 300)
+    saca(n_, .82, 2.5, 300)
 def esfera(cx, cy, cz, r, a=12, b=8):
     V = [(cx + r * math.sin(math.pi * j / b) * math.cos(2 * math.pi * i / a), cy + r * math.sin(math.pi * j / b) * math.sin(2 * math.pi * i / a), cz + r * math.cos(math.pi * j / b)) for j in range(b + 1) for i in range(a)]; return V, [[j * a + i, j * a + (i + 1) % a, (j + 1) * a + (i + 1) % a, (j + 1) * a + i] for j in range(b) for i in range(a)]
 MUNDOS = [(-1.15, .75), (-.62, 1.05), (-.10, .62), (-.55, .10), (.10, -.05), (.62, .30), (1.12, .72), (.95, -.35), (.25, -.75), (-.55, -.85), (-1.20, -.25)]
-def mapa():
+def mapa(oro=True, sal='mapa'):
     limpia(); M = mats(); R = random.Random(11); disco(1.94, -.08, .02, M['oscuro'], .04); disco(1.86, 0, .10, M['porc'], .05); aro(1.90, .03, .07, M['oro']); aro(1.66, .007, .101, M['tinta'])
     for i in range(72): a = 2 * math.pi * i / 72; k = 1.55 if i % 6 == 0 else 1.61; tubo([(k * math.cos(a), k * math.sin(a), .101), (1.655 * math.cos(a), 1.655 * math.sin(a), .101)], .0055, M['tinta'])
-    for a, b in zip(MUNDOS, MUNDOS[1:]):
+    for a, b in zip(MUNDOS, MUNDOS[1:]) if oro else []:
         P = []; n = 14; q = R.uniform(-.13, .13); dx, dy = b[0] - a[0], b[1] - a[1]
         for i in range(n + 1): t = i / n; f = math.sin(math.pi * t) * q + (R.uniform(-.016, .016) if 0 < i < n else 0); P.append((a[0] + dx * t - dy * f, a[1] + dy * t + dx * f, .102))
         tubo(P, .016, M['oro'])
     for i, (x, y) in enumerate(MUNDOS):
-        o = disco(.155, .09, .135, M['porc' if i > 4 else 'naranja' if i == 4 else 'oro'], .02, 40); o.location = (x, y, 0); o = aro(.165, .012, .115, M['oro']); o.location = (x, y, 0)
+        o = disco(.185, .09, .135 if oro else .105, M['oro' if oro else 'porc'], .02, 40); o.location = (x, y, 0); o = aro(.195, .016 if oro else .008, .115, M['oro' if oro else 'tinta']); o.location = (x, y, 0)
     d = lambda x, y: math.hypot(x, y) < 1.8
     for a in (.5, 2.6, 4.4): grieta(1.8 * math.cos(a), 1.8 * math.sin(a), a + math.pi, .6, .102, M['oro'], R, .008, d)
-    saca('mapa', 4, 4, 270)
+    saca(sal, 4, 4, 270)
 def palanca():
     limpia(); M = mats(); R = random.Random(3); prisma_r = 1.0; V = []; F = []; pr = [(1.0, 0), (1.0, .10), (.95, .16), (.86, .16), (.80, .10), (.74, .02), (.5, -.03), (0.001, -.04)]; n = 96
     for r, z in pr: V += [(r * math.cos(2 * math.pi * i / n), r * math.sin(2 * math.pi * i / n), z) for i in range(n)]
     for j in range(len(pr) - 1): F += [[j * n + i, j * n + (i + 1) % n, (j + 1) * n + (i + 1) % n, (j + 1) * n + i] for i in range(n)]
     malla('cuenco', V, F, M['porc']); disco(.77, .0, .062, M['agua'], .004); aro(1.0, .022, .10, M['oro'])
     for r, g in ((.34, .010), (.50, .007), (.66, .004)): aro(r, g, .064, M['agua'])
-    disco(.24, .06, .24, M['porc'], .07); aro(.17, .008, .243, M['oro']); a = .9; grieta(.95 * math.cos(a), .95 * math.sin(a), a + 1.9, .5, .163, M['oro'], R, .009, lambda x, y: .85 < math.hypot(x, y) < .97); saca('palanca', 2.12, 2.12, 260)
+    a = .9; grieta(.95 * math.cos(a), .95 * math.sin(a), a + 1.9, .5, .163, M['oro'], R, .009, lambda x, y: .85 < math.hypot(x, y) < .97); saca('cuenco', 2.12, 2.12, 260); limpia(); M = mats(); disco(.30, 0, .24, M['porc'], .09); aro(.20, .010, .243, M['oro']); saca('perilla', .64, .64, 420)
 def boton(n, borde, s):
     limpia(); M = mats(); R = random.Random(s); disco(.54, -.05, .02, M['oscuro'], .02); disco(.49, 0, .17, M['porc'], .10); aro(.515, .020, .03, M[borde]); a = s * 1.7; grieta(.40 * math.cos(a), .40 * math.sin(a), a + math.pi + .5, .34, .171, M['oro'], R, .007, lambda x, y: math.hypot(x, y) < .39); saca(n, 1.14, 1.14, 260)
-T = dict(placa_chica=lambda: placa('placa_chica', 1.9, .42, 5, grietas=1), placa_ancha=lambda: placa('placa_ancha', 4.4, .78, 9, grietas=2), placa_a=lambda: placa('placa_a', 2.5, .5, 21, True, 2), placa_b=lambda: placa('placa_b', 2.5, .5, 33, False, 1), placa_alta=lambda: placa('placa_alta', 2.5, 3.5, 41, False, 4, 260), tanque=tanque, mapa=mapa, palanca=palanca, boton1=lambda: boton('boton1', 'oro', 1), boton2=lambda: boton('boton2', 'naranja', 2), boton3=lambda: boton('boton3', 'oro', 3))
+T = dict(placa_chica=lambda: placa('placa_chica', 1.9, .42, 5, grietas=1), placa_ancha=lambda: placa('placa_ancha', 4.4, .78, 9, grietas=2), placa_a=lambda: placa('placa_a', 2.5, .5, 21, True, 2), placa_b=lambda: placa('placa_b', 2.5, .5, 33, False, 1), placa_alta=lambda: placa('placa_alta', 2.5, 3.5, 41, False, 4, 260), tanque=tanque, tanque_vacio=lambda: tanque(False, 'tanque_vacio'), mapa_oro=lambda: mapa(True, 'mapa_oro'), mapa_vacio=lambda: mapa(False, 'mapa_vacio'), palanca=palanca, boton1=lambda: boton('boton1', 'oro', 1), boton2=lambda: boton('boton2', 'naranja', 2), boton3=lambda: boton('boton3', 'oro', 3))
 for k, f in T.items():
     if not SOLO or k in SOLO: f()

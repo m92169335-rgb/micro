@@ -68,7 +68,7 @@ class Robot {
       o.material.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed+=normal*.0022;'); }; // la malla ligera hunde un poco las letras
     } else if (n === 'burbuja') { o.castShadow = false; o.material = new THREE.MeshBasicMaterial({ color: new THREE.Color(.45, 1.3, 1.6) });
       o.material.onBeforeCompile = s => { s.uniforms.uT = u.t; s.vertexShader = 'uniform float uT;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed.y+=sin(uT*1.3+floor(position.x*90.)*2.)*.006;'); };
-    } else if (n === 'vidrio') { o.castShadow = false; o.renderOrder = 2; o.material = new THREE.MeshPhysicalMaterial({ color: 0xcfe9ee, transparent: true, opacity: .13, roughness: .04, clearcoat: 1, depthWrite: false });
+    } else if (n === 'vidrio') { o.castShadow = false; o.renderOrder = 2; o.material = new THREE.MeshPhysicalMaterial({ color: 0xcfe9ee, transparent: true, opacity: .13, roughness: .04, clearcoat: 1, depthWrite: false }); this.vidrio = o.material;
     } else { const m = o.material; m.envMapIntensity = 1; for (const k of ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap']) if (m[k]) m[k].anisotropy = 8; this.cuerpo = o; this.#grietas(m); }
   }
 
@@ -114,7 +114,7 @@ class Robot {
     const s = 1 - Math.exp(-dt * 14); for (const L of 'ID') { const m = this.metaMano[L], a = this.mano[L]; a[0] += (m[0] - a[0]) * s; a[1] += (m[1] - a[1]) * s; a[2] += ((m[2] ?? m[0]) - a[2]) * s; }
     const e = 1 - Math.exp(-dt * 10); for (let i = 0; i < 4; i++) this.ojos[i] += (this.metaOjos[i] - this.ojos[i]) * e;
     this.parpadeo -= dt; if (this.parpadeo < -.16) this.parpadeo = 2.2 + Math.random() * 4; const p = this.parpadeo < 0 ? Math.abs(this.parpadeo + .08) / .08 : 1;
-    const u = this.u; u.abre.value = this.ojos[0] * Math.max(p, .06); u.incl.value = this.ojos[1]; u.corte.value = this.ojos[2]; u.brillo.value = this.ojos[3]; u.t.value = this.t; u.agua.value += (this.nivel - u.agua.value) * e; if (this.halo) this.halo.emissiveIntensity = .05 * this.ojos[3];
+    const u = this.u; u.abre.value = this.ojos[0] * Math.max(p, .06); u.incl.value = this.ojos[1]; u.corte.value = this.ojos[2]; u.brillo.value = this.ojos[3]; u.t.value = this.t; if (this.vidrio) { this.al_ = (this.al_ || 0) + ((this.alarma || 0) - (this.al_ || 0)) * e; const a = this.al_; this.vidrio.emissive.setRGB(1, .015, .0); this.vidrio.emissiveIntensity = a * (1.0 + .5 * Math.sin(this.t * 6)); this.vidrio.color.setRGB(.8 - .72 * a, .92 - .91 * a, .94 - .94 * a); this.vidrio.opacity = .13 + a * .6; } u.agua.value += (this.nivel - u.agua.value) * e; if (this.halo) this.halo.emissiveIntensity = .05 * this.ojos[3];
     this.#aplica();
   }
   #aplica() {

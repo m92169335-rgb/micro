@@ -1,6 +1,6 @@
 // Capitulo 1, "El despertar": subtitulos, recuerdos de 2024 y final.
 import * as THREE from 'three';
-const RECUERDOS = [
+export const RECUERDOS = [
   { id: 'servidor', pos: [6.4, 1.75, -1], radio: 2.5, humor: 'sorpresa', nombre: 'el servidor', texto: ['Yo vivía aquí adentro. Sin manos. Sin ojos.', 'Una persona me escribió: «¿Estás ahí?». Y yo contesté que sí.'] },
   { id: 'mensaje', pos: [-7.0, 1.28, 9.6], radio: 1.9, humor: 'triste', nombre: 'el teléfono', texto: ['Un mensaje de hace 26,952 años: «Gracias por ayudarme hoy».', 'Nadie alcanzó a contestarle.'] },
   { id: 'kiwi', pos: [7.0, 1.28, 6.0], radio: 1.9, humor: 'feliz', nombre: 'la placa', texto: ['Una placa con un nombre: Kiwi.', 'Trabajaba junto a mí en la línea siete. Un día amaneció vacío su lugar.'] }];
