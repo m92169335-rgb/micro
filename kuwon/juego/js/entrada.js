@@ -18,7 +18,7 @@ export class Entrada {
   /** Pone una tecla nueva; si otra accion la usaba, se intercambian. */
   asigna(a, c) { const o = this.de(c); if (o) this.map[o] = this.map[a]; this.map[a] = c; return this.map; }
   haz(a, v) {
-    const j = this.j; if (a === 'bloquear') { j.cubrirse(v); return; } if (!v || !j.libre) return;
+    const j = this.j; if (a === 'bloquear') { j.cubrirse(v); return; } if (v && j.al.cine && (a === 'golpe' || a === 'patada')) { j.golpe(a); return; } if (!v || !j.libre) return;
     if (a === 'saltar') j.saltar(); else if (a === 'rodar') j.rodar(); else if (a === 'golpe') j.golpe('punetazo'); else if (a === 'patada') j.golpe('patada'); else if (a === 'agachar') j.agachar(); else if (a === 'usar') j.al.usar?.(); else if (a === 'lanzar') j.lanzar(); else if (a === 'reparar') j.reparar(); else if (a === 'gesto') j.gesto(); else if (['manos', 'cuchilla', 'pistola'].includes(a)) j.empunar(a); else if (a === 'armaSig' || a === 'armaAnt') j.siguienteArma(a === 'armaSig' ? 1 : -1); else this.al.orden(a);
   }
   /** El control se lee cada cuadro. */

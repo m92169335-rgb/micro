@@ -32,7 +32,7 @@ export class Mando {
     else if (d.t === 'j') { j.paloMenu = juega ? +d.x || 0 : 0; j.palo = juega && (d.x || d.y) ? { x: Math.max(-1, Math.min(1, +d.x || 0)), z: Math.max(-1, Math.min(1, +d.y || 0)) } : null; }
     else if (d.t === 'c') { if (juega && j.libre) j.mover((+d.x || 0) * 2.6, (+d.y || 0) * 2.6); }
     else if (d.t === 'a') { this.apunta = j.apunta = juega && j.libre && !!d.v; }
-    else if (d.t === 'b') { if (!juega) return; if (this.al.trama()?.menu) { if (d.v === 'usar' || d.v === 'punetazo') this.al.trama().usar(); return; } if (!j.libre) { this.al.orden('saltar'); return; } if (d.v === 'usar') j.al.usar?.(); else if (d.v === 'agachar') j.agachar(); else if (d.v === 'saltar') j.saltar(); else if (d.v === 'rodar') j.rodar(); else if (d.v === 'punetazo' || d.v === 'patada') j.golpe(d.v); }
+    else if (d.t === 'b') { if (!juega) return; if (this.al.trama()?.menu) { if (d.v === 'usar' || d.v === 'punetazo') this.al.trama().usar(); return; } if (j.al.cine) { if (d.v === 'saltar') this.al.orden('saltar'); else j.golpe(d.v); return; } if (!j.libre) { this.al.orden('saltar'); return; } if (d.v === 'usar') j.al.usar?.(); else if (d.v === 'agachar') j.agachar(); else if (d.v === 'saltar') j.saltar(); else if (d.v === 'rodar') j.rodar(); else if (d.v === 'punetazo' || d.v === 'patada') j.golpe(d.v); }
     else if (d.t === 'm') this.al.orden(d.v); else if (d.t === 'ir' && NOMBRES[d.v] && ['mapa', 'fin'].includes(this.#pantalla())) this.al.ir(d.v);
   }
 }

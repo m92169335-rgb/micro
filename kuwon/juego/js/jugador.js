@@ -16,7 +16,7 @@ export class Jugador {
   get estrecho() { return !!this.m.arrastra; }
 
   // ---------- pelea
-  golpe(n) { if (this.vehiculo) return;
+  golpe(n) { if (this.al.cine) { this.al.cine(n); return; } if (this.vehiculo) return;
     if (!this.libre) return; if (this.carga) { if (n === 'punetazo') this.lanzar(); return; } if (this.apunta && this.arma === 'pistola') { if (n === 'punetazo') this.disparar(); return; }
     const a = this.accion; if (a) { if (n === 'punetazo' && COMBO[a.n] && a.dado) a.sigue = COMBO[a.n]; else if (n === 'patada' && a.dado) a.sigue = 'patada'; return; }
     if (this.estado !== 'suelo' || this.bloquea) return; if (this.agachado) { const e = this.al.sorprende?.(); if (!e) return; this.agachado = false; this.giro = this.meta = Math.atan2(e.x - this.pos.x, e.z - this.pos.z); n = 'silencioso'; }
