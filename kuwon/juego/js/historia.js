@@ -15,6 +15,8 @@ export class Historia {
     const tel = new THREE.Group(), a = new THREE.Mesh(new THREE.BoxGeometry(.078, .16, .009), neg), b = new THREE.Mesh(new THREE.PlaneGeometry(.070, .148), pan); b.position.z = .0052; tel.add(a, b); tel.position.set(-6.93, 1.045, 9.6); tel.rotation.set(-.35, Math.PI / 2, 0, 'YXZ'); this.esc.add(tel);
     const pl = new THREE.Group(), c = new THREE.Mesh(new THREE.TorusGeometry(.075, .009, 10, 40), neg), d = new THREE.Mesh(new THREE.CylinderGeometry(.034, .034, .005, 32), lat); c.rotation.x = Math.PI / 2; d.position.set(-.09, .006, 0); d.rotation.z = .25; pl.add(c, d); pl.position.set(6.85, .975, 6); this.esc.add(pl); }
 
+  /** Al regresar a la fabrica desde otro mundo. */
+  vuelve() { this.jug.al.usar = () => this.usar(); this.jug.al.sed = () => this.decir('Me falta agua. Los canales pueden llenar mi tanque.', 3.5); this.fin = false; this.fase = 'espera'; this.cola.length = 0; }
   decir(t, s = 4.2) { this.cola.push([t, s]); }
   objetivo() { const n = this.hechos.size; this.ui.objetivo(this.fase === 'salir' ? 'Sal por la puerta de luna' : `Encuentra los recuerdos de 2024 · ${n} de 3`); }
   despertar(rapido) { this.fase = rapido ? 'juego' : 'despertar'; this.t = 0; const r = this.jug.rob; if (rapido) { this.jug.libre = true; r.sentir('tranquilo'); this.efe.mF.uniforms.negro.value = 0; this.objetivo(); if (this.hechos.size === 3) this.#abrir(); } else { r.ojos = [0, 0, 0, 0]; r.sentir('apagado'); } }

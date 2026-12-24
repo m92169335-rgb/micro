@@ -1,0 +1,16 @@
+// Choques de los mundos: cajas, cilindros y rampas en una cuadricula. Sirve para caminar en varios pisos.
+import * as THREE from 'three';
+const T = 8;
+export class Choques {
+  constructor(z, terreno) {
+    this.t = terreno; this.g = new Map(); this.f = []; const m = new THREE.Matrix4(), v = new THREE.Vector3(), q = new THREE.Quaternion(), e = new THREE.Vector3(), p = new THREE.Vector3();
+    for (const [n, F] of Object.entries(z.solidos)) { const L = z.inst[n]; for (let i = 0; i < L.length; i += 10) { p.fromArray(L, i); q.fromArray(L, i + 3); e.fromArray(L, i + 7); m.compose(p, q, e); const yaw = 2 * Math.atan2(q.y, q.w);
+      for (const s of F) { const [k, cx, cy, z0, z1, a, b, gi = 0] = s; v.set(cx, 0, -cy).applyMatrix4(m); const y = p.y, o = { k, x: v.x, z: v.z, y0: y + z0 * e.y, y1: y + z1 * e.y }; if (k === 'o') { o.r = a * e.x; o.w = o.r; } else { o.a = a / 2 * e.x; o.b = b / 2 * e.z; o.g = yaw + gi * Math.PI / 180; o.c = Math.cos(o.g); o.s = Math.sin(o.g); o.w = Math.hypot(o.a, o.b); } this.#meter(o); } } }
+  }
+  #meter(o) { this.f.push(o); for (let i = Math.floor((o.x - o.w - 1) / T); i <= Math.floor((o.x + o.w + 1) / T); i++) for (let j = Math.floor((o.z - o.w - 1) / T); j <= Math.floor((o.z + o.w + 1) / T); j++) { const k = i * 4096 + j; let a = this.g.get(k); if (!a) this.g.set(k, a = []); a.push(o); } }
+  #cerca(x, z) { return this.g.get(Math.floor(x / T) * 4096 + Math.floor(z / T)) || []; }
+  #loc(o, x, z) { const dx = x - o.x, dz = z - o.z; return [dx * o.c - dz * o.s, dx * o.s + dz * o.c]; }
+  altura(x, z, y = 1e4) { let h = this.t(x, z); if (h > y + 1.2 && y > -1e3) { /* bajo tierra */ } for (const o of this.#cerca(x, z)) { let t = o.y1; if (o.k === 'o') { if (Math.hypot(x - o.x, z - o.z) > o.r) continue; } else { const [a, b] = this.#loc(o, x, z); if (Math.abs(a) > o.a || Math.abs(b) > o.b) continue; if (o.k === 'r') t = o.y0 + (o.y1 - o.y0) * (.5 - b / o.b * .5); } if (t <= y + .55 && t > h) h = t; } return h; }
+  resolver(p, r) { let toco = false; for (let v = 0; v < 3; v++) { let hubo = false; for (const o of this.#cerca(p.x, p.z)) { if (o.k === 'r' || o.y1 <= p.y + .55 || o.y0 >= p.y + 1.62) continue; if (o.k === 'o') { const dx = p.x - o.x, dz = p.z - o.z, d = Math.hypot(dx, dz), m = o.r + r; if (d < m) { const k = d > 1e-4 ? m / d : 0; p.x = o.x + (k ? dx * k : m); p.z = o.z + dz * k; hubo = true; } } else { let [a, b] = this.#loc(o, p.x, p.z); const da = o.a + r - Math.abs(a), db = o.b + r - Math.abs(b); if (da > 0 && db > 0) { if (da < db) a += Math.sign(a || 1) * da; else b += Math.sign(b || 1) * db; p.x = o.x + a * o.c + b * o.s; p.z = o.z - a * o.s + b * o.c; hubo = true; } } } if (!hubo) break; toco = true; } return toco; }
+  libre(p, m = .14) { if (p.y < this.t(p.x, p.z) + .18) return false; for (const o of this.#cerca(p.x, p.z)) { if (o.k === 'r') { const [a, b] = this.#loc(o, p.x, p.z); if (Math.abs(a) < o.a && Math.abs(b) < o.b && Math.abs(p.y - (o.y0 + (o.y1 - o.y0) * (.5 - b / o.b * .5))) < .3) return false; continue; } if (p.y > o.y1 + m || p.y < o.y0 - m) continue; if (o.k === 'o') { if (Math.hypot(p.x - o.x, p.z - o.z) < o.r + m) return false; } else { const [a, b] = this.#loc(o, p.x, p.z); if (Math.abs(a) < o.a + m && Math.abs(b) < o.b + m) return false; } } return true; }
+}

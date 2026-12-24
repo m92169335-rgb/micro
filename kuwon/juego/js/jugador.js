@@ -4,7 +4,7 @@ const lerpA = (a, b, k) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * k;
 
 export class Jugador {
   constructor(robot, mundo, cam, lienzo) {
-    this.rob = robot; this.m = mundo; this.cam = cam; this.pos = robot.raiz.position; this.pos.set(0, .318, -5); this.giro = 0; this.v = 0; this.agua = .55; this.tecla = {}; this.yaw = 0; this.pit = -.08; this.dist = 3.3; this.libre = false; this.agachado = false; this.accion = null; this.sens = 1; this.al = {}; this.paso = 0; this.camP = new THREE.Vector3(); this.mira = new THREE.Vector3(); this.sacude = 0;
+    this.rob = robot; this.m = mundo; this.cam = cam; this.pos = robot.raiz.position; this.pos.set(0, .318, -5); this.giro = 0; this.v = 0; this.agua = .55; this.tecla = {}; this.yaw = 0; this.pit = -.08; this.dist = 3.3; this.vmax = 4.4; this.libre = false; this.agachado = false; this.accion = null; this.sens = 1; this.al = {}; this.paso = 0; this.camP = new THREE.Vector3(); this.mira = new THREE.Vector3(); this.sacude = 0;
     this.linterna = new THREE.SpotLight(0xffc98a, 0, 24, .42, .7, 2); this.linterna.target = new THREE.Object3D();
     addEventListener('keydown', e => { if (e.repeat) return; this.tecla[e.code] = true; if (!this.libre) return; if (e.code === 'KeyF') this.golpe('patada'); if (e.code === 'KeyC') this.agachado = !this.agachado; if (e.code === 'KeyE') this.al.usar?.(); if (['Space', 'Tab'].includes(e.code)) e.preventDefault(); });
     addEventListener('keyup', e => { this.tecla[e.code] = false; }); addEventListener('blur', () => { this.tecla = {}; });
@@ -15,13 +15,15 @@ export class Jugador {
   mover(dx, dy) { this.yaw -= dx * .0024 * this.sens; this.pit = Math.min(.75, Math.max(-.95, this.pit - dy * .0020 * this.sens)); }
   golpe(n) { if (this.accion || this.agachado || !this.libre) return; if (this.agua < .03) { this.al.sed?.(); return; } this.accion = { n, t: 0, dado: false }; this.agua -= .012; this.apunta = false; this.rob.hacer(n, { fundido: .1, alTerminar: () => { this.accion = null; } }); this.rob.sentir('enojo'); this.rob.manos('puno'); this.al.aire?.(n); }
 
+  /** Aparece en otro mundo. */
+  mudar(mundo, x, z, giro, y = 1e4) { this.m = mundo; mundo.pa = null; this.pos.set(x, mundo.altura(x, z, y), z); this.giro = this.meta = giro; this.yaw = giro; this.pit = -.06; this.v = 0; this.accion = null; this.apunta = false; this.agachado = false; this.dl = this.dr = undefined; this.vmax = mundo.z ? 6.6 : 4.4; }
   actualizar(dt) {
-    const k = this.tecla, r = this.rob, m = this.m, l = this.libre; let x = l ? (k.KeyD || k.ArrowRight ? 1 : 0) - (k.KeyA || k.ArrowLeft ? 1 : 0) : 0, z = l ? (k.KeyW || k.ArrowUp ? 1 : 0) - (k.KeyS || k.ArrowDown ? 1 : 0) : 0; if (this.auto) { x = 0; z = 1; } const hay = x || z; const enAgua = m.enAgua(this.pos.x, this.pos.z);
-    if (this.accion || this.apunta) x = z = 0; const corre = hay && (k.ShiftLeft || k.ShiftRight) && !this.agachado && this.agua > .04; let meta = x || z ? (this.agachado ? .85 : corre ? 4.4 : 1.55) : 0; if (enAgua) meta *= .6;
+    const k = this.tecla, r = this.rob, m = this.m, l = this.libre; let x = l ? (k.KeyD || k.ArrowRight ? 1 : 0) - (k.KeyA || k.ArrowLeft ? 1 : 0) : 0, z = l ? (k.KeyW || k.ArrowUp ? 1 : 0) - (k.KeyS || k.ArrowDown ? 1 : 0) : 0; if (this.auto) { x = 0; z = 1; } const hay = x || z; const enAgua = m.enAgua(this.pos.x, this.pos.z, this.pos.y);
+    if (this.accion || this.apunta) x = z = 0; const corre = hay && (k.ShiftLeft || k.ShiftRight) && !this.agachado && this.agua > .04; let meta = x || z ? (this.agachado ? .85 : corre ? this.vmax : 1.55) : 0; if (enAgua) meta *= .6;
     this.v += (meta - this.v) * (1 - Math.exp(-dt * (meta > this.v ? 6 : 10))); if (this.v < .02) this.v = 0;
     if (x || z) this.meta = this.yaw + Math.atan2(-x, z); if (this.apunta) this.meta = this.yaw; if (this.meta !== undefined && !this.accion) this.giro = lerpA(this.giro, this.meta, 1 - Math.exp(-dt * (corre ? 7 : 9)));
     const dx = Math.sin(this.giro), dz = Math.cos(this.giro), ax = this.pos.x, az = this.pos.z; this.pos.x += dx * this.v * dt; this.pos.z += dz * this.v * dt; m.resolver(this.pos, .30); const real = Math.hypot(this.pos.x - ax, this.pos.z - az) / Math.max(dt, 1e-4);
-    const h = m.altura(this.pos.x, this.pos.z); this.pos.y += (h - this.pos.y) * (1 - Math.exp(-dt * 13)); r.raiz.rotation.y = this.giro;
+    const h = m.altura(this.pos.x, this.pos.z, this.pos.y); this.pos.y += (h - this.pos.y) * (1 - Math.exp(-dt * 13)); r.raiz.rotation.y = this.giro;
     if (!this.accion && (this.libre || this.auto)) { const mv = this.v > .12; let n = 'quieto'; if (this.agachado) n = mv ? 'sigilo' : 'agacharse'; else if (this.apunta) n = 'apuntar'; else if (mv) n = this.v > 2.7 ? 'correr' : 'caminar'; if (n !== r.actual) { r.hacer(n, { fundido: n === 'correr' || r.actual === 'correr' ? .22 : .26 }); r.manos(n === 'apuntar' ? 'arma' : n === 'correr' ? 'puno' : 'suelta', n === 'correr' ? 'puno' : 'suelta'); r.sentir(n === 'apuntar' ? 'enojo' : this.humor || 'tranquilo'); } }
     const c = r.clips[r.actual]; r.actualizar(dt, c.ciclo && c.vel ? Math.max(.35, Math.min(1.6, Math.max(real, this.v * .3) / c.vel)) : 1);
     if (c.ciclo && c.vel && this.v > .1) { const f = Math.floor((r.tc / c.dur % 1) * 2); if (f !== this.paso) { this.paso = f; this.al.paso?.(r.actual, enAgua, h > .2 && h < .4); } }
@@ -33,7 +35,7 @@ export class Jugador {
   dir(v) { const c = Math.cos(this.pit); return v.set(Math.sin(this.yaw) * c, Math.sin(this.pit), Math.cos(this.yaw) * c); }
   camara(dt, fijo) {
     const f = this.dir(new THREE.Vector3()), d = new THREE.Vector3(-Math.cos(this.yaw), 0, Math.sin(this.yaw)), ap = this.apunta && this.libre, alto = this.agachado ? 1.12 : 1.5; this.alto = this.alto === undefined ? alto : this.alto + (alto - this.alto) * (1 - Math.exp(-dt * 8)); const D = ap ? 1.75 : this.dist; this.dr = this.dr === undefined ? D : this.dr + (D - this.dr) * (1 - Math.exp(-dt * 7));
-    const o = new THREE.Vector3(this.pos.x, this.pos.y + this.alto, this.pos.z).addScaledVector(d, ap ? .48 : .32), p = new THREE.Vector3(); let L = this.dr; for (let s = .3; s <= this.dr; s += .12) { p.copy(o).addScaledVector(f, -s); if (!this.m.libre(p) || (this.pos.z > -5.6 && p.z < -5.5 && Math.abs(p.x) < 1.9 && p.y < 3.6)) { L = Math.max(.55, s - .22); break; } } this.dl = this.dl === undefined || L < this.dl ? L : this.dl + (L - this.dl) * (1 - Math.exp(-dt * 4));
+    const o = new THREE.Vector3(this.pos.x, this.pos.y + this.alto, this.pos.z).addScaledVector(d, ap ? .48 : .32), p = new THREE.Vector3(); let L = this.dr; for (let s = .3; s <= this.dr; s += .12) { p.copy(o).addScaledVector(f, -s); if (!this.m.libre(p) || (!this.m.z && this.pos.z > -5.6 && p.z < -5.5 && Math.abs(p.x) < 1.9 && p.y < 3.6)) { L = Math.max(.55, s - .22); break; } } this.dl = this.dl === undefined || L < this.dl ? L : this.dl + (L - this.dl) * (1 - Math.exp(-dt * 4));
     this.camP.copy(o).addScaledVector(f, -this.dl); this.mira.copy(o).addScaledVector(f, 4); if (this.sacude > .001) { this.camP.x += (Math.random() - .5) * this.sacude; this.camP.y += (Math.random() - .5) * this.sacude; this.sacude *= Math.exp(-dt * 9); } if (!fijo) { this.cam.position.copy(this.camP); this.cam.lookAt(this.mira); }
   }
 }

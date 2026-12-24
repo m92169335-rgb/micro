@@ -29,15 +29,16 @@ const MAPAS = THREE.ShaderChunk.lights_fragment_maps.replace('irradiance += getI
 /** Conecta cualquier material estandar a la luz de la nave. extra: {vert, frag, color, normal, reflejo, uniforms} */
 export function iluminar(m, extra = {}) {
   const previo = m.onBeforeCompile;
-  m.onBeforeCompile = (s, r) => { if (previo) previo.call(m, s, r); Object.assign(s.uniforms, comun, extra.uniforms || {});
-    s.vertexShader = 'varying vec3 vMundo;varying float vOcl;\n#ifdef CON_OC\nattribute vec4 oc;\n#endif\n' + (extra.vert || '') + s.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
+  m.onBeforeCompile = (s, r) => { if (previo) previo.call(m, s, r); Object.assign(s.uniforms, extra.base || comun, extra.uniforms || {});
+    s.vertexShader = 'varying vec3 vMundo;varying float vOcl;\n#ifdef CON_OC\nattribute vec4 oc;\n#endif\n' + (extra.vertAntes ? 'uniform float reloj;\n' : '') + (extra.vertSuelo ? extra.glsl.slice(extra.glsl.indexOf('uniform sampler3D'), extra.glsl.indexOf('vec4 cara(')).replace('uniform sampler3D tSondas;', '').replace('uniform highp sampler2D tCas[3];', '') : '') + (extra.vert || '') + '\n' + s.vertexShader.replace('#include <project_vertex>', `${extra.vertAntes || ''}\n#include <project_vertex>
       vec4 wq=vec4(transformed,1.);\n#ifdef USE_INSTANCING\nwq=instanceMatrix*wq;\n#endif\nvMundo=(modelMatrix*wq).xyz; vOcl=1.;\n#ifdef CON_OC\nvOcl=oc.r;\n#endif\n${extra.vertFin || ''}`);
-    s.fragmentShader = 'varying vec3 vMundo;varying float vOcl;\n' + s.fragmentShader.replace('#include <common>', '#include <common>\n' + GLSL + (extra.frag || ''))
+    s.fragmentShader = 'varying vec3 vMundo;varying float vOcl;\n' + s.fragmentShader.replace('#include <common>', '#include <common>\n' + (extra.glsl || GLSL) + (extra.frag || ''))
       .replace('#include <map_fragment>', '#include <map_fragment>\nfloat uOcl=vOcl; ' + (extra.color || ''))
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + (extra.normal || '') + '\nvec3 nMundo=inverseTransformDirection(normal,viewMatrix);')
       .replace('#include <lights_fragment_begin>', `#include <lights_fragment_begin>
       { float ss=sombraSol(vMundo, nMundo); if(ss>0.){ IncidentLight sl; sl.color=cSol*ss; sl.direction=normalize((viewMatrix*vec4(-dSol,0.)).xyz); sl.visible=true; RE_Direct(sl, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight); } }`)
-      .replace('#include <lights_fragment_maps>', MAPAS.replace('REFLEJO', extra.reflejo || '')); };
+      .replace('#include <lights_fragment_maps>', MAPAS.replace('REFLEJO', extra.reflejo || ''));
+    for (const [k, c] of [['rug', 'roughnessmap'], ['met', 'metalnessmap']]) if (extra[k]) s.fragmentShader = s.fragmentShader.replace(`#include <${c}_fragment>`, extra[k]); if (extra.brillo) s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', extra.brillo); };
   m.customProgramCacheKey = () => 'kw' + (extra.clave || '') + m.name + m.type; return m;
 }
 
