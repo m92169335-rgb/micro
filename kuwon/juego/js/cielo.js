@@ -65,7 +65,7 @@ export class Cielo {
     if (this.cerrado) return; const D = aire.dSol.value; this.n++; const esc = this.esc; let v;
     this.cas.forEach((c, i) => { const giro = 1 - c.s.dot(D), q = this.sc.copy(p).addScaledVector(dir, c.R * .55); if (i === 1 && this.n % 2 && giro < 1e-4) return; if (i === 2 && giro < 4e-5 && c.p.distanceTo(q) < 90) return;
       if (!v) { v = ocultar.map(o => o.visible); ocultar.forEach(o => { o.visible = false; }); } c.s.copy(D); c.p.copy(q); const k = c.R * 2 / 2048; c.c.up.set(0, 1, 0); c.c.position.set(0, 0, 0); c.c.lookAt(D); c.c.updateMatrixWorld(); const inv = c.c.matrixWorldInverse, w = q.clone().applyMatrix4(inv); w.x = Math.round(w.x / k) * k; w.y = Math.round(w.y / k) * k; w.applyMatrix4(c.c.matrixWorld); c.c.position.copy(w).addScaledVector(D, -(c.R + 420)); c.c.updateMatrixWorld();
-      aire.mCas.value[i].multiplyMatrices(this.b, c.c.projectionMatrix).multiply(c.c.matrixWorldInverse); const o = esc.overrideMaterial; esc.overrideMaterial = this.mat0; this.r.setRenderTarget(c.t); this.r.clear(); this.r.render(esc, c.c); esc.overrideMaterial = o; });
+      aire.mCas.value[i].multiplyMatrices(this.b, c.c.projectionMatrix).multiply(c.c.matrixWorldInverse); const o = esc.overrideMaterial; esc.overrideMaterial = this.mat0; this.r.setRenderTarget(c.t); this.r.clear(); this.r.render(esc, c.c); esc.overrideMaterial = o; if (i < 2 && this.extra) this.extra(c.c); });
     if (v) ocultar.forEach((o, i) => { o.visible = v[i]; }); this.r.setRenderTarget(null);
   }
   actualizar(dt, ritmo = 1) { if (!this.cerrado) { this.hora = (this.hora + dt / 60 * ritmo) % 24; } this.#calcular(); }

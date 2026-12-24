@@ -10,6 +10,7 @@ import { Historia } from './historia.js';
 import { Zona } from './zona.js';
 import { aire, GLSL_EXT } from './cielo.js';
 import { Lugares, NOMBRES } from './lugares.js';
+import { Vida } from './vida.js';
 
 const $ = s => document.querySelector(s), P = new URLSearchParams(location.search), B = 'modelos/', K = 'kuwon-cap1';
 const guardado = () => { try { return JSON.parse(localStorage.getItem(K)) || {}; } catch { return {}; } }, guardar = d => { try { localStorage.setItem(K, JSON.stringify({ ...guardado(), ...d })); } catch { /* sin permiso para guardar */ } };
@@ -21,12 +22,12 @@ const ui = {
 const avance = v => { $('#barra i').style.width = Math.round(v * 100) + '%'; };
 let efe, mundo, jug, his, sombra, rob, esconder = [], pausa = true, corriendo = false;
 
-let ext = false, zona = null, idZona = 'portada', lugares = null; const crudos = new Map();
+let ext = false, zona = null, vida = null, idZona = 'portada', lugares = null; const crudos = new Map();
 /** Los materiales del robot cambian de receta de luz segun el mundo. */
 function vestir(e) { rob.raiz.traverse(o => { if (!o.isMesh || !o.material.isMeshStandardMaterial) return; const m = o.material; if (!crudos.has(m)) crudos.set(m, m.onBeforeCompile); m.onBeforeCompile = crudos.get(m); iluminar(m, e ? { clave: 'robE', glsl: GLSL_EXT, base: aire } : { clave: 'rob' }); m.needsUpdate = true; o.receiveShadow = true; }); }
 async function armar() {
   avance(.04); rob = await cargarRobot({ glb: B + 'robot.glb', mov: B + 'movimientos.json' }); efe = new Efectos(r, esc, cam); efe.calidad(P.get('q') || guardado().calidad || 'media'); jug = new Jugador(rob, { altura: () => 0, resolver: p => p, libre: () => true, enAgua: () => false, empujar: () => 0 }, cam, lienzo); jug.al.paso = (...a) => son.paso(...a); jug.al.aire = n => son.aire(n); jug.al.pega = n => son.pega(n); jug.sens = guardado().sens ?? 1; son.vol = guardado().volumen ?? .8;
-  lugares = new Lugares(ui, guardado, guardar, id => ir(id)); const g = guardado(); if (P.get('zona')) await mudar(P.get('zona')); else await mudar('fabrica'); if (g.hechos?.length || g.zona) $('#continuar').hidden = false; paso(1 / 60); avance(1); document.body.classList.add('listo');
+  vida = new Vida({ base: B, ui, son }); lugares = new Lugares(ui, guardado, guardar, id => ir(id)); const g = guardado(); if (P.get('zona')) await mudar(P.get('zona')); else await mudar('fabrica'); if (g.hechos?.length || g.zona) $('#continuar').hidden = false; paso(1 / 60); avance(1); document.body.classList.add('listo');
 }
 async function fabrica() {
   if (!nave) { const env = await cargarLuz(r, B); nave = { esc: new THREE.Scene(), esconder: [] }; const e = nave.esc; e.background = new THREE.Color(.02, .012, .007); e.environment = env; avance(.2); const mu = nave.mundo = new Mundo(e); await mu.cargar(B, rob.cuerpo.material, v => avance(.2 + v * .6));
@@ -39,20 +40,21 @@ async function fabrica() {
 let nave = null;
 /** Cambia de mundo: suelta el anterior para cuidar la memoria de la tarjeta. */
 async function mudar(id) {
-  if (zona) { zona.soltar(); zona = null; } rob.raiz.removeFromParent(); jug.linterna.removeFromParent(); jug.linterna.target.removeFromParent(); ext = id !== 'fabrica'; vestir(ext); idZona = id; his = null;
+  vida.soltar(); if (zona) { zona.soltar(); zona = null; } rob.raiz.removeFromParent(); jug.linterna.removeFromParent(); jug.linterna.target.removeFromParent(); ext = id !== 'fabrica'; vestir(ext); idZona = id; his = null;
   if (!ext) { const n = await fabrica(); esc = n.esc; mundo = n.mundo; esconder = n.esconder.slice(); sombra = n.sombra; cam.far = 90; cam.near = .08; efe.haz.value.w = 430; } else { esc = new THREE.Scene(); esc.background = null; zona = new Zona(r, esc); await zona.cargar(B, id, avance); mundo = zona; esconder = []; zona.densidad(efe.q); cam.near = .15; cam.far = zona.z.verFin || 9000; }
   esc.add(rob.raiz, jug.linterna, jug.linterna.target); efe.modo(ext, esc); medida(); r.setRenderTarget(null);
   if (!ext) { const n = nave; jug.mudar(mundo, 0, -5, 0); if (n.nuevo) { n.nuevo = false; sombra.hornear(esc, [rob.raiz, ...esconder.filter(o => o.isPoints)]); } his = n.his ||= new Historia({ esc, jug, mundo, son, efe, ui }); his.vuelve(); esconder.push(...his.brillos); his.al = () => guardar({ hechos: [...his.hechos], pos: [jug.pos.x, jug.pos.z] }); }
-  else { const [x, y, g, alt] = zona.z.nacer; jug.mudar(zona, x, -y, g * Math.PI / 180, alt ?? zona.terreno(x, -y) + 1.5); jug.al.usar = () => {}; jug.al.sed = () => ui.voz('Me falta agua.'); zona.cielo.entorno(new THREE.Vector3(jug.pos.x, jug.pos.y + 3, jug.pos.z)); efe.nivel = zona.z.agua ?? zona.z.espejo ?? 0; efe.refleja = zona.z.agua !== undefined; }
+  else { const [x, y, g, alt] = zona.z.nacer; jug.mudar(zona, x, -y, g * Math.PI / 180, alt ?? zona.terreno(x, -y) + 1.5); jug.al.usar = () => vida.usar(); jug.al.sed = () => ui.voz('Me falta agua.'); zona.cielo.entorno(new THREE.Vector3(jug.pos.x, jug.pos.y + 3, jug.pos.z)); efe.nivel = zona.z.agua ?? zona.z.espejo ?? 0; efe.refleja = zona.z.agua !== undefined; }
+  vida.densidad = { baja: .5, media: .85, alta: 1.15 }[efe.q]; vida.cercaHi = { baja: 7, media: 13, alta: 20 }[efe.q]; await vida.entrar(id, esc, mundo, jug, ext); if (!ext) { esconder.push(vida.g); jug.al.usar = () => { if (his.cerca() >= 0 || !vida.usar()) his.usar(); }; }
   lugares.entrar(id, zona); son.ambiente?.(id, zona?.z);
 }
 let viajando = false; async function ir(id) { if (viajando) return; viajando = true; document.body.classList.remove('mapa', 'pausa', 'fin'); document.body.classList.add('viaje', 'jugando'); $('#aNombre').textContent = NOMBRES[id].nombre; $('#aTexto').textContent = NOMBRES[id].texto; await new Promise(f => setTimeout(f, 700)); jug.libre = false; try { await mudar(id); } catch (e) { console.error(e); $('#aTexto').textContent = 'No se pudo cargar este lugar. Abre el mapa y prueba otra vez.'; viajando = false; pausa = true; return; } guardar({ zona: id }); if (ext) { jug.libre = true; efe.mF.uniforms.negro.value = 0; efe.mF.uniforms.blanco.value = 0; efe.mF.uniforms.recuerdo.value = 0; rob.sentir('tranquilo'); } else his.despertar(true); paso(1 / 60); viajando = false; document.body.classList.remove('viaje'); lugares.titulo(id); entrar(); }
 function medida() { efe?.medida(innerWidth, innerHeight, devicePixelRatio); if (cam) { cam.fov = innerWidth < innerHeight ? 66 : 50; cam.updateProjectionMatrix(); } } addEventListener('resize', medida);
 let reloj = 0; const dirC = new THREE.Vector3();
 function paso(dt) {
-  reloj += dt; r.info.reset(); jug.actualizar(dt); his?.actualizar(dt); mundo.actualizar(dt, reloj, cam); if (his?.fase !== 'despertar') jug.camara(dt); if (his?.fase === 'espera') portada(); $('#agua i').style.transform = `scaleY(${jug.agua.toFixed(3)})`; $('#agua').classList.toggle('poca', jug.agua < .15);
-  if (!ext) { sombra.seguir(esc, rob.raiz, [mundo.grupo, ...esconder.filter(o => o.isPoints)]); efe.dibujar(dt, esconder); return; }
-  const c = zona.cielo; c.actualizar(dt); c.entorno(jug.pos); cam.updateMatrixWorld(); cam.getWorldDirection(dirC); const nada = [c.domo, zona.agua, zona.past, zona.gotas, zona.telon, ...zona.sueltos].filter(Boolean); c.sombras(jug.pos, dirC, nada); efe.mF.uniforms.toneMappingExposure.value = c.exp * 1.18; efe.bloom.threshold = 5 / c.exp; lugares.actualizar(dt, jug, c.hora); efe.refleja = zona.aguaVista(cam); efe.dibujar(dt, [zona.agua, zona.past, zona.gotas].filter(Boolean));
+  reloj += dt; r.info.reset(); jug.actualizar(dt); his?.actualizar(dt); mundo.actualizar(dt, reloj, cam); if (his?.fase !== 'despertar') jug.camara(dt); cam.updateMatrixWorld(); vida.actualizar(dt, cam, zona?.cielo.hora); if (his?.fase === 'espera') portada(); $('#agua i').style.transform = `scaleY(${jug.agua.toFixed(3)})`; $('#agua').classList.toggle('poca', jug.agua < .15);
+  if (!ext) { sombra.seguir(esc, rob.raiz, [mundo.grupo, vida.g, ...esconder.filter(o => o.isPoints)].filter(Boolean)); efe.dibujar(dt, esconder); return; }
+  const c = zona.cielo; c.actualizar(dt); c.entorno(jug.pos); cam.updateMatrixWorld(); cam.getWorldDirection(dirC); const nada = [c.domo, zona.agua, zona.past, zona.gotas, zona.telon, vida.g, ...zona.sueltos].filter(Boolean); c.sombras(jug.pos, dirC, nada); efe.mF.uniforms.toneMappingExposure.value = c.exp * 1.18; efe.bloom.threshold = 5 / c.exp; if (!vida.hablando) lugares.actualizar(dt, jug, c.hora); efe.refleja = zona.aguaVista(cam); efe.dibujar(dt, [zona.agua, zona.past, zona.gotas, vida.g].filter(Boolean));
 }
 function portada() { const t = reloj * .05; cam.position.set(-1.1 + Math.sin(t) * .5, 1.5, 9.2 + Math.cos(t) * .5); cam.lookAt(.2, 1.9, -5); efe.mF.uniforms.negro.value = .25; }
 function empezar(seguir) { if (seguir && guardado().zona && guardado().zona !== 'fabrica') { son.iniciar(); ir(guardado().zona); return; } son.iniciar(); document.body.classList.add('jugando'); const g = guardado(); if (seguir && g.hechos) { his.cargar(g.hechos); if (g.pos) { jug.pos.x = g.pos[0]; jug.pos.z = g.pos[1]; } } else guardar({ hechos: [], pos: null, zona: 'fabrica' }); his.despertar(seguir || P.has('rapido')); entrar(); }
@@ -65,5 +67,5 @@ function mapa() { pausa = true; jug.tecla = {}; lugares.pintar(idZona); document
 $('#calidad').onchange = e => { efe.calidad(e.target.value); zona?.densidad(efe.q); medida(); guardar({ calidad: e.target.value }); }; $('#volumen').oninput = e => { son.volumen(+e.target.value); guardar({ volumen: +e.target.value }); }; $('#sens').oninput = e => { jug.sens = +e.target.value; guardar({ sens: +e.target.value }); };
 // si la computadora sufre, el juego baja la calidad solo
 let lento = 0, cuadros = 0; function vigilar(ms) { if (++cuadros < 90 || document.hidden) return; lento = lento * .97 + ms * .03; if (lento > 34 && cuadros > 240 && efe.q !== 'baja' && !guardado().calidad) { efe.calidad(efe.q === 'alta' ? 'media' : 'baja'); $('#calidad').value = efe.q; cuadros = 0; lento = 0; medida(); } }
-armar().then(() => { $('#calidad').value = efe.q; $('#volumen').value = son.vol; $('#sens').value = jug.sens; globalThis.kuwon = { r, cam, rob, jug, efe, paso, empezar, ir, comun, aire, son, lugares, get esc() { return esc; }, get mundo() { return mundo; }, get his() { return his; }, get zona() { return zona; } };
+armar().then(() => { $('#calidad').value = efe.q; $('#volumen').value = son.vol; $('#sens').value = jug.sens; globalThis.kuwon = { r, cam, rob, jug, efe, paso, empezar, ir, comun, aire, son, lugares, vida, get esc() { return esc; }, get mundo() { return mundo; }, get his() { return his; }, get zona() { return zona; } };
   if (!P.has('manual')) { let a = performance.now(); r.setAnimationLoop(t => { const ms = t - a; a = t; if (document.body.classList.contains('pausa') || document.body.classList.contains('mapa') || viajando) return; vigilar(ms); paso(Math.min(.05, Math.max(0, ms / 1000))); }); } }).catch(e => { console.error(e); $('#carga').textContent = 'No se pudo cargar. Recarga la página.'; });
