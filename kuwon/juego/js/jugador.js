@@ -16,7 +16,7 @@ export class Jugador {
   get estrecho() { return !!this.m.arrastra; }
 
   // ---------- pelea
-  golpe(n) {
+  golpe(n) { if (this.vehiculo) return;
     if (!this.libre) return; if (this.carga) { if (n === 'punetazo') this.lanzar(); return; } if (this.apunta && this.arma === 'pistola') { if (n === 'punetazo') this.disparar(); return; }
     const a = this.accion; if (a) { if (n === 'punetazo' && COMBO[a.n] && a.dado) a.sigue = COMBO[a.n]; else if (n === 'patada' && a.dado) a.sigue = 'patada'; return; }
     if (this.estado !== 'suelo' || this.bloquea) return; if (this.agachado) { const e = this.al.sorprende?.(); if (!e) return; this.agachado = false; this.giro = this.meta = Math.atan2(e.x - this.pos.x, e.z - this.pos.z); n = 'silencioso'; }
@@ -43,12 +43,13 @@ export class Jugador {
   reparar() { if (this.ocupado || this.vida > .985 || !this.libre) return; if (!(this.grapas > 0)) { this.al.singrapas?.(); return; } this.grapas--; this.agachado = false; this.accion = { n: 'repara', t: 0, dado: true, gesto: true, dura: 2.2, al: () => { this.vida = Math.min(1, this.vida + .45); } }; this.rob.hacer('repara', { fundido: .3 }); this.rob.manos('arma', 'suelta'); this.al.repara?.(); }
 
   // ---------- cuerpo
-  agachar() { if (this.enTierra && this.v > 3.4 && !this.accion && !this.estrecho && !this.carga) { this.estado = 'desliza'; this.te = 0; this.vd = Math.min(8, this.v * 1.18); this.rob.hacer('desliza', { fundido: .14 }); this.al.aire?.('patada'); return; } if (this.enTierra && !this.accion) this.agachado = !this.agachado; }
+  agachar() { if (this.vehiculo) { this.vehiculo.boton?.('baja'); return; } if (this.enTierra && this.v > 3.4 && !this.accion && !this.estrecho && !this.carga) { this.estado = 'desliza'; this.te = 0; this.vd = Math.min(8, this.v * 1.18); this.rob.hacer('desliza', { fundido: .14 }); this.al.aire?.('patada'); return; } if (this.enTierra && !this.accion) this.agachado = !this.agachado; }
   saltar() {
+    if (this.vehiculo) { this.vehiculo.boton?.('sube'); return; }
     if (!this.libre || this.accion || this.estrecho || this.sinSalto) return; if (this.estado === 'nada' || this.estado === 'suelo') { if (!this.carga && this.#borde()) return; } if (this.estado === 'escala') { this.estado = 'aire'; this.vy = 2; this.v = 0; return; }
     if (this.estado === 'desliza') this.estado = 'suelo'; if (this.estado !== 'suelo') return; this.agachado = false; this.bloquea = false; this.vy = this.carga ? 4.2 : 5.7; this.estado = 'aire'; this.te = 0; this.yCae = this.pos.y; this.rob.hacer('aire', { fundido: .14 }); this.al.salta?.();
   }
-  rodar() { if (!this.libre || this.accion?.gesto || (this.accion && !this.accion.dado) || !this.enTierra || this.estrecho || this.carga) return; if (this.agua < .02) { this.al.sed?.(); return; } this.accion = null; this.bloquea = false; this.agachado = false; this.agua -= .008; if (this.quiere) this.giro = this.meta; this.estado = 'rueda'; this.te = 0; this.inmune = Math.max(this.inmune, .5); this.rob.hacer('rueda', { fundido: .08 }); this.al.rueda?.(); }
+  rodar() { if (this.vehiculo) return; if (!this.libre || this.accion?.gesto || (this.accion && !this.accion.dado) || !this.enTierra || this.estrecho || this.carga) return; if (this.agua < .02) { this.al.sed?.(); return; } this.accion = null; this.bloquea = false; this.agachado = false; this.agua -= .008; if (this.quiere) this.giro = this.meta; this.estado = 'rueda'; this.te = 0; this.inmune = Math.max(this.inmune, .5); this.rob.hacer('rueda', { fundido: .08 }); this.al.rueda?.(); }
   /** Busca un borde de donde agarrarse justo enfrente. */
   #borde(max = 2.35, min = .62) {
     if (!this.m.z) return false; const s = Math.sin(this.giro), c = Math.cos(this.giro), y0 = this.pos.y; for (const d of [.45, .7]) { const x = this.pos.x + s * d, z = this.pos.z + c * d, h = this.m.altura(x, z, y0 + max - .55), a = h - y0; if (a < min || a > max) continue; const h2 = this.m.altura(x + s * .4, z + c * .4, y0 + max - .55); if (Math.abs(h2 - h) > .35) continue; const q = ARRIBA.set(x + s * .25, h + 1.3, z + c * .25); if (!this.m.libre(q) || (this.m.z.agua !== undefined && h < this.m.z.agua - .4)) continue;

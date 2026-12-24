@@ -10,6 +10,7 @@ export class Companero {
   mira(x, z) { this.vista = [x, z]; }
   aqui(dist = 3) { const J = this.t.jug, m = this.t.mundo, P = new Vector3(J.pos.x - Math.sin(J.yaw) * dist, J.pos.y, J.pos.z - Math.cos(J.yaw) * dist); m.resolver(P, .32); let h = m.altura(P.x, P.z, J.pos.y + .3); if (Math.abs(h - J.pos.y) > 1) { P.x = J.pos.x; P.z = J.pos.z; h = J.pos.y; } this.e.x = P.x; this.e.z = P.z; this.e.y = h; this.rastro = []; }
   actualizar(dt) {
+    if (this.montado) return;
     const { t, e } = this, J = t.jug, p = J.pos, D = Math.hypot(p.x - e.x, p.z - e.z), R = this.rastro; if (this.modo === 'va') { const [x, z, a] = this.meta; if (t.lleva(e, x, z, dt, a) || (this.meta[3] -= dt) < 0) { this.modo = 'espera'; this.clip = 'quieto'; const f = this.fin; this.fin = null; f?.(); } return; }
     if (this.modo === 'espera') { e.v = 0; t.clip(e, this.clip, .5); const m = this.vista || [p.x, p.z]; if (this.clip !== 'piso' && this.clip !== 'sentado') e.yaw += ang(e.yaw, Math.atan2(m[0] - e.x, m[1] - e.z)) * (1 - Math.exp(-dt * 3)); return; }
     const f = t.foco; if (f && f !== e && (t.dicho || t.menu) && J.v < .4 && D < 9) { // se hace a un lado para dejar ver la platica
