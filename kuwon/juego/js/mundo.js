@@ -102,7 +102,26 @@ export class Mundo {
 
   /** Golpe sobre los robots colgados: los hace oscilar como pendulos. */
   empujar(x, z, dx, dz, f, radio) { let n = 0; for (const c of this.colgados) { const d = Math.hypot(c.x - x, c.z - z); if (d < radio) { c.vx += dx * f * (1 - d / radio * .6); c.vz += dz * f * (1 - d / radio * .6); n++; } } return n; }
-  abrir() { this.abriendo = true; this.cielo.visible = true; if (this.luzP) this.luzP.visible = false; }
+  /** Afuera: la terraza de Blender y la ciudad en 144 grados. Se carga la primera vez que alguien sale. */
+  async mirador(base = 'modelos/') {
+    if (this.afuera) return; this.afuera = new THREE.Group(); const [g, tx] = await Promise.all([new GLTFLoader().loadAsync(base + 'mirador.glb'), new THREE.TextureLoader().loadAsync('fotos/ciudad_360.webp')]);
+    g.scene.traverse(o => { if (!o.isMesh) return; const q = o.geometry; if (q.attributes.color) { q.setAttribute('oc', q.attributes.color); q.deleteAttribute('color'); } const m = new THREE.Mesh(q, this.mats[o.material.name.split('.')[0]]); m.receiveShadow = true; this.afuera.add(m); });
+    tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 8; tx.wrapS = THREE.MirroredRepeatWrapping;
+    const c = new THREE.Mesh(new THREE.CylinderGeometry(46, 46, 96, 72, 1, true, -2, 4), new THREE.ShaderMaterial({ side: THREE.BackSide, uniforms: { k: comun.uPuerta, foto: { value: tx } }, vertexShader: 'varying vec3 q;void main(){q=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: `varying vec3 q; uniform float k; uniform sampler2D foto;
+      void main(){ float a=atan(-q.x,q.z), y=q.y/46.; vec2 u=vec2(a/2.51327+.5, clamp(y/1.2017+.5,.004,.996)); vec3 c=texture2D(foto,u).rgb; c=pow(c,vec3(1.22))*1.12; float alto=smoothstep(.0,.5,y), ds=length(vec2(a+.30,(y-.16)*1.2));
+        c*=mix(vec3(1.55,1.16,.88),vec3(1.30,1.20,1.18),alto); c+=vec3(1.,.55,.24)*(.34/(1.+ds*ds*26.)); c+=vec3(.9,.52,.28)*.07*smoothstep(.25,-.2,y); gl_FragColor=vec4(c*k,1.); }` })); c.position.set(0, 2.2, 29); c.frustumCulled = false; this.afuera.add(c); this.afuera.visible = false; this.grupo.add(this.afuera);
+  }
+  /** Los ojos de los robots dormidos: fn(robot, i) = brillo de 0 a 1. null los apaga. */
+  ojos(fn) {
+    const L = this.dormido.filter(m => /^(ojo|halo)$/.test(m.userData.nm || m.material.name)); for (const m of L) { m.userData.nm ||= m.material.name; if (!fn) { if (m.userData.viejo) { m.material.dispose(); m.material = m.userData.viejo; m.userData.viejo = null; } continue; } if (!m.userData.viejo) { m.userData.viejo = m.material; m.material = new THREE.MeshBasicMaterial({ color: 0xffffff }); }
+      const g = m.userData.nm === 'ojo' ? 1.5 : .8, c = new THREE.Color(); this.colgados.forEach((q, i) => { const v = fn(q, i) * g; m.setColorAt(i, c.setRGB(.006 + 3.4 * v, .005 + 1.25 * v, .004 + .09 * v)); }); m.instanceColor.needsUpdate = true; }
+  }
+  /** La puerta como al principio. */
+  cierra() {
+    this.abriendo = false; this.abierta = 0; comun.uPuerta.value = 0; this.cielo.visible = false; if (this.afuera) this.afuera.visible = false; if (this.luzP) this.luzP.visible = true;
+    for (const h of this.hojas) { h.base.forEach((b, i) => h.im.setMatrixAt(i, b)); h.im.instanceMatrix.needsUpdate = true; } for (const o of this.grupo.children) if (o.name === 'puerta_ojo') { o.position.y = 0; o.position.z = 0; }
+  }
+  abrir() { this.abriendo = true; if (this.afuera?.children.length) this.afuera.visible = true; else this.cielo.visible = true; if (this.luzP) this.luzP.visible = false; }
 
   #m = new THREE.Matrix4(); #r = new THREE.Matrix4(); #t = new THREE.Matrix4(); #e = new THREE.Euler();
   actualizar(dt, t) {

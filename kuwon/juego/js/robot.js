@@ -46,7 +46,7 @@ class Robot {
     const n = o.material.name, u = this.u;
     if (n === 'ojo') {
       o.geometry.computeBoundingBox(); const b = o.geometry.boundingBox; o.castShadow = false;
-      const m = o.material = new THREE.MeshBasicMaterial({ color: 0xffffff }); const cy = (b.min.y + b.max.y) / 2, h = (b.max.y - b.min.y) / 2;
+      const m = o.material = new THREE.MeshBasicMaterial({ color: 0xffffff, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -900 }); const cy = (b.min.y + b.max.y) / 2, h = (b.max.y - b.min.y) / 2;
       m.onBeforeCompile = s => { Object.assign(s.uniforms, { uA: u.abre, uI: u.incl, uC: u.corte, uB: u.brillo });
         s.vertexShader = 'varying vec3 vO;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvO=position;');
         s.fragmentShader = `varying vec3 vO;uniform float uA,uI,uC,uB;\n` + s.fragmentShader.replace('#include <color_fragment>', `
@@ -105,7 +105,7 @@ class Robot {
   sentir(e) { this.metaOjos = OJOS[e]; }
 
   actualizar(dt, ritmo = 1) {
-    this.t += dt; this.tc += dt * ritmo; const c = this.clips[this.actual]; this.#muestra(this.actual, this.tc, this.pose);
+    this.t += dt; this.tc += dt * ritmo; if (this.fijo != null) this.tc = this.fijo; const c = this.clips[this.actual]; this.#muestra(this.actual, this.tc, this.pose);
     if (this.mezcla < 1) { this.mezcla = Math.min(1, this.mezcla + dt / this.durMezcla); const k = suave(this.mezcla); for (const j of this.orden) this.pose.q[j].slerpQuaternions(this.previa.q[j], qa.copy(this.pose.q[j]), k); this.pose.r.lerpVectors(this.previa.r, v3.copy(this.pose.r), k); }
     if (!c.ciclo && !c.queda && this.tc >= c.dur && this.alTerminar) { const f = this.alTerminar; this.alTerminar = null; f(); }
     this.pc += ((this.capaM || 0) - this.pc) * (1 - Math.exp(-dt * 11)); if (this.pc > .01 && this.capaN) { this.#muestra(this.capaN, 0, this.tmp); for (const j of ALTO) this.pose.q[j].slerp(this.tmp.q[j], this.pc); }

@@ -81,6 +81,35 @@ accion('empujar', [(0, dict(b=72, a=6, c=34, cab=10, pec=8))], 2, queda=True)
 accion('pistola', [(0, dict(bD=88, aD=-4, cD=6, bI=76, aI=-22, cI=26, gI=20, tor=6, mira=-4))], 2, queda=True)
 accion('monta', [(0, dict(z=-.30, m=74, ma=26, r=84, cab=10, esp=6, b=44, a=10, c=34)), (12, dict(z=-.27, cab=13))], 24, ik=False, ciclo=True)
 accion('maneja', [(0, dict(z=-.43, m=84, ma=8, r=70, cab=-4, esp=4, b=56, a=8, c=34)), (20, dict(pec=2))], 40, ik=False, ciclo=True)
+# ------------------------------------------------------------ la caminata: 16 cuadros por pulso
+_a = src[src.index('def andar('):]; _a = _a[:_a.index("fps=round(n/T_, 3)")]+_a[_a.index("fps=round(n/T_, 3)"):].split('\n')[0]
+exec(_a.replace('def andar(', 'def pasarela(').replace('.022*np.cos', '.050*np.cos').replace('RY(-D(3)*', 'RY(-D(9)*').replace("RX(D(incl)+D(1.2)*np.cos(2*w*p))", "RY(D(6)*np.cos(w*(p-duty/2)))@RX(D(incl)+D(3)*np.cos(2*w*p))").replace("D(1)*np.sin(2*w*p)", "D(5)*np.sin(2*w*p+.6)").replace("s*D(11 if incl < 30 else 20)", "s*D(17)"))
+pasarela('actitud', 1.112, .79, .62, .100, .040, .022, -2, D(33), D(30), D(9), .5, n=64)
+Q = 16; hip = dict(bI=-20, aI=46, cI=74, gI=-72)
+accion('giro', [(0, dict(z=-.09, tor=-24, b=30, a=28, c=80, pIx=.20, pDx=.20)), (5, dict(z=-.02, tor=18, b=34, a=4, c=112, pIx=.03, pIc=22, pDx=.02, pDz=.13, pDc=30)), (24, dict(z=-.01, tor=10, a=2, c=116)), (32, dict(z=-.10, tor=0, b=8, a=38, c=30, pIx=.20, pIc=0, pDx=.20, pDz=0, pDc=0, cabz=8))], 33, queda=True)
+accion('baile', [
+  (0, dict(z=-.06, x=0, b=26, a=20, c=78, tor=0, pc=0, pIx=.13, pDx=.13)),
+  (Q//2, dict(z=-.02, x=.05, pIz=.09, pIx=.27, pIc=14, tor=-10)),
+  (Q, dict(z=-.10, x=.14, pIz=0, pIx=.38, pIc=0, lad=7, tor=20, bI=8, bD=46, aI=34, aD=8, mira=14)),
+  (Q*3//2, dict(z=-.03, x=.22, pDz=.08, pDx=-.02, pDc=24)),
+  (Q*2, dict(z=-.07, x=.27, pDz=0, pDx=-.12, pDc=30, lad=-7, tor=-18, b=30, a=46, c=58, mira=-10)),
+  (Q*5//2, dict(z=-.02, x=.18, pDz=.08, pDx=.04, pDc=16)),
+  (Q*3, dict(z=-.10, x=.06, pDz=0, pDx=.16, pDc=0, lad=-7, tor=-20, bI=46, bD=8, aI=8, aD=34, c=78, mira=-14)),
+  (Q*7//2, dict(z=-.03, x=0, pIz=.08, pIx=.22, pIc=24)),
+  (Q*4, dict(z=-.07, x=-.02, pIz=0, pIx=.13, pIc=28, lad=7, tor=16, b=30, a=46, c=58, mira=10)),
+  (Q*9//2, dict(z=-.12, x=0, pIc=0, pIx=.20, pDx=.20, tor=22, lad=0, bD=52, aD=-12, cD=48, **hip, mira=8, cabz=10)),
+  (Q*5, dict(z=-.03, x=-.05, pIc=26, lad=-9, tor=-22, bD=152, aD=34, cD=6, mira=-26, cabz=-10)),
+  (Q*11//2, dict(z=-.12, x=0, pIc=0, lad=0, tor=22, bD=52, aD=-12, cD=48, mira=8, cabz=10)),
+  (Q*6, dict(z=-.03, x=-.05, pIc=26, lad=-9, tor=-22, bD=152, aD=34, cD=6, mira=-26, cabz=-10)),
+  (Q*13//2, dict(z=-.14, x=0, pIc=0, lad=5, tor=14, b=58, a=14, c=96, g=20, mira=0, cabz=6)),
+  (Q*7, dict(z=-.08, lad=-6, tor=-16, bI=72, bD=44)),
+  (Q*15//2, dict(z=-.14, lad=6, tor=16, bI=44, bD=72, g=0)),
+], Q*8, ciclo=True)
+remate = dict(z=-.10, x=-.06, pIx=.27, pIy=-.06, pIc=30, pDx=.24, lad=-10, tor=-24, bD=160, aD=30, cD=3, mira=-24, cabz=-14, cue=-4, **hip)
+accion('remate', [(0, dict(z=-.15, tor=22, bD=50, aD=-12, cD=52, pIx=.2, pDx=.2, **hip)), (9, remate), (16, {**remate, 'z': -.085})], 17, queda=True)
+fin_ = {**remate, 'z': -.085}
+accion('pillado', [(0, fin_), (34, fin_), (40, dict(mira=-6, cabz=4, cue=6)), (58, dict(mira=-6, cabz=4)), (84, dict(mira=62, tor=-6)), (112, dict(mira=62)), (128, dict(mira=0, cabz=2)), (150, dict(z=-.05, tor=0, lad=-2, bD=96, aD=30, cD=96, gD=26, pIc=4, bI=2, aI=12, cI=22, gI=0, x=0)), (178, dict(z=-.03, bD=30, aD=12, cD=70, gD=8, cabz=12, cue=10, pIc=0)), (200, dict(bD=6, cD=20))], 201, queda=True)
+
 V.update(C); json.dump(V, open('movimientos.json', 'w'), separators=(',', ':'))
 def mundo_(c):
     G = {j: amat(q) for j, q in c['giros'].items()}; R = np.array(c['raiz']); W, GG = {'cadera': R+P0['cadera']}, {'cadera': G['cadera']}

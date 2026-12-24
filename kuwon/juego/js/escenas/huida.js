@@ -14,6 +14,7 @@ const ALERTA = [[[0, -2, .6], [0, 9, .6]], [[6, 5, .5], [6, 19.5, 1.2]], [[-6, 2
 const SEGURO = [[6.2, -13.4, -.5], [6.1, -1.2, 0], [-6.2, 8.2, .3], [-5.7, 10.9, 0]];
 
 /** Haz de luz: un cono que sale del ojo y termina justo en el piso, con su mancha. Solo dos mallas. */
+import { CineCaminata } from './caminata_cine.js';
 class Haz {
   constructor(esc) {
     const n = 40, p = [], ix = []; for (let i = 0; i <= n; i++) { const a = i / n * Math.PI * 2; p.push(Math.cos(a), 0, Math.sin(a), Math.cos(a), 1, Math.sin(a)); if (i < n) ix.push(i * 2, i * 2 + 1, i * 2 + 3, i * 2, i * 2 + 3, i * 2 + 2); }
@@ -30,13 +31,20 @@ const AZUL = new THREE.Color(.35, .62, 1), AMBAR = new THREE.Color(1.3, .62, .14
 export default class Huida {
   constructor(t) { this.t = t; this.t0 = 0; this.g = []; this.sirena = []; this.nota = 0; this.susto = 0; this.paso = 0; }
   async entrar() {
-    const t = this.t, J = t.jug, m = t.mundo, d = t.datos; await t.traer('rastreador', 'oficial'); J.libre = false; J.auto = false; J.agua = Math.max(J.agua, .5);
+    const t = this.t, J = t.jug, m = t.mundo, d = t.datos; await Promise.all([t.traer('rastreador', 'oficial'), m.mirador()]); J.libre = false; J.auto = false; J.agua = Math.max(J.agua, .5);
+    if (!d.huida && !d.caminata) { this.caminata().catch(e => console.error(e)); return; }
+    this.empieza(); }
+  empieza() {
+    const t = this.t, J = t.jug, m = t.mundo, d = t.datos; this.va = true;
     // los recuerdos ya son suyos; estorba el limpiador que patrulla el centro
     this.empujar = m.empujar; m.empujar = (x, z, dx, dz, f, r) => (r === 1.35 ? this.golpe(x, z) : 0) + this.empujar.call(m, x, z, dx, dz, f, r);
     this.ojo = this.#medidor(); this.brillo = this.#brillo(); this.fase = d.huida || 0;
     if (this.fase === 0) { if (t.efe.mF.uniforms.negro.value > .3 || !J.rob.actual) { J.mudar(m, 0, -5, 0); t.fundir('negro', 0, 1.6); } else t.efe.mF.uniforms.negro.value = 0; this.#despertar(); }
     else { this.nom = d.identidad?.nombre || YO[0].nombre; this.#policia(); this.#seguro(this.fase === 2 ? 3 : 0); t.efe.mF.uniforms.negro.value = 1; t.fundir('negro', 0, 1.6); if (this.fase === 2) { m.abrir(); this.#alerta(); } J.libre = true; this.#meta(); this.vigila = true; }
   }
+  /** Antes de esconderse, cree que ya es libre: sale caminando, baila y lo cachan. */
+  async caminata() { const { t } = this, U = t.efe.mF.uniforms; this.cine = new CineCaminata(t, Haz); t.objetivo(''); t.fundir('negro', 0, 1.6); await this.cine.lista; if (this.adios) return; t.apunta({ caminata: true }); this.cine.fin(); this.cine = null; if (t.soloCine) { t.soloCine(); return; } U.negro.value = 1; this.bailo = true; this.empieza(); }
+  saltar() { this.cine?.saltar(); }
   get meta_() { return this.fase === 2 ? [0, 27] : null; }
   #meta() { this.t.objetivo(this.fase === 2 ? 'Escapa por la puerta de luna' : 'Contesta el teléfono sin que te vean'); }
 
@@ -44,9 +52,9 @@ export default class Huida {
   async #despertar() {
     const t = this.t, J = t.jug, S = 'Sistema'; J.v = 0; J.rob.sentir('sorpresa'); J.humor = 'sorpresa'; t.ui.objetivo('');
     this.sirena = [[0, -8], [0, 12]].map(([x, z], i) => { const h = new Haz(t.esc); h.u.c.value.copy(ROJO); return { h, x, z, f: i * 2.4 }; }); this.#alarma();
-    t.decir('Aviso. Una unidad acaba de decir su nombre.', 3.8, S, () => t.son.habla('robot', 0, 40)); t.decir('Las unidades no tienen nombre.', 3.2, S, () => t.son.habla('robot', 0, 30)); t.decir('Ciberpolicía en camino.', 2.8, S, () => t.son.habla('robot', 0, 24));
+    if (this.bailo) t.decir('Corrí de regreso. La puerta se cerró detrás de mí.', 3.6); t.decir(this.bailo ? 'Aviso. Una unidad salió de la nave y… bailó.' : 'Aviso. Una unidad acaba de decir su nombre.', 3.8, S, () => t.son.habla('robot', 0, 40)); t.decir(this.bailo ? 'Las unidades no bailan.' : 'Las unidades no tienen nombre.', 3.2, S, () => t.son.habla('robot', 0, 30)); t.decir(this.bailo ? 'Ciberpolicía, revisen adentro.' : 'Ciberpolicía en camino.', 2.8, S, () => t.son.habla('robot', 0, 24));
     t.decir('Buscan a una máquina que despertó.', 3); t.decir('Entonces voy a parecer otra cosa.', 3); t.decir('Guardo pedazos de miles de personas. Puedo coser una.', 3.8);
-    await t.espera(20.2); const i = await t.elegir('¿Quién voy a ser?', YO), y = YO[i]; this.nom = y.nombre; t.apunta({ identidad: { nombre: y.nombre, oficio: y.oficio }, huida: 1 }); this.fase = 1; J.libre = false; J.rob.sentir('tranquilo'); J.humor = 'tranquilo';
+    await t.espera(this.bailo ? 24 : 20.2); const i = await t.elegir('¿Quién voy a ser?', YO), y = YO[i]; this.nom = y.nombre; t.apunta({ identidad: { nombre: y.nombre, oficio: y.oficio }, huida: 1 }); this.fase = 1; J.libre = false; J.rob.sentir('tranquilo'); J.humor = 'tranquilo';
     t.decir(`Me llamo ${y.nombre}. Trabajo de ${y.oficio}.`, 3.4); t.decir('Si lo digo muchas veces, a lo mejor me lo creo.', 3.4); await t.espera(6.4);
     await t.fundir('negro', 1, .9); this.#policia(); this.#seguro(0); J.agachado = true; await t.espera(.5); t.fundir('negro', 0, 1.4); for (const g of this.g) g.e.y = 9 + g.i; J.libre = true; this.#meta();
     t.decir('Revisen a todas. Una está fingiendo que duerme.', 3.8, 'Ciberpolicía', () => t.son.habla('robot', 4, 40)); t.decir('Un teléfono. Suena como en 2024.', 3.2, null, () => { this.vigila = true; }); t.decir('Agachado me ven menos. Y detrás de una columna, nada.', 4);
@@ -93,6 +101,7 @@ export default class Huida {
   #brillo() { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([TEL[0] + .06, TEL[1] + .02, TEL[2]], 3)); const o = new THREE.Points(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { k: { value: 0 } }, vertexShader: 'void main(){vec4 v=viewMatrix*vec4(position,1.);gl_Position=projectionMatrix*v;gl_PointSize=min(420.,900./-v.z);}', fragmentShader: 'uniform float k;void main(){float d=length(gl_PointCoord-.5)*2.;gl_FragColor=vec4(vec3(1.,.62,.26)*k*(pow(max(0.,1.-d),3.)*1.1+smoothstep(.05,.0,abs(d-.55))*.10),1.);}' })); o.frustumCulled = false; this.t.esc.add(o); return o; }
 
   actualizar(dt) {
+    if (this.cine) { this.cine.actualizar(dt); return; } if (!this.va) return;
     const t = this.t, J = t.jug; this.t0 += dt; for (const s of this.sirena) { const a = this.t0 * 1.9 + s.f; s.h.pon(new V(s.x, 8.4, s.z), s.x + Math.sin(a) * 4.5, s.z + Math.cos(a) * 4.5, 1.5, this.fase === 0 || !this.g.length ? .8 * Math.min(1, this.t0) : Math.max(0, s.h.u.k.value - dt * .25)); }
     // telefono: dos timbrazos y silencio; de lejos se oye menos
     if (this.fase === 1 && this.g.length && this.suena !== false) { this.ti = (this.ti ?? 1.5) - dt; const b = this.brillo.material.uniforms.k; if (this.ti <= 0) { this.ti = 3.4; const a = .11 / (1 + Math.hypot(J.pos.x - TEL[0], J.pos.z - TEL[2]) * .09); for (const q of [0, .55]) for (let i = 0; i < 7; i++) t.son.tono?.(q + i * .055, .06, i % 2 ? 1245 : 988, a, 'triangle', .8, .003); } const f = 3.4 - this.ti; b.value += ((f < .42 || (f > .55 && f < .97) ? 1.5 : .35) - b.value) * (1 - Math.exp(-dt * 18));
@@ -101,5 +110,5 @@ export default class Huida {
     if (this.vigila && this.fase === 1 && ve === 0 && this.nota < .05) { const p = J.pos; if ((this.punto || 0) < 1 && p.z > -3 && p.z < 3 && Math.abs(p.x) > 5.2) this.punto = 1, SEGURO[1][0] = 6.1 * Math.sign(p.x); else if (this.punto < 2 && p.z > 6.5 && p.x < -5.2) this.punto = 2; }
     if (this.fase === 2 && !this.sale) { const z = J.pos.z; t.efe.mF.uniforms.blanco.value = Math.min(1, Math.max(0, (z - 26.5) / 5)); if (z > 26) this.vigila = false; if (z > 31) { this.sale = true; J.libre = false; J.auto = true; t.calla(); t.objetivo(''); t.efe.mF.uniforms.blanco.value = 1; t.espera(.7).then(() => t.fundir('negro', 1, 1.6)).then(() => { J.auto = false; t.efe.mF.uniforms.blanco.value = 0; t.siguiente('camion'); }); } }
   }
-  salir() { const m = this.t.mundo, U = this.t.efe.mF.uniforms; if (this.empujar) delete m.empujar; for (const g of this.g) { g.h.soltar(); this.t.saca(g.e); } for (const s of this.sirena) s.h.soltar(); this.ojo?.remove(); if (this.brillo) { this.brillo.removeFromParent(); this.brillo.geometry.dispose(); this.brillo.material.dispose(); } U.recuerdo.value = 0; this.t.jug.auto = false; this.t.jug.humor = undefined; }
+  salir() { this.adios = true; this.cine?.fin(); const m = this.t.mundo, U = this.t.efe.mF.uniforms; if (this.empujar) delete m.empujar; for (const g of this.g) { g.h.soltar(); this.t.saca(g.e); } for (const s of this.sirena) s.h.soltar(); this.ojo?.remove(); if (this.brillo) { this.brillo.removeFromParent(); this.brillo.geometry.dispose(); this.brillo.material.dispose(); } U.recuerdo.value = 0; this.t.jug.auto = false; this.t.jug.humor = undefined; }
 }
