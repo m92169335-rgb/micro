@@ -1,0 +1,4 @@
+#!/bin/bash
+# Junta el juego en salida/kuwon (uso: armar_juego.sh carpeta_con_three_y_esbuild)
+set -e; cd "$(dirname "$0")"; mkdir -p salida/kuwon/js; NODE_PATH="$1/node_modules" "$1/node_modules/.bin/esbuild" js/main.js --bundle --format=esm --target=es2022 --outfile=salida/kuwon/js/main.js --log-level=warning
+sed 's#<script type="importmap">.*</script></head>#</head>#' index.html > salida/kuwon/index.html; cp -ru modelos salida/kuwon/; du -sh salida/kuwon

@@ -302,8 +302,9 @@ def tornillos(secs, jnt, lugares, r=.0036, mat='acero'):
 def ranuras(secs, jnt, ang, ts, ancho):
     for t in ts: shell('ranura', secs, jnt, 'tinta', a=(ang-ancho, ang+ancho), t=(t, t+.020), th=.002, rc=.004, inset=-.0006, bev=0, nu=16, nv=4)
 
-def construir():
-    bpy.ops.wm.read_factory_settings(use_empty=True); MATS.clear(); JOINTS.clear()
+def construir(limpiar=True):
+    if limpiar: bpy.ops.wm.read_factory_settings(use_empty=True); MATS.clear()
+    JOINTS.clear()
     materiales(); esqueleto(); cabeza(); torso(); tanque(); pelvis()
     for s, L in ((1, 'I'), (-1, 'D')): brazo(s, L); pierna(s, L)
     grieta(T, [(.13, -64), (.17, -56), (.215, -59), (.26, -48), (.31, -50), (.35, -40), (.40, -37)], 'pecho', (1, 3, 5))
