@@ -91,7 +91,13 @@ export class Mundo {
   }
   enAgua(x, z) { return this.altura(x, z) < -.3; }
   /** Empuja el punto fuera de los obstaculos. */
+  topa(p, r) { for (const c of this.circ) if (Math.hypot(p.x - c.x, p.z - c.z) < c.r + r - .02) return true; for (const [a, b, c, d] of this.cajas) if (p.x > a - r + .02 && p.x < b + r - .02 && p.z > c - r + .02 && p.z < d + r - .02) return true; return false; }
   resolver(p, r) {
+    this.#empuja(p, r); if (!this.topa(p, r)) return p;
+    // atrapado entre dos cosas: el hueco libre mas cercano
+    const x = p.x, z = p.z; for (let R = .2; R < 2.4; R += .2) for (let i = 0; i < 16; i++) { p.x = x + Math.cos(i * .3927) * R; p.z = z + Math.sin(i * .3927) * R; this.#empuja(p, r); if (!this.topa(p, r) && Math.hypot(p.x - x, p.z - z) < R + .6) return p; } p.x = x; p.z = z; return p;
+  }
+  #empuja(p, r) {
     for (let v = 0; v < 8; v++) {
       for (const c of this.circ) { const dx = p.x - c.x, dz = p.z - c.z, d = Math.hypot(dx, dz), m = c.r + r; if (d < m && d > 1e-4) { p.x = c.x + dx / d * m; p.z = c.z + dz / d * m; } }
       for (const [a, b, c, d] of this.cajas) if (p.x > a - r && p.x < b + r && p.z > c - r && p.z < d + r) { const o = [p.x - a + r, b + r - p.x, p.z - c + r, d + r - p.z], i = o.indexOf(Math.min(...o)); if (i === 0) p.x = a - r; else if (i === 1) p.x = b + r; else if (i === 2) p.z = c - r; else p.z = d + r; }

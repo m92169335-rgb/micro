@@ -27,7 +27,7 @@ export class Trama {
   async entrar(id) { this.soltar(); const c = CAPITULOS.find(q => q.id === id); this.cap = id; if (!c?.modulo) return false; const { default: Escena } = await c.modulo(), e = new Escena(this); await e.entrar(); this.escena = e; return true; }
   /** Termina la escena y pasa a la siguiente. Los fundidos los deja la escena como quiera: el capitulo nuevo decide como abrir. */
   siguiente(id) { if (this.saliendo) return; this.saliendo = true; this.irCapitulo(id); }
-  soltar() { this.escena?.salir?.(); this.escena = null; this.cap = null; this.saliendo = false; this.cola = []; this.dicho = null; this.puntos = []; this.relojes = []; this.fun = null; this.camara = null; this.menu = null; this.cerca = null; $('#elige')?.classList.remove('ver'); this.lineas?.classList.remove('ver'); }
+  soltar() { this.escena?.salir?.(); this.escena = null; this.cap = null; this.saliendo = false; this.cola = []; this.dicho = null; this.puntos = []; this.relojes = []; this.fun = null; this.camara = null; this.foco = null; this.pl = null; this.menu = null; this.cerca = null; $('#elige')?.classList.remove('ver'); this.lineas?.classList.remove('ver'); }
 
   // ---------- palabras
   /** Encola un subtitulo. Quien habla es opcional: decir('Hola', 3, 'Voz del telefono'). fn se llama cuando aparece. */
@@ -57,6 +57,12 @@ export class Trama {
   punto(o) { this.puntos.push(o); return o; }
   quita(o) { const i = this.puntos.indexOf(o); if (i >= 0) this.puntos.splice(i, 1); }
   usar() { if (this.menu) { this.menu.t >= .25 && this.menu.ok(this.menu.i); return true; } const o = this.cerca; if (!o) return !!this.escena?.usar?.(); if (o.una) this.quita(o); this.cerca = null; this.ui.aviso(''); o.fn(o); return true; }
+  /** Plano de conversacion: Claude y quien le habla, de lado, mientras nadie camine. Regresa false si toca la camara normal. */
+  plano(cam, dt) {
+    const J = this.jug, p = J.pos, e = this.foco, D = e && Math.hypot(e.x - p.x, e.z - p.z), va = e && (this.dicho || this.menu) && J.v < .4 && D < Math.max(6, (e.r || 0) * 5) && this.vida.l.includes(e); if (e && D > 9) this.foco = null; if (!va) { if (!this.pl) return false; if ((this.pl.sale = (this.pl.sale || 0) + dt) > .5) { this.pl = null; return false; } cam.position.lerp(J.camP, 1 - Math.exp(-dt * 7)); this.pl.m.lerp(J.mira, 1 - Math.exp(-dt * 7)); cam.lookAt(this.pl.m); return true; }
+    if (!this.pl || this.pl.e !== e) { const H = Math.max(1.5, Math.min(3.4, (e.s.alto || 1.7) * (e.esc || 1) * .86)), a = Math.atan2(e.x - p.x, e.z - p.z), B = []; for (const l of [1, -1]) for (const g of [1.12, .7, 1.5]) for (const L of [2.7 + (e.r || 0) * 1.6, 1.9]) { const w = a + Math.PI + l * g, q = new THREE.Vector3((p.x * .45 + e.x * .55) + Math.sin(w) * (L + D * .35), Math.max(p.y, e.y) + 1.55 + (H - 1.5) * .3, (p.z * .45 + e.z * .55) + Math.cos(w) * (L + D * .35)), m = new THREE.Vector3(p.x * .42 + e.x * .58, (p.y + e.y) / 2 + 1.12 + (H - 1.5) * .5, p.z * .42 + e.z * .58); let ok = true; const s = new THREE.Vector3(); for (let k = 0; k <= 1; k += .06) if (!this.mundo.libre(s.copy(m).lerp(q, k))) { ok = false; break; } if (ok && !this.vida.l.some(o => o !== e && Math.hypot(o.x - q.x, o.z - q.z) < .9)) B.push([g === 1.12 ? 0 : 1, q, m]); } if (!B.length) return false; B.sort((x, y) => x[0] - y[0]); const [, q, m] = B[0]; this.pl = { e, q, m0: m, m: J.mira.clone() }; }
+    const k = cam.position.distanceTo(this.pl.q) > 9 ? 1 : 1 - Math.exp(-dt * 3.6); this.pl.sale = 0; cam.position.lerp(this.pl.q, k); this.pl.m.lerp(this.pl.m0, k); cam.lookAt(this.pl.m); return true;
+  }
   // ---------- personajes de la historia (los dibuja Vida)
   /** Carga especies que aun no estan en el mundo. */
   traer(...ks) { return this.vida.traer(ks); }

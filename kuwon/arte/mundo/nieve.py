@@ -1,6 +1,6 @@
 """EL PASO BLANCO: la montana que esconde la Megaprision. Aqui el humano ve el cielo por primera vez en 200 anos."""
 from kit import *
-Z = Zona('nieve', 900, 448, 41, agua=-60, hora=4.9, nacer=[0, -250, 0], sondaSuelo=True, limite=420, verLejos=520, suelo=dict(base='tierra', camino='nieve', cultivo='tierra', roca='roca', orilla='nieve', cima='nieve', nieve=-200, faldas=.70, pend=.5), cielo='claro', clima='nieve', niebla=[.0007, .010], nube=.12, brillo=1.1)
+Z = Zona('nieve', 900, 448, 41, agua=-60, hora=4.9, nacer=[0, -250, 0], sondaSuelo=True, limite=420, verLejos=520, suelo=dict(base='tierra', camino='nieve', cultivo='tierra', roca='roca', orilla='nieve', cima='nieve', nieve=-200, faldas=.56, pend=.6, tinteR='a4c4f2'), cielo='claro', clima='nieve', niebla=[.0007, .010], nube=.12, brillo=1.1)
 R, ru = Z.R, Z.ru; VIA = curva([(0, -258), (6, -200), (-30, -140), (20, -80), (62, -20), (30, 50), (-24, 110), (-10, 190), (0, 270), (0, 400)], 10)
 def f(X, Y):
     d, q = camino(X, Y, VIA); n = ru.fbm(X/70, Y/70, 5); piso = 62-q*46+2.2*ru.fbm(X/24, Y/24, 3); alto = 58+90*monte(ru, X/420+2, Y/420+5)+18*n; k = suave(9, 78, d+10*n); H = piso*(1-k)+(piso+alto)*k

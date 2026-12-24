@@ -12,10 +12,10 @@ export default class Jornada {
   async charla(...l) { for (const [q, x] of l) await (q === 0 ? this.yo(x) : this.di(x, q === 1 ? this.N : q)); }
   hasta(f, meta) { this.meta_ = meta; return new Promise(fin => { this.esp = { f, fin }; }); }
   llega(x, z, r = 12) { const p = this.t.jug.pos; return this.hasta(() => Math.hypot(p.x - x, p.z - z) < r, [x, z]); }
-  toca(x, z, texto, r = 2.4) { const J = this.t.jug; return new Promise(f => this.t.punto({ x, z, r, atras: true, una: true, texto, fn: () => { J.meta = Math.atan2(x - J.pos.x, z - J.pos.z); f(); } })); }
+  toca(x, z, texto, r = 2.4) { const J = this.t.jug; return new Promise(f => this.t.punto({ x, z, r, atras: true, una: true, texto, fn: () => { this.t.foco = this.t.vida.l.find(e => e.rol === 'actor' && e !== this.h?.e && Math.hypot(e.x - x, e.z - z) < .8) || null; J.meta = Math.atan2(x - J.pos.x, z - J.pos.z); f(); } })); }
   /** Un lugar libre cerca de (x,z), sin quedar dentro de una pared. */
   hueco(x, z, r = .45) { const J = this.t.jug, p = J.pos.clone(); p.set(x, this.t.mundo.altura(x, z, J.pos.y + 6) + .1, z); this.t.mundo.resolver(p, r); return [p.x, p.z, this.t.mundo.altura(p.x, p.z, p.y + 1)]; }
-  pon(k, x, z, mira, clip = 'quieto', ex = {}) { const [a, b, y] = this.hueco(x, z), e = this.t.actor(k, a, y, b, mira ? Math.atan2(mira[0] - a, mira[1] - b) : 0, { r: .4, ...ex }); this.clip(e, clip); return e; }
+  pon(k, x, z, mira, clip = 'quieto', ex = {}) { const [a, b, y] = this.hueco(x, z), V_ = this.t.vida, _l = V_.l.filter(o => ['pasea', 'platica', 'fijo'].includes(o.rol) && Math.hypot(o.x - a, o.z - b) < 3.2).forEach(o => V_.saca(o)), e = this.t.actor(k, a, y, b, mira ? Math.atan2(mira[0] - a, mira[1] - b) : 0, { r: .4, ...ex }); this.clip(e, clip); return e; }
   clip(e, n) { this.t.clip(e, e.s?.clips?.[n] ? n : 'quieto', .4); }
   enemigo(k, x, z, o = {}) { const [a, b, y] = this.hueco(x, z); return this.t.peligro.pon(k, a, y, b, o.yaw || 0, o); }
   seguro() { const p = this.t.jug.pos; this.t.peligro.punto = [p.x, p.z, p.y + .4]; }
