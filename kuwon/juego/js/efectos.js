@@ -55,7 +55,7 @@ gl_FragColor=vec4(c*s.a*exp(-.0030*min(z,60.))+s.rgb,1.);
     this.uP = uP; this.cuad = new FullScreenQuad(); this.t = 0;
   }
   /** Cambia entre la fabrica (luz cerrada) y los mundos abiertos. */
-  modo(ext, esc) { this.esc = esc; this.mN = this.Ns[+ext]; this.mC = this.Cs[+ext]; this.nivel = 0; this.refleja = true; this.mF.uniforms.toneMappingExposure.value = 2.35; }
+  modo(ext, esc) { this.esc = esc; this.mN = this.Ns[+ext]; this.mC = this.Cs[+ext]; this.nivel = 0; this.refleja = true; this.mF.uniforms.toneMappingExposure.value = 2.35; this.umb ??= this.bloom.threshold; this.bloom.threshold = this.umb; this.bloom.strength = ext ? .13 : .20; }
   medida(w, h, dpr) { const c = CALIDAD[this.q], k = Math.min(dpr, 1.5) * c.esc, W = Math.max(8, Math.round(w * k)), H = Math.max(8, Math.round(h * k)), n = (a) => [Math.max(4, W >> a), Math.max(4, H >> a)]; this.r.setPixelRatio(1); this.r.setSize(W, H, false); this.A.setSize(W, H); this.B.setSize(W, H); this.N.setSize(...n(1)); this.R.setSize(Math.max(4, Math.round(W * c.ref)), Math.max(4, Math.round(H * c.ref))); this.bloom.setSize(W, H); for (const m of this.Ns) { m.uniforms.px.value.set(2 / W, 2 / H); if (m.defines.PASOS !== c.pasos) { m.defines.PASOS = c.pasos; m.defines.NAO = c.ao; m.needsUpdate = true; } } for (const m of this.Cs) m.uniforms.pn.value.set(2 / W, 2 / H); this.cam.aspect = w / h; this.cam.updateProjectionMatrix(); }
   calidad(q) { this.q = q; }
   #pase(m, t) { this.cuad.material = m; this.r.setRenderTarget(t); this.cuad.render(this.r); }
