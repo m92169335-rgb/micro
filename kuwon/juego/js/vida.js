@@ -43,7 +43,7 @@ const ANDA = {
   sup_b: ['caminar', 'lento'],
 };
 const cache = new Map();
-const q = new THREE.Quaternion();
+const giro = new THREE.Quaternion();
 const v1 = new THREE.Vector3();
 const esf = new THREE.Sphere();
 export class Vida {
@@ -62,28 +62,28 @@ export class Vida {
   async entrar(id, esc, mundo, jug, ext) {
     this.soltar();
     const turno = ++this.turno;
-    const M = MUNDOS[id];
+    const ficha = MUNDOS[id];
     this.id = id;
     this.w = mundo;
     this.jug = jug;
     this.ext = ext;
-    this.M = M;
+    this.M = ficha;
     this.esc = esc;
-    if (!M) {
+    if (!ficha) {
       return;
     }
     this.z = ext ? mundo.z : null;
     const pedidos = new Set();
     this.plan = [];
     this.k = null;
-    M.escenas?.(this.#director(pedidos));
-    for (const [k] of [...(M.gente || []), ...(M.barrio || []).flatMap(b => b.gente)]) {
+    ficha.escenas?.(this.#director(pedidos));
+    for (const [k] of [...(ficha.gente || []), ...(ficha.barrio || []).flatMap(b => b.gente)]) {
       pedidos.add(k);
     }
-    if (M.aves) {
+    if (ficha.aves) {
       pedidos.add('ave');
     }
-    if (M.faroles) {
+    if (ficha.faroles) {
       pedidos.add('farolero');
     }
     await Promise.all(
@@ -106,13 +106,13 @@ export class Vida {
     }
     this.g = new THREE.Group();
     for (const s of this.esp.values()) {
-      const o = s.vestir(ext);
+      const cuerpo = s.vestir(ext);
       if (ext) {
-        o.forEach((q, i) => {
+        cuerpo.forEach((q, i) => {
           q.userData.d = i ? 40 : 6;
         });
       }
-      this.g.add(...o);
+      this.g.add(...cuerpo);
     }
     this.g.add(this.manchas.o);
     esc.add(this.g);
@@ -124,14 +124,14 @@ export class Vida {
       p();
     }
     this.plan = [];
-    this.meta = Math.round((M.n || 0) * this.densidad);
+    this.meta = Math.round((ficha.n || 0) * this.densidad);
     for (let i = 0; i < this.meta * 14 && this.#pasean() < this.meta; i++) {
       this.#nace(true);
     }
-    if (M.aves) {
-      this.#parvada(M.aves);
+    if (ficha.aves) {
+      this.#parvada(ficha.aves);
     }
-    for (let i = 0; i < (M.faroles || 0); i++) {
+    for (let i = 0; i < (ficha.faroles || 0); i++) {
       this.#farol();
     }
     this.activa = true;
@@ -171,29 +171,29 @@ export class Vida {
       for (const [k, L] of Object.entries(z?.inst || {})) {
         if (k === n || (n.endsWith('*') && k.startsWith(n.slice(0, -1)))) {
           for (let i = 0; i < L.length; i += 10) {
-            q.fromArray(L, i + 3);
-            o.push({ p: [L[i], L[i + 1], L[i + 2]], yaw: 2 * Math.atan2(q.y, q.w), e: L[i + 7] });
+            giro.fromArray(L, i + 3);
+            o.push({ p: [L[i], L[i + 1], L[i + 2]], yaw: 2 * Math.atan2(giro.y, giro.w), e: L[i + 7] });
           }
         }
       }
       return o;
     };
     const loc = o => (lx, ly) => {
-      const c = Math.cos(o.yaw);
-      const s = Math.sin(o.yaw);
+      const coseno = Math.cos(o.yaw);
+      const seno = Math.sin(o.yaw);
       const a = lx * o.e;
       const b = -ly * o.e;
-      return Object.assign([o.p[0] + a * c + b * s, o.p[2] - a * s + b * c], { o });
+      return Object.assign([o.p[0] + a * coseno + b * seno, o.p[2] - a * seno + b * coseno], { o });
     };
     const v = {
       pon(k, x, z_, yaw, ex = {}) {
         ped.add(k);
         haz(() => {
-          const y = yo.#alt(x, z_, ex.y ?? 1e4);
-          if (yo.#mojado(y)) {
+          const suelo = yo.#alt(x, z_, ex.y ?? 1e4);
+          if (yo.#mojado(suelo)) {
             return;
           }
-          yo.#alta(k, x, y, z_, yaw, { rol: 'fijo', ...ex });
+          yo.#alta(k, x, suelo, z_, yaw, { rol: 'fijo', ...ex });
         });
       },
       junto(k, l, lx, ly, g, ex) {
@@ -275,12 +275,12 @@ export class Vida {
         haz(() => {
           for (let i = 0, t = 0; i < n && t < n * 30; t++) {
             const [cx, cz, r] = focos[i % focos.length];
-            const a = az(TAU);
-            const d = Math.sqrt(az(1)) * r;
-            const x = cx + Math.cos(a) * d;
-            const z_ = cz + Math.sin(a) * d;
-            const y = yo.#alt(x, z_, 1e4 > 0 ? yo.#nivel(cx, cz) : 0);
-            if (!yo.#sirve(x, y, z_, 1.3)) {
+            const angulo = az(TAU);
+            const lejos = Math.sqrt(az(1)) * r;
+            const x = cx + Math.cos(angulo) * lejos;
+            const z_ = cz + Math.sin(angulo) * lejos;
+            const suelo = yo.#alt(x, z_, 1e4 > 0 ? yo.#nivel(cx, cz) : 0);
+            if (!yo.#sirve(x, suelo, z_, 1.3)) {
               continue;
             }
             const m = Math.random() < 0.3 ? 3 : 2;
@@ -289,13 +289,13 @@ export class Vida {
             const R = ks.some(k => RADIO[k]) ? 1.25 : m === 2 ? 0.62 : 0.78;
             for (let j = 0; j < m; j++) {
               const g = g0 + (j / m) * TAU;
-              const e = yo.#alta(uno(ks), x + Math.sin(g) * R, y, z_ + Math.cos(g) * R, g + Math.PI, {
+              const ser = yo.#alta(uno(ks), x + Math.sin(g) * R, suelo, z_ + Math.cos(g) * R, g + Math.PI, {
                 rol: 'platica',
                 G,
                 j,
               });
-              e.y = yo.#alt(e.x, e.z, y + 0.5);
-              G.push(e);
+              ser.y = yo.#alt(ser.x, ser.z, suelo + 0.5);
+              G.push(ser);
             }
             G.turno = 0;
             G.t = az(3, 7);
@@ -308,14 +308,14 @@ export class Vida {
         haz(() => {
           for (const [cx, cz, r] of focos) {
             for (let i = 0, t = 0; i < n && t < 80; t++) {
-              const a = az(TAU);
-              const x = cx + Math.cos(a) * r * az(0.4, 1);
-              const z_ = cz + Math.sin(a) * r * az(0.4, 1);
-              const y = yo.#alt(x, z_, yo.#nivel(cx, cz));
-              if (!yo.#sirve(x, y, z_, 0.6)) {
+              const angulo = az(TAU);
+              const x = cx + Math.cos(angulo) * r * az(0.4, 1);
+              const z_ = cz + Math.sin(angulo) * r * az(0.4, 1);
+              const suelo = yo.#alt(x, z_, yo.#nivel(cx, cz));
+              if (!yo.#sirve(x, suelo, z_, 0.6)) {
                 continue;
               }
-              yo.#alta(uno(ks), x, y, z_, Math.atan2(cx - x, cz - z_) + az(-0.5, 0.5), {
+              yo.#alta(uno(ks), x, suelo, z_, Math.atan2(cx - x, cz - z_) + az(-0.5, 0.5), {
                 rol: 'fijo',
                 fijo: ['piso'],
                 sentado: 1,
@@ -354,15 +354,20 @@ export class Vida {
         ped.add(k);
         haz(() => {
           for (let i = 0, t = 0; i < n && t < 160; t++) {
-            const a = az(TAU);
-            const d = Math.sqrt(az(1)) * r;
-            const X = x + Math.cos(a) * d;
-            const Z = z_ + Math.sin(a) * d;
-            const y = yo.#alt(X, Z, 1e4);
-            if (!yo.#sirve(X, y, Z, RADIO[k] || 0.5) || yo.#pend(X, Z, y) > 0.42) {
+            const angulo = az(TAU);
+            const lejos = Math.sqrt(az(1)) * r;
+            const X = x + Math.cos(angulo) * lejos;
+            const Z = z_ + Math.sin(angulo) * lejos;
+            const suelo = yo.#alt(X, Z, 1e4);
+            if (!yo.#sirve(X, suelo, Z, RADIO[k] || 0.5) || yo.#pend(X, Z, suelo) > 0.42) {
               continue;
             }
-            yo.#alta(k, X, y, Z, az(TAU), { rol: 'pasea', fauna: 1, casa: [x, z_, r * 1.4], fijoSiempre: 1 });
+            yo.#alta(k, X, suelo, Z, az(TAU), {
+              rol: 'pasea',
+              fauna: 1,
+              casa: [x, z_, r * 1.4],
+              fijoSiempre: 1,
+            });
             i++;
           }
         });
@@ -386,35 +391,35 @@ export class Vida {
     };
     return v;
   }
-  #alta(k, x, y, z, yaw, ex = {}) {
-    const s = this.esp.get(k);
-    const e = {
-      s,
-      k,
+  #alta(tipo, x, y, z, yaw, ex = {}) {
+    const especie = this.esp.get(tipo);
+    const ser = {
+      s: especie,
+      k: tipo,
       x,
       y,
       z,
       yaw,
-      esc: s.esc * (s.h.robot || k === 'kiwi' ? 1 : az(0.94, 1.06)),
-      tin: s.tinte(Math.random),
+      esc: especie.esc * (especie.h.robot || tipo === 'kiwi' ? 1 : az(0.94, 1.06)),
+      tin: especie.tinte(Math.random),
       f: 0,
       fb: 0,
       m: 0,
       b: null,
       rit: az(0.92, 1.08),
       te: az(2, 9),
-      r: RADIO[k] || 0.32,
+      r: RADIO[tipo] || 0.32,
       v: 0,
       ...ex,
     };
-    if (s.h.robot && k !== 'limpiador') {
-      e.voz = 'robot';
+    if (especie.h.robot && tipo !== 'limpiador') {
+      ser.voz = 'robot';
     }
-    const c = e.fijo ? uno(e.fijo) : 'quieto';
-    e.clip = s.clips[c] || s.clips.quieto || Object.values(s.clips)[0];
-    e.f = az(e.clip.c - 1);
-    this.l.push(e);
-    return e;
+    const clip = ser.fijo ? uno(ser.fijo) : 'quieto';
+    ser.clip = especie.clips[clip] || especie.clips.quieto || Object.values(especie.clips)[0];
+    ser.f = az(ser.clip.c - 1);
+    this.l.push(ser);
+    return ser;
   }
   // ---------- actores de la historia
   /** Agrega especies al mundo ya cargado. */
@@ -451,44 +456,44 @@ export class Vida {
   }
   /** Un actor no decide nada: la escena lo mueve. ex: { anima: false = cuadro fijo en e.f, r: radio de choque, sinMancha, tin } */
   actor(k, x, y, z, yaw = 0, ex = {}) {
-    const e = this.#alta(k, x, y ?? this.#alt(x, z, 1e4), z, yaw, { rol: 'actor', ...ex });
-    e.esc = ex.esc ?? e.s.esc;
-    return e;
+    const ser = this.#alta(k, x, y ?? this.#alt(x, z, 1e4), z, yaw, { rol: 'actor', ...ex });
+    ser.esc = ex.esc ?? ser.s.esc;
+    return ser;
   }
-  saca(e) {
-    const i = this.l.indexOf(e);
+  saca(ser) {
+    const i = this.l.indexOf(ser);
     if (i >= 0) {
       this.l.splice(i, 1);
     }
-    if (this.hablando?.e === e) {
+    if (this.hablando?.e === ser) {
       this.#calla();
     }
-    if (this.k === e) {
+    if (this.k === ser) {
       this.k = null;
     }
   }
   clip(e, n, fund = 0.35, desde) {
     this.#pon(e, n, fund, desde);
   }
-  lleva(e, x, z, dt, anim = 'caminar', vel, alto = 'quieto') {
-    const dx = x - e.x;
-    const dz = z - e.z;
-    const d = Math.hypot(dx, dz);
-    const c = e.s.clips[anim];
-    if (d < 0.15) {
-      e.v = 0;
-      this.#pon(e, alto, 0.4);
+  lleva(ser, x, z, dt, anim = 'caminar', vel, alto = 'quieto') {
+    const dx = x - ser.x;
+    const dz = z - ser.z;
+    const distancia = Math.hypot(dx, dz);
+    const clip = ser.s.clips[anim];
+    if (distancia < 0.15) {
+      ser.v = 0;
+      this.#pon(ser, alto, 0.4);
       return true;
     }
-    const V = Math.min(vel ?? (c?.vel || 1), Math.max(0.5, d * 2.4));
-    e.v += (V - e.v) * (1 - Math.exp(-dt * 5));
-    this.#gira(e, Math.atan2(dx, dz), dt, 5);
-    const m = Math.min(d, e.v * dt);
-    e.x += (dx / d) * m;
-    e.z += (dz / d) * m;
-    this.#pon(e, anim, 0.3);
-    if (!e.vuela) {
-      this.#pisa(e, dt);
+    const rapidez = Math.min(vel ?? (clip?.vel || 1), Math.max(0.5, distancia * 2.4));
+    ser.v += (rapidez - ser.v) * (1 - Math.exp(-dt * 5));
+    this.#gira(ser, Math.atan2(dx, dz), dt, 5);
+    const paso = Math.min(distancia, ser.v * dt);
+    ser.x += (dx / distancia) * paso;
+    ser.z += (dz / distancia) * paso;
+    this.#pon(ser, anim, 0.3);
+    if (!ser.vuela) {
+      this.#pisa(ser, dt);
     }
     return false;
   }
@@ -510,16 +515,16 @@ export class Vida {
       ) / 2
     );
   }
-  #fuera(p, r) {
-    const x = p.x;
-    const z = p.z;
-    (this.w.choca || this.w).resolver(p, r);
-    return Math.hypot(p.x - x, p.z - z) > 0.004;
+  #fuera(punto, r) {
+    const x = punto.x;
+    const z = punto.z;
+    (this.w.choca || this.w).resolver(punto, r);
+    return Math.hypot(punto.x - x, punto.z - z) > 0.004;
   }
   #sirve(x, y, z, r) {
     if (this.z) {
-      const m = (this.z.limite || this.z.lado * 0.47) - 1;
-      if (Math.abs(x) > (this.z.limiteX || m) || Math.abs(z) > (this.z.limiteZ || m)) {
+      const mitad = (this.z.limite || this.z.lado * 0.47) - 1;
+      if (Math.abs(x) > (this.z.limiteX || mitad) || Math.abs(z) > (this.z.limiteZ || mitad)) {
         return false;
       }
     }
@@ -530,20 +535,20 @@ export class Vida {
   }
   /** Cuanto se puede avanzar en linea recta sin chocar, mojarse ni caerse. */
   #camino(x, y, z, a, L, r) {
-    const s = Math.sin(a);
-    const c = Math.cos(a);
-    const P = Math.max(0.7, r * 0.8);
+    const seno = Math.sin(a);
+    const coseno = Math.cos(a);
+    const tramo = Math.max(0.7, r * 0.8);
     let d = 0;
     while (d < L) {
-      const n = d + P;
-      const X = x + s * n;
-      const Z = z + c * n;
-      const h = this.#alt(X, Z, y);
-      if (Math.abs(h - y) > P * 0.55 || !this.#sirve(X, h, Z, r)) {
+      const siguiente = d + tramo;
+      const X = x + seno * siguiente;
+      const Z = z + coseno * siguiente;
+      const suelo = this.#alt(X, Z, y);
+      if (Math.abs(suelo - y) > tramo * 0.55 || !this.#sirve(X, suelo, Z, r)) {
         break;
       }
-      y = h;
-      d = n;
+      y = suelo;
+      d = siguiente;
     }
     return d;
   }
@@ -558,487 +563,517 @@ export class Vida {
     return n;
   }
   #gente(x, z) {
-    const M = this.M;
-    for (const b of M.barrio || []) {
+    const ficha = this.M;
+    for (const b of ficha.barrio || []) {
       if (Math.hypot(x - b.c[0], z - b.c[1]) < b.r) {
         return b.gente;
       }
     }
-    return M.gente?.length ? M.gente : null;
+    return ficha.gente?.length ? ficha.gente : null;
   }
   #nace(inicio) {
-    const M = this.M;
-    const p = this.jug.pos;
-    const [r0, r1] = M.r;
+    const ficha = this.M;
+    const posJug = this.jug.pos;
+    const [cerca, lejos] = ficha.r;
     let x;
     let z;
-    const f =
-      M.focos && Math.random() < 0.55
-        ? uno(M.focos.filter(f => Math.hypot(f[0] - p.x, f[1] - p.z) < r1 + f[2]).concat([null]))
+    const foco =
+      ficha.focos && Math.random() < 0.55
+        ? uno(
+            ficha.focos
+              .filter(f => Math.hypot(f[0] - posJug.x, f[1] - posJug.z) < lejos + f[2])
+              .concat([null]),
+          )
         : null;
-    if (f) {
-      const a = az(TAU);
-      const d = Math.sqrt(az(1)) * f[2];
-      x = f[0] + Math.sin(a) * d;
-      z = f[1] + Math.cos(a) * d;
+    if (foco) {
+      const angulo = az(TAU);
+      const d = Math.sqrt(az(1)) * foco[2];
+      x = foco[0] + Math.sin(angulo) * d;
+      z = foco[1] + Math.cos(angulo) * d;
     } else {
-      const a = az(TAU);
-      const d = az(inicio ? 5 : r0, r1);
-      x = p.x + Math.sin(a) * d;
-      z = p.z + Math.cos(a) * d;
+      const angulo = az(TAU);
+      const d = az(inicio ? 5 : cerca, lejos);
+      x = posJug.x + Math.sin(angulo) * d;
+      z = posJug.z + Math.cos(angulo) * d;
     }
-    const D = Math.hypot(x - p.x, z - p.z);
-    if (D < 4 || D > r1 * 1.2) {
+    const distancia = Math.hypot(x - posJug.x, z - posJug.z);
+    if (distancia < 4 || distancia > lejos * 1.2) {
       return;
     }
-    if (!inicio && D < 60) {
-      esf.set(v1.set(x, p.y + 1, z), 2.5);
+    if (!inicio && distancia < 60) {
+      esf.set(v1.set(x, posJug.y + 1, z), 2.5);
       if (this.fr.intersectsSphere(esf)) {
         return;
       }
     }
-    const G = this.#gente(x, z);
-    if (!G) {
+    const gente = this.#gente(x, z);
+    if (!gente) {
       return;
     }
-    const k = peso(G);
-    const r = RADIO[k] || 0.32;
-    const y = this.#alt(
+    const tipo = peso(gente);
+    const radio = RADIO[tipo] || 0.32;
+    const suelo = this.#alt(
       x,
       z,
-      this.z?.cielo === 'interior' || this.z?.nacer[3] !== undefined ? p.y + 1.5 : 1e4,
+      this.z?.cielo === 'interior' || this.z?.nacer[3] !== undefined ? posJug.y + 1.5 : 1e4,
     );
-    if (Math.abs(y - p.y) > 26 || !this.#sirve(x, y, z, r + 0.25)) {
+    if (Math.abs(suelo - posJug.y) > 26 || !this.#sirve(x, suelo, z, radio + 0.25)) {
       return;
     }
     let mejor = 0;
-    let ma = 0;
-    for (let i = 0, a = az(TAU); i < 5; i++, a += TAU / 5) {
-      const d = this.#camino(x, y, z, a, 22, r + 0.15);
-      if (d > mejor) {
-        mejor = d;
-        ma = a;
+    let mejorAngulo = 0;
+    for (let i = 0, angulo = az(TAU); i < 5; i++, angulo += TAU / 5) {
+      const libre = this.#camino(x, suelo, z, angulo, 22, radio + 0.15);
+      if (libre > mejor) {
+        mejor = libre;
+        mejorAngulo = angulo;
       }
     }
     if (mejor < 5) {
       return;
     }
     for (const o of this.l) {
-      if (Math.hypot(o.x - x, o.z - z) < o.r + r + 0.4) {
+      if (Math.hypot(o.x - x, o.z - z) < o.r + radio + 0.4) {
         return;
       }
     }
-    const e = this.#alta(k, x, y, z, ma, { rol: 'pasea' });
-    e.meta = [ma, mejor - 0.5];
-    e.anda = uno(ANDA[k] || ['caminar']);
-    e.clip = e.s.clips[e.anda] || e.s.clips.caminar;
-    e.f = az(e.clip.c - 1);
+    const ser = this.#alta(tipo, x, suelo, z, mejorAngulo, { rol: 'pasea' });
+    ser.meta = [mejorAngulo, mejor - 0.5];
+    ser.anda = uno(ANDA[tipo] || ['caminar']);
+    ser.clip = ser.s.clips[ser.anda] || ser.s.clips.caminar;
+    ser.f = az(ser.clip.c - 1);
   }
   #parvada(n) {
     for (let j = 0; j < Math.ceil(n / 8); j++) {
-      const c = { a: az(TAU), r: az(26, 70), h: az(22, 48), v: az(0.09, 0.15) * uno([-1, 1]) };
-      const t = this.esp.get('ave').tinte(Math.random);
+      const centro = { a: az(TAU), r: az(26, 70), h: az(22, 48), v: az(0.09, 0.15) * uno([-1, 1]) };
+      const especie = this.esp.get('ave').tinte(Math.random);
       for (let i = 0; i < 8 && j * 8 + i < n; i++) {
-        const e = this.#alta('ave', 0, 0, 0, 0, {
+        const ser = this.#alta('ave', 0, 0, 0, 0, {
           rol: 'ave',
-          c,
+          c: centro,
           i,
           dx: az(-7, 7),
           dy: az(-3, 3),
           da: -Math.abs(i - 3.5) * 0.035 - az(0.03),
         });
-        e.tin = t;
-        e.esc = az(0.9, 1.3);
+        ser.tin = especie;
+        ser.esc = az(0.9, 1.3);
       }
     }
   }
   #farol() {
-    const p = this.jug.pos;
-    this.#alta('farolero', p.x + az(-30, 30), p.y + 3, p.z + az(-30, 30), 0, {
+    const posJug = this.jug.pos;
+    this.#alta('farolero', posJug.x + az(-30, 30), posJug.y + 3, posJug.z + az(-30, 30), 0, {
       rol: 'farol',
       te: 0,
       alt: az(2.7, 3.6),
     });
   }
   // ---------- animacion
-  #pon(e, n, fund = 0.35, desde) {
-    const c = e.s.clips[n];
-    if (!c || c === e.clip) {
+  #pon(ser, nombre, fund = 0.35, desde) {
+    const clip = ser.s.clips[nombre];
+    if (!clip || clip === ser.clip) {
       return;
     }
-    e.b = e.clip;
-    e.fb = e.f;
-    e.m = 1;
-    e.vm = 1 / fund;
-    e.clip = c;
-    e.f = desde ?? (c.ciclo ? (c.vel && e.b.vel ? (e.f / e.b.c) * c.c : az(c.c - 1)) : 0);
-    e.fin = false;
+    ser.b = ser.clip;
+    ser.fb = ser.f;
+    ser.m = 1;
+    ser.vm = 1 / fund;
+    ser.clip = clip;
+    ser.f = desde ?? (clip.ciclo ? (clip.vel && ser.b.vel ? (ser.f / ser.b.c) * clip.c : az(clip.c - 1)) : 0);
+    ser.fin = false;
   }
-  #anima(e, dt) {
-    const c = e.clip;
-    const r = c.vel && !e.c ? e.v / c.vel : e.rit;
-    e.f += dt * c.fps * (c.vel ? Math.min(1.7, Math.max(0.25, r)) : e.rit);
-    if (e.f >= c.c) {
-      if (c.ciclo) {
-        e.f %= c.c;
+  #anima(ser, dt) {
+    const clip = ser.clip;
+    const ritmo = clip.vel && !ser.c ? ser.v / clip.vel : ser.rit;
+    ser.f += dt * clip.fps * (clip.vel ? Math.min(1.7, Math.max(0.25, ritmo)) : ser.rit);
+    if (ser.f >= clip.c) {
+      if (clip.ciclo) {
+        ser.f %= clip.c;
       } else {
-        e.f = c.c - 0.01;
-        e.fin = true;
+        ser.f = clip.c - 0.01;
+        ser.fin = true;
       }
     }
-    if (e.b) {
-      e.m -= dt * e.vm;
-      if (e.m <= 0) {
-        e.b = null;
+    if (ser.b) {
+      ser.m -= dt * ser.vm;
+      if (ser.m <= 0) {
+        ser.b = null;
       }
     }
   }
   #gira(e, a, dt, k = 5) {
     e.yaw += ang(e.yaw, a) * (1 - Math.exp(-dt * k));
   }
-  #pisa(e, dt) {
-    const h = this.#alt(e.x, e.z, e.y + 0.1);
-    e.y += (h - e.y) * (1 - Math.exp(-dt * 12));
-    if (e.r > 0.5 || e.k === 'kiwi') {
-      const L = e.r * 0.8 + 0.2;
-      const s = Math.sin(e.yaw);
-      const c = Math.cos(e.yaw);
-      const a =
-        (this.#alt(e.x + s * L, e.z + c * L, e.y + 0.6) - this.#alt(e.x - s * L, e.z - c * L, e.y + 0.6)) /
-        (2 * L);
-      e.incl = (e.incl || 0) + (Math.max(-0.5, Math.min(0.5, a)) - (e.incl || 0)) * (1 - Math.exp(-dt * 5));
+  #pisa(ser, dt) {
+    const suelo = this.#alt(ser.x, ser.z, ser.y + 0.1);
+    ser.y += (suelo - ser.y) * (1 - Math.exp(-dt * 12));
+    if (ser.r > 0.5 || ser.k === 'kiwi') {
+      const largo = ser.r * 0.8 + 0.2;
+      const seno = Math.sin(ser.yaw);
+      const coseno = Math.cos(ser.yaw);
+      const inclina =
+        (this.#alt(ser.x + seno * largo, ser.z + coseno * largo, ser.y + 0.6) -
+          this.#alt(ser.x - seno * largo, ser.z - coseno * largo, ser.y + 0.6)) /
+        (2 * largo);
+      ser.incl =
+        (ser.incl || 0) +
+        (Math.max(-0.5, Math.min(0.5, inclina)) - (ser.incl || 0)) * (1 - Math.exp(-dt * 5));
     }
   }
   // ---------- oficios
-  #fijo(e, dt, D) {
-    const vuelve = (e.yaw0 ??= e.yaw);
-    if ((e.te -= dt) < 0 || (e.fin && !e.clip.ciclo)) {
-      e.te = az(6, 15);
-      const n = uno(e.fijo);
-      this.#pon(e, n, 0.5);
+  #fijo(ser, dt, D) {
+    const vuelve = (ser.yaw0 ??= ser.yaw);
+    if ((ser.te -= dt) < 0 || (ser.fin && !ser.clip.ciclo)) {
+      ser.te = az(6, 15);
+      const nombre = uno(ser.fijo);
+      this.#pon(ser, nombre, 0.5);
     }
-    if (!e.sentado && !e.fijoGiro && D < 3 && !e.s.h.bestia) {
-      const p = this.jug.pos;
-      const a = Math.atan2(p.x - e.x, p.z - e.z);
-      if (Math.abs(ang(vuelve, a)) < 1.2) {
-        this.#gira(e, a, dt, 2.5);
+    if (!ser.sentado && !ser.fijoGiro && D < 3 && !ser.s.h.bestia) {
+      const posJug = this.jug.pos;
+      const angulo = Math.atan2(posJug.x - ser.x, posJug.z - ser.z);
+      if (Math.abs(ang(vuelve, angulo)) < 1.2) {
+        this.#gira(ser, angulo, dt, 2.5);
       }
-      if (!e.saludo && D < 2.8 && Math.random() < dt * 0.6 && e.s.clips.saluda && !e.vende) {
-        e.saludo = 1;
-        this.#pon(e, 'saluda', 0.25);
-        e.te = 1.7;
+      if (!ser.saludo && D < 2.8 && Math.random() < dt * 0.6 && ser.s.clips.saluda && !ser.vende) {
+        ser.saludo = 1;
+        this.#pon(ser, 'saluda', 0.25);
+        ser.te = 1.7;
       }
-    } else if (!e.sentado) {
-      this.#gira(e, vuelve, dt, 1.6);
+    } else if (!ser.sentado) {
+      this.#gira(ser, vuelve, dt, 1.6);
     }
   }
-  #platica(e, dt) {
-    const G = e.G;
-    if (e.j === 0 && (G.t -= dt) < 0) {
-      G.t = az(3.5, 8);
-      G.turno = (G.turno + 1 + (Math.random() < 0.2 ? 1 : 0)) % G.length;
+  #platica(ser, dt) {
+    const grupo = ser.G;
+    if (ser.j === 0 && (grupo.t -= dt) < 0) {
+      grupo.t = az(3.5, 8);
+      grupo.turno = (grupo.turno + 1 + (Math.random() < 0.2 ? 1 : 0)) % grupo.length;
     }
-    const hab = G.turno === e.j;
-    if (hab !== e.hab || (e.te -= dt) < 0) {
-      e.hab = hab;
-      e.te = az(3.5, 7);
-      const c = e.s.clips;
+    const hab = grupo.turno === ser.j;
+    if (hab !== ser.hab || (ser.te -= dt) < 0) {
+      ser.hab = hab;
+      ser.te = az(3.5, 7);
+      const clips = ser.s.clips;
       this.#pon(
-        e,
+        ser,
         hab
-          ? uno(['platica', 'platica2', 'platica3', 'platica4', 'platica5'].filter(n => c[n]))
-          : uno(['escucha', 'escucha', 'espera', 'quieto'].filter(n => c[n])),
+          ? uno(['platica', 'platica2', 'platica3', 'platica4', 'platica5'].filter(n => clips[n]))
+          : uno(['escucha', 'escucha', 'espera', 'quieto'].filter(n => clips[n])),
         0.45,
       );
     }
   }
-  #paseo(e, dt, D) {
-    const p = this.jug.pos;
-    if (e.pausa > 0) {
-      e.pausa -= dt;
-      e.v *= Math.exp(-dt * 8);
-      if (D < 3.2 && !e.fauna && !e.s.h.kirk) {
-        this.#gira(e, Math.atan2(p.x - e.x, p.z - e.z), dt, 3);
-        if (!e.saludo && D < 2.8 && e.s.clips.saluda && Math.random() < dt * 0.8) {
-          e.saludo = 1;
-          this.#pon(e, 'saluda', 0.25);
-          e.pausa = 2;
+  #paseo(ser, dt, distancia) {
+    const posJug = this.jug.pos;
+    if (ser.pausa > 0) {
+      ser.pausa -= dt;
+      ser.v *= Math.exp(-dt * 8);
+      if (distancia < 3.2 && !ser.fauna && !ser.s.h.kirk) {
+        this.#gira(ser, Math.atan2(posJug.x - ser.x, posJug.z - ser.z), dt, 3);
+        if (!ser.saludo && distancia < 2.8 && ser.s.clips.saluda && Math.random() < dt * 0.8) {
+          ser.saludo = 1;
+          this.#pon(ser, 'saluda', 0.25);
+          ser.pausa = 2;
         }
       }
-      if (e.pausa <= 0) {
-        e.meta = null;
+      if (ser.pausa <= 0) {
+        ser.meta = null;
       }
-      return this.#pisa(e, dt);
+      return this.#pisa(ser, dt);
     }
-    if (!e.meta) {
-      let mj = 0;
-      let ma = 0;
-      const L = e.fauna ? 30 : 24;
+    if (!ser.meta) {
+      let mejor = 0;
+      let mejorAngulo = 0;
+      const L = ser.fauna ? 30 : 24;
       for (let i = 0; i < 7; i++) {
-        let a = e.yaw + az(-1, 1) * (0.35 + i * 0.5);
-        if (e.casa && Math.hypot(e.x - e.casa[0], e.z - e.casa[1]) > e.casa[2] * 0.8) {
-          a = Math.atan2(e.casa[0] - e.x, e.casa[1] - e.z) + az(-1, 1) * (0.3 + i * 0.4);
+        let a = ser.yaw + az(-1, 1) * (0.35 + i * 0.5);
+        if (ser.casa && Math.hypot(ser.x - ser.casa[0], ser.z - ser.casa[1]) > ser.casa[2] * 0.8) {
+          a = Math.atan2(ser.casa[0] - ser.x, ser.casa[1] - ser.z) + az(-1, 1) * (0.3 + i * 0.4);
         }
-        let d = this.#camino(e.x, e.y, e.z, a, az(L * 0.4, L), e.r + 0.12);
+        let libre = this.#camino(ser.x, ser.y, ser.z, a, az(L * 0.4, L), ser.r + 0.12);
         if (
-          e.fauna &&
+          ser.fauna &&
           Math.random() < 0.5 &&
-          this.#pend(e.x + Math.sin(a) * d * 0.8, e.z + Math.cos(a) * d * 0.8, e.y + 3) > 0.5
+          this.#pend(ser.x + Math.sin(a) * libre * 0.8, ser.z + Math.cos(a) * libre * 0.8, ser.y + 3) > 0.5
         ) {
-          d *= 0.3;
+          libre *= 0.3;
         }
-        if (d > mj) {
-          mj = d;
-          ma = a;
-          if (d > 9) {
+        if (libre > mejor) {
+          mejor = libre;
+          mejorAngulo = a;
+          if (libre > 9) {
             break;
           }
         }
       }
-      if (mj < 1.6) {
-        e.pausa = az(2, 5);
-        this.#pon(e, 'quieto');
+      if (mejor < 1.6) {
+        ser.pausa = az(2, 5);
+        this.#pon(ser, 'quieto');
         return;
       }
-      e.meta = [ma, mj - 0.4];
-      e.anda ??= uno(ANDA[e.k] || ['caminar']);
+      ser.meta = [mejorAngulo, mejor - 0.4];
+      ser.anda ??= uno(ANDA[ser.k] || ['caminar']);
     }
     // territorio: los grandes se detienen y te miran
-    if (e.k === 'titan' && D < 17) {
-      e.v *= Math.exp(-dt * 5);
-      this.#pon(e, 'quieto', 0.6);
-      this.#gira(e, Math.atan2(p.x - e.x, p.z - e.z), dt, 1.1);
-      if ((e.gr = (e.gr || 0) - dt) < 0) {
-        e.gr = az(4, 7);
-        this.son.habla('titan', D);
+    if (ser.k === 'titan' && distancia < 17) {
+      ser.v *= Math.exp(-dt * 5);
+      this.#pon(ser, 'quieto', 0.6);
+      this.#gira(ser, Math.atan2(posJug.x - ser.x, posJug.z - ser.z), dt, 1.1);
+      if ((ser.gr = (ser.gr || 0) - dt) < 0) {
+        ser.gr = az(4, 7);
+        this.son.habla('titan', distancia);
       }
-      return this.#pisa(e, dt);
+      return this.#pisa(ser, dt);
     }
-    if ((e.k === 'zancudo' || e.k === 'vela') && D < 7 && !e.huye) {
-      e.huye = 5;
-      const a = Math.atan2(e.x - p.x, e.z - p.z);
-      let mj = 0;
-      let ma = a;
+    if ((ser.k === 'zancudo' || ser.k === 'vela') && distancia < 7 && !ser.huye) {
+      ser.huye = 5;
+      const angulo = Math.atan2(ser.x - posJug.x, ser.z - posJug.z);
+      let mejor = 0;
+      let mejorAngulo = angulo;
       for (const o of [0, 0.6, -0.6, 1.2, -1.2]) {
-        const d = this.#camino(e.x, e.y, e.z, a + o, 20, e.r);
-        if (d > mj) {
-          mj = d;
-          ma = a + o;
+        const libre = this.#camino(ser.x, ser.y, ser.z, angulo + o, 20, ser.r);
+        if (libre > mejor) {
+          mejor = libre;
+          mejorAngulo = angulo + o;
         }
       }
-      if (mj > 2) {
-        e.meta = [ma, mj - 0.4];
+      if (mejor > 2) {
+        ser.meta = [mejorAngulo, mejor - 0.4];
       }
     }
-    if (e.huye) {
-      e.huye = Math.max(0, e.huye - dt);
+    if (ser.huye) {
+      ser.huye = Math.max(0, ser.huye - dt);
     }
     // cede el paso: a Claude y a los demas
     let freno = 1;
     let des = 0;
-    const s = Math.sin(e.yaw);
-    const c = Math.cos(e.yaw);
+    const seno = Math.sin(ser.yaw);
+    const coseno = Math.cos(ser.yaw);
     const mira = (x, z, r) => {
-      const dx = x - e.x;
-      const dz = z - e.z;
-      const ad = dx * s + dz * c;
-      const la = dx * c - dz * s;
-      if (ad > -0.1 && ad < 1.7 + r && Math.abs(la) < r + e.r + 0.18) {
+      const dx = x - ser.x;
+      const dz = z - ser.z;
+      const ad = dx * seno + dz * coseno;
+      const la = dx * coseno - dz * seno;
+      if (ad > -0.1 && ad < 1.7 + r && Math.abs(la) < r + ser.r + 0.18) {
         des += (la > 0 ? -1 : 1) * (1 - ad / (1.8 + r)) * 1.1;
-        if (ad < r + e.r + 0.3) {
+        if (ad < r + ser.r + 0.3) {
           freno = Math.min(freno, 0.12);
         }
       }
     };
-    mira(p.x, p.z, 0.4);
+    mira(posJug.x, posJug.z, 0.4);
     for (const o of this.veci) {
-      if (o !== e && Math.abs(o.x - e.x) < 3.5 && Math.abs(o.z - e.z) < 3.5 && Math.abs(o.y - e.y) < 2) {
+      if (
+        o !== ser &&
+        Math.abs(o.x - ser.x) < 3.5 &&
+        Math.abs(o.z - ser.z) < 3.5 &&
+        Math.abs(o.y - ser.y) < 2
+      ) {
         mira(o.x, o.z, o.r);
       }
     }
     if (freno < 1) {
-      e.atora = (e.atora || 0) + dt;
-      if (e.atora > 1.6) {
-        e.atora = 0;
-        e.pausa = az(1, 2.5);
-        e.meta = null;
-        e.yaw += az(-1, 1);
-        this.#pon(e, 'quieto', 0.4);
+      ser.atora = (ser.atora || 0) + dt;
+      if (ser.atora > 1.6) {
+        ser.atora = 0;
+        ser.pausa = az(1, 2.5);
+        ser.meta = null;
+        ser.yaw += az(-1, 1);
+        this.#pon(ser, 'quieto', 0.4);
         return;
       }
     } else {
-      e.atora = 0;
+      ser.atora = 0;
     }
-    const n = e.huye && e.s.clips.correr ? 'correr' : e.anda;
-    const cl = e.s.clips[n] || e.s.clips.caminar;
-    this.#pon(e, cl.n, 0.4);
-    const V = cl.vel * (e.esc / e.s.esc) * e.rit * freno;
-    e.v += (V - e.v) * (1 - Math.exp(-dt * 4));
-    const [a, L] = e.meta;
-    this.#gira(e, a + des, dt, e.r > 1 ? 1.5 : 4);
-    const d = e.v * dt;
-    const P = { x: e.x + Math.sin(e.yaw) * d, y: e.y, z: e.z + Math.cos(e.yaw) * d };
-    if (des || Math.abs(ang(e.yaw, a)) > 0.15) {
-      this.#fuera(P, e.r);
-      const h = this.#alt(P.x, P.z, e.y + 0.1);
-      if (Math.abs(h - e.y) > 0.35 || Math.hypot(P.x - e.x, P.z - e.z) > d + 0.12 || this.#mojado(h)) {
-        e.meta = null;
-        e.pausa = 0.6;
-        this.#pon(e, 'quieto');
+    const nombre = ser.huye && ser.s.clips.correr ? 'correr' : ser.anda;
+    const clip = ser.s.clips[nombre] || ser.s.clips.caminar;
+    this.#pon(ser, clip.n, 0.4);
+    const rapidez = clip.vel * (ser.esc / ser.s.esc) * ser.rit * freno;
+    ser.v += (rapidez - ser.v) * (1 - Math.exp(-dt * 4));
+    const [a, alcance] = ser.meta;
+    this.#gira(ser, a + des, dt, ser.r > 1 ? 1.5 : 4);
+    const d = ser.v * dt;
+    const destino = { x: ser.x + Math.sin(ser.yaw) * d, y: ser.y, z: ser.z + Math.cos(ser.yaw) * d };
+    if (des || Math.abs(ang(ser.yaw, a)) > 0.15) {
+      this.#fuera(destino, ser.r);
+      const suelo = this.#alt(destino.x, destino.z, ser.y + 0.1);
+      if (
+        Math.abs(suelo - ser.y) > 0.35 ||
+        Math.hypot(destino.x - ser.x, destino.z - ser.z) > d + 0.12 ||
+        this.#mojado(suelo)
+      ) {
+        ser.meta = null;
+        ser.pausa = 0.6;
+        this.#pon(ser, 'quieto');
         return;
       }
-      if (Math.abs(ang(e.yaw, a)) < 0.5 && des) {
-        const k = L - d;
-        e.meta = k > 0 ? [a, k] : null;
+      if (Math.abs(ang(ser.yaw, a)) < 0.5 && des) {
+        const estorbo = alcance - d;
+        ser.meta = estorbo > 0 ? [a, estorbo] : null;
       }
     }
-    e.x = P.x;
-    e.z = P.z;
-    if (e.meta) {
-      e.meta[1] = L - d;
+    ser.x = destino.x;
+    ser.z = destino.z;
+    if (ser.meta) {
+      ser.meta[1] = alcance - d;
     }
-    if (!e.meta || e.meta[1] <= 0) {
-      e.meta = null;
+    if (!ser.meta || ser.meta[1] <= 0) {
+      ser.meta = null;
       if (des) {
         return;
       }
-      if (Math.random() < (e.fauna ? 0.6 : e.k === 'limpiador' ? 0.1 : 0.28)) {
-        e.pausa = az(3, e.fauna ? 14 : 8);
-        this.#pon(e, uno(['quieto', 'mira', 'espera', 'quieto'].filter(k => e.s.clips[k])), 0.5);
+      if (Math.random() < (ser.fauna ? 0.6 : ser.k === 'limpiador' ? 0.1 : 0.28)) {
+        ser.pausa = az(3, ser.fauna ? 14 : 8);
+        this.#pon(ser, uno(['quieto', 'mira', 'espera', 'quieto'].filter(k => ser.s.clips[k])), 0.5);
       }
     }
-    this.#pisa(e, dt);
+    this.#pisa(ser, dt);
   }
-  #perro(e, dt, D, hora) {
-    if (e.orden) {
-      return e.orden(e, dt);
+  #perro(perro, dt, distancia, hora) {
+    if (perro.orden) {
+      return perro.orden(perro, dt);
     }
-    const p = this.jug.pos;
+    const posJug = this.jug.pos;
     const noche = hora > 21 || hora < 5.5;
     const casa = [8.6, -7.6];
-    const j = this.jug;
+    const jugador = this.jug;
     let meta = null;
-    let vm = 0;
-    e.te -= dt;
-    if (e.est === 'caricia') {
-      if (e.te < 0) {
-        e.est = 'sentado';
-        e.te = az(3, 6);
+    let rapidez = 0;
+    perro.te -= dt;
+    if (perro.est === 'caricia') {
+      if (perro.te < 0) {
+        perro.est = 'sentado';
+        perro.te = az(3, 6);
       }
-    } else if (noche && D > 16) {
-      const d = Math.hypot(casa[0] - e.x, casa[1] - e.z);
+    } else if (noche && distancia > 16) {
+      const d = Math.hypot(casa[0] - perro.x, casa[1] - perro.z);
       if (d > 1.2) {
         meta = casa;
-        vm = 2.2;
+        rapidez = 2.2;
       } else {
-        e.est = 'duerme';
+        perro.est = 'duerme';
       }
-    } else if (e.est === 'duerme') {
-      if (D < 5 || !noche) {
-        e.est = 'quieto';
-        e.te = 2;
+    } else if (perro.est === 'duerme') {
+      if (distancia < 5 || !noche) {
+        perro.est = 'quieto';
+        perro.te = 2;
       }
-    } else if (D > (e.sigue ? 2.6 : 6.5)) {
-      e.sigue = true;
-      const l = 1.35 * Math.sign(Math.cos(j.giro) * (e.x - p.x) - Math.sin(j.giro) * (e.z - p.z) || 1);
-      meta = [
-        p.x + Math.cos(j.giro) * l - Math.sin(j.giro) * 0.8,
-        p.z - Math.sin(j.giro) * l - Math.cos(j.giro) * 0.8,
-      ];
-      vm = D > 9 || j.v > 3 ? 7.6 : D > 4.5 ? 3 : 1.7;
-    } else {
-      e.sigue = false;
-      if (e.te < 0) {
-        e.est = uno(
-          j.v > 0.5 ? ['quieto', 'olfatea'] : ['sentado', 'sentado', 'olfatea', 'juega', 'echado', 'quieto'],
+    } else if (distancia > (perro.sigue ? 2.6 : 6.5)) {
+      perro.sigue = true;
+      const lado =
+        1.35 *
+        Math.sign(
+          Math.cos(jugador.giro) * (perro.x - posJug.x) - Math.sin(jugador.giro) * (perro.z - posJug.z) || 1,
         );
-        e.te = e.est === 'juega' ? az(2, 3.5) : az(5, 11);
-        if (e.est === 'juega') {
+      meta = [
+        posJug.x + Math.cos(jugador.giro) * lado - Math.sin(jugador.giro) * 0.8,
+        posJug.z - Math.sin(jugador.giro) * lado - Math.cos(jugador.giro) * 0.8,
+      ];
+      rapidez = distancia > 9 || jugador.v > 3 ? 7.6 : distancia > 4.5 ? 3 : 1.7;
+    } else {
+      perro.sigue = false;
+      if (perro.te < 0) {
+        perro.est = uno(
+          jugador.v > 0.5
+            ? ['quieto', 'olfatea']
+            : ['sentado', 'sentado', 'olfatea', 'juega', 'echado', 'quieto'],
+        );
+        perro.te = perro.est === 'juega' ? az(2, 3.5) : az(5, 11);
+        if (perro.est === 'juega') {
           this.son.habla('perro');
         }
       }
     }
     if (meta) {
-      if (!['caminar', 'trota', 'correr'].includes(e.clip.n)) {
-        e.v = 0;
+      if (!['caminar', 'trota', 'correr'].includes(perro.clip.n)) {
+        perro.v = 0;
       }
-      const a = Math.atan2(meta[0] - e.x, meta[1] - e.z);
-      this.#gira(e, a, dt, 6);
-      e.v += (vm - e.v) * (1 - Math.exp(-dt * 3.5));
-      const P = { x: e.x + Math.sin(e.yaw) * e.v * dt, y: e.y, z: e.z + Math.cos(e.yaw) * e.v * dt };
-      this.#fuera(P, 0.28);
-      if (!this.#mojado(this.#alt(P.x, P.z, e.y + 1) + 0.5)) {
-        e.x = P.x;
-        e.z = P.z;
+      const angulo = Math.atan2(meta[0] - perro.x, meta[1] - perro.z);
+      this.#gira(perro, angulo, dt, 6);
+      perro.v += (rapidez - perro.v) * (1 - Math.exp(-dt * 3.5));
+      const destino = {
+        x: perro.x + Math.sin(perro.yaw) * perro.v * dt,
+        y: perro.y,
+        z: perro.z + Math.cos(perro.yaw) * perro.v * dt,
+      };
+      this.#fuera(destino, 0.28);
+      if (!this.#mojado(this.#alt(destino.x, destino.z, perro.y + 1) + 0.5)) {
+        perro.x = destino.x;
+        perro.z = destino.z;
       }
-      if (D > 70 && !noche) {
-        e.x = p.x - Math.sin(j.yaw) * 14;
-        e.z = p.z - Math.cos(j.yaw) * 14;
-        e.y = this.#alt(e.x, e.z, p.y + 4);
+      if (distancia > 70 && !noche) {
+        perro.x = posJug.x - Math.sin(jugador.yaw) * 14;
+        perro.z = posJug.z - Math.cos(jugador.yaw) * 14;
+        perro.y = this.#alt(perro.x, perro.z, posJug.y + 4);
       }
-      this.#pon(e, e.v > 4.3 ? 'correr' : e.v > 1.9 ? 'trota' : 'caminar', 0.25);
-      e.est = 'quieto';
-      e.te = Math.max(e.te, 1.2);
+      this.#pon(perro, perro.v > 4.3 ? 'correr' : perro.v > 1.9 ? 'trota' : 'caminar', 0.25);
+      perro.est = 'quieto';
+      perro.te = Math.max(perro.te, 1.2);
     } else {
-      e.v *= Math.exp(-dt * 9);
-      if (e.est !== 'duerme' && e.est !== 'olfatea' && D < 6) {
-        this.#gira(e, Math.atan2(p.x - e.x, p.z - e.z), dt, 2.2);
+      perro.v *= Math.exp(-dt * 9);
+      if (perro.est !== 'duerme' && perro.est !== 'olfatea' && distancia < 6) {
+        this.#gira(perro, Math.atan2(posJug.x - perro.x, posJug.z - perro.z), dt, 2.2);
       }
-      this.#pon(e, e.est, 0.4);
+      this.#pon(perro, perro.est, 0.4);
     }
-    this.#pisa(e, dt);
+    this.#pisa(perro, dt);
   }
-  #ave(e, dt) {
-    const c = e.c;
-    const p = this.jug.pos;
-    if (e.i === 0) {
-      c.a += c.v * dt;
+  #ave(ave, dt) {
+    const centro = ave.c;
+    const posJug = this.jug.pos;
+    if (ave.i === 0) {
+      centro.a += centro.v * dt;
     }
-    const a = c.a + e.da * 4 * Math.sign(c.v);
-    const s = Math.sin(this.t * 0.3 + e.i);
-    const x = Math.cos(a) * (c.r + e.dx);
-    const z = Math.sin(a) * (c.r + e.dx);
-    e.x = x + (c.x ??= p.x);
-    e.z = z + (c.z ??= p.z);
-    if (Math.hypot(c.x - p.x, c.z - p.z) > 60) {
-      c.x += (p.x - c.x) * dt * 0.12;
-      c.z += (p.z - c.z) * dt * 0.12;
+    const angulo = centro.a + ave.da * 4 * Math.sign(centro.v);
+    const vaiven = Math.sin(this.t * 0.3 + ave.i);
+    const coseno = Math.cos(angulo) * (centro.r + ave.dx);
+    const seno = Math.sin(angulo) * (centro.r + ave.dx);
+    ave.x = coseno + (centro.x ??= posJug.x);
+    ave.z = seno + (centro.z ??= posJug.z);
+    if (Math.hypot(centro.x - posJug.x, centro.z - posJug.z) > 60) {
+      centro.x += (posJug.x - centro.x) * dt * 0.12;
+      centro.z += (posJug.z - centro.z) * dt * 0.12;
     }
-    const h = Math.max(p.y, this.z?.agua ?? -1e3) + c.h + e.dy + s;
-    e.y = e.y ? e.y + (h - e.y) * dt : h;
-    e.yaw = Math.atan2(-Math.sin(a) * Math.sign(c.v), Math.cos(a) * Math.sign(c.v));
-    e.lado = -0.35 * Math.sign(c.v);
-    e.te -= dt;
-    if (e.te < 0) {
-      e.te = az(1.5, 5);
-      this.#pon(e, e.clip.n === 'quieto' ? 'caminar' : uno(['quieto', 'caminar']), 0.5);
+    const altura = Math.max(posJug.y, this.z?.agua ?? -1e3) + centro.h + ave.dy + vaiven;
+    ave.y = ave.y ? ave.y + (altura - ave.y) * dt : altura;
+    ave.yaw = Math.atan2(-Math.sin(angulo) * Math.sign(centro.v), Math.cos(angulo) * Math.sign(centro.v));
+    ave.lado = -0.35 * Math.sign(centro.v);
+    ave.te -= dt;
+    if (ave.te < 0) {
+      ave.te = az(1.5, 5);
+      this.#pon(ave, ave.clip.n === 'quieto' ? 'caminar' : uno(['quieto', 'caminar']), 0.5);
     }
   }
-  #farolero(e, dt, D, hora) {
-    const p = this.jug.pos;
-    if ((e.te -= dt) < 0) {
-      e.te = az(5, 12);
-      const a = az(TAU);
-      const r = az(5, 28);
-      e.ir = [p.x + Math.sin(a) * r, p.z + Math.cos(a) * r];
+  #farolero(ser, dt, D, hora) {
+    const posJug = this.jug.pos;
+    if ((ser.te -= dt) < 0) {
+      ser.te = az(5, 12);
+      const angulo = az(TAU);
+      const radio = az(5, 28);
+      ser.ir = [posJug.x + Math.sin(angulo) * radio, posJug.z + Math.cos(angulo) * radio];
     }
-    const dx = e.ir[0] - e.x;
-    const dz = e.ir[1] - e.z;
-    const d = Math.hypot(dx, dz);
-    const V = d > 1 ? Math.min(2.2, d * 0.5) : 0;
-    e.v += (V - e.v) * dt * 1.5;
-    if (d > 0.5) {
-      this.#gira(e, Math.atan2(dx, dz), dt, 2);
+    const dx = ser.ir[0] - ser.x;
+    const dz = ser.ir[1] - ser.z;
+    const distancia = Math.hypot(dx, dz);
+    const rapidez = distancia > 1 ? Math.min(2.2, distancia * 0.5) : 0;
+    ser.v += (rapidez - ser.v) * dt * 1.5;
+    if (distancia > 0.5) {
+      this.#gira(ser, Math.atan2(dx, dz), dt, 2);
     }
-    const P = { x: e.x + Math.sin(e.yaw) * e.v * dt, y: e.y - 1, z: e.z + Math.cos(e.yaw) * e.v * dt };
-    if (this.#fuera(P, 0.4)) {
-      e.te = Math.min(e.te, 0.5);
+    const destino = {
+      x: ser.x + Math.sin(ser.yaw) * ser.v * dt,
+      y: ser.y - 1,
+      z: ser.z + Math.cos(ser.yaw) * ser.v * dt,
+    };
+    if (this.#fuera(destino, 0.4)) {
+      ser.te = Math.min(ser.te, 0.5);
     }
-    e.x = P.x;
-    e.z = P.z;
-    e.y += (this.#alt(e.x, e.z, p.y + 2) + e.alt - e.y) * (1 - Math.exp(-dt * 2));
-    e.luz = this.z?.cielo === 'interior' ? 1 : hora > 17.5 || hora < 6.5 ? 1.2 : 0.35;
-    this.#pon(e, e.v > 0.5 ? 'caminar' : 'quieto', 0.8);
+    ser.x = destino.x;
+    ser.z = destino.z;
+    ser.y += (this.#alt(ser.x, ser.z, posJug.y + 2) + ser.alt - ser.y) * (1 - Math.exp(-dt * 2));
+    ser.luz = this.z?.cielo === 'interior' ? 1 : hora > 17.5 || hora < 6.5 ? 1.2 : 0.35;
+    this.#pon(ser, ser.v > 0.5 ? 'caminar' : 'quieto', 0.8);
   }
   // ---------- platicar
   usar() {
@@ -1049,15 +1084,15 @@ export class Vida {
       this.#sigue();
       return true;
     }
-    const e = this.cerca;
-    if (!e) {
+    const ser = this.cerca;
+    if (!ser) {
       return false;
     }
-    const p = this.jug.pos;
-    this.jug.meta = Math.atan2(e.x - p.x, e.z - p.z);
-    if (e.k === 'kiwi') {
-      e.est = 'caricia';
-      e.te = 5.2;
+    const posJug = this.jug.pos;
+    this.jug.meta = Math.atan2(ser.x - posJug.x, ser.z - posJug.z);
+    if (ser.k === 'kiwi') {
+      ser.est = 'caricia';
+      ser.te = 5.2;
       this.jug.rob.sentir('feliz');
       this.jug.humor = 'feliz';
       this.nK = (this.nK ?? -1) + 1;
@@ -1066,64 +1101,76 @@ export class Vida {
       this.son.habla('jadeo');
       return true;
     }
-    const L = VOCES[e.k];
-    if (!L?.length) {
+    const frases = VOCES[ser.k];
+    if (!frases?.length) {
       return false;
     }
     this.vis ??= {};
-    const i = (this.vis[e.k] = (this.vis[e.k] ?? Math.floor(az(L.length)) - 1) + 1);
-    e.dice ??= i % L.length;
-    this.hablando = { e, l: L[e.dice], i: -1, nom: (e.nom ??= GENTE[e.k] ? uno(NOMBRE[GENTE[e.k]]) : '') };
-    e.dice = (e.dice + 1) % L.length;
+    const vez = (this.vis[ser.k] = (this.vis[ser.k] ?? Math.floor(az(frases.length)) - 1) + 1);
+    ser.dice ??= vez % frases.length;
+    this.hablando = {
+      e: ser,
+      l: frases[ser.dice],
+      i: -1,
+      nom: (ser.nom ??= GENTE[ser.k] ? uno(NOMBRE[GENTE[ser.k]]) : ''),
+    };
+    ser.dice = (ser.dice + 1) % frases.length;
     this.#sigue();
     return true;
   }
   #sigue() {
-    const h = this.hablando;
-    if (++h.i >= h.l.length) {
+    const platica = this.hablando;
+    if (++platica.i >= platica.l.length) {
       return this.#calla();
     }
-    const t = h.l[h.i];
-    this.ui.voz(h.nom ? `${h.nom}: «${t}»` : t);
-    h.t = 2.6 + t.length * 0.062;
-    const c = h.e.s.clips;
-    if (!h.e.sentado) {
+    const texto = platica.l[platica.i];
+    this.ui.voz(platica.nom ? `${platica.nom}: «${texto}»` : texto);
+    platica.t = 2.6 + texto.length * 0.062;
+    const clips = platica.e.s.clips;
+    if (!platica.e.sentado) {
       this.#pon(
-        h.e,
+        platica.e,
         uno(
-          ['platica', 'platica2', 'platica3', 'platica4', 'platica5'].filter(n => c[n] && c[n] !== h.e.clip),
-        ) || h.e.clip.n,
+          ['platica', 'platica2', 'platica3', 'platica4', 'platica5'].filter(
+            n => clips[n] && clips[n] !== platica.e.clip,
+          ),
+        ) || platica.e.clip.n,
         0.35,
       );
     }
-    this.son.habla(h.e.s.h.kirk ? h.e.k : h.e.voz || 'persona', 0, t.length, h.e.x + h.e.tin[0]);
+    this.son.habla(
+      platica.e.s.h.kirk ? platica.e.k : platica.e.voz || 'persona',
+      0,
+      texto.length,
+      platica.e.x + platica.e.tin[0],
+    );
   }
   /** Gesto de la cara: parpadeo (entero 0 a 15) y boca (fraccion). */
-  #cara(e) {
-    const t = this.t * (0.9 + (e.fz ??= Math.random()) * 0.2) + e.fz * 40;
-    const q = t % (3.1 + e.fz * 1.7);
-    const pa = q < 0.16 ? Math.sin((q / 0.16) * Math.PI) : 0;
-    const tr = this.trama?.();
-    const h =
-      this.hablando?.e === e ||
-      (tr?.dicho && tr.foco === e && / «/.test(tr.dicho.t || tr.dicho)) ||
-      (e.G && e.G.turno === e.j && /platica/.test(e.clip.n));
-    e.bo =
-      (e.bo || 0) +
-      ((h ? Math.max(0, Math.sin(this.t * 17 + e.fz * 9) * 0.5 + Math.sin(this.t * 11.3) * 0.5) : 0) -
-        (e.bo || 0)) *
+  #cara(ser) {
+    const reloj = this.t * (0.9 + (ser.fz ??= Math.random()) * 0.2) + ser.fz * 40;
+    const ciclo = reloj % (3.1 + ser.fz * 1.7);
+    const parpado = ciclo < 0.16 ? Math.sin((ciclo / 0.16) * Math.PI) : 0;
+    const trama = this.trama?.();
+    const habla =
+      this.hablando?.e === ser ||
+      (trama?.dicho && trama.foco === ser && / «/.test(trama.dicho.t || trama.dicho)) ||
+      (ser.G && ser.G.turno === ser.j && /platica/.test(ser.clip.n));
+    ser.bo =
+      (ser.bo || 0) +
+      ((habla ? Math.max(0, Math.sin(this.t * 17 + ser.fz * 9) * 0.5 + Math.sin(this.t * 11.3) * 0.5) : 0) -
+        (ser.bo || 0)) *
         0.45;
-    e.cara = Math.round(pa * 15) + Math.min(0.98, e.bo * 0.85);
+    ser.cara = Math.round(parpado * 15) + Math.min(0.98, ser.bo * 0.85);
   }
   #calla() {
-    const e = this.hablando?.e;
+    const ser = this.hablando?.e;
     this.hablando = null;
     this.ui.voz('');
-    if (e) {
-      e.te = 0.3;
-      if (e.rol === 'pasea') {
-        e.pausa = 1;
-        this.#pon(e, 'quieto', 0.4);
+    if (ser) {
+      ser.te = 0.3;
+      if (ser.rol === 'pasea') {
+        ser.pausa = 1;
+        this.#pon(ser, 'quieto', 0.4);
       }
     }
   }
@@ -1133,15 +1180,19 @@ export class Vida {
       return;
     }
     this.t += dt;
-    const J = this.jug;
-    const p = J.pos;
-    const M = this.M;
+    const jugador = this.jug;
+    const posJug = jugador.pos;
+    const ficha = this.M;
     this.fr.setFromProjectionMatrix(this.mt.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
-    const cp = cam.position;
+    const posCam = cam.position;
     this.veci = this.l.filter(
-      e => e.rol !== 'ave' && e.rol !== 'farol' && Math.abs(e.x - p.x) < 60 && Math.abs(e.z - p.z) < 60,
+      e =>
+        e.rol !== 'ave' &&
+        e.rol !== 'farol' &&
+        Math.abs(e.x - posJug.x) < 60 &&
+        Math.abs(e.z - posJug.z) < 60,
     );
-    if (M.n) {
+    if (ficha.n) {
       const noche = this.z?.cielo !== 'interior' && (hora > 22 || hora < 5);
       const n = Math.round(this.meta * (noche ? 0.4 : 1));
       for (let i = 0; i < 3 && this.#pasean() < n; i++) {
@@ -1151,109 +1202,109 @@ export class Vida {
     this.nf = (this.nf || 0) + 1;
     this.grandes = false;
     let mej = null;
-    let md = 1e9;
-    const ap = this.hablando?.e;
-    const fx = Math.sin(J.giro);
-    const fz = Math.cos(J.giro);
+    let mejorDistancia = 1e9;
+    const conQuien = this.hablando?.e;
+    const frenteX = Math.sin(jugador.giro);
+    const frenteZ = Math.cos(jugador.giro);
     for (let i = this.l.length - 1; i >= 0; i--) {
-      const e = this.l[i];
-      const dx = e.x - p.x;
-      const dz = e.z - p.z;
-      const D = Math.hypot(dx, dz, (e.y - p.y) * 0.7);
-      if (e.rol === 'pasea' && !e.fijoSiempre && D > M.r[1] * 1.45) {
+      const ser = this.l[i];
+      const dx = ser.x - posJug.x;
+      const dz = ser.z - posJug.z;
+      const distancia = Math.hypot(dx, dz, (ser.y - posJug.y) * 0.7);
+      if (ser.rol === 'pasea' && !ser.fijoSiempre && distancia > ficha.r[1] * 1.45) {
         this.l.splice(i, 1);
         continue;
       } // lejos se piensa y se anima un cuadro si y otro no (o uno de tres), con el tiempo junto: la velocidad es la misma
-      const dT = dt;
-      let dt_ = dT + (e.deb || 0);
+      const dtSer = dt;
+      let dt_ = dtSer + (ser.deb || 0);
       if (
-        D > 36 &&
-        e.rol !== 'actor' &&
-        e.rol !== 'kiwi' &&
-        e !== ap &&
-        (this.nf + (e.tn ??= this.tn = (this.tn || 0) + 1)) % (D > 75 ? 3 : 2)
+        distancia > 36 &&
+        ser.rol !== 'actor' &&
+        ser.rol !== 'kiwi' &&
+        ser !== conQuien &&
+        (this.nf + (ser.tn ??= this.tn = (this.tn || 0) + 1)) % (distancia > 75 ? 3 : 2)
       ) {
-        e.deb = dt_;
+        ser.deb = dt_;
         continue;
       }
-      e.deb = 0;
-      if (e.rol === 'actor') {
-        if (e.anima !== false) {
-          this.#anima(e, dt);
+      ser.deb = 0;
+      if (ser.rol === 'actor') {
+        if (ser.anima !== false) {
+          this.#anima(ser, dt);
         }
-      } else if (D < 110 || e.rol === 'ave') {
+      } else if (distancia < 110 || ser.rol === 'ave') {
         const dt = dt_;
-        if (e === ap) {
-          if (!e.sentado) {
-            this.#gira(e, Math.atan2(-dx, -dz), dt, 5);
-            e.v = 0;
+        if (ser === conQuien) {
+          if (!ser.sentado) {
+            this.#gira(ser, Math.atan2(-dx, -dz), dt, 5);
+            ser.v = 0;
           }
           if ((this.hablando.t -= dt) < 0) {
             this.#sigue();
           }
-          if (D > 5.5) {
+          if (distancia > 5.5) {
             this.#calla();
           }
-        } else if (e.rol === 'fijo') {
-          this.#fijo(e, dt, D);
-        } else if (e.rol === 'platica') {
-          this.#platica(e, dt);
-        } else if (e.rol === 'pasea') {
-          this.#paseo(e, dt, D);
-        } else if (e.rol === 'kiwi') {
-          this.#perro(e, dt, D, hora);
-        } else if (e.rol === 'ave') {
-          this.#ave(e, dt);
-        } else if (e.rol === 'farol') {
-          this.#farolero(e, dt, D, hora);
+        } else if (ser.rol === 'fijo') {
+          this.#fijo(ser, dt, distancia);
+        } else if (ser.rol === 'platica') {
+          this.#platica(ser, dt);
+        } else if (ser.rol === 'pasea') {
+          this.#paseo(ser, dt, distancia);
+        } else if (ser.rol === 'kiwi') {
+          this.#perro(ser, dt, distancia, hora);
+        } else if (ser.rol === 'ave') {
+          this.#ave(ser, dt);
+        } else if (ser.rol === 'farol') {
+          this.#farolero(ser, dt, distancia, hora);
         }
-        this.#anima(e, dt);
+        this.#anima(ser, dt);
       }
-      const al = e.r + 1.95;
+      const alcance = ser.r + 1.95;
       if (
-        D < al + 0.6 &&
-        e.rol !== 'actor' &&
-        !e.mudo &&
-        (VOCES[e.k]?.length || e.k === 'kiwi') &&
-        Math.abs(e.y - p.y) < 1.6
+        distancia < alcance + 0.6 &&
+        ser.rol !== 'actor' &&
+        !ser.mudo &&
+        (VOCES[ser.k]?.length || ser.k === 'kiwi') &&
+        Math.abs(ser.y - posJug.y) < 1.6
       ) {
         const d = Math.hypot(dx, dz);
-        if (d < al && d < md && (dx * fx + dz * fz) / d > 0.05) {
-          mej = e;
-          md = d;
+        if (d < alcance && d < mejorDistancia && (dx * frenteX + dz * frenteZ) / d > 0.05) {
+          mej = ser;
+          mejorDistancia = d;
         }
       }
     }
-    this.cerca = J.libre && !J.accion && !this.muda && !this.tapa?.() ? mej : null;
+    this.cerca = jugador.libre && !jugador.accion && !this.muda && !this.tapa?.() ? mej : null;
     if (this.tv > 0 && (this.tv -= dt) <= 0) {
       this.ui.voz('');
-      J.humor = undefined;
+      jugador.humor = undefined;
     }
     if (this.ext || this.cerca || this.tuvo) {
-      const e = this.cerca;
-      this.tuvo = !!e;
+      const cerca = this.cerca;
+      this.tuvo = !!cerca;
       this.ui.aviso(
         this.hablando
           ? 'Seguir'
-          : e
-            ? e.k === 'kiwi'
+          : cerca
+            ? cerca.k === 'kiwi'
               ? 'Acariciar a Kiwi'
-              : ['carguero', 'limpiador'].includes(e.k)
-                ? `Mirar ${SALUDO[e.k]}`
-                : `Hablar con ${SALUDO[e.k] || e.nom || 'esta persona'}`
+              : ['carguero', 'limpiador'].includes(cerca.k)
+                ? `Mirar ${SALUDO[cerca.k]}`
+                : `Hablar con ${SALUDO[cerca.k] || cerca.nom || 'esta persona'}`
             : '',
       );
     }
     // no se atraviesa a nadie
     for (const e of this.veci) {
-      const dx = p.x - e.x;
-      const dz = p.z - e.z;
-      const d = Math.hypot(dx, dz);
+      const dx = posJug.x - e.x;
+      const dz = posJug.z - e.z;
+      const distancia = Math.hypot(dx, dz);
       const m = (e.sentado ? 0.42 : e.r) + 0.24;
-      if (e.r > 0 && d < m && d > 1e-3 && Math.abs(p.y - e.y) < 1.8) {
-        p.x = e.x + (dx / d) * m;
-        p.z = e.z + (dz / d) * m;
-        this.w.resolver(p, 0.3);
+      if (e.r > 0 && distancia < m && distancia > 1e-3 && Math.abs(posJug.y - e.y) < 1.8) {
+        posJug.x = e.x + (dx / distancia) * m;
+        posJug.z = e.z + (dz / distancia) * m;
+        this.w.resolver(posJug, 0.3);
       }
     }
     // a dibujar: cerca con detalle, lejos ligero, y las sombras aparte
@@ -1263,28 +1314,28 @@ export class Vida {
       }
     }
     for (const e of this.l) {
-      const dx = e.x - cp.x;
-      const dy = e.y - cp.y;
-      const dz = e.z - cp.z;
-      const D = Math.hypot(dx, dy, dz);
-      const al = e.s.alto;
-      if (D > 150 + al * 60) {
+      const dx = e.x - posCam.x;
+      const dy = e.y - posCam.y;
+      const dz = e.z - posCam.z;
+      const distancia = Math.hypot(dx, dy, dz);
+      const alcance = e.s.alto;
+      if (distancia > 150 + alcance * 60) {
         continue;
       }
       const T = e.s.t;
-      if (D < 46 + al * 9 && e.rol !== 'ave') {
+      if (distancia < 46 + alcance * 9 && e.rol !== 'ave') {
         T[2].mete(e);
-        if (D > 40 && al > 3.5) {
+        if (distancia > 40 && alcance > 3.5) {
           this.grandes = true;
         }
       }
-      if (e.rol !== 'ave' && e.rol !== 'farol' && !e.sinMancha && D < 45) {
+      if (e.rol !== 'ave' && e.rol !== 'farol' && !e.sinMancha && distancia < 45) {
         this.manchas.mete(e.x, e.y, e.z, e.r * (e.sentado ? 1.6 : 1.5) + 0.1);
       }
-      if (D < 26) {
+      if (distancia < 26) {
         this.#cara(e);
       }
-      esf.set(v1.set(e.x, e.y + al * 0.5, e.z), al * 0.9 + 0.4);
+      esf.set(v1.set(e.x, e.y + alcance * 0.5, e.z), alcance * 0.9 + 0.4);
       if (!this.fr.intersectsSphere(esf)) {
         continue;
       }
@@ -1292,13 +1343,13 @@ export class Vida {
         !e.vuela &&
         e.r &&
         e.r < 0.8 &&
-        Math.hypot(e.x - cp.x, e.z - cp.z) < 0.62 &&
-        cp.y > e.y - 0.2 &&
-        cp.y < e.y + al + 0.3
+        Math.hypot(e.x - posCam.x, e.z - posCam.z) < 0.62 &&
+        posCam.y > e.y - 0.2 &&
+        posCam.y < e.y + alcance + 0.3
       ) {
         continue;
       }
-      T[D < (this.cercaHi || 15) + al * 3 ? 0 : 1].mete(e);
+      T[distancia < (this.cercaHi || 15) + alcance * 3 ? 0 : 1].mete(e);
     }
     for (const s of this.esp.values()) {
       s.t.forEach((t, i) => {

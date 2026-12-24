@@ -28,28 +28,28 @@ import { cargarObjetos } from './objetos.js';
 import { Interfaz, retrato } from './interfaz.js';
 
 const $ = s => document.querySelector(s);
-const P = new URLSearchParams(location.search);
-const B = 'modelos/';
-const K = 'kuwon-cap1';
-const partida = new Partida(K, {
+const opciones = new URLSearchParams(location.search);
+const BASE = 'modelos/';
+const CLAVE = 'kuwon-cap1';
+const partida = new Partida(CLAVE, {
   getItem: k => localStorage.getItem(k),
   setItem: (k, v) => localStorage.setItem(k, v),
 });
 const guardado = () => partida.leer();
 const guardar = d => partida.guardar(d);
 const lienzo = $('canvas');
-const r = new THREE.WebGLRenderer({
+const render = new THREE.WebGLRenderer({
   canvas: lienzo,
   antialias: false,
   powerPreference: 'high-performance',
   stencil: false,
 });
-r.toneMapping = THREE.NoToneMapping;
-r.info.autoReset = false;
-r.shadowMap.enabled = true;
-r.shadowMap.type = THREE.PCFShadowMap;
+render.toneMapping = THREE.NoToneMapping;
+render.info.autoReset = false;
+render.shadowMap.enabled = true;
+render.shadowMap.type = THREE.PCFShadowMap;
 // de cerca a lejos: lo tapado casi no cuesta
-r.setOpaqueSort(
+render.setOpaqueSort(
   (a, b) =>
     a.groupOrder - b.groupOrder ||
     a.renderOrder - b.renderOrder ||
@@ -63,18 +63,18 @@ const mia = new MiMusica(son);
 const mia2 = new MiMusica(son, 'caminata');
 const ui = {
   logro(t) {
-    const e = $('#logro');
-    e.textContent = t;
-    e.classList.remove('ver');
-    void e.offsetWidth;
-    e.classList.add('ver');
+    const nodo = $('#logro');
+    nodo.textContent = t;
+    nodo.classList.remove('ver');
+    void nodo.offsetWidth;
+    nodo.classList.add('ver');
     clearTimeout(this.tl);
-    this.tl = setTimeout(() => e.classList.remove('ver'), 2600);
+    this.tl = setTimeout(() => nodo.classList.remove('ver'), 2600);
   },
   voz: t => {
-    const e = $('#voz');
-    e.textContent = t;
-    e.classList.toggle('ver', !!t);
+    const nodo = $('#voz');
+    nodo.textContent = t;
+    nodo.classList.toggle('ver', !!t);
   },
   aviso: t => {
     if (t !== ui.a) {
@@ -84,18 +84,18 @@ const ui = {
     }
   },
   objetivo: t => {
-    const e = $('#meta');
-    if (e.textContent !== t) {
-      e.textContent = t;
+    const nodo = $('#meta');
+    if (nodo.textContent !== t) {
+      nodo.textContent = t;
       ui.muestraMeta();
     }
   },
   /** La meta sale un momento y se va; la tecla del agua la trae de vuelta. */
   muestraMeta() {
-    const e = $('#meta');
-    e.classList.toggle('ver', !!e.textContent);
+    const nodo = $('#meta');
+    nodo.classList.toggle('ver', !!nodo.textContent);
     clearTimeout(this.tm);
-    this.tm = setTimeout(() => e.classList.remove('ver'), 9000);
+    this.tm = setTimeout(() => nodo.classList.remove('ver'), 9000);
   },
   controles: () => {
     $('#teclas').classList.add('ver');
@@ -136,7 +136,7 @@ let idZona = 'portada';
 let lugares = null;
 const crudos = new Map();
 /** Los materiales del robot cambian de receta de luz segun el mundo. */
-function vestir(e) {
+function vestir(escena) {
   rob.raiz.traverse(o => {
     if (!o.isMesh || !o.material.isMeshStandardMaterial) {
       return;
@@ -146,16 +146,16 @@ function vestir(e) {
       crudos.set(m, m.onBeforeCompile);
     }
     m.onBeforeCompile = crudos.get(m);
-    iluminar(m, e ? { clave: 'robE', glsl: GLSL_EXT, base: aire } : { clave: 'rob' });
+    iluminar(m, escena ? { clave: 'robE', glsl: GLSL_EXT, base: aire } : { clave: 'rob' });
     m.needsUpdate = true;
     o.receiveShadow = true;
   });
 }
 async function armar() {
   avance(0.04);
-  rob = await cargarRobot({ glb: B + 'robot.glb', mov: B + 'movimientos.json' });
-  efe = new Efectos(r, esc, cam);
-  efe.calidad(P.get('q') || guardado().calidad || 'media');
+  rob = await cargarRobot({ glb: BASE + 'robot.glb', mov: BASE + 'movimientos.json' });
+  efe = new Efectos(render, esc, cam);
+  efe.calidad(opciones.get('q') || guardado().calidad || 'media');
   jug = new Jugador(
     rob,
     { altura: () => 0, resolver: p => p, libre: () => true, enAgua: () => false, empujar: () => 0 },
@@ -207,7 +207,7 @@ async function armar() {
   };
   jug.sens = guardado().sens ?? 1;
   son.vol = guardado().volumen ?? 0.8;
-  vida = new Vida({ base: B, ui, son });
+  vida = new Vida({ base: BASE, ui, son });
   vida.trama = () => trama;
   lugares = new Lugares(
     ui,
@@ -236,7 +236,7 @@ async function armar() {
     jug.armas[k] = true;
   }
   jug.balas = guardado().balas ?? 0;
-  cargarObjetos(B, rob)
+  cargarObjetos(BASE, rob)
     .then(o => {
       enMano = o;
       o.recuerdo.removeFromParent();
@@ -339,8 +339,8 @@ async function armar() {
     !!encargos?.ocupado ||
     (!!trama.escena && !!(trama.dicho || trama.menu));
   const g = guardado();
-  if (P.get('zona')) {
-    await mudar(P.get('zona'));
+  if (opciones.get('zona')) {
+    await mudar(opciones.get('zona'));
   } else {
     await mudar('fabrica');
   }
@@ -354,15 +354,15 @@ async function armar() {
 }
 async function fabrica() {
   if (!nave) {
-    const env = await cargarLuz(r, B);
+    const env = await cargarLuz(render, BASE);
     nave = { esc: new THREE.Scene(), esconder: [] };
-    const e = nave.esc;
-    e.background = new THREE.Color(0.02, 0.012, 0.007);
-    e.environment = env;
+    const escena = nave.esc;
+    escena.background = new THREE.Color(0.02, 0.012, 0.007);
+    escena.environment = env;
     avance(0.2);
-    const mu = (nave.mundo = new Mundo(e));
-    await mu.cargar(B, rob.cuerpo.material, v => avance(0.2 + v * 0.6));
-    const f = new THREE.SpotLight(
+    const taller = (nave.mundo = new Mundo(escena));
+    await taller.cargar(BASE, rob.cuerpo.material, v => avance(0.2 + v * 0.6));
+    const foco = new THREE.SpotLight(
       new THREE.Color(1, 0.9, 0.76),
       430,
       30,
@@ -370,25 +370,25 @@ async function fabrica() {
       0.5,
       2,
     );
-    f.position.set(0.8, 14.6, -1.6);
-    f.target.position.set(0, 1.4, -5);
-    f.castShadow = true;
-    f.shadow.radius = 0;
-    f.shadow.mapSize.set(2048, 2048);
-    f.shadow.camera.near = 8;
-    f.shadow.camera.far = 18;
-    f.shadow.bias = -0.0006;
-    f.shadow.normalBias = 0.02;
-    e.add(f, f.target);
+    foco.position.set(0.8, 14.6, -1.6);
+    foco.target.position.set(0, 1.4, -5);
+    foco.castShadow = true;
+    foco.shadow.radius = 0;
+    foco.shadow.mapSize.set(2048, 2048);
+    foco.shadow.camera.near = 8;
+    foco.shadow.camera.far = 18;
+    foco.shadow.bias = -0.0006;
+    foco.shadow.normalBias = 0.02;
+    escena.add(foco, foco.target);
     {
-      const n = 1400;
-      const a = new Float32Array(n * 3);
-      for (let i = 0; i < n; i++) {
-        a.set([(Math.random() - 0.5) * 25, Math.random() * 11, -16 + Math.random() * 41], i * 3);
+      const cuantos = 1400;
+      const posiciones = new Float32Array(cuantos * 3);
+      for (let i = 0; i < cuantos; i++) {
+        posiciones.set([(Math.random() - 0.5) * 25, Math.random() * 11, -16 + Math.random() * 41], i * 3);
       }
-      const g = new THREE.BufferGeometry();
-      g.setAttribute('position', new THREE.BufferAttribute(a, 3));
-      const m = new THREE.ShaderMaterial({
+      const geometria = new THREE.BufferGeometry();
+      geometria.setAttribute('position', new THREE.BufferAttribute(posiciones, 3));
+      const material = new THREE.ShaderMaterial({
         transparent: true,
         depthWrite: false,
         blending: THREE.AdditiveBlending,
@@ -398,13 +398,13 @@ async function fabrica() {
         fragmentShader:
           'varying float a;void main(){gl_FragColor=vec4(vec3(1.,.74,.46)*.55,a*.34*smoothstep(.5,.1,length(gl_PointCoord-.5)));}',
       });
-      const o = new THREE.Points(g, m);
-      o.frustumCulled = false;
-      e.add(o);
-      nave.esconder.push(o);
+      const malla = new THREE.Points(geometria, material);
+      malla.frustumCulled = false;
+      escena.add(malla);
+      nave.esconder.push(malla);
     }
-    nave.esconder.push(...mu.lejos, ...mu.piso);
-    nave.sombra = new SombraSol(r);
+    nave.esconder.push(...taller.lejos, ...taller.piso);
+    nave.sombra = new SombraSol(render);
     nave.nuevo = true;
   }
   return nave;
@@ -460,8 +460,8 @@ async function mudar(id) {
   } else {
     esc = new THREE.Scene();
     esc.background = null;
-    const n = new Zona(r, esc);
-    await n.cargar(B, id, avance);
+    const n = new Zona(render, esc);
+    await n.cargar(BASE, id, avance);
     zona = n;
     n.z.nado = NADO.has(id);
     mundo = zona;
@@ -476,7 +476,7 @@ async function mudar(id) {
   esc.add(rob.raiz, jug.linterna, jug.linterna.target);
   efe.modo(ext, esc);
   medida();
-  r.setRenderTarget(null);
+  render.setRenderTarget(null);
   if (!ext) {
     const n = nave;
     jug.mudar(mundo, 0, -5, 0);
@@ -544,14 +544,14 @@ async function mudar(id) {
 }
 /** Todo se prepara detras de la pantalla de carga: asi no hay tirones la primera vez que ves algo. */
 async function calienta() {
-  const T = new THREE.WebGLRenderTarget(16, 16, { type: THREE.HalfFloatType });
-  const v = [];
+  const miniatura = new THREE.WebGLRenderTarget(16, 16, { type: THREE.HalfFloatType });
+  const ocultos = [];
   const mira = o => {
     if (o === zona?.tapados.g) {
       return;
     }
     if (o.isMesh || o.isPoints || o.isLine) {
-      v.push([o, o.visible, o.frustumCulled]);
+      ocultos.push([o, o.visible, o.frustumCulled]);
       o.visible = true;
       o.frustumCulled = false;
     }
@@ -559,24 +559,24 @@ async function calienta() {
   };
   try {
     cam.updateMatrixWorld();
-    r.setRenderTarget(T);
-    const listo = r.extensions.has('KHR_parallel_shader_compile')
-      ? r.compileAsync(esc, cam)
-      : r.compile(esc, cam);
-    r.setRenderTarget(null);
+    render.setRenderTarget(miniatura);
+    const listo = render.extensions.has('KHR_parallel_shader_compile')
+      ? render.compileAsync(esc, cam)
+      : render.compile(esc, cam);
+    render.setRenderTarget(null);
     await Promise.race([listo, new Promise(f => setTimeout(f, 9000))]);
     mira(esc);
-    r.setRenderTarget(T);
-    r.render(esc, cam);
+    render.setRenderTarget(miniatura);
+    render.render(esc, cam);
   } catch (e) {
     console.warn('calentar', e);
   } finally {
-    for (const [o, a, b] of v) {
+    for (const [o, a, b] of ocultos) {
       o.visible = a;
       o.frustumCulled = b;
     }
-    r.setRenderTarget(null);
-    T.dispose();
+    render.setRenderTarget(null);
+    miniatura.dispose();
   }
 }
 let viajando = false;
@@ -587,29 +587,31 @@ async function capitulo(id) {
     return;
   }
   viajando = true;
-  const c = CAPITULOS.find(q => q.id === id);
-  const U = efe.mF.uniforms;
-  const mismo = idZona === c.zona && trama.cap && c.zona !== 'fabrica';
+  const cap = CAPITULOS.find(q => q.id === id);
+  const mezcla = efe.mF.uniforms;
+  const mismo = idZona === cap.zona && trama.cap && cap.zona !== 'fabrica';
   modo = 'historia';
   yendo = id;
   jug.libre = false;
   jug.auto = false;
-  const B_ = document.body.classList;
-  B_.remove('mapa', 'pausa', 'fin');
-  B_.add('jugando');
+  const clases = document.body.classList;
+  clases.remove('mapa', 'pausa', 'fin');
+  clases.add('jugando');
   try {
-    if (!mismo && !(c.zona === 'fabrica' && idZona === 'fabrica' && his)) {
-      U.negro.value = 1;
-      const N = trama.datos.humano?.nombre || 'Mi amigo';
-      $('#aNombre').textContent = c.titulo;
-      $('#aTexto').textContent = (c.puente || '').replaceAll('{N}', N);
-      $('#aCap').textContent = `Capítulo ${CAPITULOS.indexOf(c) + 1} de ${CAPITULOS.length}`;
-      B_.add('viaje');
+    if (!mismo && !(cap.zona === 'fabrica' && idZona === 'fabrica' && his)) {
+      mezcla.negro.value = 1;
+      const amigo = trama.datos.humano?.nombre || 'Mi amigo';
+      $('#aNombre').textContent = cap.titulo;
+      $('#aTexto').textContent = (cap.puente || '').replaceAll('{N}', amigo);
+      $('#aCap').textContent = `Capítulo ${CAPITULOS.indexOf(cap) + 1} de ${CAPITULOS.length}`;
+      clases.add('viaje');
       const lee =
-        P.has('manual') || !c.puente ? null : new Promise(f => setTimeout(f, 1800 + c.puente.length * 45));
-      await mudar(c.zona);
+        opciones.has('manual') || !cap.puente
+          ? null
+          : new Promise(f => setTimeout(f, 1800 + cap.puente.length * 45));
+      await mudar(cap.zona);
       await lee;
-      U.blanco.value = U.recuerdo.value = 0;
+      mezcla.blanco.value = mezcla.recuerdo.value = 0;
     }
     if (id === 'fabrica') {
       trama.soltar();
@@ -625,18 +627,18 @@ async function capitulo(id) {
     viajando = false;
     yendo = null;
     pausa = true;
-    B_.remove('viaje');
+    clases.remove('viaje');
     modo = 'historia';
     mapa();
     return;
   }
-  const ab = new Set(guardado().abiertos || ['fabrica']);
-  ab.add(c.zona);
-  guardar({ cap: id, abiertos: [...ab] });
+  const abiertos = new Set(guardado().abiertos || ['fabrica']);
+  abiertos.add(cap.zona);
+  guardar({ cap: id, abiertos: [...abiertos] });
   paso(1 / 60);
   viajando = false;
   yendo = null;
-  B_.remove('viaje');
+  clases.remove('viaje');
   if (!mismo) {
     entrar();
   }
@@ -708,14 +710,14 @@ const COSAS = {
   ],
   pulsos: ['Pulsos', () => (jug.balas += 8)],
 };
-function bolsa(n) {
-  const c = COSAS[n];
-  if (!c) {
+function bolsa(nombre) {
+  const cosa = COSAS[nombre];
+  if (!cosa) {
     return;
   }
-  c[1]();
+  cosa[1]();
   son.cuerpo('justo');
-  ui.logro(c[0]);
+  ui.logro(cosa[0]);
   guardar({
     grapas: jug.grapas,
     balas: jug.balas,
@@ -724,35 +726,40 @@ function bolsa(n) {
 }
 /** Lo que se puede tocar ahora, con su lugar en el mundo: ahi flota la placa. */
 function loCerca() {
-  const t = trama?.cerca;
-  const v = vida?.cerca;
-  const e = encargos?.cerca;
-  const l = locales?.cerca;
-  const q = vehic?.cerca;
-  const c = recs?.cerca;
-  const h = his?.cerca?.() ?? -1;
-  const y = jug.pos.y;
-  if (t) {
-    return { x: t.x, y: t.y ?? y, z: t.z, alto: 1.25 };
+  const deTrama = trama?.cerca;
+  const deVida = vida?.cerca;
+  const deEncargo = encargos?.cerca;
+  const deLocal = locales?.cerca;
+  const deVehiculo = vehic?.cerca;
+  const deRecuerdo = recs?.cerca;
+  const deHistoria = his?.cerca?.() ?? -1;
+  const altura = jug.pos.y;
+  if (deTrama) {
+    return { x: deTrama.x, y: deTrama.y ?? altura, z: deTrama.z, alto: 1.25 };
   }
-  if (v) {
-    return { x: v.x, y: v.y, z: v.z, alto: Math.min(2.3, (v.s?.alto || 1.7) * (v.esc || 1) * 0.82) };
+  if (deVida) {
+    return {
+      x: deVida.x,
+      y: deVida.y,
+      z: deVida.z,
+      alto: Math.min(2.3, (deVida.s?.alto || 1.7) * (deVida.esc || 1) * 0.82),
+    };
   }
-  if (e) {
-    return { x: e.x, y: e.y, z: e.z, alto: 1.45 };
+  if (deEncargo) {
+    return { x: deEncargo.x, y: deEncargo.y, z: deEncargo.z, alto: 1.45 };
   }
-  if (q) {
-    return { x: q.e.x, y: q.e.y, z: q.e.z, alto: 1.5 };
+  if (deVehiculo) {
+    return { x: deVehiculo.e.x, y: deVehiculo.e.y, z: deVehiculo.e.z, alto: 1.5 };
   }
-  const p = c?.m?.position;
-  if (p) {
-    return { x: p.x, y: p.y, z: p.z, alto: 0.3 };
+  const punto = deRecuerdo?.m?.position;
+  if (punto) {
+    return { x: punto.x, y: punto.y, z: punto.z, alto: 0.3 };
   }
-  if (l && isFinite(l.x) && isFinite(l.z)) {
-    return { x: l.x, y: l.y ?? y, z: l.z, alto: 1.2 };
+  if (deLocal && isFinite(deLocal.x) && isFinite(deLocal.z)) {
+    return { x: deLocal.x, y: deLocal.y ?? altura, z: deLocal.z, alto: 1.2 };
   }
-  if (h >= 0) {
-    return { ...punto3(RECUERDOS[h].pos), alto: 0.35 };
+  if (deHistoria >= 0) {
+    return { ...punto3(RECUERDOS[deHistoria].pos), alto: 0.35 };
   }
   return null;
 }
@@ -764,61 +771,61 @@ const clic = q => {
   }
 };
 /** Boton del control en los menus. true = ya se uso. */
-function botonMenu(a) {
-  const c = document.body.classList;
+function botonMenu(boton) {
+  const clases = document.body.classList;
   if (viajando) {
     return true;
   }
   if (trama?.menu && !pausa) {
-    if (a === 'saltar' || a === 'usar') {
+    if (boton === 'saltar' || boton === 'usar') {
       trama.menu.ok(trama.menu.i);
-    } else if (a === 'armaAnt' || a === 'hilo') {
+    } else if (boton === 'armaAnt' || boton === 'hilo') {
       trama.menu.mueve(-1);
-    } else if (a === 'armaSig' || a === 'reparar') {
+    } else if (boton === 'armaSig' || boton === 'reparar') {
       trama.menu.mueve(1);
     }
     return true;
   }
-  const zonaM = c.contains('mapa')
+  const zonaM = clases.contains('mapa')
     ? '#mapa'
-    : c.contains('pausa')
+    : clases.contains('pausa')
       ? '#pausa'
-      : c.contains('fin')
+      : clases.contains('fin')
         ? '#final'
-        : c.contains('jugando')
+        : clases.contains('jugando')
           ? null
           : '#inicio';
   if (!zonaM) {
-    if (!jug.libre && a === 'saltar') {
+    if (!jug.libre && boton === 'saltar') {
       ordenes.saltar();
       return true;
     }
     return false;
   }
-  const L = [...document.querySelectorAll(`${zonaM} button, ${zonaM} select, ${zonaM} input`)].filter(
+  const botones = [...document.querySelectorAll(`${zonaM} button, ${zonaM} select, ${zonaM} input`)].filter(
     e => e.offsetParent !== null && !e.disabled,
   );
-  const i = L.indexOf(document.activeElement);
-  const e = L[i];
-  if (a === 'saltar') {
-    if (e) {
-      e.click();
+  const actual = botones.indexOf(document.activeElement);
+  const elegido = botones[actual];
+  if (boton === 'saltar') {
+    if (elegido) {
+      elegido.click();
     } else {
-      L[0]?.focus();
+      botones[0]?.focus();
     }
-  } else if (['hilo', 'reparar'].includes(a)) {
-    L[(i + (a === 'reparar' ? 1 : -1) + L.length) % L.length]?.focus();
-  } else if (['armaAnt', 'armaSig'].includes(a)) {
-    if (e?.type === 'range') {
-      a === 'armaSig' ? e.stepUp() : e.stepDown();
-      e.dispatchEvent(new Event('input'));
+  } else if (['hilo', 'reparar'].includes(boton)) {
+    botones[(actual + (boton === 'reparar' ? 1 : -1) + botones.length) % botones.length]?.focus();
+  } else if (['armaAnt', 'armaSig'].includes(boton)) {
+    if (elegido?.type === 'range') {
+      boton === 'armaSig' ? elegido.stepUp() : elegido.stepDown();
+      elegido.dispatchEvent(new Event('input'));
     } else {
-      L[(i + (a === 'armaSig' ? 1 : -1) + L.length) % L.length]?.focus();
+      botones[(actual + (boton === 'armaSig' ? 1 : -1) + botones.length) % botones.length]?.focus();
     }
-  } else if (a === 'pausa' || a === 'rodar') {
-    if (c.contains('mapa')) {
+  } else if (boton === 'pausa' || boton === 'rodar') {
+    if (clases.contains('mapa')) {
       clic('#cerrarMapa');
-    } else if (c.contains('pausa')) {
+    } else if (clases.contains('pausa')) {
       entrar();
     }
   }
@@ -831,13 +838,13 @@ let inter = null;
 const dirC = new THREE.Vector3();
 function paso(dt) {
   reloj += dt;
-  r.info.reset();
+  render.info.reset();
   entrada?.leer(dt);
-  const dl = dt * (trama?.lento ?? 1);
-  jug.actualizar(dl);
+  const dtLento = dt * (trama?.lento ?? 1);
+  jug.actualizar(dtLento);
   his?.actualizar(dt);
   trama?.actualizar(dt);
-  peligro?.actualizar(dl);
+  peligro?.actualizar(dtLento);
   mundo.actualizar(dt, reloj, cam);
   if (trama?.camara) {
     jug.camara(dt, true);
@@ -847,7 +854,7 @@ function paso(dt) {
     jug.camara(dt);
   }
   cam.updateMatrixWorld();
-  vida.actualizar(dl, cam, zona?.cielo.hora);
+  vida.actualizar(dtLento, cam, zona?.cielo.hora);
   locales?.actualizar(dt);
   encargos?.actualizar(dt);
   nidos?.actualizar();
@@ -859,12 +866,12 @@ function paso(dt) {
   }
   vehic?.actualizar(dt);
   if (!trama?.escena?.cine) {
-    const v = !!vehic?.act;
-    if (v && !enRadio) {
+    const maneja = !!vehic?.act;
+    if (maneja && !enRadio) {
       enRadio = mia.hay ? mia : mia2.hay ? mia2 : null;
     }
-    enRadio?.radio(v);
-    if (!v) {
+    enRadio?.radio(maneja);
+    if (!maneja) {
       enRadio = null;
     }
   }
@@ -892,13 +899,13 @@ function dibuja(dt) {
     efe.dibujar(dt, [...esconder, inter.hilo.m]);
     return;
   }
-  const c = zona.cielo;
-  c.actualizar(dt);
-  c.entorno(jug.pos);
+  const cielo = zona.cielo;
+  cielo.actualizar(dt);
+  cielo.entorno(jug.pos);
   cam.updateMatrixWorld();
   cam.getWorldDirection(dirC);
   const nada = [
-    c.domo,
+    cielo.domo,
     zona.agua,
     zona.past,
     zona.gotas,
@@ -907,12 +914,12 @@ function dibuja(dt) {
     inter.hilo.m,
     ...zona.sueltos,
   ].filter(Boolean);
-  c.vivo = vida.grandes || !!trama?.escena || !!vehic?.act;
-  c.sombras(jug.pos, dirC, nada);
-  efe.mF.uniforms.toneMappingExposure.value = c.exp * 1.18;
-  efe.bloom.threshold = 5 / c.exp;
+  cielo.vivo = vida.grandes || !!trama?.escena || !!vehic?.act;
+  cielo.sombras(jug.pos, dirC, nada);
+  efe.mF.uniforms.toneMappingExposure.value = cielo.exp * 1.18;
+  efe.bloom.threshold = 5 / cielo.exp;
   if (!vida.hablando && !trama?.escena) {
-    lugares.actualizar(dt, jug, c.hora);
+    lugares.actualizar(dt, jug, cielo.hora);
   }
   efe.refleja = zona.aguaVista(cam);
   efe.dibujar(dt, [zona.agua, zona.past, zona.gotas, vida.g, inter.hilo.m].filter(Boolean));
@@ -924,13 +931,19 @@ async function verCine(cual = 'escape') {
     return;
   }
   son.iniciar();
-  const h = guardado().trama?.humano || {};
+  const humano = guardado().trama?.humano || {};
   partida.presta({
     trama: {
       ...guardado().trama,
       huida: 0,
       caminata: false,
-      humano: { ruta: 'silencio', palabras: ['agua'], confianza: 0.5, ...h, nombre: h.nombre || 'Eco' },
+      humano: {
+        ruta: 'silencio',
+        palabras: ['agua'],
+        confianza: 0.5,
+        ...humano,
+        nombre: humano.nombre || 'Eco',
+      },
     },
   });
   const fin = new Promise(f => {
@@ -973,8 +986,8 @@ async function alInicio(al) {
   document.body.classList.remove('viaje', 'jugando', 'pausa');
 }
 function portada() {
-  const t = reloj * 0.05;
-  cam.position.set(-1.1 + Math.sin(t) * 0.5, 1.5, 9.2 + Math.cos(t) * 0.5);
+  const vuelta = reloj * 0.05;
+  cam.position.set(-1.1 + Math.sin(vuelta) * 0.5, 1.5, 9.2 + Math.cos(vuelta) * 0.5);
   cam.lookAt(0.2, 1.9, -5);
   efe.mF.uniforms.negro.value = 0.25;
 }
@@ -1000,7 +1013,7 @@ async function empezar(seguir) {
   } else {
     guardar({ hechos: [], pos: null, cap: 'fabrica', trama: {} });
   }
-  his.despertar(seguir || P.has('rapido'));
+  his.despertar(seguir || opciones.has('rapido'));
   entrar();
 }
 function entrar() {
@@ -1031,7 +1044,7 @@ function pausar() {
 /** En pausa la camara busca la cara de Claude y sus recuerdos flotan alrededor. */
 function posa() {
   const g = guardado();
-  const ve =
+  const puede =
     !jug.vehiculo &&
     !trama.camara &&
     !trama.escena?.cine &&
@@ -1039,14 +1052,14 @@ function posa() {
     !jug.bajoTecho &&
     ['suelo', 'nada'].includes(jug.estado) &&
     retrato(jug, cam, mundo);
-  $('#pausa').classList.toggle('sin', !ve);
+  $('#pausa').classList.toggle('sin', !puede);
   inter.mente(
     trama.datos,
     modo === 'historia' ? trama.cap : null,
     CAPITULOS.map(c => c.id),
     [...new Set([...lugares.vistos].map(k => k.split('.')[0]))],
   );
-  if (ve) {
+  if (puede) {
     zona && (zona.tl = 0);
     for (let i = 0; i < 2; i++) {
       dibuja(1e-4);
@@ -1105,9 +1118,9 @@ for (const e of document.querySelectorAll('.verCine')) {
   e.onclick = () => verCine(e.dataset.cine);
 }
 $('#verCines').onclick = e => {
-  const v = $('#cines').hidden;
-  $('#cines').hidden = !v;
-  e.currentTarget.setAttribute('aria-expanded', v);
+  const nodo = $('#cines').hidden;
+  $('#cines').hidden = !nodo;
+  e.currentTarget.setAttribute('aria-expanded', nodo);
 };
 $('#nuevo').onclick = () => empezar(false);
 $('#continuar').onclick = () => empezar(true);
@@ -1211,14 +1224,14 @@ const ritmo = new Ritmo({
     return true;
   },
 });
-const gpu = tarjeta(r);
+const gpu = tarjeta(render);
 $('#gpu').textContent =
   /intel|uhd|iris|basic|swift/i.test(gpu) && !/arc/i.test(gpu)
     ? `El juego está usando la tarjeta ${gpu}. Si tu computadora tiene otra más potente, elige Alto rendimiento para tu navegador en Windows: Configuración, Pantalla, Gráficos.`
     : `Tarjeta en uso: ${gpu}`;
 let verFps = guardado().fps ?? true;
-let fc = 0;
-let ft = 0;
+let cuadros = 0;
+let tiempoCuadros = 0;
 const ponFps = v => {
   verFps = v;
   $('#fps').hidden = !v;
@@ -1230,15 +1243,16 @@ $('#verFps').onchange = e => {
   guardar({ fps: verFps });
 };
 function contar(ms) {
-  fc++;
-  ft += ms;
-  if (ft < 500) {
+  cuadros++;
+  tiempoCuadros += ms;
+  if (tiempoCuadros < 500) {
     return;
   }
   if (verFps) {
-    $('#fps').textContent = `${Math.round((fc * 1000) / ft)} FPS · imagen ${Math.round(efe.din * 100)} %`;
+    $('#fps').textContent =
+      `${Math.round((cuadros * 1000) / tiempoCuadros)} FPS · imagen ${Math.round(efe.din * 100)} %`;
   }
-  fc = ft = 0;
+  cuadros = tiempoCuadros = 0;
 }
 // lo que el celular puede pedir: lo mismo que los botones de la pantalla
 const ordenes = {
@@ -1280,15 +1294,15 @@ const ordenes = {
 };
 const cuando = { continuar: 'inicio', nuevo: 'inicio', seguir: 'pausa', cerrar: 'mapa' };
 const orden = n => {
-  const c = document.body.classList;
+  const clases = document.body.classList;
   if (
     viajando ||
-    !c.contains('listo') ||
-    c.contains('fin') ||
-    (cuando[n] === 'inicio' && c.contains('jugando')) ||
-    (cuando[n] === 'inicio' && c.contains('mapa')) ||
-    (['pausa', 'mapa'].includes(cuando[n]) && !c.contains(cuando[n])) ||
-    (n === 'mapa' && (c.contains('mapa') || his?.fase === 'despertar'))
+    !clases.contains('listo') ||
+    clases.contains('fin') ||
+    (cuando[n] === 'inicio' && clases.contains('jugando')) ||
+    (cuando[n] === 'inicio' && clases.contains('mapa')) ||
+    (['pausa', 'mapa'].includes(cuando[n]) && !clases.contains(cuando[n])) ||
+    (n === 'mapa' && (clases.contains('mapa') || his?.fase === 'despertar'))
   ) {
     return;
   }
@@ -1308,12 +1322,12 @@ armar()
       trama: () => trama,
       haySeguir: () => !$('#continuar').hidden,
       aviso: v => {
-        const e = $('#celAviso');
-        e.textContent = v ? 'Celular conectado' : 'El celular se desconectó';
-        e.hidden = false;
+        const nodo = $('#celAviso');
+        nodo.textContent = v ? 'Celular conectado' : 'El celular se desconectó';
+        nodo.hidden = false;
         clearTimeout(mando.ta);
         mando.ta = setTimeout(() => {
-          e.hidden = true;
+          nodo.hidden = true;
         }, 3500);
       },
     });
@@ -1362,7 +1376,7 @@ armar()
         return enMano;
       },
       entrada,
-      r,
+      r: render,
       cam,
       rob,
       jug,
@@ -1396,9 +1410,9 @@ armar()
         return zona;
       },
     };
-    if (!P.has('manual')) {
+    if (!opciones.has('manual')) {
       let a = performance.now();
-      r.setAnimationLoop(t => {
+      render.setAnimationLoop(t => {
         const ms = t - a;
         if (ms < ritmo.tope) {
           return;

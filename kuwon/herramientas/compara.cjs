@@ -27,7 +27,8 @@ function numeraVariables(arbol) {
         !p.parent.computed;
       const esClave = p.key === 'key' && !p.parent.computed;
       const esImportado = p.key === 'imported' || p.key === 'exported';
-      if (enPropiedad || esClave || esImportado) return;
+      const esPrivado = p.parent.type === 'PrivateName';
+      if (enPropiedad || esClave || esImportado || esPrivado) return;
       const b = p.scope.getBinding(p.node.name);
       if (b) marca.set(p.node, numero.get(b));
       else marca.set(p.node, 'global:' + p.node.name);

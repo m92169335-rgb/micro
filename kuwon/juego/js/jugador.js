@@ -65,9 +65,9 @@ export class Jugador {
   }
 
   // ---------- pelea
-  golpe(n) {
+  golpe(nombre) {
     if (this.al.cine) {
-      this.al.cine(n);
+      this.al.cine(nombre);
       return;
     }
     if (this.vehiculo) {
@@ -77,23 +77,23 @@ export class Jugador {
       return;
     }
     if (this.carga) {
-      if (n === 'punetazo') {
+      if (nombre === 'punetazo') {
         this.lanzar();
       }
       return;
     }
     if (this.apunta && this.arma === 'pistola') {
-      if (n === 'punetazo') {
+      if (nombre === 'punetazo') {
         this.disparar();
       }
       return;
     }
-    const a = this.accion;
-    if (a) {
-      if (n === 'punetazo' && COMBO[a.n] && a.dado) {
-        a.sigue = COMBO[a.n];
-      } else if (n === 'patada' && a.dado) {
-        a.sigue = 'patada';
+    const accion = this.accion;
+    if (accion) {
+      if (nombre === 'punetazo' && COMBO[accion.n] && accion.dado) {
+        accion.sigue = COMBO[accion.n];
+      } else if (nombre === 'patada' && accion.dado) {
+        accion.sigue = 'patada';
       }
       return;
     }
@@ -101,64 +101,64 @@ export class Jugador {
       return;
     }
     if (this.agachado) {
-      const e = this.al.sorprende?.();
-      if (!e) {
+      const rival = this.al.sorprende?.();
+      if (!rival) {
         return;
       }
       this.agachado = false;
-      this.giro = this.meta = Math.atan2(e.x - this.pos.x, e.z - this.pos.z);
-      n = 'silencioso';
+      this.giro = this.meta = Math.atan2(rival.x - this.pos.x, rival.z - this.pos.z);
+      nombre = 'silencioso';
     }
     if (this.agua < 0.03) {
       this.al.sed?.();
       return;
     }
-    if (n === 'punetazo' && this.arma === 'cuchilla') {
-      n = 'corta';
+    if (nombre === 'punetazo' && this.arma === 'cuchilla') {
+      nombre = 'corta';
     }
-    this.#pega(n);
+    this.#pega(nombre);
   }
-  #pega(n) {
-    this.accion = { n, t: 0, dado: false };
+  #pega(nombre) {
+    this.accion = { n: nombre, t: 0, dado: false };
     this.agua = Math.max(0, this.agua - 0.012);
     this.apunta = false;
-    const e = this.al.enemigo?.(3.4);
-    if (e && n !== 'silencioso') {
-      const x = e.x - this.pos.x;
-      const z = e.z - this.pos.z;
-      const d = Math.hypot(x, z);
-      const f = Math.max(0, d - 1.05 - (e.r > 1 ? 1.2 : 0)) * 7.5;
-      this.giro = this.meta = Math.atan2(x, z);
-      if (f > 0.5) {
-        this.empuja = { x: (x / d) * f, z: (z / d) * f };
+    const rival = this.al.enemigo?.(3.4);
+    if (rival && nombre !== 'silencioso') {
+      const dx = rival.x - this.pos.x;
+      const dz = rival.z - this.pos.z;
+      const distancia = Math.hypot(dx, dz);
+      const fuerza = Math.max(0, distancia - 1.05 - (rival.r > 1 ? 1.2 : 0)) * 7.5;
+      this.giro = this.meta = Math.atan2(dx, dz);
+      if (fuerza > 0.5) {
+        this.empuja = { x: (dx / distancia) * fuerza, z: (dz / distancia) * fuerza };
       }
     }
-    this.rob.hacer(n, {
+    this.rob.hacer(nombre, {
       fundido: 0.1,
       alTerminar: () => {
         this.accion = null;
       },
     });
     this.rob.sentir('enojo');
-    this.rob.manos(n === 'corta' ? 'arma' : 'puno', 'puno');
-    this.al.aire?.(n);
+    this.rob.manos(nombre === 'corta' ? 'arma' : 'puno', 'puno');
+    this.al.aire?.(nombre);
   }
   /** Un movimiento suelto que ocupa el cuerpo: saludar, tocar, abrazar... Devuelve promesa. */
-  actua(n, { mano = 'suelta', otra = mano, al } = {}) {
+  actua(nombre, { mano = 'suelta', otra = mano, al } = {}) {
     return new Promise(fin => {
-      this.accion = { n, t: 0, dado: !al, gesto: true, al };
+      this.accion = { n: nombre, t: 0, dado: !al, gesto: true, al };
       this.apunta = false;
       this.rob.manos(mano, otra);
-      this.rob.hacer(n, {
+      this.rob.hacer(nombre, {
         fundido: 0.18,
         alTerminar: () => {
-          if (this.accion?.n === n) {
+          if (this.accion?.n === nombre) {
             this.accion = null;
           }
           fin();
         },
       });
-      if (this.rob.clips[n].queda || this.rob.clips[n].ciclo) {
+      if (this.rob.clips[nombre].queda || this.rob.clips[nombre].ciclo) {
         fin();
       }
     });
@@ -169,28 +169,28 @@ export class Jugador {
       this.al.saluda?.();
     }
   }
-  cubrirse(v) {
-    if (v && (!this.libre || this.accion || !this.enTierra || this.carga)) {
+  cubrirse(cubierta) {
+    if (cubierta && (!this.libre || this.accion || !this.enTierra || this.carga)) {
       return;
     }
-    if (v && !this.bloquea) {
+    if (cubierta && !this.bloquea) {
       this.tb = 0;
       this.agachado = false;
       this.apunta = false;
     }
-    this.bloquea = !!v;
+    this.bloquea = !!cubierta;
   }
-  empunar(a) {
-    if (!this.armas[a] || this.arma === a || this.carga) {
+  empunar(arma) {
+    if (!this.armas[arma] || this.arma === arma || this.carga) {
       return false;
     }
-    this.arma = a;
-    this.al.arma?.(a);
+    this.arma = arma;
+    this.al.arma?.(arma);
     return true;
   }
   siguienteArma(d) {
-    const l = ['manos', 'cuchilla', 'pistola'].filter(a => this.armas[a]);
-    this.empunar(l[(l.indexOf(this.arma) + d + l.length) % l.length]);
+    const armas = ['manos', 'cuchilla', 'pistola'].filter(a => this.armas[a]);
+    this.empunar(armas[(armas.indexOf(this.arma) + d + armas.length) % armas.length]);
   }
   disparar() {
     if (this.tiro > 0) {
@@ -207,29 +207,29 @@ export class Jugador {
     this.al.dispara?.();
   }
   /** Recibe un golpe desde (x,z). Regresa 'bloqueo', 'justo', 'nada' o 'golpe'. */
-  herir(d, x, z, { rompe = false } = {}) {
+  herir(dano, x, z, { rompe = false } = {}) {
     if (this.inmune > 0 || !this.libre || this.estado === 'caido') {
       return 'nada';
     }
-    const a = Math.atan2(x - this.pos.x, z - this.pos.z);
-    const fr = Math.cos(a - this.giro) > 0.1;
-    if (this.bloquea && fr && !rompe) {
+    const angulo = Math.atan2(x - this.pos.x, z - this.pos.z);
+    const deFrente = Math.cos(angulo - this.giro) > 0.1;
+    if (this.bloquea && deFrente && !rompe) {
       if (this.tb < 0.24) {
         this.sacude = 0.04;
         this.al.justo?.();
         return 'justo';
       }
-      this.vida = Math.max(0.02, this.vida - d * 0.15);
+      this.vida = Math.max(0.02, this.vida - dano * 0.15);
       this.sacude = 0.03;
       this.v = -1.4;
       this.al.bloqueo?.();
       return 'bloqueo';
     }
-    this.vida = Math.max(0, this.vida - d * (this.dureza ?? 1));
+    this.vida = Math.max(0, this.vida - dano * (this.dureza ?? 1));
     this.inmune = 0.55;
     this.th = 7;
     this.sacude = 0.09;
-    this.al.herida?.(d);
+    this.al.herida?.(dano);
     if (this.carga) {
       this.soltarCarga();
     }
@@ -251,7 +251,7 @@ export class Jugador {
           }
         },
       });
-      this.empuja = { x: -Math.sin(a) * 2.6, z: -Math.cos(a) * 2.6 };
+      this.empuja = { x: -Math.sin(angulo) * 2.6, z: -Math.cos(angulo) * 2.6 };
     }
     this.rob.sentir('sorpresa');
     return 'golpe';
@@ -400,26 +400,34 @@ export class Jugador {
     if (!this.m.z) {
       return false;
     }
-    const s = Math.sin(this.giro);
-    const c = Math.cos(this.giro);
-    const y0 = this.pos.y;
+    const seno = Math.sin(this.giro);
+    const coseno = Math.cos(this.giro);
+    const pies = this.pos.y;
     for (const d of [0.45, 0.7]) {
-      const x = this.pos.x + s * d;
-      const z = this.pos.z + c * d;
-      const h = this.m.altura(x, z, y0 + max - 0.55);
-      const a = h - y0;
-      if (a < min || a > max) {
+      const x = this.pos.x + seno * d;
+      const z = this.pos.z + coseno * d;
+      const suelo = this.m.altura(x, z, pies + max - 0.55);
+      const altura = suelo - pies;
+      if (altura < min || altura > max) {
         continue;
       }
-      const h2 = this.m.altura(x + s * 0.4, z + c * 0.4, y0 + max - 0.55);
-      if (Math.abs(h2 - h) > 0.35) {
+      const h2 = this.m.altura(x + seno * 0.4, z + coseno * 0.4, pies + max - 0.55);
+      if (Math.abs(h2 - suelo) > 0.35) {
         continue;
       }
-      const q = ARRIBA.set(x + s * 0.25, h + 1.3, z + c * 0.25);
-      if (!this.m.libre(q) || (this.m.z.agua !== undefined && h < this.m.z.agua - 0.4)) {
+      const arriba = ARRIBA.set(x + seno * 0.25, suelo + 1.3, z + coseno * 0.25);
+      if (!this.m.libre(arriba) || (this.m.z.agua !== undefined && suelo < this.m.z.agua - 0.4)) {
         continue;
       }
-      this.sube = { x0: this.pos.x, y0, z0: this.pos.z, x: x + s * 0.22, y: h, z: z + c * 0.22, a };
+      this.sube = {
+        x0: this.pos.x,
+        y0: pies,
+        z0: this.pos.z,
+        x: x + seno * 0.22,
+        y: suelo,
+        z: z + coseno * 0.22,
+        a: altura,
+      };
       this.estado = 'trepa';
       this.te = 0;
       this.v = 0;
@@ -428,7 +436,7 @@ export class Jugador {
       this.accion = null;
       this.rob.hacer('trepa', { fundido: 0.12 });
       this.rob.manos('puno');
-      if (a < 1.4) {
+      if (altura < 1.4) {
         this.rob.tc = 0.22;
       }
       this.al.trepa?.();
@@ -437,14 +445,14 @@ export class Jugador {
     return false;
   }
   /** Escalera de mano: e = { x, z, y0, y1, giro } con giro mirando hacia los peldanos. */
-  subirEscala(e, arriba = false) {
-    this.esca = e;
+  subirEscala(escala, arriba = false) {
+    this.esca = escala;
     this.estado = 'escala';
     this.v = 0;
     this.agachado = false;
     this.accion = null;
-    this.giro = this.meta = e.giro;
-    this.pos.set(e.x, arriba ? e.y1 - 1.7 : e.y0 + 0.05, e.z);
+    this.giro = this.meta = escala.giro;
+    this.pos.set(escala.x, arriba ? escala.y1 - 1.7 : escala.y0 + 0.05, escala.z);
     this.rob.hacer('escala', { fundido: 0.2 });
     this.rob.manos('puno');
   }
@@ -473,13 +481,13 @@ export class Jugador {
     return true;
   }
   soltarCarga(vel = null) {
-    const o = this.carga;
-    if (!o) {
+    const carga = this.carga;
+    if (!carga) {
       return;
     }
     this.carga = null;
     this.rob.capa(null);
-    o.alSoltar?.(o.objeto.position.clone(), vel);
+    carga.alSoltar?.(carga.objeto.position.clone(), vel);
   }
   lanzar() {
     if (!this.carga && !this.ocupado && this.libre && this.enTierra && !this.vehiculo) {
@@ -509,8 +517,8 @@ export class Jugador {
       t: 0,
       dado: false,
       al: () => {
-        const f = this.dir(new V3());
-        this.soltarCarga(f.multiplyScalar(9).add(new V3(0, 3, 0)));
+        const mirada = this.dir(new V3());
+        this.soltarCarga(mirada.multiplyScalar(9).add(new V3(0, 3, 0)));
       },
     };
     this.rob.hacer('lanza', {
@@ -546,16 +554,18 @@ export class Jugador {
   }
 
   actualizar(dt) {
-    const k = this.tecla;
-    const r = this.rob;
-    const m = this.m;
-    const l = this.libre;
-    let x = l ? (k.KeyD || k.ArrowRight ? 1 : 0) - (k.KeyA || k.ArrowLeft ? 1 : 0) : 0;
-    let z = l ? (k.KeyW || k.ArrowUp ? 1 : 0) - (k.KeyS || k.ArrowDown ? 1 : 0) : 0;
-    const pa = l && this.palo;
-    if (pa) {
-      x = pa.x;
-      z = pa.z;
+    const teclas = this.tecla;
+    const robot = this.rob;
+    const mundo = this.m;
+    const libre = this.libre;
+    let x = libre
+      ? (teclas.KeyD || teclas.ArrowRight ? 1 : 0) - (teclas.KeyA || teclas.ArrowLeft ? 1 : 0)
+      : 0;
+    let z = libre ? (teclas.KeyW || teclas.ArrowUp ? 1 : 0) - (teclas.KeyS || teclas.ArrowDown ? 1 : 0) : 0;
+    const palo = libre && this.palo;
+    if (palo) {
+      x = palo.x;
+      z = palo.z;
     }
     if (this.auto) {
       x = 0;
@@ -566,34 +576,34 @@ export class Jugador {
     this.inmune = Math.max(0, this.inmune - dt);
     this.tiro = Math.max(0, (this.tiro || 0) - dt);
     this.tb = (this.tb || 0) + dt;
-    const E = this.estado;
+    const estado = this.estado;
     if (this.vehiculo) {
       this.vehiculo.maneja(dt, x, z, this);
       this.#cuerpo(dt, false);
       return;
     }
-    if (E === 'suelo') {
-      this.#suelo(dt, x, z, pa);
-    } else if (E === 'aire') {
+    if (estado === 'suelo') {
+      this.#suelo(dt, x, z, palo);
+    } else if (estado === 'aire') {
       this.#aire(dt, x, z);
-    } else if (E === 'nada') {
+    } else if (estado === 'nada') {
       this.#nada(dt, x, z);
-    } else if (E === 'rueda' || E === 'desliza') {
-      this.#impulso(dt, E);
-    } else if (E === 'trepa') {
+    } else if (estado === 'rueda' || estado === 'desliza') {
+      this.#impulso(dt, estado);
+    } else if (estado === 'trepa') {
       this.#trepa(dt);
-    } else if (E === 'escala') {
+    } else if (estado === 'escala') {
       this.#escala(dt, z);
-    } else if (E === 'sentado') {
-      r.actualizar(dt);
-      if (r.actual === 'siente' && this.te > 0.7) {
-        r.hacer('sentado', { fundido: 0.4 });
+    } else if (estado === 'sentado') {
+      robot.actualizar(dt);
+      if (robot.actual === 'siente' && this.te > 0.7) {
+        robot.hacer('sentado', { fundido: 0.4 });
       }
-      if ((x || z) && this.te > 0.9 && l) {
+      if ((x || z) && this.te > 0.9 && libre) {
         this.estado = 'suelo';
         this.pos.set(...this.antesS);
         this.accion = { n: 'parase', t: 0, dado: true, gesto: true };
-        r.hacer('parase', {
+        robot.hacer('parase', {
           fundido: 0.1,
           alTerminar: () => {
             this.accion = null;
@@ -601,27 +611,27 @@ export class Jugador {
         });
       }
     } else {
-      r.actualizar(dt);
+      robot.actualizar(dt);
     }
-    r.raiz.rotation.y = this.giro;
-    const enAgua = m.enAgua(this.pos.x, this.pos.z, this.pos.y);
+    robot.raiz.rotation.y = this.giro;
+    const enAgua = mundo.enAgua(this.pos.x, this.pos.z, this.pos.y);
     this.#cuerpo(dt, enAgua);
   }
-  #suelo(dt, x, z, pa) {
-    const k = this.tecla;
-    const r = this.rob;
-    const m = this.m;
+  #suelo(dt, x, z, palo) {
+    const teclas = this.tecla;
+    const robot = this.rob;
+    const mundo = this.m;
     const hay = x || z;
-    const enAgua = m.enAgua(this.pos.x, this.pos.z, this.pos.y);
+    const enAgua = mundo.enAgua(this.pos.x, this.pos.z, this.pos.y);
     if (this.accion || (this.apunta && this.arma !== 'pistola')) {
       x = z = 0;
     }
     const corre =
       hay &&
-      (k.ShiftLeft ||
-        k.ShiftRight ||
+      (teclas.ShiftLeft ||
+        teclas.ShiftRight ||
         this.correPad ||
-        (pa && Math.hypot(pa.x, pa.z) > 0.93 && !this.sinPrisa)) &&
+        (palo && Math.hypot(palo.x, palo.z) > 0.93 && !this.sinPrisa)) &&
       !this.agachado &&
       !this.bloquea &&
       !this.apunta &&
@@ -640,8 +650,8 @@ export class Jugador {
     if (enAgua) {
       meta *= 0.6;
     }
-    if (pa && !corre && meta) {
-      meta *= lim(Math.hypot(pa.x, pa.z) * 1.4, 0.45, 1);
+    if (palo && !corre && meta) {
+      meta *= lim(Math.hypot(palo.x, palo.z) * 1.4, 0.45, 1);
     }
     this.v += (meta - this.v) * (1 - Math.exp(-dt * (meta > this.v ? 5.5 : 9)));
     if (Math.abs(this.v) < 0.02) {
@@ -654,14 +664,14 @@ export class Jugador {
     if (lado) {
       this.meta = this.yaw;
     }
-    const g0 = this.giro;
+    const giroAntes = this.giro;
     if (this.meta !== undefined && !this.accion) {
       this.giro = lerpA(this.giro, this.meta, 1 - Math.exp(-dt * (corre ? 6.5 : 9)));
     }
     this.ladeo =
       (this.ladeo || 0) +
       (lim(
-        (Math.atan2(Math.sin(this.giro - g0), Math.cos(this.giro - g0)) / Math.max(dt, 0.004)) *
+        (Math.atan2(Math.sin(this.giro - giroAntes), Math.cos(this.giro - giroAntes)) / Math.max(dt, 0.004)) *
           this.v *
           0.012,
         -0.2,
@@ -670,162 +680,180 @@ export class Jugador {
         (this.ladeo || 0)) *
         (1 - Math.exp(-dt * 7));
     const dir = lado && (x || z) ? this.yaw + Math.atan2(-x, z) : this.giro;
-    const dx = Math.sin(dir);
-    const dz = Math.cos(dir);
-    const ax = this.pos.x;
-    const az = this.pos.z;
-    this.pos.x += dx * this.v * dt;
-    this.pos.z += dz * this.v * dt;
+    const seno = Math.sin(dir);
+    const coseno = Math.cos(dir);
+    const antesX = this.pos.x;
+    const antesZ = this.pos.z;
+    this.pos.x += seno * this.v * dt;
+    this.pos.z += coseno * this.v * dt;
     if (this.empuja) {
-      const e = this.empuja;
-      const f = Math.exp(-dt * 7);
-      this.pos.x += e.x * dt;
-      this.pos.z += e.z * dt;
-      e.x *= f;
-      e.z *= f;
-      if (Math.hypot(e.x, e.z) < 0.1) {
+      const empuje = this.empuja;
+      const freno = Math.exp(-dt * 7);
+      this.pos.x += empuje.x * dt;
+      this.pos.z += empuje.z * dt;
+      empuje.x *= freno;
+      empuje.z *= freno;
+      if (Math.hypot(empuje.x, empuje.z) < 0.1) {
         this.empuja = null;
       }
     }
-    m.resolver(this.pos, 0.3);
-    const real = Math.hypot(this.pos.x - ax, this.pos.z - az) / Math.max(dt, 1e-4);
-    const h = m.altura(this.pos.x, this.pos.z, this.pos.y);
-    if (m.z && this.pos.y - h > 0.8 && !this.estrecho) {
+    mundo.resolver(this.pos, 0.3);
+    const real = Math.hypot(this.pos.x - antesX, this.pos.z - antesZ) / Math.max(dt, 1e-4);
+    const piso = mundo.altura(this.pos.x, this.pos.z, this.pos.y);
+    if (mundo.z && this.pos.y - piso > 0.8 && !this.estrecho) {
       this.estado = 'aire';
       this.vy = 0;
       this.te = 0;
       this.yCae = this.pos.y;
-      r.hacer('aire', { fundido: 0.25 });
+      robot.hacer('aire', { fundido: 0.25 });
       return;
     }
-    this.pos.y += (h - this.pos.y) * (1 - Math.exp(-dt * 13));
-    if (m.z?.nado && h < m.z.agua - 1.15) {
+    this.pos.y += (piso - this.pos.y) * (1 - Math.exp(-dt * 13));
+    if (mundo.z?.nado && piso < mundo.z.agua - 1.15) {
       this.#alAgua();
       return;
     }
-    if (l_(this) && !enAgua && Math.abs(h - this.pos.y) < 0.1) {
+    if (l_(this) && !enAgua && Math.abs(piso - this.pos.y) < 0.1) {
       this.seguro.copy(this.pos);
     }
     if (!this.accion && (this.libre || this.auto)) {
-      const mv = Math.abs(this.v) > 0.12;
-      let n = 'quieto';
+      const seMueve = Math.abs(this.v) > 0.12;
+      let clipNuevo = 'quieto';
       if (this.bloquea) {
-        n = 'bloquea';
+        clipNuevo = 'bloquea';
       } else if (this.agachado) {
-        n = mv ? 'sigilo' : 'agacharse';
+        clipNuevo = seMueve ? 'sigilo' : 'agacharse';
       } else if (this.apunta && this.arma !== 'pistola') {
-        n = 'apuntar';
-      } else if (mv) {
-        n = this.v > 2.7 ? 'correr' : 'caminar';
+        clipNuevo = 'apuntar';
+      } else if (seMueve) {
+        clipNuevo = this.v > 2.7 ? 'correr' : 'caminar';
       }
-      if (n !== r.actual) {
-        r.hacer(n, {
-          fundido: n === 'bloquea' ? 0.08 : n === 'correr' || r.actual === 'correr' ? 0.22 : 0.26,
+      if (clipNuevo !== robot.actual) {
+        robot.hacer(clipNuevo, {
+          fundido:
+            clipNuevo === 'bloquea'
+              ? 0.08
+              : clipNuevo === 'correr' || robot.actual === 'correr'
+                ? 0.22
+                : 0.26,
         });
-        const ar = this.arma !== 'manos' ? 'arma' : null;
-        r.manos(
-          n === 'apuntar' ? 'arma' : ar || (n === 'correr' || n === 'bloquea' ? 'puno' : 'suelta'),
-          n === 'correr' || n === 'bloquea' ? 'puno' : 'suelta',
+        const armado = this.arma !== 'manos' ? 'arma' : null;
+        robot.manos(
+          clipNuevo === 'apuntar'
+            ? 'arma'
+            : armado || (clipNuevo === 'correr' || clipNuevo === 'bloquea' ? 'puno' : 'suelta'),
+          clipNuevo === 'correr' || clipNuevo === 'bloquea' ? 'puno' : 'suelta',
         );
-        r.sentir(
-          n === 'apuntar' || n === 'bloquea'
+        robot.sentir(
+          clipNuevo === 'apuntar' || clipNuevo === 'bloquea'
             ? 'enojo'
             : this.humor || (this.calor > 0.8 ? 'triste' : 'tranquilo'),
         );
       }
       if (!this.carga) {
-        r.capa(this.apunta && this.arma === 'pistola' ? 'pistola' : this.empujando ? 'empujar' : null);
+        robot.capa(this.apunta && this.arma === 'pistola' ? 'pistola' : this.empujando ? 'empujar' : null);
       }
     }
-    const c = r.clips[r.actual];
-    r.actualizar(
+    const clip = robot.clips[robot.actual];
+    robot.actualizar(
       dt,
-      c.ciclo && c.vel
-        ? lim(Math.max(real, Math.abs(this.v) * 0.3) / c.vel, 0.35, 1.6) * (lado && z < 0 ? -1 : 1)
+      clip.ciclo && clip.vel
+        ? lim(Math.max(real, Math.abs(this.v) * 0.3) / clip.vel, 0.35, 1.6) * (lado && z < 0 ? -1 : 1)
         : 1,
     );
-    if (c.ciclo && c.vel && this.v > 0.1) {
-      const f = Math.floor(((((r.tc / c.dur) % 1) + 1) % 1) * 2);
+    if (clip.ciclo && clip.vel && this.v > 0.1) {
+      const f = Math.floor(((((robot.tc / clip.dur) % 1) + 1) % 1) * 2);
       if (f !== this.paso) {
         this.paso = f;
-        this.al.paso?.(r.actual, enAgua, h > 0.2 && h < 0.4);
+        this.al.paso?.(robot.actual, enAgua, piso > 0.2 && piso < 0.4);
       }
     }
     if (this.accion) {
       this.#accion(dt, Math.sin(this.giro), Math.cos(this.giro));
     }
     if (this.v > 0.5) {
-      m.empujar(this.pos.x, this.pos.z, dx * dt * 2, dz * dt * 2, this.v * 0.5, 0.55);
+      mundo.empujar(this.pos.x, this.pos.z, seno * dt * 2, coseno * dt * 2, this.v * 0.5, 0.55);
     }
-    r.apoya(
-      m.z && !this.estrecho && this.enTierra ? (X, Z) => m.altura(X, Z, this.pos.y) : null,
+    robot.apoya(
+      mundo.z && !this.estrecho && this.enTierra ? (X, Z) => mundo.altura(X, Z, this.pos.y) : null,
       this.pos.y,
       dt,
     );
   }
   #accion(dt, dx, dz) {
-    const a = this.accion;
-    const r = this.rob;
-    const c = r.clips[a.n];
-    a.t += dt;
-    if (a.dura && a.t > a.dura) {
+    const accion = this.accion;
+    const robot = this.rob;
+    const clip = robot.clips[accion.n];
+    accion.t += dt;
+    if (accion.dura && accion.t > accion.dura) {
       this.accion = null;
-      a.al?.();
+      accion.al?.();
       return;
     }
-    if (!a.dado && a.t > (c.impacto ?? 10) / 30) {
-      a.dado = true;
-      if (a.al) {
-        a.al();
+    if (!accion.dado && accion.t > (clip.impacto ?? 10) / 30) {
+      accion.dado = true;
+      if (accion.al) {
+        accion.al();
         return;
       }
-      const pat = a.n.startsWith('patada');
-      const d = pat ? 1.05 : 0.85;
-      const g = this.m.empujar(this.pos.x + dx * d, this.pos.z + dz * d, dx, dz, pat ? 1.5 : 0.9, 1.35);
-      const e = this.al.impacto?.(a.n, ALCANCE[a.n] || 1.1, FUERZA[a.n] * (this.fuerza || 1));
-      if (g || e) {
-        this.sacude = pat || e ? 0.06 : 0.03;
-        this.al.pega?.(a.n, g || e);
+      const pat = accion.n.startsWith('patada');
+      const alcance = pat ? 1.05 : 0.85;
+      const golpeado = this.m.empujar(
+        this.pos.x + dx * alcance,
+        this.pos.z + dz * alcance,
+        dx,
+        dz,
+        pat ? 1.5 : 0.9,
+        1.35,
+      );
+      const rival = this.al.impacto?.(
+        accion.n,
+        ALCANCE[accion.n] || 1.1,
+        FUERZA[accion.n] * (this.fuerza || 1),
+      );
+      if (golpeado || rival) {
+        this.sacude = pat || rival ? 0.06 : 0.03;
+        this.al.pega?.(accion.n, golpeado || rival);
       }
     }
-    if (a.sigue && a.t > (c.impacto + 6) / 30 && this.agua > 0.03) {
-      this.#pega(a.sigue);
+    if (accion.sigue && accion.t > (clip.impacto + 6) / 30 && this.agua > 0.03) {
+      this.#pega(accion.sigue);
     }
   }
   #aire(dt, x, z) {
-    const m = this.m;
-    const r = this.rob;
+    const mundo = this.m;
+    const robot = this.rob;
     this.vy -= G * dt;
     if (x || z) {
       this.meta = this.yaw + Math.atan2(-x, z);
       this.giro = lerpA(this.giro, this.meta, 1 - Math.exp(-dt * 3.5));
       this.v += (Math.max(this.v, 2.2) - this.v) * (1 - Math.exp(-dt * 4));
     }
-    const ax = this.pos.x;
-    const az = this.pos.z;
+    const antesX = this.pos.x;
+    const antesZ = this.pos.z;
     this.pos.x += Math.sin(this.giro) * this.v * dt;
     this.pos.z += Math.cos(this.giro) * this.v * dt;
     this.pos.y += this.vy * dt;
     this.yCae = Math.max(this.yCae, this.pos.y);
     this.pos.y -= 0.32;
-    m.resolver(this.pos, 0.3);
+    mundo.resolver(this.pos, 0.3);
     this.pos.y += 0.32;
-    const real = Math.hypot(this.pos.x - ax, this.pos.z - az) / Math.max(dt, 1e-4);
+    const real = Math.hypot(this.pos.x - antesX, this.pos.z - antesZ) / Math.max(dt, 1e-4);
     if (real < this.v * 0.5) {
       if ((x || z) && this.te > 0.1 && !this.carga && this.#borde(2.0, 0.3)) {
         return;
       }
       this.v *= 0.8;
     }
-    const h = m.altura(this.pos.x, this.pos.z, Math.max(this.pos.y - 0.35, -1e3));
-    if (m.z?.nado && this.pos.y < m.z.agua - 0.7 && h < m.z.agua - 1.1) {
+    const piso = mundo.altura(this.pos.x, this.pos.z, Math.max(this.pos.y - 0.35, -1e3));
+    if (mundo.z?.nado && this.pos.y < mundo.z.agua - 0.7 && piso < mundo.z.agua - 1.1) {
       this.al.chapuzon?.();
       this.#alAgua();
       return;
     }
-    if (this.vy <= 0 && this.pos.y <= h) {
-      const alto = this.yCae - h;
-      this.pos.y = h;
+    if (this.vy <= 0 && this.pos.y <= piso) {
+      const alto = this.yCae - piso;
+      this.pos.y = piso;
       this.estado = 'suelo';
       this.vy = 0;
       this.al.aterriza?.(alto);
@@ -833,7 +861,7 @@ export class Jugador {
         this.herir((alto - 5) * 0.16, this.pos.x, this.pos.z, { rompe: true });
       } else if (alto > 1.6 || this.v < 1) {
         this.accion = { n: 'aterriza', t: 0, dado: true, gesto: true, dura: alto > 2.5 ? 0.5 : 0.26 };
-        r.hacer('aterriza', {
+        robot.hacer('aterriza', {
           fundido: 0.06,
           alTerminar: () => {
             if (this.accion?.n === 'aterriza') {
@@ -844,17 +872,17 @@ export class Jugador {
       }
     } else if (
       this.pos.y < this.seguro.y - 40 ||
-      (m.z?.agua !== undefined && !m.z.nado && this.pos.y < m.z.agua - 0.5)
+      (mundo.z?.agua !== undefined && !mundo.z.nado && this.pos.y < mundo.z.agua - 0.5)
     ) {
       this.pos.copy(this.seguro);
-      m.pa = null;
+      mundo.pa = null;
       this.vy = 0;
       this.v = 0;
       this.estado = 'suelo';
       this.al.rescate?.();
     }
-    r.actualizar(dt);
-    r.apoya(null, 0, dt);
+    robot.actualizar(dt);
+    robot.apoya(null, 0, dt);
   }
   #alAgua() {
     this.estado = 'nada';
@@ -870,9 +898,9 @@ export class Jugador {
     }
   }
   #nada(dt, x, z) {
-    const m = this.m;
-    const r = this.rob;
-    const W = m.z.agua;
+    const mundo = this.m;
+    const robot = this.rob;
+    const nivelAgua = mundo.z.agua;
     const rapido = this.tecla.ShiftLeft || this.correPad;
     this.v += ((x || z ? (rapido ? 2.7 : 1.6) : 0) - this.v) * (1 - Math.exp(-dt * 2.5));
     if (x || z) {
@@ -881,54 +909,54 @@ export class Jugador {
     }
     this.pos.x += Math.sin(this.giro) * this.v * dt;
     this.pos.z += Math.cos(this.giro) * this.v * dt;
-    m.resolver(this.pos, 0.34);
-    const h = m.altura(this.pos.x, this.pos.z, this.pos.y + 0.3);
-    const n = this.v > 0.4 ? 'nada' : 'flota';
-    const y = W - (n === 'nada' ? 0.42 : 0.8) + Math.sin(this.te * 1.7) * 0.03;
-    this.pos.y += (y - this.pos.y) * (1 - Math.exp(-dt * 4));
-    if (r.actual !== n) {
-      r.hacer(n, { fundido: 0.5 });
+    mundo.resolver(this.pos, 0.34);
+    const fondo = mundo.altura(this.pos.x, this.pos.z, this.pos.y + 0.3);
+    const clipNuevo = this.v > 0.4 ? 'nada' : 'flota';
+    const altura = nivelAgua - (clipNuevo === 'nada' ? 0.42 : 0.8) + Math.sin(this.te * 1.7) * 0.03;
+    this.pos.y += (altura - this.pos.y) * (1 - Math.exp(-dt * 4));
+    if (robot.actual !== clipNuevo) {
+      robot.hacer(clipNuevo, { fundido: 0.5 });
     }
-    r.actualizar(dt, n === 'nada' ? lim(this.v / 1.5, 0.5, 1.7) : 1);
-    r.apoya(null, 0, dt);
-    if (n === 'nada') {
-      const f = Math.floor(r.tc / r.clips.nada.dur);
-      if (f !== this.braz) {
-        this.braz = f;
+    robot.actualizar(dt, clipNuevo === 'nada' ? lim(this.v / 1.5, 0.5, 1.7) : 1);
+    robot.apoya(null, 0, dt);
+    if (clipNuevo === 'nada') {
+      const brazada = Math.floor(robot.tc / robot.clips.nada.dur);
+      if (brazada !== this.braz) {
+        this.braz = brazada;
         this.al.brazada?.();
       }
     }
-    if (h > W - 1.02) {
+    if (fondo > nivelAgua - 1.02) {
       this.estado = 'suelo';
       this.v = Math.min(this.v, 1);
     }
   }
   #impulso(dt, E) {
-    const m = this.m;
-    const r = this.rob;
+    const mundo = this.m;
+    const robot = this.rob;
     const rueda = E === 'rueda';
-    const T = rueda ? 0.74 : 1.0;
-    const v = rueda ? 5.4 * Math.sqrt(Math.max(0.05, 1 - (this.te / T) * 0.8)) : this.vd;
-    const s = Math.sin(this.giro);
-    const c = Math.cos(this.giro);
-    this.pos.x += s * v * dt;
-    this.pos.z += c * v * dt;
-    m.resolver(this.pos, 0.3);
-    const h = m.altura(this.pos.x, this.pos.z, this.pos.y);
-    if (m.z && this.pos.y - h > 0.9) {
+    const dura = rueda ? 0.74 : 1.0;
+    const rapidez = rueda ? 5.4 * Math.sqrt(Math.max(0.05, 1 - (this.te / dura) * 0.8)) : this.vd;
+    const seno = Math.sin(this.giro);
+    const coseno = Math.cos(this.giro);
+    this.pos.x += seno * rapidez * dt;
+    this.pos.z += coseno * rapidez * dt;
+    mundo.resolver(this.pos, 0.3);
+    const piso = mundo.altura(this.pos.x, this.pos.z, this.pos.y);
+    if (mundo.z && this.pos.y - piso > 0.9) {
       this.estado = 'aire';
       this.vy = 0;
       this.te = 0;
-      this.v = v;
+      this.v = rapidez;
       this.yCae = this.pos.y;
-      r.hacer('aire', { fundido: 0.2 });
+      robot.hacer('aire', { fundido: 0.2 });
       return;
     }
-    const cae = (this.pos.y - h) / Math.max(dt, 0.004);
-    this.pos.y += (h - this.pos.y) * (1 - Math.exp(-dt * 14));
-    r.actualizar(dt, rueda ? 1.26 : 1);
-    r.apoya(null, 0, dt);
-    if (m.z?.nado && h < m.z.agua - 1.15) {
+    const cae = (this.pos.y - piso) / Math.max(dt, 0.004);
+    this.pos.y += (piso - this.pos.y) * (1 - Math.exp(-dt * 14));
+    robot.actualizar(dt, rueda ? 1.26 : 1);
+    robot.apoya(null, 0, dt);
+    if (mundo.z?.nado && piso < mundo.z.agua - 1.15) {
       this.#alAgua();
       return;
     }
@@ -938,69 +966,69 @@ export class Jugador {
         this.estado = 'suelo';
         this.v = Math.max(1, this.vd);
       }
-    } else if (this.te > T) {
+    } else if (this.te > dura) {
       this.estado = 'suelo';
       this.v = this.quiere ? 3 : 0.6;
     }
   }
   #trepa(dt) {
-    const s = this.sube;
-    const r = this.rob;
-    const T = s.a < 1.4 ? 0.72 : 1.05;
-    const u = lim(this.te / T);
-    const a = lim(u / 0.55);
-    const b = lim((u - 0.45) / 0.5);
-    const k = q => q * q * (3 - 2 * q);
+    const subida = this.sube;
+    const robot = this.rob;
+    const dura = subida.a < 1.4 ? 0.72 : 1.05;
+    const avance = lim(this.te / dura);
+    const sube = lim(avance / 0.55);
+    const entra = lim((avance - 0.45) / 0.5);
+    const suave = q => q * q * (3 - 2 * q);
     this.pos.set(
-      s.x0 + (s.x - s.x0) * k(b),
-      s.y0 + (s.y - s.y0) * k(a) * (0.86 + 0.14 * k(b)),
-      s.z0 + (s.z - s.z0) * k(b),
+      subida.x0 + (subida.x - subida.x0) * suave(entra),
+      subida.y0 + (subida.y - subida.y0) * suave(sube) * (0.86 + 0.14 * suave(entra)),
+      subida.z0 + (subida.z - subida.z0) * suave(entra),
     );
-    r.actualizar(dt, 1.08);
-    r.apoya(null, 0, dt);
-    if (u >= 1) {
-      this.pos.y = s.y;
+    robot.actualizar(dt, 1.08);
+    robot.apoya(null, 0, dt);
+    if (avance >= 1) {
+      this.pos.y = subida.y;
       this.m.pa = null;
       this.estado = 'suelo';
       this.v = 0.4;
     }
   }
   #escala(dt, z) {
-    const e = this.esca;
-    const r = this.rob;
-    const v = z * 1.25;
-    this.pos.y += v * dt;
-    r.actualizar(dt, (v / 1.2) * 1.3);
-    r.apoya(null, 0, dt);
-    const f = Math.floor(this.pos.y / 0.32);
-    if (f !== this.pel) {
-      this.pel = f;
-      if (v) {
+    const escala = this.esca;
+    const robot = this.rob;
+    const rapidez = z * 1.25;
+    this.pos.y += rapidez * dt;
+    robot.actualizar(dt, (rapidez / 1.2) * 1.3);
+    robot.apoya(null, 0, dt);
+    const peldano = Math.floor(this.pos.y / 0.32);
+    if (peldano !== this.pel) {
+      this.pel = peldano;
+      if (rapidez) {
         this.al.peldano?.();
       }
     }
-    if (this.pos.y > e.y1 - 1.55 && z > 0) {
+    if (this.pos.y > escala.y1 - 1.55 && z > 0) {
       this.sube = {
         x0: this.pos.x,
         y0: this.pos.y,
         z0: this.pos.z,
-        x: e.x + Math.sin(e.giro) * 0.75,
-        y: e.y1,
-        z: e.z + Math.cos(e.giro) * 0.75,
+        x: escala.x + Math.sin(escala.giro) * 0.75,
+        y: escala.y1,
+        z: escala.z + Math.cos(escala.giro) * 0.75,
         a: 1.6,
       };
       this.estado = 'trepa';
       this.te = 0;
-      r.hacer('trepa', { fundido: 0.15 });
-    } else if (this.pos.y <= e.y0 && z < 0) {
-      this.pos.y = e.y0;
+      robot.hacer('trepa', { fundido: 0.15 });
+    } else if (this.pos.y <= escala.y0 && z < 0) {
+      this.pos.y = escala.y0;
       this.estado = 'suelo';
       this.v = 0;
     }
   }
   /** Agua, calor, danos y luces: pasa siempre, haga lo que haga. */
   #cuerpo(dt, enAgua) {
-    const r = this.rob;
+    const robot = this.rob;
     const nadando = this.estado === 'nada';
     enAgua ||= nadando;
     const corre = this.v > 2.7 && this.enTierra;
@@ -1011,7 +1039,7 @@ export class Jugador {
           this.agua -
             dt * (corre ? 0.011 * (this.ahorro || 1) : 0.0016) * (1 + this.calor * 1.2) * (this.gasto ?? 1),
         );
-    r.nivel = this.agua;
+    robot.nivel = this.agua;
     this.bebe = enAgua && this.agua < 1;
     const amb = this.ambiente + (corre ? 0.1 : 0);
     const frio = (enAgua ? 0.5 : 0) + (this.agua > 0.05 ? 0.16 : 0.03);
@@ -1033,20 +1061,20 @@ export class Jugador {
     if ((this.th = Math.max(0, (this.th || 0) - dt)) <= 0 && this.vida > 0 && this.vida < 0.35) {
       this.vida = Math.min(0.35, this.vida + dt * 0.03);
     }
-    r.dano = 1 - this.vida;
-    r.calor = this.calor;
-    r.inclina = this.enTierra ? this.ladeo || 0 : 0;
-    const o = this.apunta && r.actual === 'apuntar' ? 60 : 0;
-    this.linterna.intensity += (o - this.linterna.intensity) * (1 - Math.exp(-dt * 8));
+    robot.dano = 1 - this.vida;
+    robot.calor = this.calor;
+    robot.inclina = this.enTierra ? this.ladeo || 0 : 0;
+    const objetivo = this.apunta && robot.actual === 'apuntar' ? 60 : 0;
+    this.linterna.intensity += (objetivo - this.linterna.intensity) * (1 - Math.exp(-dt * 8));
     if (this.linterna.intensity > 0.1) {
-      const w = r.huesos.munecaD.getWorldPosition(new V3());
+      const mano = robot.huesos.munecaD.getWorldPosition(new V3());
       this.linterna.position
-        .copy(w)
+        .copy(mano)
         .addScaledVector(new V3(Math.sin(this.giro), 0, Math.cos(this.giro)), 0.22);
-      this.linterna.target.position.copy(w).add(this.dir(new V3()).multiplyScalar(6));
+      this.linterna.target.position.copy(mano).add(this.dir(new V3()).multiplyScalar(6));
       this.linterna.target.updateMatrixWorld();
     }
-    r.vista =
+    robot.vista =
       this.libre && this.enTierra && !this.accion
         ? [
             lim(Math.atan2(Math.sin(this.yaw - this.giro), Math.cos(this.yaw - this.giro)), -0.85, 0.85),
@@ -1054,17 +1082,17 @@ export class Jugador {
           ]
         : null;
     if (
-      r.vista &&
+      robot.vista &&
       Math.abs(Math.atan2(Math.sin(this.yaw - this.giro), Math.cos(this.yaw - this.giro))) > 1.9
     ) {
-      r.vista = null;
+      robot.vista = null;
     }
     if (this.carga) {
-      r.raiz.updateMatrixWorld(true);
-      const a = r.huesos.munecaD.getWorldPosition(new V3());
-      const b = r.huesos.munecaI.getWorldPosition(new V3());
-      const ob = this.carga.objeto;
-      ob.position
+      robot.raiz.updateMatrixWorld(true);
+      const a = robot.huesos.munecaD.getWorldPosition(new V3());
+      const b = robot.huesos.munecaI.getWorldPosition(new V3());
+      const objeto = this.carga.objeto;
+      objeto.position
         .copy(a)
         .add(b)
         .multiplyScalar(0.5)
@@ -1075,63 +1103,70 @@ export class Jugador {
             Math.cos(this.giro) * (this.carga.lejos ?? 0.14),
           ),
         );
-      ob.rotation.y = this.giro;
+      objeto.rotation.y = this.giro;
     }
   }
   dir(v) {
-    const c = Math.cos(this.pit);
-    return v.set(Math.sin(this.yaw) * c, Math.sin(this.pit), Math.cos(this.yaw) * c);
+    const plano = Math.cos(this.pit);
+    return v.set(Math.sin(this.yaw) * plano, Math.sin(this.pit), Math.cos(this.yaw) * plano);
   }
   camara(dt, fijo) {
-    const f = this.dir(new V3());
-    const d = new V3(-Math.cos(this.yaw), 0, Math.sin(this.yaw));
-    const ap = this.apunta && this.libre;
-    const E = this.estado;
+    const mirada = this.dir(new V3());
+    const derecha = new V3(-Math.cos(this.yaw), 0, Math.sin(this.yaw));
+    const apuntando = this.apunta && this.libre;
+    const estado = this.estado;
     const alto =
       this.vehiculo?.camAlto ??
-      (this.agachado || E === 'desliza' || E === 'rueda'
+      (this.agachado || estado === 'desliza' || estado === 'rueda'
         ? 1.12
-        : E === 'nada'
+        : estado === 'nada'
           ? 1.05
-          : E === 'sentado'
+          : estado === 'sentado'
             ? 1.15
-            : E === 'caido'
+            : estado === 'caido'
               ? 0.7
               : 1.5);
     this.alto = this.alto === undefined ? alto : this.alto + (alto - this.alto) * (1 - Math.exp(-dt * 7));
-    const D = this.vehiculo?.camDist ?? (ap ? 1.75 : this.dist + lim((this.v - 3) * 0.12, 0, 0.5));
-    this.dr = this.dr === undefined ? D : this.dr + (D - this.dr) * (1 - Math.exp(-dt * 6));
+    const lejos = this.vehiculo?.camDist ?? (apuntando ? 1.75 : this.dist + lim((this.v - 3) * 0.12, 0, 0.5));
+    this.dr = this.dr === undefined ? lejos : this.dr + (lejos - this.dr) * (1 - Math.exp(-dt * 6));
     // la altura sigue al cuerpo con suavidad: los escalones no sacuden la vista
     this.cy =
       this.cy === undefined || Math.abs(this.cy - this.pos.y) > 2.5 || this.estrecho
         ? this.pos.y
         : this.cy + (this.pos.y - this.cy) * (1 - Math.exp(-dt * 16));
-    const c0 = new V3(this.pos.x, this.cy + this.alto, this.pos.z);
-    const lado = this.vehiculo ? 0 : ap ? 0.48 : 0.32;
-    const o = c0.clone();
-    const p = new V3();
+    const centro = new V3(this.pos.x, this.cy + this.alto, this.pos.z);
+    const lado = this.vehiculo ? 0 : apuntando ? 0.48 : 0.32;
+    const origen = centro.clone();
+    const punto = new V3();
     const pared = q =>
       !this.m.libre(q) || (!this.m.z && this.pos.z > -5.6 && q.z < -5.5 && Math.abs(q.x) < 1.9 && q.y < 3.6);
     for (let s = 0.08; s <= lado; s += 0.08) {
-      p.copy(c0).addScaledVector(d, s + 0.1);
-      if (pared(p)) {
+      punto.copy(centro).addScaledVector(derecha, s + 0.1);
+      if (pared(punto)) {
         break;
       }
-      o.copy(c0).addScaledVector(d, s);
+      origen.copy(centro).addScaledVector(derecha, s);
     }
-    let L = this.dr;
+    let golpeLuz = this.dr;
     if (!this.vehiculo?.camLibre) {
       for (let s = 0.2; s <= this.dr; s += 0.09) {
-        p.copy(o).addScaledVector(f, -s);
-        if (pared(p) || pared(p.addScaledVector(d, 0.1)) || pared(p.addScaledVector(d, -0.2))) {
-          L = Math.max(0.42, s - 0.2);
+        punto.copy(origen).addScaledVector(mirada, -s);
+        if (
+          pared(punto) ||
+          pared(punto.addScaledVector(derecha, 0.1)) ||
+          pared(punto.addScaledVector(derecha, -0.2))
+        ) {
+          golpeLuz = Math.max(0.42, s - 0.2);
           break;
         }
       }
     }
-    this.dl = this.dl === undefined || L < this.dl ? L : this.dl + (L - this.dl) * (1 - Math.exp(-dt * 4));
-    this.camP.copy(o).addScaledVector(f, -this.dl);
-    this.mira.copy(o).addScaledVector(f, 4);
+    this.dl =
+      this.dl === undefined || golpeLuz < this.dl
+        ? golpeLuz
+        : this.dl + (golpeLuz - this.dl) * (1 - Math.exp(-dt * 4));
+    this.camP.copy(origen).addScaledVector(mirada, -this.dl);
+    this.mira.copy(origen).addScaledVector(mirada, 4);
     if (this.sacude > 0.001) {
       const q = this.sinSacudir ? 0 : this.sacude;
       this.camP.x += (Math.random() - 0.5) * q;
