@@ -4,6 +4,7 @@ export const NOMBRES = {
   fabrica: { nombre: 'Fábrica Jiun', donde: 'Beijing', clase: 'ciudad', texto: 'Donde abriste los ojos.' },
   kirguistan: { nombre: 'Kirguistán', donde: 'La granja', clase: 'verde', texto: 'Tierra, viento y agua limpia. Aquí nadie te persigue.' },
   prision: { nombre: 'La Megaprisión', donde: 'Lugar secreto', clase: 'roja', texto: 'Miles de celdas. Una sola voz que casi olvidó hablar.' },
+  nieve: { nombre: 'El Paso Blanco', donde: 'Sobre la prisión', clase: 'gris', texto: 'La nieve que tapa el pozo. El primer cielo en doscientos años.' },
   canones: { nombre: 'Los Cañones', donde: 'El exterior', clase: 'negra', texto: 'Empieza en lo conocido y termina donde los mapas se apagan.' },
   raices: { nombre: 'Las Raíces', donde: 'Megaciudad, nivel 1', clase: 'ciudad', texto: 'Millones viven aquí abajo, cuidando que el calor no gane.' },
   superficie: { nombre: 'La Superficie', donde: 'Megaciudad, nivel 2', clase: 'ciudad', texto: 'Donde se cruzan todos: humanos, robots y Kirks.' },

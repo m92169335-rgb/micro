@@ -9,7 +9,10 @@ export const CAPITULOS = [
   { id: 'camion', zona: 'kirguistan', titulo: 'El camino', modulo: () => import('./escenas/camion.js') },
   { id: 'granja', zona: 'kirguistan', titulo: 'La primera libertad', modulo: () => import('./escenas/granja.js') },
   { id: 'captura', zona: 'kirguistan', titulo: 'La Camada', modulo: () => import('./escenas/captura.js') },
-  { id: 'prision', zona: 'prision', titulo: 'El pozo', modulo: () => import('./escenas/prision.js') } ];
+  { id: 'prision', zona: 'prision', titulo: 'El pozo', modulo: () => import('./escenas/prision.js') },
+  { id: 'humano', zona: 'prision', titulo: 'La primera palabra', modulo: () => import('./escenas/humano.js') },
+  { id: 'escape', zona: 'prision', titulo: 'Hacia arriba', modulo: () => import('./escenas/escape.js') },
+  { id: 'nieve', zona: 'nieve', titulo: 'El cielo', modulo: () => import('./escenas/nieve.js') } ];
 export class Trama {
   /** d: { jug, efe, son, ui, vida, cam, leer, guardar, irCapitulo(id), get mundo, get zona, get esc } */
   constructor(d) { Object.defineProperties(this, Object.getOwnPropertyDescriptors(d)); this.escena = null; this.soltar(); }

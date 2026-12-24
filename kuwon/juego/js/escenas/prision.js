@@ -31,7 +31,7 @@ export default class {
     await t.espera(3.4); t.decir('…', 1.4); await t.espera(2.4); await this.#ellos([0, .34, .68]); J.humor = 'feliz'; J.rob.sentir('feliz'); await t.espera(1.2); t.decir('Me contestó.', 2.4); await t.espera(4);
     // la voz
     this.f = 'voz'; J.libre = false; J.agachado = false; this.#voltea(); this.t0 = 0; J.humor = 'sorpresa'; J.rob.sentir('sorpresa'); this.#aliento(0, .9); await t.espera(2.4); this.#voz([[98, 84, .55]]); t.decir('Ho…', 2.2, 'Del otro lado'); await t.espera(3.6); this.#aliento(0, .5); await t.espera(1.1); this.#voz([[92, 104, .20], [104, 76, .62]]); t.decir('Ho… la.', 3.6, 'Del otro lado'); await t.espera(4.6); J.rob.sentir('feliz'); J.humor = 'feliz'; await t.espera(2.2);
-    t.apunta({ parte1: true }); await t.fundir('negro', 1, 2.8); this.f = 'fin'; await t.espera(.6); t.calla(); t.efe.mF.uniforms.negro.value = 0; t.ui.fin();
+    t.apunta({ parte1: true }); await t.fundir('negro', 1, 2.8); this.f = 'fin'; await t.espera(.6); t.calla(); t.siguiente('humano');
   }
   /** Golpes del otro lado: apagados, con el muro en medio. */
   async #ellos(l) { const { t } = this; for (const s of l) { t.son.tono(s, .22, 118, .34, 'sine', 1.3, .002, 70); t.son.ruido(s, .06, 420, 1.2, .16, 'lowpass', 1.4); t.en(s, () => { t.jug.sacude = Math.max(t.jug.sacude, .012); }); } await t.espera(l.at(-1) + .3); }

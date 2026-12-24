@@ -40,25 +40,25 @@ Revisé el juego por dentro. Lo más flojo es que Claude solo tiene **8 movimien
 - [ ] 35. Código principal dividido y claro
 
 ## B. El cuerpo de Claude
-- [ ] 36. Saltar
-- [ ] 37. Trepar bordes
-- [ ] 38. Subir escaleras de mano
-- [ ] 39. Nadar y flotar
-- [ ] 40. Rodar para esquivar
-- [ ] 41. Caer y levantarse
+- [x] 36. Saltar
+- [~] 37. Trepar bordes (falta probarlo en cada mundo)
+- [x] 38. Subir escaleras de mano
+- [x] 39. Nadar y flotar
+- [x] 40. Rodar para esquivar
+- [x] 41. Caer y levantarse
 - [ ] 42. Empujar y jalar objetos
 - [ ] 43. Cargar objetos
-- [ ] 44. Lanzar objetos
+- [x] 44. Lanzar objetos
 - [ ] 45. Sentarse en bancas
-- [ ] 46. Cubrirse detrás de muros
-- [ ] 47. Deslizarse por rampas
-- [ ] 48. Daño visible en la cerámica
-- [ ] 49. Repararse con grapas de cobre
-- [ ] 50. Calor que afecta el cuerpo
-- [ ] 51. Agua que lo enfría
+- [~] 46. Cubrirse detrás de muros (solo se bloquea y se esconde agachado)
+- [x] 47. Deslizarse por rampas
+- [x] 48. Daño visible en la cerámica
+- [x] 49. Repararse con grapas de cobre
+- [x] 50. Calor que afecta el cuerpo
+- [x] 51. Agua que lo enfría
 - [ ] 52. Manos ocupadas con herramientas
 - [ ] 53. Gestos: saludar, negar, asentir
-- [ ] 54. Emociones en los ojos según la escena
+- [~] 54. Emociones en los ojos según la escena (solo en algunas escenas)
 - [ ] 55. Piezas nuevas que cambian su aspecto
 
 ## C. Peligro y combate
@@ -89,38 +89,38 @@ Revisé el juego por dentro. Lo más flojo es que Claude solo tiene **8 movimien
 - [ ] 80. Tres niveles de dificultad
 
 ## D. El humano
-- [ ] 81. Modelo propio, hecho con mucho cuidado
-- [ ] 82. Rostro cubierto al principio
-- [ ] 83. Conversación por golpes en el muro
-- [ ] 84. Enseñarle su primera palabra
-- [ ] 85. Elegir qué palabras aprende
-- [ ] 86. Habla que mejora poco a poco
-- [ ] 87. Dibujos en la pared como lenguaje
-- [ ] 88. Su nombre, elegido entre los dos
-- [ ] 89. Miedo a los espacios abiertos
+- [x] 81. Modelo propio, hecho con mucho cuidado
+- [x] 82. Rostro cubierto al principio
+- [~] 83. Conversación por golpes en el muro (falta que los golpes sean un lenguaje)
+- [x] 84. Enseñarle su primera palabra
+- [x] 85. Elegir qué palabras aprende
+- [x] 86. Habla que mejora poco a poco
+- [x] 87. Dibujos en la pared como lenguaje
+- [x] 88. Su nombre, elegido entre los dos
+- [x] 89. Miedo a los espacios abiertos
 - [ ] 90. Marcas de 200 años que cuentan su pasado
-- [ ] 91. Compartir agua con él
-- [ ] 92. Días de prisión con rutina
-- [ ] 93. Patio y otros presos
-- [ ] 94. Presos con historias propias
-- [ ] 95. Compañero que camina contigo
-- [ ] 96. Compañero que ayuda en acertijos
-- [ ] 97. Reacciones a cada lugar nuevo
-- [ ] 98. Confianza que sube o baja
-- [ ] 99. Pláticas junto a la fogata
-- [ ] 100. Escena donde ve el cielo
+- [x] 91. Compartir agua con él
+- [x] 92. Días de prisión con rutina
+- [x] 93. Patio y otros presos
+- [x] 94. Presos con historias propias
+- [x] 95. Compañero que camina contigo
+- [~] 96. Compañero que ayuda en acertijos (ayuda a distraer guardias; faltan acertijos)
+- [~] 97. Reacciones a cada lugar nuevo (solo en la nieve)
+- [x] 98. Confianza que sube o baja
+- [x] 99. Pláticas junto a la fogata
+- [x] 100. Escena donde ve el cielo
 
 ## E. El escape
-- [ ] 101. Plan con varias rutas
-- [ ] 102. Conseguir piezas a escondidas
-- [ ] 103. Apagar al Ojo
+- [x] 101. Plan con varias rutas
+- [x] 102. Conseguir piezas a escondidas
+- [x] 103. Apagar al Ojo
 - [ ] 104. Túneles de mantenimiento
-- [ ] 105. Subir el pozo por fuera
-- [ ] 106. Elevador en marcha
-- [ ] 107. Persecución final
-- [ ] 108. Decidir si liberas a otros presos
-- [ ] 109. Salida a la nieve
-- [ ] 110. Primera noche libres
+- [~] 105. Subir el pozo por fuera (se sube por la hélice, no por fuera)
+- [x] 106. Elevador en marcha
+- [x] 107. Persecución final
+- [x] 108. Decidir si liberas a otros presos
+- [x] 109. Salida a la nieve
+- [x] 110. Primera noche libres
 
 ## F. El viaje por los cañones
 - [ ] 111. Viaje de varios días
