@@ -5,13 +5,13 @@ Revisé el juego por dentro. Lo más flojo es que Claude solo tiene **8 movimien
 ## A. Rehacer lo que quedó a medias
 - [ ] 1. Interior del helicóptero con luz
 - [ ] 2. Noche de las estrellas más clara
-- [ ] 3. Caras humanas nuevas
-- [ ] 4. Ojos que parpadean y miran
-- [ ] 5. Boca que se mueve al hablar
+- [x] 3. Caras humanas nuevas
+- [x] 4. Ojos que parpadean y miran
+- [x] 5. Boca que se mueve al hablar
 - [ ] 6. Manos con dedos que agarran
 - [ ] 7. Más variedad de cuerpos y edades
 - [ ] 8. Ropa con pliegues
-- [ ] 9. Pelo menos rígido
+- [~] 9. Pelo menos rígido
 - [ ] 10. Hojas de árbol menos picudas
 - [ ] 11. Pasto más natural de cerca
 - [ ] 12. Tierra de la granja con más detalle
@@ -31,7 +31,7 @@ Revisé el juego por dentro. Lo más flojo es que Claude solo tiene **8 movimien
 - [ ] 26. Sonidos repetitivos con variaciones
 - [ ] 27. Pasos distintos según el piso
 - [ ] 28. Voces inventadas menos robóticas
-- [ ] 29. Pláticas que no se repitan tan pronto
+- [~] 29. Pláticas que no se repitan tan pronto
 - [ ] 30. Aldeanos con más gestos
 - [ ] 31. Textos de la historia revisados
 - [ ] 32. Pausas y ritmo de cada escena
@@ -62,31 +62,31 @@ Revisé el juego por dentro. Lo más flojo es que Claude solo tiene **8 movimien
 - [ ] 55. Piezas nuevas que cambian su aspecto
 
 ## C. Peligro y combate
-- [ ] 56. Resistencia y reparación
-- [ ] 57. Combo de golpes
-- [ ] 58. Bloquear
-- [ ] 59. Esquivar en el momento justo
-- [ ] 60. Cuchilla de la fábrica
-- [ ] 61. Pistola quitada a un policía
+- [x] 56. Resistencia y reparación
+- [x] 57. Combo de golpes
+- [x] 58. Bloquear
+- [x] 59. Esquivar en el momento justo
+- [x] 60. Cuchilla de la fábrica
+- [x] 61. Pistola quitada a un policía
 - [ ] 62. Apuntado cómodo
 - [ ] 63. Desarmar enemigos
-- [ ] 64. Ataque silencioso
-- [ ] 65. Aturdir sin destruir
+- [x] 64. Ataque silencioso
+- [x] 65. Aturdir sin destruir
 - [ ] 66. Ciberpolicía en la ciudad
 - [ ] 67. Drones que buscan
 - [ ] 68. Nivel de búsqueda
 - [ ] 69. Esconderse entre la gente
 - [ ] 70. Cambiar de identidad para despistar
-- [ ] 71. La Camada como enemigo fuerte
-- [ ] 72. Robots militares
-- [ ] 73. Celadores que patrullan
+- [x] 71. La Camada como enemigo fuerte
+- [~] 72. Robots militares
+- [x] 73. Celadores que patrullan
 - [ ] 74. Alarmas
 - [ ] 75. Cámaras que se pueden apagar
-- [ ] 76. Criaturas territoriales
+- [~] 76. Criaturas territoriales
 - [ ] 77. Alternativa pacífica en encuentros clave
 - [ ] 78. Enemigos que piden ayuda
 - [ ] 79. Regreso justo al perder
-- [ ] 80. Tres niveles de dificultad
+- [x] 80. Tres niveles de dificultad
 
 ## D. El humano
 - [x] 81. Modelo propio, hecho con mucho cuidado
@@ -123,7 +123,7 @@ Revisé el juego por dentro. Lo más flojo es que Claude solo tiene **8 movimien
 - [x] 110. Primera noche libres
 
 ## F. El viaje por los cañones
-- [ ] 111. Viaje de varios días
+- [~] 111. Viaje de varios días
 - [ ] 112. Campamentos
 - [ ] 113. Fogata y descanso
 - [x] 114. Zona verde como aprendizaje
@@ -158,7 +158,7 @@ Revisé el juego por dentro. Lo más flojo es que Claude solo tiene **8 movimien
 - [ ] 141. Chalecos y cuartos fríos
 - [ ] 142. Reparar una torre de enfriamiento
 - [ ] 143. Mercado que funciona
-- [ ] 144. Trabajo por agua
+- [~] 144. Trabajo por agua
 - [ ] 145. Tren subterráneo
 - [ ] 146. Casas donde se puede entrar
 - [ ] 147. Taller de reparación
@@ -170,20 +170,20 @@ Revisé el juego por dentro. Lo más flojo es que Claude solo tiene **8 movimien
 
 ## H. La Superficie
 - [ ] 153. Barrios más distintos entre sí
-- [ ] 154. Tiendas con interior
-- [ ] 155. Restaurante de proteína cultivada
-- [ ] 156. Hospital
+- [x] 154. Tiendas con interior
+- [~] 155. Restaurante de proteína cultivada
+- [~] 156. Hospital
 - [~] 157. Universidad (por fuera, con la historiadora)
 - [ ] 158. Zona de corporaciones
 - [ ] 159. Barrio Kirk ampliado
 - [ ] 160. Tranvía que se puede usar
-- [ ] 161. Tráfico
+- [x] 161. Tráfico
 - [ ] 162. Noticias en pantallas
 - [ ] 163. Anuncios con humor propio
 - [ ] 164. Festival nocturno
 - [x] 165. Mercado de recuerdos
 - [x] 166. Encontrar el recuerdo que vendiste
-- [ ] 167. Refugio para ti y el humano
+- [x] 167. Refugio para ti y el humano
 - [ ] 168. Decorar el refugio
 
 ## I. La Ciudad Celestial
@@ -191,7 +191,7 @@ Revisé el juego por dentro. Lo más flojo es que Claude solo tiene **8 movimien
 - [ ] 170. Disfraz de mayordomo
 - [ ] 171. Fiesta de la élite
 - [~] 172. Jardines con agua desperdiciada (con la válvula de la cascada)
-- [ ] 173. Mansión explorable
+- [~] 173. Mansión explorable
 - [~] 174. Mayordomo que quiere renunciar (es el piloto de la nave)
 - [ ] 175. Transporte colgante
 - [ ] 176. Investigar la corporación Jiun
@@ -204,7 +204,7 @@ Revisé el juego por dentro. Lo más flojo es que Claude solo tiene **8 movimien
 - [ ] 181. Ritual del agua
 - [x] 182. Kirks explotados por su agua
 - [x] 183. Liberarlos o negociar
-- [ ] 184. Kirk sabio del origen
+- [~] 184. Kirk sabio del origen
 - [ ] 185. Su historia evolutiva
 - [ ] 186. Diferencias entre comunidades
 - [ ] 187. Oficios de cada especie
@@ -223,38 +223,38 @@ Revisé el juego por dentro. Lo más flojo es que Claude solo tiene **8 movimien
 - [ ] 198. Historia del ganado enfermo
 
 ## L. África
-- [ ] 199. Capítulo propio
-- [ ] 200. Asoma: archivo de la memoria
+- [x] 199. Capítulo propio
+- [x] 200. Asoma: archivo de la memoria
 - [ ] 201. Asoma: ciudad de adobe habitable
-- [ ] 202. Kerenn: velas de niebla
+- [x] 202. Kerenn: velas de niebla
 - [ ] 203. Kerenn: cuidar un escalón
-- [ ] 204. Mbolu: tejer una casa
-- [ ] 205. Mbolu: semillas de luz
+- [x] 204. Mbolu: tejer una casa
+- [x] 205. Mbolu: semillas de luz
 - [ ] 206. Conflicto del camino en la selva
-- [ ] 207. Mediar entre las tres naciones
-- [ ] 208. Oferta de una corporación
-- [ ] 209. Música distinta por nación
-- [ ] 210. Arquitectura interior por nación
+- [x] 207. Mediar entre las tres naciones
+- [~] 208. Oferta de una corporación
+- [~] 209. Música distinta por nación
+- [x] 210. Arquitectura interior por nación
 - [ ] 211. Comida y oficios por nación
 - [ ] 212. Aliados para el final
 
 ## M. El archipiélago
-- [ ] 213. Capítulo propio
+- [x] 213. Capítulo propio
 - [ ] 214. Viaje en barca
 - [ ] 215. Vida diaria en la aldea
 - [ ] 216. Pescar
-- [ ] 217. El humano conoce a los humanos antiguos
-- [ ] 218. Piedra de la memoria
-- [ ] 219. La nave gris se acerca
+- [x] 217. El humano conoce a los humanos antiguos
+- [x] 218. Piedra de la memoria
+- [x] 219. La nave gris se acerca
 - [ ] 220. Noche de esconderse
-- [ ] 221. Defender o evacuar
-- [ ] 222. Consecuencias que permanecen
+- [x] 221. Defender o evacuar
+- [x] 222. Consecuencias que permanecen
 - [ ] 223. Buscar a quienes se llevaron
 
 ## N. El Continente de Datos y el final
 - [~] 224. Infiltración (puedes esquivar o pelear)
 - [ ] 225. Pasillos de servidores
-- [ ] 226. Zonas de enfriamiento
+- [x] 226. Zonas de enfriamiento
 - [x] 227. Técnicos con dudas
 - [ ] 228. Mar muerto por el calor
 - [x] 229. Voz antigua que te reconoce
@@ -271,24 +271,24 @@ Revisé el juego por dentro. Lo más flojo es que Claude solo tiene **8 movimien
 - [x] 240. Seguir jugando después del final
 
 ## O. El mundo vivo
-- [ ] 241. Agua como moneda
+- [x] 241. Agua como moneda
 - [ ] 242. Precios que cambian
 - [ ] 243. Comprar, compartir o robar
 - [ ] 244. Reputación por lugar
 - [ ] 245. Inventario sencillo
-- [ ] 246. Diario con misiones
-- [ ] 247. Treinta misiones secundarias
+- [x] 246. Diario con misiones
+- [~] 247. Treinta misiones secundarias
 - [ ] 248. Eventos al azar
 - [ ] 249. Rutinas de día y noche más completas
 - [ ] 250. Gente que recuerda lo que hiciste
-- [ ] 251. Recuerdos de 2024 coleccionables
-- [ ] 252. Cada recuerdo da una habilidad
+- [x] 251. Recuerdos de 2024 coleccionables
+- [x] 252. Cada recuerdo da una habilidad
 - [ ] 253. Fotos dentro del juego
 - [ ] 254. Libros y registros breves
-- [ ] 255. Recompensas por explorar
-- [ ] 256. Más secretos por mundo
+- [x] 255. Recompensas por explorar
+- [x] 256. Más secretos por mundo
 - [ ] 257. La granja sigue creciendo
-- [ ] 258. Volver a la granja
+- [~] 258. Volver a la granja
 - [ ] 259. Clima sin lluvia: viento, niebla y polvo
 - [ ] 260. Más animales pequeños
 
@@ -296,48 +296,48 @@ Revisé el juego por dentro. Lo más flojo es que Claude solo tiene **8 movimien
 - [ ] 261. Camión manejable
 - [ ] 262. Moto terrestre
 - [ ] 263. Barca
-- [ ] 264. Transporte volador
+- [x] 264. Transporte volador
 - [ ] 265. Elevadores entre niveles
 - [ ] 266. Viajes jugables entre mundos
 - [ ] 267. Pláticas durante el viaje
-- [ ] 268. Viaje rápido solo a lugares conocidos
+- [~] 268. Viaje rápido solo a lugares conocidos
 
 ## Q. Sonido
-- [ ] 269. Tema principal de KUWON
-- [ ] 270. Tema de Claude y Kiwi
+- [x] 269. Tema principal de KUWON
+- [x] 270. Tema de Claude y Kiwi
 - [ ] 271. Tema del humano
-- [ ] 272. Música por mundo
-- [ ] 273. Música que cambia con el peligro
+- [x] 272. Música por mundo
+- [x] 273. Música que cambia con el peligro
 - [ ] 274. Silencios a propósito
 - [ ] 275. Eco en interiores
 - [ ] 276. Sonidos de criaturas
-- [ ] 277. Volumen separado de música, voz y efectos
+- [x] 277. Volumen separado de música, voz y efectos
 - [ ] 278. Lugar listo para tus voces grabadas
 
 ## R. Imagen y fluidez
-- [ ] 279. Mejor luz al amanecer y al atardecer
+- [~] 279. Mejor luz al amanecer y al atardecer
 - [ ] 280. Reflejos más limpios
-- [ ] 281. Partículas de polvo y chispas
+- [~] 281. Partículas de polvo y chispas
 - [ ] 282. Humo y vapor mejorados
 - [ ] 283. Texturas más nítidas
 - [ ] 284. Objetos lejanos más ligeros
 - [ ] 285. Menos memoria
 - [ ] 286. Cargas más cortas
-- [ ] 287. Calidad elegida según la tarjeta
+- [x] 287. Calidad elegida según la tarjeta
 - [ ] 288. Medidor para saber qué hace lento el juego
 
 ## S. Comodidad y entrega
-- [ ] 289. Control de Xbox o PlayStation
+- [x] 289. Control de Xbox o PlayStation
 - [ ] 290. Botones del celular según lo que haces
-- [ ] 291. Cambiar teclas
+- [x] 291. Cambiar teclas
 - [ ] 292. Tamaño de subtítulos
 - [ ] 293. Opciones para daltonismo
 - [ ] 294. Ayudas que aparecen solo cuando hacen falta
 - [ ] 295. Tres partidas guardadas
 - [ ] 296. Menú principal nuevo
-- [ ] 297. Prueba automática de toda la historia
-- [ ] 298. Prueba de cada decisión y final
-- [ ] 299. `KUWON.exe` nuevo
+- [x] 297. Prueba automática de toda la historia
+- [x] 298. Prueba de cada decisión y final
+- [x] 299. `KUWON.exe` nuevo
 - [ ] 300. Enlace actualizado y reporte honesto de lo que faltó
 
 

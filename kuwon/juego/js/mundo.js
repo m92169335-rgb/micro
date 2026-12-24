@@ -61,19 +61,13 @@ export class Mundo {
     if (n === 'dormido') this.colgados = L.map(a => ({ x: a[0], z: a[2], ax: 0, az: 0, vx: 0, vz: 0, f: Math.random() * 6 }));
   }
 
-  /** Lo que hay del otro lado: el amanecer y la megaciudad de tres niveles (raices, superficie y ciudad celestial). */
+  /** Lo que hay del otro lado: el amanecer sobre La Superficie, retratada del mundo que se modelo en Blender (pruebas/panorama.js). */
   #amanecer() {
-    const m = new THREE.ShaderMaterial({ uniforms: { k: comun.uPuerta, reloj: comun.reloj }, vertexShader: 'varying vec2 u;void main(){u=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: `
-      varying vec2 u; uniform float k,reloj; float h(float n){return fract(sin(n*127.1)*43758.5);} float r2(vec2 p){return fract(sin(dot(p,vec2(12.9,78.2)))*43758.5);}
-      float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(r2(i),r2(i+vec2(1,0)),f.x),mix(r2(i+vec2(0,1)),r2(i+vec2(1,1)),f.x),f.y);}
-      float torre(vec2 p,float w,float s,float base,float alt){float c=floor(p.x/w),x=fract(p.x/w)-.5,e=h(c+s),t=base+alt*e*e,q=.20+.22*h(c+s+3.);float f=clamp((p.y-t*.55)/(t*.45),0.,1.);q*=1.-.55*f*step(.4,h(c+s+7.));float a=smoothstep(.02,-.02,(abs(x)-q))*step(p.y,t);return max(a,step(abs(x),.012)*step(p.y,t+3.*h(c+s+9.)));}
-      void main(){vec2 p=u; vec3 c=mix(vec3(1.,.52,.22),vec3(.55,.62,.80),smoothstep(-2.,24.,p.y))*1.5; float ds=length(p-vec2(-2.6,6.2)); c+=vec3(1.,.66,.36)*(2.2/(1.+ds*ds*.30))+vec3(1.,.80,.5)*14.*smoothstep(1.25,1.1,ds);
-        float nb=vn(p*vec2(.16,.9)+vec2(reloj*.02,0.))*.6+vn(p*vec2(.4,2.2)-vec2(reloj*.03,0.))*.4; c=mix(c,vec3(1.7,1.05,.72),smoothstep(.5,.8,nb)*smoothstep(4.,11.,p.y)*.6);
-        // ciudad celestial: plataformas que flotan sobre las nubes
-        for(int i=0;i<4;i++){float n=float(i);vec2 q=p-vec2(-9.+n*6.7,12.2+2.2*h(n+4.)+.1*sin(reloj*.3+n));float w=1.7+1.3*h(n);float plato=step(abs(q.x),w)*step(-.42*(1.-abs(q.x)/w),q.y)*step(q.y,.08);float to=torre(q+vec2(n*11.,0.),.42,n*5.,.3,2.4)*step(abs(q.x),w*.86)*step(0.,q.y);c=mix(c,vec3(.80,.62,.52)*1.1,max(plato,to)*.8);}
-        // tres capas de megatorres que se pierden en la bruma
-        c=mix(c,vec3(1.15,.62,.36),torre(p,1.5,1.,2.,11.)); c=mix(c,vec3(.62,.32,.20),torre(p+.4,2.3,31.,1.,8.5)); float t3=torre(p,3.6,77.,.2,6.); vec2 g=p*vec2(7.,5.);float ven=step(.86,r2(floor(g)))*step(.3,fract(g.x))*step(.35,fract(g.y)); c=mix(c,vec3(.17,.085,.055)+vec3(1.,.6,.25)*ven*1.6,t3);
-        c+=vec3(1.3,.70,.38)*smoothstep(4.5,-3.,p.y)*.9; gl_FragColor=vec4(pow(c,vec3(1.,1.12,1.3))*k*.50,1.);}` });
+    const tx = new THREE.TextureLoader().load('fotos/ciudad.webp'); tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 8;
+    const m = new THREE.ShaderMaterial({ uniforms: { k: comun.uPuerta, reloj: comun.reloj, foto: { value: tx } }, vertexShader: 'varying vec2 u;void main(){u=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: `
+      varying vec2 u; uniform float k,reloj; uniform sampler2D foto;
+      void main(){ vec2 q=clamp(vec2(u.x/46.+.5,(u.y+7.)/30.7),.002,.998); vec3 c=texture2D(foto,q).rgb; float alto=smoothstep(2.,20.,u.y), ds=length((u-vec2(-5.2,9.5))*vec2(1.,1.15));
+        c*=mix(vec3(3.1,2.15,1.45),vec3(2.5,2.2,2.1),alto); c+=vec3(1.,.58,.26)*(.8/(1.+ds*ds*.12)); c+=vec3(.95,.52,.26)*smoothstep(4.,-7.,u.y)*.25; gl_FragColor=vec4(c*k*.62,1.); }` });
     const o = new THREE.Mesh(new THREE.PlaneGeometry(90, 60), m); o.position.set(0, 4, 60); o.rotation.y = Math.PI; o.frustumCulled = false; o.visible = false; this.grupo.add(o); this.cielo = o;
   }
 

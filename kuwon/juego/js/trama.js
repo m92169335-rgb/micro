@@ -6,20 +6,20 @@ export const suave = (a, b, x) => { x = lim((x - a) / (b - a)); return x * x * (
 export const CAPITULOS = [
   { id: 'fabrica', zona: 'fabrica', titulo: 'El despertar' },
   { id: 'huida', zona: 'fabrica', titulo: 'Desaparecer', modulo: () => import('./escenas/huida.js') },
-  { id: 'camion', zona: 'kirguistan', titulo: 'El camino', modulo: () => import('./escenas/camion.js') },
-  { id: 'granja', zona: 'kirguistan', titulo: 'La primera libertad', modulo: () => import('./escenas/granja.js') },
-  { id: 'captura', zona: 'kirguistan', titulo: 'La Camada', modulo: () => import('./escenas/captura.js') },
-  { id: 'prision', zona: 'prision', titulo: 'El pozo', modulo: () => import('./escenas/prision.js') },
-  { id: 'humano', zona: 'prision', titulo: 'La primera palabra', modulo: () => import('./escenas/humano.js') },
-  { id: 'escape', zona: 'prision', titulo: 'Hacia arriba', modulo: () => import('./escenas/escape.js') },
-  { id: 'nieve', zona: 'nieve', titulo: 'El cielo', modulo: () => import('./escenas/nieve.js') },
-  { id: 'canones', zona: 'canones', titulo: 'Los cañones', modulo: () => import('./escenas/canones.js') },
-  { id: 'raices', zona: 'raices', titulo: 'Las Raíces', modulo: () => import('./escenas/raices.js') },
-  { id: 'superficie', zona: 'superficie', titulo: 'La Superficie', modulo: () => import('./escenas/superficie.js') },
-  { id: 'celestial', zona: 'celestial', titulo: 'La Ciudad Celestial', modulo: () => import('./escenas/celestial.js') },
-  { id: 'africa', zona: 'africa', titulo: 'Las tres naciones', modulo: () => import('./escenas/africa.js') },
-  { id: 'archipielago', zona: 'archipielago', titulo: 'El archipiélago', modulo: () => import('./escenas/archipielago.js') },
-  { id: 'oceano', zona: 'oceano', titulo: 'El Continente de Datos', modulo: () => import('./escenas/oceano.js') } ];
+  { id: 'camion', puente: 'Pagué con un recuerdo. Alguien borró mi número y me apagó los ojos. Cuando los abrí, el piso se movía.', zona: 'kirguistan', titulo: 'El camino', modulo: () => import('./escenas/camion.js') },
+  { id: 'granja', puente: 'El camión me dejó donde se acaba la carretera. Había una casa vacía, un campo seco y un perro que no se fue.', zona: 'kirguistan', titulo: 'La primera libertad', modulo: () => import('./escenas/granja.js') },
+  { id: 'captura', puente: 'Aprendí a sembrar. Kiwi aprendió mi nombre. Creí que eso era para siempre.', zona: 'kirguistan', titulo: 'La Camada', modulo: () => import('./escenas/captura.js') },
+  { id: 'prision', puente: 'Volamos toda la noche. Vi mi casa hacerse chiquita hasta que fue un punto de luz. Después, un pozo.', zona: 'prision', titulo: 'El pozo', modulo: () => import('./escenas/prision.js') },
+  { id: 'humano', puente: 'Treinta y un días de oscuridad. Y del otro lado del muro, alguien que golpea.', zona: 'prision', titulo: 'La primera palabra', modulo: () => import('./escenas/humano.js') },
+  { id: 'escape', puente: 'Le enseñé a hablar. Él me enseñó a esperar. Esa noche dejamos de esperar.', zona: 'prision', titulo: 'Hacia arriba', modulo: () => import('./escenas/escape.js') },
+  { id: 'nieve', puente: 'Subimos hasta que se acabaron las paredes. {N} llevaba doscientos años sin ver algo que no tuviera techo.', zona: 'nieve', titulo: 'El cielo', modulo: () => import('./escenas/nieve.js') },
+  { id: 'canones', puente: 'Cruzamos la nieve en once días. {N} caminaba mirando hacia arriba. Delante, la tierra se partía en dos.', zona: 'canones', titulo: 'Los cañones', modulo: () => import('./escenas/canones.js') },
+  { id: 'raices', puente: 'La montaña con ventanas era una ciudad. Por la puerta no dejan pasar a nadie. Por el desagüe, sí.', zona: 'raices', titulo: 'Las Raíces', modulo: () => import('./escenas/raices.js') },
+  { id: 'superficie', puente: 'De Las Raíces se sube en elevador. Abajo se quedaron los que cuidan el agua. Arriba están los que la gastan.', zona: 'superficie', titulo: 'La Superficie', modulo: () => import('./escenas/superficie.js') },
+  { id: 'celestial', puente: 'Quedaba un piso más. Seguimos el agua hacia arriba, como decía el monolito.', zona: 'celestial', titulo: 'La Ciudad Celestial', modulo: () => import('./escenas/celestial.js') },
+  { id: 'africa', puente: 'El piloto nos sacó de las nubes con medio tanque. Bajamos en el único lugar que nunca le pidió nada a la ciudad.', zona: 'africa', titulo: 'Las tres naciones', modulo: () => import('./escenas/africa.js') },
+  { id: 'archipielago', puente: 'Con las semillas de Mbolu en el tanque, volamos sobre el mar. {N} quería ver a gente con su misma cara.', zona: 'archipielago', titulo: 'El archipiélago', modulo: () => import('./escenas/archipielago.js') },
+  { id: 'oceano', puente: 'La nave recolectora guardaba su ruta de regreso. La seguimos hasta donde el mar se calienta.', zona: 'oceano', titulo: 'El Continente de Datos', modulo: () => import('./escenas/oceano.js') } ];
 export class Trama {
   /** d: { jug, efe, son, ui, vida, cam, leer, guardar, irCapitulo(id), get mundo, get zona, get esc } */
   constructor(d) { Object.defineProperties(this, Object.getOwnPropertyDescriptors(d)); this.escena = null; this.soltar(); }
@@ -58,6 +58,8 @@ export class Trama {
   /** Lugar donde se puede presionar E. o: { x, z, y?, r=1.6, texto: string | () => string|'' , fn, una=false, atras=false }. Texto vacio = no disponible. */
   punto(o) { this.puntos.push(o); return o; }
   quita(o) { const i = this.puntos.indexOf(o); if (i >= 0) this.puntos.splice(i, 1); }
+  /** A donde hay que ir ahora: lo que se puede tocar, la meta de la escena o el recuerdo que falta. */
+  destino() { const p = this.jug.pos, v = this.puntos.filter(o => typeof o.texto === 'function' ? o.texto() : o.texto); if (this.dicho && !v.length || this.menu || !this.jug.libre) return null; if (v.length) { const o = v.reduce((a, b) => Math.hypot(a.x - p.x, a.z - p.z) < Math.hypot(b.x - p.x, b.z - p.z) ? a : b); return [o.x, o.z]; } return this.escena?.meta_ || null; }
   usar() { if (this.menu) { this.menu.t >= .25 && this.menu.ok(this.menu.i); return true; } const o = this.cerca; if (!o) return !!this.escena?.usar?.(); if (o.una) this.quita(o); this.cerca = null; this.ui.aviso(''); o.fn(o); return true; }
   /** Plano de conversacion: Claude y quien le habla, de lado, mientras nadie camine. Regresa false si toca la camara normal. */
   plano(cam, dt) {

@@ -37,6 +37,7 @@ export default class Huida {
     if (this.fase === 0) { if (t.efe.mF.uniforms.negro.value > .3 || !J.rob.actual) { J.mudar(m, 0, -5, 0); t.fundir('negro', 0, 1.6); } else t.efe.mF.uniforms.negro.value = 0; this.#despertar(); }
     else { this.nom = d.identidad?.nombre || YO[0].nombre; this.#policia(); this.#seguro(this.fase === 2 ? 3 : 0); t.efe.mF.uniforms.negro.value = 1; t.fundir('negro', 0, 1.6); if (this.fase === 2) { m.abrir(); this.#alerta(); } J.libre = true; this.#meta(); this.vigila = true; }
   }
+  get meta_() { return this.fase === 2 ? [0, 27] : null; }
   #meta() { this.t.objetivo(this.fase === 2 ? 'Escapa por la puerta de luna' : 'Contesta el teléfono sin que te vean'); }
 
   // ---------- 1. inventarse a alguien

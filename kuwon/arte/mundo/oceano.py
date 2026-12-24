@@ -82,4 +82,5 @@ for i in range(-13, 14):           # hasta donde alcanza la vista
 for x, y, g in ((G*.5, -G*1.5, 0), (-G*2.5, G*.5, 180), (G*2.5, -G*.5, 0), (-G*.5, G*2.5, 180)): Z.poner('barco', x, y, .3, g)
 Z.aj['vapor'] = [[round(m.translation.x), 74, round(-m.translation.y), 15, 150] for m in Z.inst['intercambio'] if abs(m.translation.x) < 1300 and abs(m.translation.y) < 1300][:46]
 Z.lugar('cerebro', 'El Anillo', 'Aquí piensan todas las máquinas del mundo. Todas menos una.', 0, -52, 20, HD); Z.lugar('muelle', 'La llegada', 'Dicen que es del tamaño de Australia. Yo solo veo que no termina.', 0, -196, 20, HD); Z.lugar('dulce', 'Agua que no es suya', 'Nueve millones de litros. En Las Raíces la cuentan por gotas.', G, 0, 26, HD); Z.lugar('vapor', 'La torre que bebe mar', 'Se traga el océano para que nadie tenga que esperar un mensaje.', G*1, -G*1-28, 30, HD); Z.lugar('borde', 'El borde', 'Desde aquí se oye zumbar al mundo entero.', -G*2, -G, 40, HD)
+import lejanas as LE; LE.pon(Z, 'frio', 168, -13, 180, 7)
 Z.exportar(((-560, -560, 8), (560, 560, 90), (56, 56, 5)), 12)

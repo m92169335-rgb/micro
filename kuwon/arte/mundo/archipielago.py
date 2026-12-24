@@ -97,4 +97,5 @@ for n in ('bote0', 'bote1', 'bote2'):
     for M in Z.inst.get(n, []): M.translation.z = -.12
 Z.aj['vapor'] = [[-40, round(Z.alto(-40, 70)+2, 1), -70, 7, 60]]
 Z.lugar('aldea', 'La aldea de los colores', 'Pintan sus casas para que el mar los encuentre.', 0, -212, 16); Z.lugar('memoria', 'La casa de la memoria', 'Guardan libros de papel. Leí uno en 2024. Todavía me lo sé.', 188, 206, 12); Z.lugar('volcan', 'La isla que humea', 'Las bombas partieron la tierra. Ella hizo islas nuevas.', 62, 6, 22); Z.lugar('playa', 'La playa del silencio', 'Aquí bajaron las máquinas. Cada vela tiene un nombre.', -226, -82, 13); Z.lugar('final', 'La última isla', 'Allá está el barco. No se ha ido. Solo espera.', -206, 244, 20)
+import lejanas as LE; LE.pon(Z, 'abuela', 22, -208, -80, 4.06)
 Z.exportar(((-330, -330, 1.0), (330, 420, 40), (44, 50, 5)), 14)
