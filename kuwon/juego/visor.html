@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><title>Claude de KUWON</title>
+<meta name="claude:search" content="Visor 3D en tiempo real de un robot de cerámica y cobre, protagonista de un videojuego de ciencia ficción. Se gira con el dedo o el ratón y se tocan botones para verlo caminar, correr, agacharse, golpear, patear y apuntar, o cambiar la expresión de sus ojos.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box}html,body{height:100%;margin:0;background:#070504;color:#efe4d2;font:16px/1.3 "Avenir Next","Segoe UI",system-ui,sans-serif;overflow:hidden}
+canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:grab;outline:0}canvas:active{cursor:grabbing}
+h1{position:fixed;left:24px;top:20px;margin:0;font-size:30px;font-weight:600;letter-spacing:.01em;pointer-events:none}h1 small{display:block;font-size:15px;font-weight:400;color:#c3b39b;margin-top:4px}
+nav{position:fixed;left:0;right:0;bottom:0;padding:44px 16px 18px;display:grid;gap:8px;justify-items:center;background:linear-gradient(transparent,#070504 55%);opacity:0;transition:opacity .5s;pointer-events:none}.listo nav{opacity:1}
+nav div{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;pointer-events:auto}
+button{font:inherit;font-size:15px;min-height:44px;padding:0 15px;color:#efe4d2;background:#1d1712;border:1px solid #43362a;border-radius:9px;cursor:pointer}button:hover{background:#2b2119}button:focus-visible{outline:2px solid #ffb256;outline-offset:2px}
+button[aria-pressed=true]{background:#d9781f;border-color:#d9781f;color:#160c04;font-weight:600}#cara button{min-height:44px;background:none;border-color:transparent;color:#c3b39b}#cara button[aria-pressed=true]{color:#ffb256;font-weight:600;border-color:#6b4522}
+#carga{position:fixed;inset:0;display:grid;place-items:center;transition:opacity .5s;pointer-events:none}.listo #carga{opacity:0}
+@media(max-width:600px){button{padding:0 11px;font-size:14px}#cara{gap:0}#cara button{padding:0 9px}nav{padding:36px 10px 12px;gap:4px}h1{left:16px;top:14px;font-size:25px}}@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+<script type="importmap">{"imports":{"three":"./lib/three.module.js","three/addons/":"./lib/addons/"}}</script></head>
+<body><canvas tabindex="-1" aria-label="Robot en 3D"></canvas><h1>Claude<small>Arrastra para girarlo</small></h1><div id="carga">Despertando a Claude…</div>
+<nav><div id="cara" role="group" aria-label="Expresión de los ojos"></div><div id="mov" role="group" aria-label="Movimientos"></div></nav>
+<script type="module" src="js/visor.js"></script></body></html>

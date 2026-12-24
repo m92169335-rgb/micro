@@ -3,6 +3,8 @@ import bpy, bmesh, math
 from mathutils import Matrix, Vector
 
 MATS, JOINTS = {}, {}
+JUEGO = False      # True = version ligera para el videojuego
+def _q(n, k, m): return max(m, int(round(n*k))) if JUEGO else n
 
 # ---------- articulaciones ----------
 def joint(name, pos, parent=None):
@@ -60,13 +62,14 @@ def surf(secs):
 def shell(name, secs, jnt, mat, a=(0, 360), t=(0, 1), th=.007, nu=48, nv=18, rc=.012, inset=0., gap=0., bev=.0022, M=None):
     """Placa curva con grosor, esquinas redondeadas y canto biselado."""
     P = surf(secs) if not callable(secs) else secs
+    if JUEGO: nu, nv = _q(nu*min(1, (a[1]-a[0])/360*1.7), .52, 5)+(a[1]-a[0] >= 360), _q(nv*min(1, (t[1]-t[0])*1.25), .42, 3)
     full = a[1]-a[0] >= 360
     t0, t1 = t; a0, a1 = math.radians(a[0]), math.radians(a[1])
     mid = lambda tt: P(tt, (a0+a1)/2, inset)
     L = max(sum((mid(t0+(t1-t0)*(i+1)/12)-mid(t0+(t1-t0)*i/12)).length for i in range(12)), 1e-4)
     t0 += gap/L*(t1-t0)/2; t1 -= gap/L*(t[1]-t[0])/2
     k = min(rc/L, .45)
-    vs = sorted({0, .15*k, .4*k, .7*k, k, 1-k, 1-.7*k, 1-.4*k, 1-.15*k, 1} | {k+(1-2*k)*i/nv for i in range(1, nv)}) if not full else [i/nv for i in range(nv+1)]
+    vs = sorted(({0, .3*k, k, 1-k, 1-.3*k, 1} if JUEGO else {0, .15*k, .4*k, .7*k, k, 1-k, 1-.7*k, 1-.4*k, 1-.15*k, 1}) | {k+(1-2*k)*i/nv for i in range(1, nv)}) if not full else [i/nv for i in range(nv+1)]
     bm = bmesh.new(); rows = []
     for v in vs:
         tt = t0+(t1-t0)*v
@@ -86,13 +89,14 @@ def shell(name, secs, jnt, mat, a=(0, 360), t=(0, 1), th=.007, nu=48, nv=18, rc=
     bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5)
     me = bpy.data.meshes.new(name); bm.to_mesh(me); bm.free()
     mods = []
-    if th: mods.append(('SOLIDIFY', dict(thickness=th, offset=-1, use_even_offset=True)))
-    if bev: mods.append(('BEVEL', dict(width=bev, segments=2, limit_method='ANGLE', angle_limit=math.radians(50))))
+    if th: mods.append(('SOLIDIFY', dict(thickness=th, offset=-1, use_even_offset=True, use_rim_only=JUEGO)))
+    if bev: mods.append(('BEVEL', dict(width=bev, segments=1 if JUEGO else 2, limit_method='ANGLE', angle_limit=math.radians(50))))
     return finish(me, name, jnt, mat, M, 40, mods)
 
 def core(name, secs, jnt, mat, M=None, nu=40, nv=16, inset=0.):
     """Volumen cerrado (interior)."""
     P = surf(secs); bm = bmesh.new()
+    if JUEGO: nu, nv = _q(nu, .5, 8), _q(nv, .5, 2)
     rows = [[bm.verts.new(P(v/nv, 2*math.pi*i/nu, inset)) for i in range(nu)] for v in range(nv+1)]
     for r0, r1 in zip(rows, rows[1:]):
         for i in range(nu): bm.faces.new((r0[i], r0[(i+1) % nu], r1[(i+1) % nu], r1[i]))
@@ -105,6 +109,7 @@ AX = {'z': Matrix.Identity(4), 'x': Matrix.Rotation(math.pi/2, 4, 'Y'), 'y': Mat
 
 def lathe(name, prof, pos, jnt, mat, axis='z', seg=40, M=None):
     """Torno: prof=[(radio, altura)] cerrado en el eje."""
+    if JUEGO: seg = _q(seg, .55, 8)
     bm = bmesh.new(); rows = []
     for r, h in prof:
         rows.append([bm.verts.new((0, 0, h))] if r < 1e-6 else [bm.verts.new((r*math.cos(2*math.pi*i/seg), r*math.sin(2*math.pi*i/seg), h)) for i in range(seg)])
@@ -125,6 +130,7 @@ def cyl(name, r, h, pos, jnt, mat, axis='z', b=.002, seg=32, M=None):
     return lathe(name, [(0, -h/2), (r-b, -h/2), (r-b*.3, -h/2+b*.3), (r, -h/2+b), (r, h/2-b), (r-b*.3, h/2-b*.3), (r-b, h/2), (0, h/2)], pos, jnt, mat, axis, seg, M)
 
 def ring(name, R, r, pos, jnt, mat, axis='z', seg=48, sec=12, M=None):
+    if JUEGO: sec = 6
     p = [(R+r*math.cos(2*math.pi*i/sec), r*math.sin(2*math.pi*i/sec)) for i in range(sec+1)]
     o = lathe(name, p, pos, jnt, mat, axis, seg, M)
     bm = bmesh.new(); bm.from_mesh(o.data); bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-6); bmesh.ops.recalc_face_normals(bm, faces=bm.faces); bm.to_mesh(o.data); bm.free()
@@ -132,9 +138,11 @@ def ring(name, R, r, pos, jnt, mat, axis='z', seg=48, sec=12, M=None):
 
 def screw(pos, jnt, axis='y', r=.0045, mat='acero', M=None):
     R = M if M is not None else AX[axis]
+    if JUEGO: return lathe('tornillo', [(r, -r*.3), (r, r*.35), (r*.7, r*.6), (0, r*.45)], pos, jnt, mat, axis, 10, R)
     lathe('tornillo', [(0, -r), (r, -r), (r, r*.35), (r*.8, r*.6), (r*.52, r*.6), (r*.5, r*.1), (0, r*.1)], pos, jnt, mat, axis, 12, R)
 
 def box(name, size, pos, jnt, mat, b=.004, R=None, seg=3):
+    if JUEGO: seg = 1
     bm = bmesh.new(); bmesh.ops.create_cube(bm, size=1)
     bmesh.ops.scale(bm, vec=size, verts=bm.verts)
     bmesh.ops.bevel(bm, geom=bm.edges[:], offset=min(b, min(size)*.45), segments=seg, profile=.5, affect='EDGES')
@@ -143,6 +151,7 @@ def box(name, size, pos, jnt, mat, b=.004, R=None, seg=3):
 
 def tube(name, pts, r, jnt, mat, sec=10, res=8):
     """Tubo suave por puntos."""
+    if JUEGO: sec, res = 5, 4
     cu = bpy.data.curves.new(name, 'CURVE'); cu.dimensions = '3D'; cu.bevel_depth = r; cu.bevel_resolution = max(sec//4, 1); cu.resolution_u = res; cu.use_fill_caps = True
     sp = cu.splines.new('BEZIER'); sp.bezier_points.add(len(pts)-1)
     for bp, p in zip(sp.bezier_points, pts):
@@ -157,7 +166,7 @@ def _curve(cu, name, jnt, mat, M=None):
     return finish(me, name, jnt, mat, M, 40)
 
 def text(s, size, jnt, mat, M, depth=.0006, spacing=1.05):
-    cu = bpy.data.curves.new('texto', 'FONT'); cu.body = s; cu.size = size; cu.extrude = depth; cu.align_x = 'CENTER'; cu.align_y = 'CENTER'; cu.space_character = spacing; cu.resolution_u = 4
+    cu = bpy.data.curves.new('texto', 'FONT'); cu.body = s; cu.size = size; cu.extrude = depth; cu.align_x = 'CENTER'; cu.align_y = 'CENTER'; cu.space_character = spacing; cu.resolution_u = 1 if JUEGO else 4
     return _curve(cu, 'texto', jnt, mat, M)
 
 def project(o, target, off=.0006):

@@ -87,7 +87,7 @@ def resolver(S, fps, apoyo='auto', nivelar=True):
             m = np.clip((dob-.15)/.35, 0, 1); m = m*m*(3-2*m)*(1. if sg < 0 else .6); x = suave(uni(cr*m/np.maximum(dob, .05)+uni(ref)*(1-m)), fps, 5)
             g1 = base(x, -d); th = np.arccos(np.clip((d*f2).sum(-1), -1, 1)); th = np.clip(th, 0, 2.45); ang[nom[1]+L] = th*sg
             G[nom[0]+L] = g1; G[nom[1]+L] = g1@rx(th*sg)
-        ab = pech@expm(np.tile([0, np.radians(-13 if L == 'I' else 13), 0], (len(S), 1)))@T(pech)   # el robot es mas ancho: brazos un poco afuera
+        ab = pech@expm(np.tile([0, np.radians(-15 if L == 'I' else 18), 0], (len(S), 1)))@T(pech)   # el robot es mas ancho: brazos un poco afuera
         G['hombro'+L], G['codo'+L] = ab@G['hombro'+L], ab@G['codo'+L]; G['muneca'+L] = G['codo'+L]
         pie = uni(S[:, pu]-S[:, ta]); esp = -G['rodilla'+L][..., 2]; fl = np.pi/2-np.arccos(np.clip((pie*esp).sum(-1), -1, 1))   # + = punta abajo
         G['tobillo'+L] = G['rodilla'+L]@rx(np.clip(suave(fl, fps, 3), -.45, .7))
