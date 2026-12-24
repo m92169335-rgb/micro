@@ -2,7 +2,7 @@
 import Jornada from './jornada.js';
 const C = 'Abuela Cande';
 export default class extends Jornada {
-  async entrar() { const L = this.L; await this.abre(L.aldea[0], L.aldea[2] + 40, Math.PI, 'El archipiélago', 'Lo que quedó de Sudamérica', 16.6, 'isla_a', 'isla_b', 'muro', 'garza', 'rastreador', 'garrapata'); }
+  async entrar() { const L = this.L; this.en = ['avion', L.aldea[0] + 160, L.aldea[2] + 340, -2.75, 70]; this.camino = [[1, 'Es pura agua. ¿De quién es?'], [0, 'De nadie. Está salada. Por eso sigue aquí.'], [1, '¡Ahí! ¡Casitas de colores!']]; await this.abre(L.aldea[0], L.aldea[2] + 40, Math.PI, 'El archipiélago', 'Lo que quedó de Sudamérica', 16.6, 'isla_a', 'isla_b', 'muro', 'garza', 'rastreador', 'garrapata'); }
   async guion() {
     const { t } = this, L = this.L, J = t.jug; t.efe.mF.uniforms.blanco.value = 0; await this.telon(); await this.charla([1, 'Tienen la cara… sin arreglar. Como la mía por debajo.'], [0, 'Son como la gente de 2024. Nadie los modificó.'], [1, '¿Me van a tener miedo?']);
     t.objetivo('Entra en la aldea de los colores'); await this.llega(L.aldea[0], L.aldea[2], 20); const a = this.pon('isla_b', L.aldea[0] + 4, L.aldea[2] - 3, [J.pos.x, J.pos.z], 'mira'); await this.toca(a.x, a.z, 'Hablar con la abuela', 3); this.clip(a, 'platica');
@@ -15,6 +15,6 @@ export default class extends Jornada {
     await this.vence(es, 'Defiende la playa'); this.seguro(); await this.charla(['Nave recolectora', 'Unidades perdidas. Solicito nuevas instrucciones.'], [0, 'Me está preguntando a mí.']);
     const j = await t.elegir('La nave espera una respuesta. Puedes escribirla tú.', [{ t: '«Islas vacías. No regresar.»', sub: 'Nadie volverá a buscarlos. Nadie sabrá que existen.' }, { t: '«Aquí vive gente. Mírenla.»', sub: 'Todo el mundo lo sabrá: los que ayudan y los que no.' }]); this.lazo('nave', j ? 'verdad' : 'vacias'); this.mas(.08);
     const b = this.pon('isla_b', px + 3, pz + 4, [J.pos.x, J.pos.z], 'mira'); await this.toca(b.x, b.z, 'Hablar con la abuela', 4); this.clip(b, 'platica'); await this.charla([C, j ? 'Entonces mañana van a venir. Unos con cámaras, otros con pan. Bueno. Que nos vean la cara.' : 'Vacías. Je. Llevamos veintiséis mil años vacías. Se nos da muy bien.'], [C, 'Hijo. Hay una cama. Si quieres.']);
-    await this.charla([1, `${C}… todavía no. Tengo que terminar algo con mi amigo.`], [1, 'Pero ¿la cama puede esperar?'], [C, 'Las camas hacen eso.'], [0, 'La nave recuerda de dónde vino. Del lugar donde el mar se calienta.']); await this.cierra('oceano', 'blanco');
+    await this.charla([1, `${C}… todavía no. Tengo que terminar algo con mi amigo.`], [1, 'Pero ¿la cama puede esperar?'], [C, 'Las camas hacen eso.'], [0, 'La nave recuerda de dónde vino. Del lugar donde el mar se calienta.'], [C, 'Llévense mi barca. Se llama La Que Espera. Me la devuelven cuando acaben.']); await this.sale('oceano', { k: 'barco', x: px - 72, z: pz - 14, giro: -Math.PI / 2, sube: 'Súbete a La Que Espera', obj: 'Navega mar adentro', rumbo: [px - 420, pz + 60], lejos: 170, charla: [[1, 'Se mueve el piso.'], [0, 'Es el mar. Respira.'], [1, 'Claude. Dijo «me la devuelven». Quiere que volvamos.']] });
   }
 }

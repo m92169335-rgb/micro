@@ -9,6 +9,9 @@ export const PASOS = ['casa', 'perro', 'sembrar', 'regar', 'pelota', 'dormir', '
 const DIA = p => p < 6 ? 0 : p < 10 ? 1 : 2, CRECE = [1, 24, 47], AL = [9, 17.4, 6.4];
 
 export default class Granja {
+  /** En la granja se puede ayudar y encontrar recuerdos; nadie ataca. */
+  get abierta() { return true; }
+  get paz() { return true; }
   constructor(t) { this.t = t; this.rel = 0; this.plantas = []; this.hechos = new Set(); this.g = new THREE.Group(); this.gotas = []; this.chispa = 0; }
   get nombre() { return PASOS[this.paso]; }
   async entrar() {
