@@ -1,5 +1,7 @@
 """LAS RAICES: nivel 1. Una caverna de 400 metros donde todo gira alrededor de enfriar."""
 from ciudad import *
+from interiores import vitrina, calles, abrir
+import locales as LO
 RC, HC = 196, 104
 Z = Zona('raices', 448, 320, 41, agua=-1.1, cielo='interior', nacer=[0, -168, 0, 1], aguaColor=['0d3a42', '3f9a9a'], olas=.45, suelo=dict(base='concreto', manchas='marfil', camino='marfil', roca='roca', pend=.3, tinte='f0dcc4', tinteM='7a6c5a', tinteC='8f8068', losa=1.4), niebla=[.0011, .012], bruma=[.05, .045, .042], ref=.3, expo=2.7, lamp=1, limite=190, trozo=48, verLejos=160, verFin=900)
 R, ru = Z.R, Z.ru
@@ -65,7 +67,7 @@ with grupo('ducto'): tube('d', [(-14, 0, 0), (0, 0, 0), (14, 0, 0)], 2.0, None, 
 with grupo('fila'):            # hilera de faroles de papel
     q = random.Random(8); pts = [(x, 0, 6.6-1.5*(1-(x/9)**2)) for x in np.linspace(-9, 9, 9)]; tube('c', pts, .03, None, 'goma_v', sec=5); [(lathe('f', [(0, -.5), (.32, -.36), (.4, 0), (.3, .34), (0, .44)], (p[0], 0, p[2]-.5), None, 'luz|'+q.choice(('ff9a4a', 'ffb868', 'ff7a4a'))+'|4.5', seg=12)) for p in pts[1:-1]]; [cyl('p', .09, 6.8, (s*9, 0, 3.4), None, 'madera', seg=8) for s in (-1, 1)]
 Z.solido('fila', ('o', -9, 0, 0, 6, .15), ('o', 9, 0, 0, 6, .15))
-calle(Z); C, S_ = lambda a: math.cos(a), lambda a: math.sin(a); canal = lambda a, m: any(abs((a-k*2*PI/3-1.0+PI) % (2*PI)-PI) < m for k in range(3)); ent = lambda a, m: abs((a+PI/2+PI) % (2*PI)-PI) < m or abs((a-PI/2+PI) % (2*PI)-PI) < m
+calle(Z); calles(Z, 'rai'); [vitrina(Z, f'vit{i}', i, 'rai') for i in range(6)]; [LO.TODOS[n](Z) for n in ('bar', 'termas', 'forja')]; C, S_ = lambda a: math.cos(a), lambda a: math.sin(a); canal = lambda a, m: any(abs((a-k*2*PI/3-1.0+PI) % (2*PI)-PI) < m for k in range(3)); ent = lambda a, m: abs((a+PI/2+PI) % (2*PI)-PI) < m or abs((a-PI/2+PI) % (2*PI)-PI) < m
 Z.poner('caverna', 0, 0, 0); Z.poner('corazon', 0, 0, 0); [Z.poner('costilla', 0, 0, 0, i*20+10) for i in range(18)]
 [Z.poner('sol', r*C(a), r*S_(a), z) for r, z, n, o in ((62, 74, 5, .3), (128, 56, 9, .1)) for a in np.linspace(0, 2*PI, n+1)[:-1]+o]; [Z.poner('ventilador', 98*C(a), 98*S_(a), 80, inc=(0, 0)) for a in np.linspace(0, 2*PI, 8)[:-1]+.5]
 for i in range(36): a = i*PI/18; Z.poner('viaducto', 100*C(a), 100*S_(a), 0, math.degrees(a)+90) if not canal(a, .06) or True else 0
@@ -80,11 +82,15 @@ for r, n in ((56, 13), (86, 20), (113, 26), (141, 32)):
         a = (i+.5)*2*PI/n
         if canal(a, 11/r) or ent(a, 13/r): continue
         q = R.random(); x, y = r*C(a), r*S_(a); g = math.degrees(a)-90
+        if r == 86 and i in (12, 13, 17): abrir(Z, {12: 'forja', 13: 'bar', 17: 'termas'}[i], x, y, g); continue
         if r == 113 and i in (4, 17, 21): Z.poner('fria0', x*1.0, y*1.0, 0)
         elif r == 141 and 3.6 < a < 4.4: [Z.poner('tina', x+u, y+v, 0, R.uniform(0, 360)) for u in (-4, 4) for v in (-4, 4)]
         elif r == 56: Z.poner(f'puesto{i % 3}', x, y, 0, g+180); Z.poner(f'puesto{(i+1) % 3}', (r+7)*C(a+.05), (r+7)*S_(a+.05), 0, g)
         elif q < .16 and r != 86: Z.poner('fria1', x, y, 0)
-        else: Z.poner(f'casa{R.choice((0, 0, 1, 2, 2, 3) if r > 100 else (0, 2))}', x, y, 0, g+R.uniform(-6, 6), (1, 1, R.uniform(.75, 1.2)))
+        else:
+            k = R.choice((0, 0, 1, 2, 2, 3) if r > 100 else (0, 2)); g += R.uniform(-5, 5); Z.poner(f'casa{k}', x, y, 0, g, (1, 1, R.uniform(.75, 1.2))); w = (13, 17, 10, 21)[k]/2+.7; b = math.radians(g)
+            for s in ((1, -1) if r != 141 else (1,)): R.random() < .85 and Z.poner(f'vit{R.randrange(6)}', x+s*w*S_(b), y-s*w*C(b), 0, g if s > 0 else g+180)
+            u = R.choice((-1, 1)); R.random() < .5 and Z.poner(R.choice(('cajas', 'bici', 'maquina')), x+(w+1.7)*S_(b)+u*(w-.5)*C(b), y-(w+1.7)*C(b)+u*(w-.5)*S_(b), 0, g)
 Z.poner('porton', 135*C(2.05), 135*S_(2.05), 0, math.degrees(2.05)-90)
 for _ in range(150):           # la ciudad que cuelga
     a, r = R.uniform(0, 2*PI), 140*R.random()**.6
@@ -94,6 +100,8 @@ for r in (72, 128):
     for k in range(3): a = k*2*PI/3+1.0; Z.poner('puente', r*C(a), r*S_(a), 0, math.degrees(a))
     for i in range(int(r*.42)): a = i*2*PI/int(r*.42)+.03; canal(a, 8/r) or Z.poner('farol', (r+5.4)*C(a), (r+5.4)*S_(a), 0, math.degrees(a)-90); i % 2 and not canal(a+.04, 8/r) and Z.poner('banca', (r-5.2)*C(a+.04), (r-5.2)*S_(a+.04), 0, math.degrees(a)+90)
     for i in range(r//9): a = i*2*PI/(r//9)+.2; canal(a, 12/r) or Z.poner('fila', r*C(a), r*S_(a), 0, math.degrees(a))
+[Z.poner('kiosco', 66*C(a), 66*S_(a), 0) for a in (.3, 2.6, 4.4)]; [Z.poner('terraza', 77.5*C(a), 77.5*S_(a), 0, math.degrees(a)+90) for a in (.12, 2.45, 3.75, 4.06, 5.7)]
+[Z.poner('cables', 0, y, 0, 0, (.86, 1, .95)) for y in (-156, -126, -94, 94, 126)]
 [Z.poner('fila', 0, y, 0) for y in (-150, -140, -112, -100, -88, 88, 100, 112, 140, 150)]
 for a in np.linspace(0, 2*PI, 13)[:-1]: [Z.poner('ducto', r*C(a), r*S_(a), z, math.degrees(a)) for r, z in ((34, 66), (62, 62), (90, 57), (118, 50))]
 Z.aj['vapor'] = [[round(m.translation.x, 1), 38, round(-m.translation.y, 1), 6, 26] for m in Z.inst.get('fria0', [])]+[[round(m.translation.x, 1), 26, round(-m.translation.y, 1), 4.4, 20] for m in Z.inst.get('fria1', [])]+[[14*C(a), 0, 14*S_(a), 4, 12] for a in np.linspace(0, 6.28, 9)[:-1]]

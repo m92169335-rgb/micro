@@ -1,5 +1,7 @@
 """LA CIUDAD CELESTIAL: nivel 3. Marfil, agua de sobra y silencio, encima de las nubes."""
 from ciudad import *
+from interiores import vitrina, calles, abrir, en, S, SOL_
+import locales as LO
 Z = Zona('celestial', 1400, 2, 51, piso=-400, nubes=-95, hora=8.2, nacer=[0, -70, 0, 1], cielo='alto', niebla=[.00012, .0005], nube=.22, limite=520, trozo=90, verLejos=120, brillo=.66)
 R = Z.R; MA, OR = 'marfil|cfc6b4', 'bronce|c79a58'; LZ = 'fff0d0'
 def plataforma(n, r, h):
@@ -52,21 +54,59 @@ def cosas():
         lathe('t', [(26, -420), (22, -160), (24, -60), (36, -34), (50, -20)], (0, 0, 0), None, 'concreto|c8bda6', seg=48); [tube('r', [(30*math.cos(a), 30*math.sin(a), -420), (26*math.cos(a+.5), 26*math.sin(a+.5), -160), (30*math.cos(a+.8), 30*math.sin(a+.8), -56), (56*math.cos(a+.9), 56*math.sin(a+.9), -16)], 3, None, MA, sec=10) for a in np.linspace(0, 2*PI, 10)[:-1]]
 cosas()
 arbol('flor0', 3, 8, 2.8, 'hoja|efc6cf', .32, 12, 78, mat='madera'); arbol('flor1', 4, 6.5, 2.4, 'hoja|f0e6ee', .32, 11, 70, mat='madera'); arbol('sauce', 8, 9, 3, 'hoja|9fc07a', .32, 12, 80, mat='madera'); [Z.solido(n, ('o', 0, 0, 0, 5, .35)) for n in ('flor0', 'flor1', 'sauce')]
-C, S_ = math.cos, math.sin; Z.poner('pl0', 0, 0, 0); Z.poner('ancla', 0, 0, 0); Z.poner('pet3', 0, 62, 0); Z.poner('estatua', 0, 0, 0); D = 96+59.5+56
+C, S_ = math.cos, math.sin; calles(Z, 'cel'); [vitrina(Z, f'vit{i}', i, 'cel') for i in range(5)]; [LO.TODOS[n](Z) for n in ('spa', 'museo', 'nube', 'galeria')]
+def sector(r0, r1, a0, a1, z, mat, n=None):
+    n = n or max(2, int((a1-a0)*r1/2.5)); A = np.linspace(a0, a1, n+1); malla('se', [(r*C(a), r*S_(a), z) for r in (r0, r1) for a in A], [(i, i+n+1, i+n+2, i+1) for i in range(n)], mat, 20)
+def mosaico(n, R_, cortes, k):
+    """Piso incrustado: petalos de piedra, canales de agua y prados."""
+    with grupo(n):
+        for r0, r1, tipo in cortes:
+            for i in range(k):
+                a, b = i*2*PI/k, (i+1)*2*PI/k; m = (a+b)/2
+                if tipo == 'petalo': N = 10; malla('pe', [((r0+(r1-r0)*t)*C(m+s*(b-a)*.46*math.sin(t*PI)**.7), (r0+(r1-r0)*t)*S_(m+s*(b-a)*.46*math.sin(t*PI)**.7), .022) for t in np.linspace(0, 1, N+1) for s in (-1, 1)], [(j*2, j*2+2, j*2+3, j*2+1) for j in range(N)], ('porcelana|7fa8a4', 'piedra', 'concreto|b89a78')[i % 3], 20)
+                elif tipo == 'agua': sector(r0, r1, a, b, .02, 'agua|4fb8c4')
+                elif tipo == 'dama': sector(r0, (r0+r1)/2, a, b, .018, 'concreto|a89478' if i % 2 else 'porcelana|d8cdb8'); sector((r0+r1)/2, r1, a, b, .018, 'porcelana|d8cdb8' if i % 2 else 'concreto|a89478')
+                elif tipo == 'prado' and i % 3 != 1: sector(r0, r1, a+.03, b-.03, .024, 'pasto')
+        for r0, r1, tipo in cortes: [ring('v', r, .07, (0, 0, .02), None, OR, seg=84, sec=5) for r in (r0, r1)]
+mosaico('mos0', 96, ((5, 14, 'petalo'), (22, 23.4, 'agua'), (24, 29, 'dama'), (66, 71, 'dama'), (72, 80, 'petalo'), (86.5, 92, 'prado')), 36); mosaico('mos1', 56, ((23, 28, 'dama'), (29, 38, 'petalo'), (49, 54, 'prado')), 24)
+def adornos():
+    q = random.Random(5)
+    with grupo('aro'):         # escultura de aros
+        lathe('b', [(1.4, 0), (1.4, .4), (1.1, .5), (0, .5)], (0, 0, 0), None, MA, seg=28); [ring('a', r, .09, (0, 0, 2.6), None, OR, seg=40, sec=7, M=rot(70+k*24, k*30)) for k, r in enumerate((2, 1.6, 1.15))]; lathe('g', [(0, -.5), (.34, -.25), (.36, .1), (.12, .5), (0, .75)], (0, 0, 2.6), None, 'luz|8fe4f4|2.5', seg=16)
+    Z.solido('aro', ('o', 0, 0, 0, 4, 1.4))
+    with grupo('seto'): box('m', (4, 1, .4), (0, 0, .2), None, MA, .05, seg=1); hojas(_HH, [((x, 0, .75), .55) for x in np.linspace(-1.6, 1.6, 6)], .24, 'hoja|5f8f52', 26); [hoj(q.uniform(-1.8, 1.8), q.uniform(-.3, .3), .95, .22, 'hoja|'+q.choice(('e8a0b0', 'f0e0ec', 'e8c070'))) for _ in range(7)]
+    Z.solido('seto', ('c', 0, 0, 0, 1.2, 4, 1))
+    with grupo('topiario'): lathe('m', [(0, 0), (.6, 0), (.75, .6), (.6, .75), (.5, .65), (0, .65)], (0, 0, 0), None, 'porcelana|e0d4bc', seg=20); cyl('t', .07, 1.8, (0, 0, 1.5), None, 'madera', seg=8); [hojas(_HH, [((0, 0, z), r)], .22, 'hoja|5a8a4c', n) for z, r, n in ((1.5, .75, 110), (2.7, .55, 80), (3.5, .36, 46))]
+    Z.solido('topiario', ('o', 0, 0, 0, 2, .7))
+    with grupo('asiento'): N = 12; malla('b', [(r*C(a), r*S_(a)-3, z) for a in np.linspace(.9, PI-.9, N) for r, z in ((3, 0), (3, .45), (3.6, .45), (3.6, 0), (3.6, .95), (3.75, .95), (3.75, 0))], [(j*7+k, j*7+k+1, (j+1)*7+k+1, (j+1)*7+k) for j in range(N-1) for k in (0, 1, 3, 4, 5)], MA, 30)
+    Z.solido('asiento', ('c', 0, .3, 0, .9, 4, .9))
+    with grupo('arco'): [tube('a', [(s*2.6, y, 0), (s*2.7, y, 2.6), (s*1.6, y, 4.3), (0, y, 4.8)], .08, None, OR, sec=7) for s in (-1, 1) for y in (-.6, .6)]; [hoj(2.7*C(a), q.uniform(-.5, .5), 2.2+2.6*S_(a), .5, 'hoja|'+q.choice(('6f9a5a', 'e8a8b8', 'f0e0ec', '8fb06a'))) for a in np.linspace(-.3, PI+.3, 22)]
+    Z.solido('arco', ('c', 2.65, 0, 0, 3, .3, 1.4), ('c', -2.65, 0, 0, 3, .3, 1.4))
+    with grupo('globo'): lathe('g', [(0, -1.6), (.6, -1.4), (1.7, 0), (1.9, 1.2), (1.2, 2.6), (0, 3)], (0, 0, 0), None, 'luz|ffe4b8|1.3', seg=18); [tube('c', [(.6*C(a), .6*S_(a), -1.4), (1.74*C(a), 1.74*S_(a), 0), (1.94*C(a), 1.94*S_(a), 1.2), (1.22*C(a), 1.22*S_(a), 2.6), (0, 0, 3.05)], .05, None, OR, sec=5) for a in np.linspace(0, 2*PI, 9)[:-1]]; tube('co', [(0, 0, -1.6), (.2, 0, -4), (0, 0, -6)], .03, None, OR, sec=5)
+    with grupo('pista'): cyl('p', 7, .04, (0, 0, .02), None, 'concreto|8a8070', seg=48); ring('a', 6.4, .12, (0, 0, .03), None, OR, seg=56, sec=5); ring('l', 6.7, .06, (0, 0, .05), None, 'luz|bfe8ff|4', seg=56, sec=5); [box('h', sz, (x, 0, .05), None, 'porcelana|efe6d4', .01, seg=1) for sz, x in (((.5, 4, .02), -1.4), ((.5, 4, .02), 1.4), ((2.4, .5, .02), 0))]
+_HH = random.Random(9); adornos(); Z.poner('mos0', 0, 0, 0); Z.poner('pl0', 0, 0, 0); Z.poner('ancla', 0, 0, 0); Z.poner('pet3', 0, 62, 0); Z.poner('estatua', 0, 0, 0); D = 96+59.5+56
 [Z.poner('estanque', 44*C(a), 44*S_(a)-4, 0) for a in (PI, 0)]; [Z.poner('jardin', 0, 0, 0, g) for g in (45, 135, 225, 315)]; [Z.poner('jardin', 44*s, -4, 0, g, .95) for s in (-1, 1) for g in (90, 270)]
 T5 = [('torres', -30), ('jardines', 30), ('torres2', 90), ('jardines2', 150), ('puerto', 210)]; POS = {}
 for n, g in T5:
     a = math.radians(g); x, y = D*C(a), D*S_(a); POS[n] = (x, y)
     if n == 'torres2': continue
-    Z.poner('puente', (96+30)*C(a), (96+30)*S_(a), .02, g-90); Z.poner('pl1', x, y, 0)
+    Z.poner('puente', (96+30)*C(a), (96+30)*S_(a), .02, g-90); Z.poner('pl1', x, y, 0); Z.poner('mos1', x, y, 0); [Z.poner(R.choice(('seto', 'topiario', 'asiento', 'topiario')), x+46*C(b), y+46*S_(b), 0, math.degrees(b)-90) for b in np.linspace(0, 2*PI, 17)[:-1] if abs((b-a-PI+PI) % (2*PI)-PI) > .3]
+    if n == 'torres': u, v = -C(a), -S_(a); abrir(Z, 'galeria', x+u*32-v*17, y+v*32+u*17, math.degrees(math.atan2(v, u)), 0)
     if n == 'torres': [Z.poner(q, x+r*C(b), y+r*S_(b), 0, R.uniform(0, 360)) for q, r, b in (('pet0', 14, a), ('pet1', 38, a+1.1), ('pet1', 38, a-1.1), ('pet2', 34, a+2.0), ('pet2', 34, a-2.0))]
     if n.startswith('jard'):
-        Z.poner('estanque', x, y, 0); [Z.poner('jardin', x, y, 0, k*90+g+45, 1.25) for k in range(4)]; [Z.poner(R.choice(('flor0', 'flor1', 'sauce')), x+r*C(b), y+r*S_(b), 0, R.uniform(0, 360), R.uniform(.9, 1.3)) for b, r in [(k*PI/8+.2, R.uniform(35, 48)) for k in range(16)] if abs((b-a-PI+PI) % (2*PI)-PI) > .3]; Z.poner('pergola', x+30*C(a), y+30*S_(a), 0)
+        n == 'jardines' and Z.poner('estanque', x, y, 0); [Z.poner('jardin', x, y, 0, k*90+g+45, 1.25) for k in range(4)] if n == 'jardines' else abrir(Z, 'spa', x, y, math.degrees(math.atan2(-x, y)), 0); [Z.poner(R.choice(('flor0', 'flor1', 'sauce')), x+r*C(b), y+r*S_(b), 0, R.uniform(0, 360), R.uniform(.9, 1.3)) for b, r in [(k*PI/8+.2, R.uniform(35, 48)) for k in range(16)] if abs((b-a-PI+PI) % (2*PI)-PI) > .3]; Z.poner('pergola', x+30*C(a), y+30*S_(a), 0)
         [Z.poner('cascada', x+(56-1)*C(a+q), y+(56-1)*S_(a+q), 0, math.degrees(a+q)-90) for q in (-.9, .9)]
-    if n == 'puerto': [Z.poner('nave', x+r*C(b), y+r*S_(b), 0, math.degrees(b)) for b, r in ((.3, 34), (1.3, 36), (2.4, 32), (3.6, 38), (5.0, 34))]; Z.poner('pet2', x, y, 0)
+    if n == 'puerto': [(Z.poner('nave', x+r*C(b), y+r*S_(b), 0, math.degrees(b)), Z.poner('pista', x+r*C(b), y+r*S_(b), .03, 0, .9)) for b, r in ((.3, 34), (1.3, 36), (2.4, 32), (3.6, 38), (5.0, 34))]; Z.poner('pet2', x, y, 0)
 [Z.poner('cascada', 95*C(a), 95*S_(a), 0, math.degrees(a)-90) for a in (-PI/2-.35, -PI/2+.35, 1.1, 2.0)]
-for k in range(36): a = k*PI/18; all(abs((a-math.radians(g)+PI) % (2*PI)-PI) > .1 for _, g in T5) and abs(a-1.5*PI) > .1 and Z.poner('luz' if k % 2 else R.choice(('flor0', 'flor1')), 84*C(a), 84*S_(a), 0, R.uniform(0, 360), 1 if k % 2 else R.uniform(.8, 1.15))
-[Z.poner('luz', x+50*C(b), y+50*S_(b), 0) for n, (x, y) in POS.items() if n != 'torres2' for b in np.linspace(0, 2*PI, 9)[:-1]+.4]; [Z.poner('pergola', s*30, -52, 0) for s in (-1, 1)]; [Z.poner('pet1', s*66, 34, 0, 40*s) for s in (-1, 1)]; [Z.poner('pet2', s*44, 56, 0, 70*s) for s in (-1, 1)]
+for k in range(36): a = k*PI/18; all(abs((a-math.radians(g)+PI) % (2*PI)-PI) > .1 for _, g in T5) and abs(a-1.5*PI) > .1 and not any(abs((a-c+PI) % (2*PI)-PI) < .22 for c in (0, PI, math.atan2(-44, -62), math.atan2(-44, 62))) and Z.poner('luz' if k % 2 else R.choice(('flor0', 'flor1')), 84*C(a), 84*S_(a), 0, R.uniform(0, 360), 1 if k % 2 else R.uniform(.8, 1.15))
+[Z.poner('luz', x+50*C(b), y+50*S_(b), 0) for n, (x, y) in POS.items() if n != 'torres2' for b in np.linspace(0, 2*PI, 9)[:-1]+.4]; [Z.poner('pergola', s*30, -52, 0) for s in (-1, 1)]; [Z.poner('pet1', s*66, 34, 0, 40*s) for s in (-1, 1)]; abrir(Z, 'museo', -62, -42, 78, 0); abrir(Z, 'nube', 62, -42, -78, 0)
+for s in (0, PI):              # las dos calles de boutiques
+    for k in range(-2, 3): a = s+k*.122; Z.poner(f'vit{(k+2+(s > 0)*2) % 5}', 82*C(a), 82*S_(a), 0, math.degrees(a)-90)
+    [Z.poner('terraza', 73*C(s+k), 73*S_(s+k), 0, math.degrees(s+k)-90) for k in (-.16, .16)]
+[Z.poner('arco', 0, y, 0) for y in (-62, -48, -34)]; [Z.poner('seto', s*6, y, 0, 90) for s in (-1, 1) for y in (-58, -52.5, -43.5, -38)]; [Z.poner('aro', s*11, -30, 0, 40*s) for s in (-1, 1)]; [Z.poner('topiario', 31*C(a), 31*S_(a), 0) for a in np.linspace(0, 2*PI, 17)[:-1]+.2 if S_(a) > -.8 and abs(C(a)) < .55]
+[Z.poner('asiento', 25.5*C(a), 25.5*S_(a), 0, math.degrees(a)-90) for a in (.0, PI/2-.55, PI/2+.55, PI, -PI/2-.6, -PI/2+.6)]; Z.poner('pista', 22, -72, .03); Z.poner('pista', -20, -74, .03, 0, 1.1)
+for _ in range(46): a = R.uniform(0, 2*PI); d = R.uniform(30, 260); Z.poner('globo', d*C(a), d*S_(a), R.uniform(24, 70), 0, R.uniform(.7, 1.5))
+[Z.poner('pet2', s*44, 56, 0, 70*s) for s in (-1, 1)]
 for _ in range(44):            # el resto de la ciudad, hasta el horizonte
     a = R.uniform(0, 2*PI); d = R.uniform(420, 2300); x, y, z, e = d*C(a), d*S_(a), R.uniform(-45, 90), R.uniform(.8, 2.0); Z.poner(R.choice(('pl1', 'pl2', 'pl1')), x, y, z, 0, e); [Z.poner(R.choice(('pet0', 'pet1', 'pet2', 'pet1')), x+R.uniform(-24, 24)*e, y+R.uniform(-24, 24)*e, z, R.uniform(0, 360), e*R.uniform(.7, 1.2)) for _ in range(R.randrange(2, 5))]
 for _ in range(16): a = R.uniform(0, 2*PI); d = R.uniform(120, 380); Z.poner('nave', d*C(a), d*S_(a), R.uniform(25, 80), R.uniform(0, 360), 1.4)

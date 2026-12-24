@@ -67,8 +67,7 @@ def fundir(obs, n, borrar=True):
     bpy.context.view_layer.update(); dg = bpy.context.evaluated_depsgraph_get(); nu = []
     for o in obs:
         me = bpy.data.meshes.new_from_object(o.evaluated_get(dg), preserve_all_data_layers=True, depsgraph=dg); me.transform(o.matrix_world); q = bpy.data.objects.new(n, me); nu.append(q)
-    if borrar:
-        for o in obs: bpy.data.objects.remove(o)
+    if borrar: bpy.data.batch_remove(obs)
     for q in nu: bpy.context.collection.objects.link(q)
     bpy.ops.object.select_all(action='DESELECT')
     for q in nu: q.select_set(True)
