@@ -24,11 +24,11 @@ def oficial():      # agente de la Ciberpolicia: alto, con una franja de luz que
         s.dura('codo'+L, lambda: [junta(.034, c, A_, .07), box('es', (.010, .05, .15), (c+m)/2+(k*.045, 0, .01), None, AZ+'2', .003)]); s.dura('rodilla'+L, lambda: junta(.043, r, A_, .095))
     Ge.manos(s, G); Ge.tejer(s, [(.62, .235, .200), (.82, .178, .150), (1.02, .118, .095)], TL, (900, 90), 13, .07, Ge.FA, abre=(0, .9, 1.02))
     n = 50; q = np.arange(n)/n*2*PI; persona('senala', n, bI=(4, 9), bD=(84+2*np.sin(q), 6), cI=20., cD=8., gir=-8., inc=6); poner_persona(s, ['quieto', 'caminar', 'lento', 'trota', 'mira', 'escucha', 'senala']); return s
-def cachorro():     # soldado de la Camada: lobo de metal sin cara, con un corte de kiwi por ojo
+def cachorro(nom='cachorro', extra=None):     # soldado de la Camada: lobo de metal sin cara, con un corte de kiwi por ojo
     E = dict(cuerpo=((0, .10, .98), None), cuello=((0, -.46, 1.08), 'cuerpo'), cabeza=((0, -.68, 1.26), 'cuello'), cola=((0, .62, 1.05), 'cuerpo'), cola2=((0, .95, 1.12), 'cola'))
     for k, L in ((1, 'I'), (-1, 'D')):
         for y, F, q in ((-.40, 'A', 1), (.46, 'P', -1)): E[f'm{F}{L}'] = ((k*.20, y, .98), 'cuerpo'); E[f'c{F}{L}'] = ((k*.235, y+.15*q, .55), f'm{F}{L}'); E[f'p{F}{L}'] = ((k*.235, y-.04*q, .10), f'c{F}{L}')
-    s = Ser('cachorro', E, alto=1.6, ropa=dict(c1=['24302a', '1d2723']), robot=1); B, A_, G = 'laca|@1', 'acero_v', 'goma_v|101210'; Z = {k: A3(v[0]) for k, v in E.items()}
+    s = Ser(nom, E, alto=1.6, ropa=dict(c1=['24302a', '1d2723'] if not extra else ['e6e2d4']), robot=1); B, A_, G = 'laca|@1', 'acero_v', 'goma_v|101210'; Z = {k: A3(v[0]) for k, v in E.items()}
     s.forma(unir(.05, esf((0, -.30, 1.02), (.225, .32, .235)), esf((0, .10, 1.03), (.150, .40, .150)), esf((0, .44, 1.01), (.19, .24, .185))), (-.28, -.66, .74), (.28, .72, 1.3), .018, B, (1300, 130), ['cuerpo'])
     s.dura('cuerpo', lambda: [box('v', (.05, .13, .10), (0, y, 1.26-.05*abs(y-.05)-(.02 if y > .3 else 0)), None, G, .012, rot(-28)) for y in np.linspace(-.42, .52, 9)]+[box('l', (.012, .30, .018), (k*.222, -.30, 1.07), None, VK+'4', .004) for k in (1, -1)]+[box('pa', (.05, .30, .16), (k*.19, .44, 1.05), None, A_, .02) for k in (1, -1)]+[cyl('tu', .018, .52, (k*.10, .10, .885), None, 'bronce', 'y', seg=10) for k in (1, -1)])
     s.forma(linea([(0, -.42, 1.08), (0, -.56, 1.18), (0, -.66, 1.26)], (.13, .095, .085)), (-.17, -.8, .92), (.17, -.28, 1.4), .013, G, (320, 50), ['cuerpo', 'cuello', 'cabeza'])
@@ -38,6 +38,7 @@ def cachorro():     # soldado de la Camada: lobo de metal sin cara, con un corte
     for q in [k for k in E if k[0] == 'm']:
         a, b, c = Z[q], Z['c'+q[1:]], Z['p'+q[1:]]; lo = lambda u, v, r=.16: (np.minimum(u, v)-r, np.maximum(u, v)+r)
         s.forma(linea([a, a*.5+b*.5, b], (.105, .082, .048), 1.), *lo(a, b), .013, B, (300, 40), [q]); s.dura('c'+q[1:], lambda: [junta(.055, b, A_, .11), linea_caja(b, c, .052, B), cyl('x', .011, .26, (b+c)/2+(0, .055, 0), None, 'bronce', seg=8), box('l', (.012, .012, .16), (b+c)/2+(math.copysign(.03, b[0]), 0, .04), None, VK+'2', .003)]); s.dura('p'+q[1:], lambda: [junta(.036, c, G, .07), box('g', (.12, .17, .045), (c[0], c[1]-.02, .03), None, A_, .016)]+[box('u', (.022, .07, .03), (c[0]+d, c[1]-.125, .016), None, G, .006) for d in (-.04, 0, .04)])
+    if extra: extra(s)
     def paso(nom, T_, largo, n=36, duty=.55, alza=.13, baja=.02, pit=0., cab=0., suelta=18):
         t = np.arange(n)/n*2*PI; pt = {}
         for F, L, f in (('A', 'I', 0), ('P', 'D', .06), ('A', 'D', .5), ('P', 'I', .56)): a, b, c = (x+F+L for x in 'mcp'); p, R = pisada(n, f, duty, largo, alza*(largo > 0), Z[c], suelta*(largo > 0)); pt[(a, b, c)] = (p, R, (0, 1 if F == 'A' else -1, 0))
