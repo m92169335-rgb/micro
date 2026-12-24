@@ -32,9 +32,9 @@ function pinta(e){E=e;$('#agua i').style.transform='scaleY('+(e.agua??.5)+')';co
  else if(e.p==='mapa')menu('¿A dónde vamos?','',[['Volver',orden('cerrar')],...e.mundos.map(([id,n])=>[n,()=>{completa();manda({t:'ir',v:id})}])]);
  else if(e.p==='fin')menu('Fin del capítulo 1','',[['Ir a Kirguistán',()=>manda({t:'ir',v:'kirguistan'})]]);
  else menu(e.titulo||'Viajando…','Mira la computadora.',[])}
-function une(){if(!clave){menu('Escanea el código','Abre KUWON en tu computadora, elige "Jugar con mi celular" y escanea el código QR.',[]);return}
- ws=new WebSocket('ws://'+location.host+'/mando?k='+clave);const yo=ws;let abrio=false;ws.onopen=()=>{abrio=true;intento=0;firma='';menu('Conectado','Esperando al juego…',[])};
- ws.onmessage=m=>{const d=JSON.parse(m.data);if(d.t==='e')pinta(d);else if(d.t==='golpe')vibra(d.v);else if(d.t==='sinjuego'){firma='';menu('El juego se cerró','Ábrelo otra vez en tu computadora.',[])}else if(d.t==='otro'){vivo=true;yo.onclose=null;menu('Otro celular tomó el control','',[['Recuperar el control',()=>{firma='';une()}]])}};
+function une(){const C=globalThis.KUWON_CANAL;if(!clave&&!C){menu('Escanea el código','Abre KUWON en tu computadora, elige "Jugar con mi celular" y escanea el código QR.',[]);return}
+ ws=C?C():new WebSocket('ws://'+location.host+'/mando?k='+clave);const yo=ws;let abrio=false;ws.onopen=()=>{abrio=true;intento=0;firma='';menu('Conectado','Esperando al juego…',[])};
+ ws.onmessage=m=>{const d=JSON.parse(m.data);if(d.t==='e')pinta(d);else if(d.t==='golpe')vibra(d.v);else if(d.t==='sinjuego'){firma='';menu(...(globalThis.KUWON_CANAL?['Abre KUWON en tu computadora','Usa el mismo enlace y tu misma cuenta de Claude.']:['El juego se cerró','Ábrelo otra vez en tu computadora.']),[])}else if(d.t==='otro'){vivo=true;yo.onclose=null;menu('Otro celular tomó el control','',[['Recuperar el control',()=>{firma='';une()}]])}};
  ws.onclose=()=>{firma='';if(!abrio&&++intento>3){menu('No encuentro el juego','Revisa que el celular y la computadora estén en el mismo Wi-Fi. Si cerraste KUWON, vuelve a escanear el código.',[['Intentar otra vez',()=>{intento=0;une()}]]);return}menu('Reconectando…','Buscando tu computadora.',[]);setTimeout(une,900)}}
 // palanca: aparece donde pones el dedo; hasta el fondo, corre
 const base=$('#base'),bola=$('#base i'),izq=$('#izq'),der=$('#der'),R=54;let pi=null,cx=0,cy=0,px=0,py=0,pd=null,ux=0,uy=0,ax=0,ay=0,sucio=false,ult=0;

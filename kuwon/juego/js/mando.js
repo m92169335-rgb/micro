@@ -1,21 +1,27 @@
-// El celular como control: solo existe en KUWON.exe, que hace de puente por el Wi-Fi de casa.
+// El celular como control: por la sala del enlace, o por el Wi-Fi de casa si es KUWON.exe.
 import { NOMBRES } from './lugares.js';
+import { Canal, sala } from './canal.js';
+import { QR } from './qr.js';
+const PC = location.host === '127.0.0.1:28976';
 const $ = s => document.querySelector(s);
 export class Mando {
   /** al: { jug, orden(nombre), ir(id), haySeguir(), son } */
   constructor(al) {
-    this.al = al; this.t = 0; this.con = false; this.ult = ''; if (location.host !== '127.0.0.1:28976') return; for (const b of document.querySelectorAll('.celular')) { b.hidden = false; b.onclick = () => this.mostrar(); } $('#cerrarCel').onclick = () => document.body.classList.remove('cel'); this.#une(); setInterval(() => this.#dice(), 120);
+    this.al = al; this.t = 0; this.con = false; this.ult = ''; if (PC) this.#listo(); else sala().then(s => { if (s) { this.sala = s; this.#listo(); } });
   }
-  #une() { const w = this.ws = new WebSocket(`ws://${location.host}/juego`); w.onopen = () => { this.ult = ''; }; w.onmessage = m => this.#oye(JSON.parse(m.data)); w.onclose = () => { this.#para(); setTimeout(() => this.#une(), 1200); }; }
+  #listo() {
+    for (const b of document.querySelectorAll('.celular')) { b.hidden = false; b.onclick = () => this.mostrar(); } $('#cerrarCel').onclick = () => document.body.classList.remove('cel'); this.#une(); setInterval(() => this.#dice(), 120);
+  }
+  #une() { const w = this.ws = this.sala ? new Canal(this.sala, 'juego') : new WebSocket(`ws://${location.host}/juego`); w.onopen = () => { this.ult = ''; }; w.onmessage = m => this.#oye(JSON.parse(m.data)); w.onclose = () => { this.#para(); if (this.con) { this.con = false; this.al.aviso(false); } if (!this.sala) setTimeout(() => this.#une(), 1200); }; }
   #manda(o) { if (this.ws?.readyState === 1) this.ws.send(JSON.stringify(o)); }
   #para() { const j = this.al.jug; j.palo = null; if (this.apunta) { j.apunta = false; this.apunta = false; } }
   async mostrar() {
-    document.body.classList.add('cel'); $('#qrTexto').textContent = 'Preparando el código…'; $('#qr').replaceChildren(); $('#qrUrl').textContent = ''; try { const d = await (await fetch('/api/celular', { method: 'POST' })).json(); if (d.error) { $('#qrTexto').textContent = d.error; return; }
-      const n = d.qr.length, c = document.createElement('canvas'); c.width = c.height = n * 8; const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, n * 8, n * 8); x.fillStyle = '#000'; d.qr.forEach((f, i) => f.forEach((v, j) => { if (v) x.fillRect(j * 8, i * 8, 8, 8); })); $('#qr').append(c); $('#qrTexto').textContent = 'Escanéalo con la cámara de tu celular. Los dos deben estar en el mismo Wi-Fi.'; $('#qrUrl').textContent = 'Si Windows pregunta, elige Permitir.'; } catch { $('#qrTexto').textContent = 'No se pudo preparar el código. Cierra KUWON y ábrelo otra vez.'; }
+    document.body.classList.add('cel'); $('#qrTexto').textContent = 'Preparando el código…'; $('#qr').replaceChildren(); $('#qrUrl').textContent = ''; try { const d = this.sala ? { qr: QR } : await (await fetch('/api/celular', { method: 'POST' })).json(); if (d.error) { $('#qrTexto').textContent = d.error; return; }
+      const n = d.qr.length, c = document.createElement('canvas'); c.width = c.height = n * 8; const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, n * 8, n * 8); x.fillStyle = '#000'; d.qr.forEach((f, i) => f.forEach((v, j) => { if (v) x.fillRect(j * 8, i * 8, 8, 8); })); $('#qr').append(c); $('#qrTexto').textContent = this.sala ? 'Escanéalo con la cámara de tu celular, o abre ahí el mismo enlace.' : 'Escanéalo con la cámara de tu celular. Los dos deben estar en el mismo Wi-Fi.'; $('#qrUrl').textContent = this.sala ? 'Entra con tu misma cuenta de Claude.' : 'Si Windows pregunta, elige Permitir.'; } catch { $('#qrTexto').textContent = 'No se pudo preparar el código. Cierra KUWON y ábrelo otra vez.'; }
   }
   #pantalla() { const c = document.body.classList; return c.contains('fin') ? 'fin' : c.contains('viaje') ? 'viaje' : c.contains('mapa') ? 'mapa' : c.contains('pausa') ? 'pausa' : c.contains('jugando') ? 'juego' : c.contains('listo') ? 'inicio' : 'carga'; }
   #dice() {
-    const j = this.al.jug; if (j.palo && performance.now() - this.visto > 700) this.#para(); if (!this.con) return; const p = this.#pantalla(), e = { t: 'e', p, agua: Math.round(j.agua * 50) / 50, aviso: $('#aviso').classList.contains('ver') ? $('#aviso span').textContent : '', agachado: j.agachado, seguir: this.al.haySeguir() }; if (p === 'mapa') e.mundos = Object.entries(NOMBRES).map(([id, n]) => [id, n.nombre]); if (p === 'carga') e.titulo = 'Cargando…'; const s = JSON.stringify(e); if (s !== this.ult) { this.ult = s; this.#manda(e); }
+    const j = this.al.jug; if (j.palo && performance.now() - this.visto > (this.sala ? 1300 : 700)) this.#para(); if (!this.con) return; const p = this.#pantalla(), e = { t: 'e', p, agua: Math.round(j.agua * 50) / 50, aviso: $('#aviso').classList.contains('ver') ? $('#aviso span').textContent : '', agachado: j.agachado, seguir: this.al.haySeguir() }; if (p === 'mapa') e.mundos = Object.entries(NOMBRES).map(([id, n]) => [id, n.nombre]); if (p === 'carga') e.titulo = 'Cargando…'; const s = JSON.stringify(e); if (s !== this.ult) { this.ult = s; this.#manda(e); }
   }
   /** El golpe se siente en la mano. */
   golpe(ms) { if (this.con) this.#manda({ t: 'golpe', v: ms }); }
