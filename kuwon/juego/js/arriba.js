@@ -5,11 +5,13 @@ const nota = s => RE * 2 ** (s / 12);
 const RIFF = [[[0, 0, 7], [8, 0, 2], [11, 3, 2], [14, 1, 2]], [[0, 0, 7], [8, -4, 5], [14, -2, 2]]], ACORDES = [0, 1, -4, -2];
 export class Arriba {
   constructor(c, sal, ir, r) {
-    this.c = c; this.r = r; this.g = c.createGain(); const k = c.createDynamicsCompressor(); k.threshold.value = -14; k.ratio.value = 5; k.attack.value = .004; k.release.value = .18; this.g.connect(k); k.connect(sal); this.g.gain.value = .9;
+    this.c = c; this.r = r; this.g = c.createGain(); const k = c.createDynamicsCompressor(); k.threshold.value = -9; k.ratio.value = 6; k.attack.value = .004; k.release.value = .18; this.pre = c.createGain(); this.pre.gain.value = .3; this.sal = c.createGain(); this.sal.gain.value = .46; this.g.connect(this.pre); this.pre.connect(k); k.connect(this.sal); this.sal.connect(sal); this.g.gain.value = .9;
     this.eco = c.createConvolver(); this.eco.buffer = ir; const e = c.createGain(); e.gain.value = .55; this.eco.connect(e); e.connect(this.g);
     this.muro = c.createWaveShaper(); const w = new Float32Array(1024); for (let i = 0; i < 1024; i++) { const x = i / 512 - 1; w[i] = Math.tanh(x * 5) * .8; } this.muro.curve = w; this.muro.oversample = '2x'; const lp = c.createBiquadFilter(), hp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 3400; hp.type = 'highpass'; hp.frequency.value = 90; this.gg = c.createGain(); this.gg.gain.value = .34; this.muro.connect(lp); lp.connect(hp); hp.connect(this.gg); this.gg.connect(this.g); this.gg.connect(this.eco);
     this.l = this.#escribe().sort((a, b) => a[0] - b[0]); this.i = 0; this.az = 7;
   }
+  /** Cuanto crece todo: la explosion solo se siente si antes hubo calma. */
+  nivel(t, v, s = .02) { this.pre.gain.setTargetAtTime(v, t, s); }
   azar() { this.az = this.az * 16807 % 2147483647; return this.az / 2147483647; }
   env(t, a, ata, dur, cola, des = this.g, eco = 0) { const g = this.c.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(a, t + ata); g.gain.setValueAtTime(a, t + Math.max(ata, dur)); g.gain.exponentialRampToValueAtTime(.0002, t + Math.max(ata, dur) + cola); g.connect(des); if (eco) { const e = this.c.createGain(); e.gain.value = eco; g.connect(e); e.connect(this.eco); } return g; }
   osc(tipo, f, t, fin, des, det = 0) { const o = this.c.createOscillator(); o.type = tipo; o.frequency.setValueAtTime(f, t); o.detune.value = det; o.connect(des); o.start(t); o.stop(fin); return o; }
@@ -28,7 +30,7 @@ export class Arriba {
   zumba(t, s, d, a) { const b = this.c.createBiquadFilter(), g = this.env(t, a, d * .3, d * .8, d * .25, this.g, .6); b.type = 'lowpass'; b.frequency.setValueAtTime(160, t); b.frequency.linearRampToValueAtTime(700, t + d); b.connect(g); for (const [q, x] of [[12, -7], [12, 8], [13, 0]]) this.osc('sawtooth', nota(s + q), t, t + d * 1.1, b, x); }
   // ---------- la partitura completa: [segundo, instrumento, ...valores]
   #escribe() {
-    const l = [], K = n => n * 3, riff = (b, a) => { for (const [i, s, d] of RIFF[b % 2]) l.push([K(b) + i * S16, 'bajo', s, d * S16, a]); };
+    const l = [[6, 'nivel', .28, 2], [12, 'nivel', .36, .02], [18, 'nivel', .42, 2], [27, 'nivel', .5, 1], [35.9, 'nivel', 1, .01], [66.4, 'nivel', .55, .1], [75, 'nivel', .5, .5], [81.4, 'nivel', 1.05, .01]], K = n => n * 3, riff = (b, a) => { for (const [i, s, d] of RIFF[b % 2]) l.push([K(b) + i * S16, 'bajo', s, d * S16, a]); };
     for (const t of [1.5, 3, 4.5, 5.25]) l.push([t, 'gota', .11]);
     for (let b = 0; b < 10; b++) riff(b, b < 2 ? .34 : .42);
     for (let b = 2; b < 10; b++) if (b % 2 === 0) l.push([K(b), 'zumba', 0, 6, .03 + b * .008]);

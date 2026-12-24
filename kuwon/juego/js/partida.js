@@ -20,12 +20,18 @@ export function alDia(p) {
 export class Partida {
   constructor(clave, almacen) { this.clave = clave; this.almacen = almacen; }
 
+  /** Mientras se mira una cinematica suelta, nada de lo que pase toca tu avance. */
+  presta(d) { this.copia = { ...this.leer(), ...d }; }
+  devuelve() { this.copia = null; }
+
   leer() {
+    if (this.copia) return { ...this.copia };
     try { return alDia(JSON.parse(this.almacen.getItem(this.clave))); }
     catch { return {}; } // sin permiso o texto dañado: se juega desde cero
   }
 
   guardar(cambios) {
+    if (this.copia) { Object.assign(this.copia, cambios); return; }
     try { this.almacen.setItem(this.clave, JSON.stringify({ ...this.leer(), ...cambios, v: VERSION })); }
     catch { /* sin permiso para guardar */ }
   }

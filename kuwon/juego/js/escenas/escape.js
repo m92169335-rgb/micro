@@ -15,7 +15,7 @@ export default class {
   async entrar() {
     const { t } = this, J = t.jug; await t.traer('reja', 'celador', 'humano', 'preso', 'elevador', 'rastreador'); t.vida.muda = true; t.efe.mF.uniforms.negro.value = 1; J.sinSalto = false; const [rx, rz] = mundo(0, .28); this.reja = t.actor('reja', rx, 12, rz, FUERA + Math.PI, { r: 0, sinMancha: true, fijo: ['cierra'] }); t.clip(this.reja, 'cierra', .01, 38);
     const [hx, hz] = mundo(-5.2, 2.2); this.h = new Companero(t, t.actor('humano', hx, 12.1, hz, FUERA + Math.PI, { r: .3 })); this.h.espera('quieto'); this.elev = t.actor('elevador', ...EL, 0, { r: 0, sinMancha: true }); this.elev.luz = .15; this.haz = this.#haz();
-    const [x, z] = mundo(.6, 2.6); J.mudar(t.mundo, x, z, FUERA + Math.PI, 12.4); J.dist = 2.6; J.agua = Math.max(J.agua, .6); J.grapas = Math.max(J.grapas || 0, 2); J.vida = 1; J.libre = false; t.peligro.punto = [x, z, 12.4]; this.guion().catch(e => console.error(e));
+    const [x, z] = mundo(.6, 2.6); J.mudar(t.mundo, x, z, FUERA + Math.PI, 12.4); J.dist = 2.6; J.agua = Math.max(J.agua, .6); J.grapas = Math.max(J.grapas || 0, 2); J.vida = 1; J.libre = false; t.peligro.punto = [x, z, 12.4]; if (t.soloCine) this.ensaya(); else this.guion().catch(e => console.error(e));
   }
   #haz() { const g = new THREE.ConeGeometry(4.2, 38, 28, 1, true).translate(0, -19, 0).rotateX(-Math.PI / 2), m = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { f: { value: 1 } }, vertexShader: 'varying float z;varying vec3 n,v;void main(){z=position.z/38.;vec4 p=modelViewMatrix*vec4(position,1.);n=normalMatrix*normal;v=-p.xyz;gl_Position=projectionMatrix*p;}', fragmentShader: 'varying float z;varying vec3 n,v;uniform float f;void main(){float e=abs(dot(normalize(n),normalize(v)));gl_FragColor=vec4(vec3(2.2,.28,.12)*f,.26*pow(e,1.6)*(1.-z*.55));}' })); m.position.set(0, 15.2, 0); m.renderOrder = 5; m.frustumCulled = false; this.t.esc.add(m); return m; }
   async guion() {
@@ -32,18 +32,18 @@ export default class {
     await this.hasta(() => this.elev.y > 25); this.#ataque(this.caos ? 3 : 2); t.objetivo('Defiende el elevador'); await this.hasta(() => this.elev.y > 32.9 && !t.peligro.vivos.length); t.objetivo(''); for (const q of [...t.peligro.l]) t.peligro.quita(q); await t.espera(.6); await this.cinematica();
   }
   async cinematica() {
-    const { t } = this; t.jug.libre = false; this.haz.material.uniforms.f.value = 0; this.f = 'cine'; this.cine = new Arriba_(this); await this.cine.lista; t.apunta({ humano: { ...t.datos.humano, libre: true } }); this.motor.nivel(0); t.siguiente('nieve');
+    const { t } = this; t.jug.libre = false; this.haz.material.uniforms.f.value = 0; this.f = 'cine'; this.cine = new Arriba_(this); await this.cine.lista; t.apunta({ humano: { ...t.datos.humano, libre: true } }); this.motor.nivel(0); if (t.soloCine) t.soloCine(); else t.siguiente('nieve');
   }
   saltar() { this.cine?.saltar(); }
   /** Para pruebas: directo a la cinematica. */
   ensaya() { const { t } = this; this.f = 'cine'; for (const q of [...t.peligro.l]) t.peligro.quita(q); t.calla(); t.efe.mF.uniforms.negro.value = 0; this.elev.y = 33; this.elev.luz = 1; this.motor ||= t.son.motor(52, 'sawtooth', 260); this.v = new Vehiculo(t, this.elev, { x: 1.95, z0: -1.95, z1: 1.95, y: .01, alto: 6 }, []); this.v.sube(0, .5, Math.PI); this.cinematica().catch(e => console.error(e)); }
-  #ataque(n) { for (let i = 0; i < n; i++) { const a = i * 2.2 + Math.random(), q = this.t.peligro.pon('rastreador', Math.sin(a) * 9 + EL[0], this.elev.y + 1, Math.cos(a) * 9 + EL[2], 0, { suelta: i ? 'grapas' : 'agua' }); q.al = 1; q.est = 'persigue'; q.vio = [this.t.jug.pos.x, this.t.jug.pos.z]; } }
+  #ataque(n) { for (let i = 0; i < n; i++) { const a = i * 2.2 + Math.random(), q = this.t.peligro.pon('rastreador', Math.sin(a) * 9 + EL[0], this.elev.y + 1, Math.cos(a) * 9 + EL[2], 0, { suelta: i ? 'grapas' : 'agua', piso: () => this.elev.y }); q.al = 1; q.est = 'persigue'; q.vio = [this.t.jug.pos.x, this.t.jug.pos.z]; } }
   #lleva() { const e = this.h.e, [x, z] = this.v.aMundo(...this.hl); e.x = x; e.z = z; e.y = this.elev.y + .01; }
   actualizar(dt) {
     const { t } = this, J = t.jug, p = J.pos; this.r += dt; if (this.esp?.f()) { const e = this.esp; this.esp = null; e.fin(); }
     if (this.f === 'celda') { const X = p.x * E[0] + p.z * E[1], Y = p.x * U[0] + p.z * U[1] - C, y = Math.max(.82, Math.min(4.2, Y)), x = Math.max(-2.6, Math.min(2.6, X)); [p.x, p.z] = mundo(x, y); }
     if (this.f !== 'celda' && this.f !== 'viaje' && this.f !== 'sube' && this.f !== 'cine') this.h.actualizar(dt);
-    if (this.f === 'viaje') { const u = Math.min(1, this.r / 66), y = EL[1] + 54 * suave(0, .12, u) * u; this.elev.y = Math.min(33, Math.max(this.elev.y, y)); this.v.arrastra(); this.#lleva(); this.h.e.v = 0; t.clip(this.h.e, this.h.clip, .5); J.sacude = Math.max(J.sacude, .004); }
+    if (this.f === 'viaje') { const u = Math.min(1, this.r / 66), y = EL[1] + 54 * suave(0, .12, u) * u; this.elev.y = Math.min(33, Math.max(this.elev.y, y)); this.v.arrastra(); this.#lleva(); t.peligro.punto = [EL[0], EL[2], this.elev.y + .1]; this.h.e.v = 0; t.clip(this.h.e, this.h.clip, .5); J.sacude = Math.max(J.sacude, .004); }
     this.cine?.actualizar(dt);
     // la luz del Ojo recorre los anillos; el hueco de las celdas da sombra
     const g = this.gi = (this.gi || A + 1.5) + dt * (this.ojo ? .34 : this.voltea ? 2.6 : 0); const s = Math.sin(this.r * .4) * .02; this.haz.rotation.set(0, Math.atan2(Math.cos(g), -Math.sin(g)) + 0, 0); this.haz.rotation.order = 'YXZ'; this.haz.rotation.x = s + .07; this.haz.visible = this.f !== 'celda' && this.haz.material.uniforms.f.value > 0;
