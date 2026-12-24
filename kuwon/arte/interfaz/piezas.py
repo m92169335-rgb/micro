@@ -4,7 +4,7 @@ import bpy, sys, math, random, os
 from mathutils import Vector
 SAL = sys.argv[1]; SOLO = sys.argv[2:]; AQ = os.path.dirname(os.path.abspath(__file__))
 def limpia():
-    bpy.ops.wm.read_factory_settings(use_empty=True); s = bpy.context.scene; s.render.engine = 'CYCLES'; s.view_settings.exposure = .55; s.cycles.samples = 32; s.cycles.use_denoising = True; s.render.film_transparent = True; s.view_settings.view_transform = 'AgX'; s.view_settings.look = 'AgX - Medium High Contrast'; s.cycles.max_bounces = 8
+    bpy.ops.wm.read_factory_settings(use_empty=True); s = bpy.context.scene; s.render.engine = 'CYCLES'; s.view_settings.exposure = .55; s.cycles.samples = 20; s.cycles.use_denoising = True; s.render.film_transparent = True; s.view_settings.view_transform = 'AgX'; s.view_settings.look = 'AgX - Medium High Contrast'; s.cycles.max_bounces = 8
     w = bpy.data.worlds.new('w'); s.world = w; w.use_nodes = True; N = w.node_tree; e = N.nodes.new('ShaderNodeTexEnvironment'); e.image = bpy.data.images.load(AQ + '/../../juego/modelos/entorno.hdr'); b = N.nodes['Background']; N.links.new(e.outputs[0], b.inputs[0]); b.inputs[1].default_value = .55
     for p, t, en, c in [((-3, 3.4, 4.5), 3, 260, (1, .93, .84)), ((4, -2, 5), 4, 90, (.72, .84, 1))]:
         l = bpy.data.lights.new('l', 'AREA'); l.energy = en; l.size = t; l.color = c; o = bpy.data.objects.new('l', l); s.collection.objects.link(o); o.location = p; o.rotation_euler = (-Vector(p)).to_track_quat('-Z', 'Y').to_euler()
