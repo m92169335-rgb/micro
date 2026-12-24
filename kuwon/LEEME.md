@@ -1,0 +1,70 @@
+# KUWON
+
+Juego de mundo abierto en el año 28,976. El arte se hace en Blender con Python y el juego corre en el navegador
+o como `KUWON.exe`.
+
+- **Historia, dirección y actuación de los movimientos:** el creador de KUWON.
+- **Arte y código:** hechos con inteligencia artificial, bajo su dirección.
+
+## Carpetas
+
+| Carpeta | Qué hay |
+|---|---|
+| `arte/` | Los guiones de Blender: robot, fábrica, mundos (`mundo/`), habitantes (`seres/`), interfaz |
+| `movimientos/` | Los movimientos de Claude, capturados o animados |
+| `juego/` | El juego: `index.html`, el código (`js/`) y los modelos ya exportados |
+| `pc/` | El programa de Windows y el control para el celular (`control.html`) |
+| `pruebas/` | Las pruebas automáticas |
+| `herramientas/` | Lo que ordena el código y revisa que siga haciendo lo mismo |
+
+## Cómo se arma y se prueba
+
+Hace falta Node, Python y una carpeta con `three`, `esbuild`, `meshoptimizer` y las letras `@fontsource`.
+
+```bash
+bash juego/armar_juego.sh CARPETA_NPM    # deja el juego en juego/salida/kuwon
+node pruebas/todo.js                     # corre las pruebas, una por una (necesita Playwright)
+bash pc/armar_pc.sh                      # crea pc/salida/KUWON.exe (necesita Go)
+```
+
+`juego/js/control.gen.js` se crea solo al armar: el control se cambia en `pc/control.html`.
+
+## El código, por temas
+
+Cada archivo empieza con una línea que dice para qué sirve. Los principales:
+
+| Tema | Archivos |
+|---|---|
+| **Centro del juego** | `main.js` (menús, viajes y cada cuadro), `nave.js` (carga la fábrica), `pantalla.js` (textos), `partida.js` (guardado) |
+| **Claude** | `jugador.js` (acciones), `jugador_estados.js` (suelo, aire, agua, trepar), `jugador_camara.js`, `robot.js`, `entrada.js` |
+| **Mundos** | `zona.js` (carga), `zona_suelo.js`, `zona_piezas.js` (edificios y árboles), `zona_pasto.js`, `zona_aire.js` (agua, polvo, nubes), `zona_materiales.js`, `cielo.js`, `mundo.js` (solo la fábrica) |
+| **Habitantes** | `vida.js`, `vida_nacer.js` (quién aparece), `vida_andar.js` (cómo se mueve), `poblacion.js`, `voces.js` (lo que dicen) |
+| **Peleas** | `peligro.js`, `peligro_mente.js` (qué decide un enemigo), `peligro_efectos.js` (balas y ondas), `enemigos.js` (la tabla: vida, daño, velocidad), `nidos.js` |
+| **Historia** | `trama.js` (el orden de los capítulos) y `escenas/` (un archivo por capítulo) |
+| **Interfaz** | `interfaz.js`, `hilo.js` (el agua que guía), `lugares.js` (el mapa), `mando.js` (el celular) |
+| **Sonido** | `sonido.js`, `musica.js`, `mimusica.js` (la canción del jugador, que nunca se sube) |
+| **Fluidez** | `ritmo.js`, `tapados.js`, `comprime.js`, `efectos.js` |
+
+Los archivos `*_comun.js` guardan las cuentas que comparten los de su tema.
+
+## Dónde cambiar cosas
+
+- **Un enemigo muy difícil:** `enemigos.js`.
+- **Lo que dice alguien:** `voces.js`; en la historia, su archivo en `escenas/`.
+- **Quién vive en un mundo:** `poblacion.js`.
+- **El orden de la historia:** `CAPITULOS`, en `trama.js`.
+- **Los colores y placas de los menús:** `index.html`.
+
+## Nombres cortos que se repiten
+
+`jug` jugador · `rob` cuerpo de Claude · `esc` escena 3D · `efe` efectos · `son` sonido · `his` primer capítulo ·
+`dt` segundos desde el cuadro anterior · `yaw` hacia dónde mira. En un enemigo: `e` su cuerpo, `T` su ficha,
+`est` su estado, `hp` su vida y `al` su alerta.
+
+## Reglas para no romper nada
+
+1. Si solo cambias la escritura, `herramientas/compara.cjs` dice si el archivo sigue haciendo lo mismo.
+2. Si mueves código, `pruebas/huella.js` juega con el azar fijo y resume dónde quedó todo. Compara la huella de
+   antes y la de después con `herramientas/huellas_iguales.py`: deben salir iguales.
+3. Corre las pruebas antes de actualizar el juego.
+4. No se guardan aquí videos, fotos personales ni canciones comerciales.
