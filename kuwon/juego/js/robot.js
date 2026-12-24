@@ -8,6 +8,8 @@ const suave = x => { x = Math.min(Math.max(x, 0), 1); return x * x * (3 - 2 * x)
 const girar = (q, x, y, z) => { // euler XYZ de Blender, en grados
   const r = Math.PI / 180; q.setFromAxisAngle(v3.set(0, 1, 0), z * r); qb.setFromAxisAngle(v3.set(0, 0, -1), y * r); q.multiply(qb); qb.setFromAxisAngle(v3.set(1, 0, 0), x * r); return q.multiply(qb);
 };
+const A = new THREE.Vector3(), B = new THREE.Vector3(), C = new THREE.Vector3(), E_ = new THREE.Vector3(), F = new THREE.Vector3(), N = new THREE.Vector3(), qf = new Q(), qp = new Q(), ALTO = ['espina', 'pecho', 'hombroI', 'hombroD', 'codoI', 'codoD', 'munecaI', 'munecaD'];
+const aplicaM = (h, q) => { h.parent.getWorldQuaternion(qp); const p = qp.clone().invert(); h.quaternion.premultiply(qp).premultiply(q).premultiply(p); }, girarM = (h, eje, a) => { if (Math.abs(a) > 1e-4) aplicaM(h, new Q().setFromAxisAngle(eje, a)); };
 export const MANOS = { suelta: [.28, .3], puno: [1, 1], abierta: [.06, .05], arma: [.92, .45, .12] }; // [dedos, pulgar, indice]
 export const OJOS = { // abre, inclinacion del parpado, corte inferior, brillo
   tranquilo: [1, 0, 0, 1], enojo: [.8, .9, 0, 1.45], sorpresa: [1.12, 0, 0, 1.6], feliz: [1, 0, .95, 1.15], triste: [.72, -.75, 0, .6], apagado: [0, 0, 0, 0] };
@@ -21,7 +23,7 @@ export async function cargarRobot({ glb, mov }) {
 class Robot {
   constructor(gltf, datos) {
     this.raiz = new THREE.Group(); this.raiz.add(gltf.scene); this.huesos = {}; this.t = 0;
-    this.u = { abre: { value: 1 }, incl: { value: 0 }, corte: { value: 0 }, brillo: { value: 1 }, agua: { value: 1 }, t: { value: 0 } };
+    this.dano = 0; this.calor = 0; this.pc = 0; this.un = { dano: { value: 0 }, calor: { value: 0 } }; this.u = { abre: { value: 1 }, incl: { value: 0 }, corte: { value: 0 }, brillo: { value: 1 }, agua: { value: 1 }, t: { value: 0 } };
     gltf.scene.traverse(o => {
       if (o.isBone) this.huesos[o.name] = o;
       if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false; this.#material(o); }
@@ -67,9 +69,25 @@ class Robot {
     } else if (n === 'burbuja') { o.castShadow = false; o.material = new THREE.MeshBasicMaterial({ color: new THREE.Color(.45, 1.3, 1.6) });
       o.material.onBeforeCompile = s => { s.uniforms.uT = u.t; s.vertexShader = 'uniform float uT;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed.y+=sin(uT*1.3+floor(position.x*90.)*2.)*.006;'); };
     } else if (n === 'vidrio') { o.castShadow = false; o.renderOrder = 2; o.material = new THREE.MeshPhysicalMaterial({ color: 0xcfe9ee, transparent: true, opacity: .13, roughness: .04, clearcoat: 1, depthWrite: false });
-    } else { const m = o.material; m.envMapIntensity = 1; for (const k of ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap']) if (m[k]) m[k].anisotropy = 8; this.cuerpo = o; }
+    } else { const m = o.material; m.envMapIntensity = 1; for (const k of ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap']) if (m[k]) m[k].anisotropy = 8; this.cuerpo = o; this.#grietas(m); }
   }
 
+  /** La ceramica se agrieta con los golpes y se pone al rojo con el calor. */
+  #grietas(m) {
+    m.onBeforeCompile = s => { s.uniforms.uDano = this.un.dano; s.uniforms.uCalor = this.un.calor; s.vertexShader = 'varying vec3 vCue;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvCue=position;');
+      s.fragmentShader = `varying vec3 vCue; uniform float uDano,uCalor; vec3 hq(vec3 p){ p=fract(p*vec3(.1031,.1030,.0973)); p+=dot(p,p.yxz+33.33); return fract((p.xxy+p.yxx)*p.zyx); }
+        float grieta(vec3 p){ vec3 i=floor(p),f=fract(p); float a=9.,b=9.; for(int x=-1;x<=1;x++)for(int y=-1;y<=1;y++)for(int z=-1;z<=1;z++){ vec3 g=vec3(x,y,z); float d=length(g+hq(i+g)-f); if(d<a){ b=a; a=d; } else if(d<b) b=d; } return b-a; }\n` + s.fragmentShader.replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
+        if(uDano>.02){ vec3 pc=vCue*9.+sin(vCue.yzx*31.)*.12; float zo=smoothstep(1.05-uDano*1.1,1.25-uDano*1.1,hq(floor(vCue*4.5)).x+.25*sin(vCue.y*9.)), g=1.-smoothstep(.0,.035+.05*uDano,grieta(pc)); diffuseColor.rgb*=1.-g*zo*.92; roughnessFactor=mix(roughnessFactor,.95,g*zo); }`).replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance+=vec3(1.,.13,.02)*pow(uCalor,3.)*.35*smoothstep(.6,1.4,vCue.y);'); };
+  }
+  /** Postura encima de los brazos y el torso: cargar, empujar, apuntar mientras camina. null la quita. */
+  capa(n) { if (n) this.capaN = n; this.capaM = n ? 1 : 0; }
+  /** Pies al ras del piso en laderas y escalones. fn(x, z) = altura. */
+  apoya(fn, y0, dt) {
+    const h = this.huesos, k = 1 - Math.exp(-dt * 11); this.pie ||= { I: 0, D: 0, c: 0 }; const P = this.pie; if (!fn && Math.abs(P.I) + Math.abs(P.D) + Math.abs(P.c) < .004) { P.I = P.D = P.c = 0; return; } this.raiz.updateMatrixWorld(true); const m = { I: 0, D: 0 };
+    if (fn) for (const L of 'ID') { h['tobillo' + L].getWorldPosition(A); m[L] = Math.min(.34, Math.max(-.34, fn(A.x, A.z) - y0)); } for (const L of 'ID') P[L] += (m[L] - P[L]) * k; P.c += (Math.min(0, P.I, P.D) - P.c) * k; if (Math.abs(P.I) + Math.abs(P.D) + Math.abs(P.c) < .012) return; h.cadera.position.y += P.c; h.cadera.updateMatrixWorld(true);
+    for (const L of 'ID') { const dy = P[L] - P.c; if (Math.abs(dy) < .006) continue; const mu = h['pierna' + L], ro = h['rodilla' + L], to = h['tobillo' + L]; mu.getWorldPosition(A); ro.getWorldPosition(B); to.getWorldPosition(C); to.getWorldQuaternion(qf); const l1 = A.distanceTo(B), l2 = B.distanceTo(C), D = E_.copy(C); D.y += dy; const d0 = A.distanceTo(C), d1 = Math.min(A.distanceTo(D), (l1 + l2) * .998), an = (a, b, c) => Math.acos(Math.min(1, Math.max(-1, (a * a + b * b - c * c) / (2 * a * b))));
+      N.copy(B).sub(A).cross(F.copy(C).sub(A)); if (N.lengthSq() < 1e-7) N.set(1, 0, 0).applyQuaternion(this.raiz.quaternion); N.normalize(); girarM(ro, N, -(an(l1, l2, d1) - an(l1, l2, d0))); girarM(mu, N, -(an(l1, d1, l2) - an(l1, d0, l2))); mu.updateMatrixWorld(true); to.getWorldPosition(C); qa.setFromUnitVectors(C.sub(A).normalize(), F.copy(D).sub(A).normalize()); aplicaM(mu, qa); mu.updateMatrixWorld(true); to.parent.getWorldQuaternion(qa); to.quaternion.copy(qa.invert().multiply(qf)); }
+  }
   #muestra(n, t, p) {
     const c = this.clips[n], N = c.cuadros; let f = t * c.fps, i, k;
     if (c.ciclo) { f = ((f % N) + N) % N; i = Math.floor(f); k = (i + 1) % N; } else { f = Math.min(f, N - 1); i = Math.min(Math.floor(f), N - 2); k = i + 1; }
@@ -90,6 +108,9 @@ class Robot {
     this.t += dt; this.tc += dt * ritmo; const c = this.clips[this.actual]; this.#muestra(this.actual, this.tc, this.pose);
     if (this.mezcla < 1) { this.mezcla = Math.min(1, this.mezcla + dt / this.durMezcla); const k = suave(this.mezcla); for (const j of this.orden) this.pose.q[j].slerpQuaternions(this.previa.q[j], qa.copy(this.pose.q[j]), k); this.pose.r.lerpVectors(this.previa.r, v3.copy(this.pose.r), k); }
     if (!c.ciclo && !c.queda && this.tc >= c.dur && this.alTerminar) { const f = this.alTerminar; this.alTerminar = null; f(); }
+    this.pc += ((this.capaM || 0) - this.pc) * (1 - Math.exp(-dt * 11)); if (this.pc > .01 && this.capaN) { this.#muestra(this.capaN, 0, this.tmp); for (const j of ALTO) this.pose.q[j].slerp(this.tmp.q[j], this.pc); }
+    { const v = this.vista || [0, 0], e = 1 - Math.exp(-dt * 6); this.vx = (this.vx || 0) + (v[0] - (this.vx || 0)) * e; this.vz = (this.vz || 0) + (v[1] - (this.vz || 0)) * e; if (Math.abs(this.vx) + Math.abs(this.vz) > .01) { this.pose.q.cuello.premultiply(qa.setFromAxisAngle(v3.set(0, 1, 0), this.vx * .35)); this.pose.q.cabeza.premultiply(qa.setFromAxisAngle(v3.set(0, 1, 0), this.vx * .45)).multiply(qa.setFromAxisAngle(v3.set(1, 0, 0), -this.vz * .5)); } this.raiz.rotation.z = 0; if (this.inclina) this.pose.q.cadera.premultiply(qa.setFromAxisAngle(v3.set(0, 0, 1), -this.inclina)); }
+    this.un.dano.value += (this.dano - this.un.dano.value) * (1 - Math.exp(-dt * 5)); this.un.calor.value = this.calor;
     const s = 1 - Math.exp(-dt * 14); for (const L of 'ID') { const m = this.metaMano[L], a = this.mano[L]; a[0] += (m[0] - a[0]) * s; a[1] += (m[1] - a[1]) * s; a[2] += ((m[2] ?? m[0]) - a[2]) * s; }
     const e = 1 - Math.exp(-dt * 10); for (let i = 0; i < 4; i++) this.ojos[i] += (this.metaOjos[i] - this.ojos[i]) * e;
     this.parpadeo -= dt; if (this.parpadeo < -.16) this.parpadeo = 2.2 + Math.random() * 4; const p = this.parpadeo < 0 ? Math.abs(this.parpadeo + .08) / .08 : 1;

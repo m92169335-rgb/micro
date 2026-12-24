@@ -141,7 +141,7 @@ export class Zona {
   // ---------- lo que usa el jugador
   altura(x, z, y) { return this.choca.altura(x, z, y); }
   enAgua(x, z, y) { return this.z.agua !== undefined && this.altura(x, z, y) < this.z.agua - .22; }
-  resolver(p, r) { const a = this.pa || (this.pa = p.clone()); this.choca.resolver(p, r); const m = (this.z.limite || this.z.lado * .47), mx = this.z.limiteX || m, mz = this.z.limiteZ || m; p.x = Math.min(mx, Math.max(-mx, p.x)); p.z = Math.min(mz, Math.max(-mz, p.z)); const malo = (x, z) => { const h = this.altura(x, z, p.y); return h < p.y - 3.2 || (this.z.agua !== undefined && h < this.z.agua - 1.05) || h > p.y + 1.1; }; if (a.distanceTo(p) < 3 && malo(p.x, p.z)) { if (!malo(p.x, a.z)) p.z = a.z; else if (!malo(a.x, p.z)) p.x = a.x; else { p.x = a.x; p.z = a.z; } } a.copy(p); return p; }
+  resolver(p, r) { const a = this.pa || (this.pa = p.clone()); this.choca.resolver(p, r); const m = (this.z.limite || this.z.lado * .47), mx = this.z.limiteX || m, mz = this.z.limiteZ || m; p.x = Math.min(mx, Math.max(-mx, p.x)); p.z = Math.min(mz, Math.max(-mz, p.z)); const malo = (x, z) => { const h = this.altura(x, z, p.y); return h < p.y - 3.2 || (this.z.agua !== undefined && !this.z.nado && h < this.z.agua - 1.05) || h > p.y + 1.1; }; if (a.distanceTo(p) < 3 && malo(p.x, p.z)) { if (!malo(p.x, a.z)) p.z = a.z; else if (!malo(a.x, p.z)) p.x = a.x; else { p.x = a.x; p.z = a.z; } } a.copy(p); return p; }
   libre(p) { return this.choca.libre(p); }
   empujar() { return 0; }
   /** Solo se calcula el reflejo si hay agua a la vista. */
