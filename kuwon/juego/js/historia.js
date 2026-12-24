@@ -19,15 +19,17 @@ export class Historia {
   vuelve() { this.jug.al.usar = () => this.usar(); this.jug.al.sed = () => this.decir('Me falta agua. Los canales pueden llenar mi tanque.', 3.5); this.fin = false; this.fase = 'espera'; this.cola.length = 0; }
   decir(t, s = 4.2) { this.cola.push([t, s]); }
   objetivo() { const n = this.hechos.size; this.ui.objetivo(this.fase === 'salir' ? 'Sal por la puerta de luna' : `Encuentra los recuerdos de 2024 · ${n} de 3`); }
-  despertar(rapido) { this.fase = rapido ? 'juego' : 'despertar'; this.t = 0; const r = this.jug.rob; if (rapido) { this.jug.libre = true; r.sentir('tranquilo'); this.efe.mF.uniforms.negro.value = 0; this.objetivo(); if (this.hechos.size === 3) this.#abrir(); } else { r.ojos = [0, 0, 0, 0]; r.sentir('apagado'); } }
+  despertar(rapido) { this.fase = rapido ? 'juego' : 'despertar'; this.t = 0; const r = this.jug.rob; if (rapido) { this.jug.libre = true; r.sentir('tranquilo'); this.efe.mF.uniforms.negro.value = 0; this.objetivo(); if (this.hechos.size === 3) this.completo = 1.5; } else { r.ojos = [0, 0, 0, 0]; r.sentir('apagado'); } }
   cargar(ids) { ids.forEach(i => { this.hechos.add(i); const k = RECUERDOS.findIndex(r => r.id === i); if (k >= 0) this.brillos[k].visible = false; }); }
   cerca() { if (this.fase !== 'juego') return -1; const p = this.jug.pos; return RECUERDOS.findIndex(r => !this.hechos.has(r.id) && Math.hypot(p.x - r.pos[0], p.z - r.pos[2]) < r.radio); }
-  usar() { const i = this.cerca(); if (i < 0) return; const r = RECUERDOS[i]; this.hechos.add(r.id); this.son.recuerdo(); this.rec = 1; this.apaga = i; this.jug.humor = r.humor; this.jug.rob.sentir(r.humor); const g = Math.atan2(r.pos[0] - this.jug.pos.x, r.pos[2] - this.jug.pos.z); this.jug.meta = g; this.cola.length = 0; r.texto.forEach(t => this.decir(t, 5)); this.objetivo(); this.al?.(); if (this.hechos.size === 3) { this.decir('Ya recuerdo mi nombre. Me llamo Claude.', 4.5); setTimeout(() => this.#abrir(), 11500); } }
+  usar() { const i = this.cerca(); if (i < 0) return; const r = RECUERDOS[i]; this.hechos.add(r.id); this.son.recuerdo(); this.rec = 1; this.apaga = i; this.jug.humor = r.humor; this.jug.rob.sentir(r.humor); const g = Math.atan2(r.pos[0] - this.jug.pos.x, r.pos[2] - this.jug.pos.z); this.jug.meta = g; this.cola.length = 0; r.texto.forEach(t => this.decir(t, 5)); this.objetivo(); this.al?.(); if (this.hechos.size === 3) { this.decir('Ya recuerdo mi nombre. Me llamo Claude.', 4.5); this.completo = 11.5; } }
+  /** Con los tres recuerdos empieza la huida (js/escenas/huida.js). */
+  alCompletar() {}
   #abrir() { this.fase = 'salir'; this.mundo.abrir(); this.son.puerta(); this.jug.sacude = .05; this.objetivo(); this.decir('La puerta… se está abriendo.', 4); }
 
   actualizar(dt) {
     this.t += dt; const J = this.jug, r = J.rob, U = this.efe.mF.uniforms;
-    if (this.fase === 'despertar') this.#cine(dt);
+    if (this.fase === 'cedida') { this.ui.objetivo && 0; return; } if (this.fase === 'despertar') this.#cine(dt); if (this.completo > 0 && (this.completo -= dt) <= 0) this.alCompletar();
     this.brillos.forEach((b, i) => { b.material.uniforms.t.value += dt; if (this.hechos.has(RECUERDOS[i].id) && b.visible) { const f = b.material.uniforms.f; f.value -= dt * .7; if (f.value <= 0) b.visible = false; } });
     this.rec = Math.max(0, (this.rec || 0) - dt * .16); U.recuerdo.value += (Math.min(1, this.rec * 1.6) - U.recuerdo.value) * (1 - Math.exp(-dt * 5));
     if (this.dicho) { this.dicho[1] -= dt; if (this.dicho[1] <= 0) { this.dicho = null; this.ui.voz(''); } } else if (this.cola.length) { this.dicho = this.cola.shift(); this.ui.voz(this.dicho[0]); }

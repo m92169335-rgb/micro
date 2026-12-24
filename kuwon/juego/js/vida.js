@@ -37,6 +37,14 @@ export class Vida {
     return v;
   }
   #alta(k, x, y, z, yaw, ex = {}) { const s = this.esp.get(k), e = { s, k, x, y, z, yaw, esc: s.esc * (s.h.robot || k === 'kiwi' ? 1 : az(.94, 1.06)), tin: s.tinte(Math.random), f: 0, fb: 0, m: 0, b: null, rit: az(.92, 1.08), te: az(2, 9), r: RADIO[k] || .32, v: 0, ...ex }; if (s.h.robot && k !== 'limpiador') e.voz = 'robot'; const c = e.fijo ? uno(e.fijo) : 'quieto'; e.clip = s.clips[c] || s.clips.quieto; e.f = az(e.clip.c - 1); this.l.push(e); return e; }
+  // ---------- actores de la historia
+  /** Agrega especies al mundo ya cargado. */
+  async traer(ks) { const turno = this.turno; await Promise.all(ks.filter(k => !this.esp.has(k)).map(async k => { if (!cache.has(k)) cache.set(k, Especie.cargar(this.base, k).catch(e => { cache.delete(k); throw e; })); const s = await cache.get(k); if (turno !== this.turno || this.esp.has(k)) return; this.esp.set(k, s); const o = s.vestir(this.ext); if (this.ext) o.forEach((q, i) => { q.userData.d = i ? 40 : 6; }); this.g.add(...o); this.se.add(s.sm); })); }
+  /** Un actor no decide nada: la escena lo mueve. ex: { anima: false = cuadro fijo en e.f, r: radio de choque, sinMancha, tin } */
+  actor(k, x, y, z, yaw = 0, ex = {}) { const e = this.#alta(k, x, y ?? this.#alt(x, z, 1e4), z, yaw, { rol: 'actor', ...ex }); e.esc = ex.esc ?? e.s.esc; return e; }
+  saca(e) { const i = this.l.indexOf(e); if (i >= 0) this.l.splice(i, 1); if (this.hablando?.e === e) this.#calla(); if (this.k === e) this.k = null; }
+  clip(e, n, fund = .35, desde) { this.#pon(e, n, fund, desde); }
+  lleva(e, x, z, dt, anim = 'caminar', vel, alto = 'quieto') { const dx = x - e.x, dz = z - e.z, d = Math.hypot(dx, dz), c = e.s.clips[anim]; if (d < .15) { e.v = 0; this.#pon(e, alto, .4); return true; } const V = Math.min(vel ?? (c?.vel || 1), Math.max(.5, d * 2.4)); e.v += (V - e.v) * (1 - Math.exp(-dt * 5)); this.#gira(e, Math.atan2(dx, dz), dt, 5); const m = Math.min(d, e.v * dt); e.x += dx / d * m; e.z += dz / d * m; this.#pon(e, anim, .3); if (!e.vuela) this.#pisa(e, dt); return false; }
   // ---------- terreno
   #alt(x, z, y) { return this.w.altura(x, z, y); }
   #nivel(x, z) { return this.z?.cielo === 'interior' ? 4 : 1e4; }
@@ -80,7 +88,7 @@ export class Vida {
     if (!e.meta || e.meta[1] <= 0) { e.meta = null; if (des) return; if (Math.random() < (e.fauna ? .6 : e.k === 'limpiador' ? .1 : .28)) { e.pausa = az(3, e.fauna ? 14 : 8); this.#pon(e, uno(['quieto', 'mira', 'espera', 'quieto'].filter(k => e.s.clips[k])), .5); } } this.#pisa(e, dt);
   }
   #perro(e, dt, D, hora) {
-    const p = this.jug.pos, noche = hora > 21 || hora < 5.5, casa = [8.6, -7.6], j = this.jug; let meta = null, vm = 0; e.te -= dt;
+    if (e.orden) return e.orden(e, dt); const p = this.jug.pos, noche = hora > 21 || hora < 5.5, casa = [8.6, -7.6], j = this.jug; let meta = null, vm = 0; e.te -= dt;
     if (e.est === 'caricia') { if (e.te < 0) { e.est = 'sentado'; e.te = az(3, 6); } }
     else if (noche && D > 16) { const d = Math.hypot(casa[0] - e.x, casa[1] - e.z); if (d > 1.2) { meta = casa; vm = 2.2; } else e.est = 'duerme'; }
     else if (e.est === 'duerme') { if (D < 5 || !noche) { e.est = 'quieto'; e.te = 2; } }
@@ -93,7 +101,7 @@ export class Vida {
   #farolero(e, dt, D, hora) { const p = this.jug.pos; if ((e.te -= dt) < 0) { e.te = az(5, 12); const a = az(TAU), r = az(5, 28); e.ir = [p.x + Math.sin(a) * r, p.z + Math.cos(a) * r]; } const dx = e.ir[0] - e.x, dz = e.ir[1] - e.z, d = Math.hypot(dx, dz), V = d > 1 ? Math.min(2.2, d * .5) : 0; e.v += (V - e.v) * dt * 1.5; if (d > .5) this.#gira(e, Math.atan2(dx, dz), dt, 2); const P = { x: e.x + Math.sin(e.yaw) * e.v * dt, y: e.y - 1, z: e.z + Math.cos(e.yaw) * e.v * dt }; if (this.#fuera(P, .4)) e.te = Math.min(e.te, .5); e.x = P.x; e.z = P.z; e.y += (this.#alt(e.x, e.z, p.y + 2) + e.alt - e.y) * (1 - Math.exp(-dt * 2)); e.luz = this.z?.cielo === 'interior' ? 1 : hora > 17.5 || hora < 6.5 ? 1.2 : .35; this.#pon(e, e.v > .5 ? 'caminar' : 'quieto', .8); }
   // ---------- platicar
   usar() {
-    if (this.hablando) { this.#sigue(); return true; } const e = this.cerca; if (!e) return false; const p = this.jug.pos; this.jug.meta = Math.atan2(e.x - p.x, e.z - p.z);
+    if (this.muda) return false; if (this.hablando) { this.#sigue(); return true; } const e = this.cerca; if (!e) return false; const p = this.jug.pos; this.jug.meta = Math.atan2(e.x - p.x, e.z - p.z);
     if (e.k === 'kiwi') { e.est = 'caricia'; e.te = 5.2; this.jug.rob.sentir('feliz'); this.jug.humor = 'feliz'; this.nK = (this.nK ?? -1) + 1; this.ui.voz(KIWI[this.nK % KIWI.length]); this.tv = 4.6; this.son.habla('jadeo'); return true; }
     const L = VOCES[e.k]; if (!L?.length) return false; this.vis ??= {}; const i = this.vis[e.k] = (this.vis[e.k] ?? Math.floor(az(L.length)) - 1) + 1; e.dice ??= i % L.length; this.hablando = { e, l: L[e.dice], i: -1, nom: e.nom ??= GENTE[e.k] ? uno(NOMBRE[GENTE[e.k]]) : '' }; e.dice = (e.dice + 1) % L.length; this.#sigue(); return true;
   }
@@ -104,15 +112,15 @@ export class Vida {
     if (!this.activa) return; this.t += dt; const J = this.jug, p = J.pos, M = this.M; this.fr.setFromProjectionMatrix(this.mt.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); const cp = cam.position; this.veci = this.l.filter(e => e.rol !== 'ave' && e.rol !== 'farol' && Math.abs(e.x - p.x) < 60 && Math.abs(e.z - p.z) < 60);
     if (M.n) { const noche = this.z?.cielo !== 'interior' && (hora > 22 || hora < 5), n = Math.round(this.meta * (noche ? .4 : 1)); for (let i = 0; i < 3 && this.#pasean() < n; i++) this.#nace(false); }
     let mej = null, md = 1e9; const ap = this.hablando?.e, fx = Math.sin(J.giro), fz = Math.cos(J.giro);
-    for (let i = this.l.length - 1; i >= 0; i--) { const e = this.l[i], dx = e.x - p.x, dz = e.z - p.z, D = Math.hypot(dx, dz, (e.y - p.y) * .7); if (e.rol === 'pasea' && !e.fijoSiempre && D > M.r[1] * 1.45) { this.l.splice(i, 1); continue; } if (D < 110 || e.rol === 'ave') {
+    for (let i = this.l.length - 1; i >= 0; i--) { const e = this.l[i], dx = e.x - p.x, dz = e.z - p.z, D = Math.hypot(dx, dz, (e.y - p.y) * .7); if (e.rol === 'pasea' && !e.fijoSiempre && D > M.r[1] * 1.45) { this.l.splice(i, 1); continue; } if (e.rol === 'actor') { if (e.anima !== false) this.#anima(e, dt); } else if (D < 110 || e.rol === 'ave') {
       if (e === ap) { if (!e.sentado) { this.#gira(e, Math.atan2(-dx, -dz), dt, 5); e.v = 0; } if ((this.hablando.t -= dt) < 0) this.#sigue(); if (D > 5.5) this.#calla(); }
       else if (e.rol === 'fijo') this.#fijo(e, dt, D); else if (e.rol === 'platica') this.#platica(e, dt); else if (e.rol === 'pasea') this.#paseo(e, dt, D); else if (e.rol === 'kiwi') this.#perro(e, dt, D, hora); else if (e.rol === 'ave') this.#ave(e, dt); else if (e.rol === 'farol') this.#farolero(e, dt, D, hora); this.#anima(e, dt); }
-      const al = e.r + 1.95; if (D < al + .6 && (VOCES[e.k]?.length || e.k === 'kiwi') && Math.abs(e.y - p.y) < 1.6) { const d = Math.hypot(dx, dz); if (d < al && d < md && (dx * fx + dz * fz) / d > .05) { mej = e; md = d; } } }
-    this.cerca = J.libre && !J.accion ? mej : null; if (this.tv > 0 && (this.tv -= dt) <= 0) { this.ui.voz(''); J.humor = undefined; }
+      const al = e.r + 1.95; if (D < al + .6 && e.rol !== 'actor' && !e.mudo && (VOCES[e.k]?.length || e.k === 'kiwi') && Math.abs(e.y - p.y) < 1.6) { const d = Math.hypot(dx, dz); if (d < al && d < md && (dx * fx + dz * fz) / d > .05) { mej = e; md = d; } } }
+    this.cerca = J.libre && !J.accion && !this.muda && !this.tapa?.() ? mej : null; if (this.tv > 0 && (this.tv -= dt) <= 0) { this.ui.voz(''); J.humor = undefined; }
     if (this.ext || this.cerca || this.tuvo) { const e = this.cerca; this.tuvo = !!e; this.ui.aviso(this.hablando ? 'Seguir' : e ? e.k === 'kiwi' ? 'Acariciar a Kiwi' : ['carguero', 'limpiador'].includes(e.k) ? `Mirar ${SALUDO[e.k]}` : `Hablar con ${SALUDO[e.k] || e.nom || 'esta persona'}` : ''); }
     // no se atraviesa a nadie
-    for (const e of this.veci) { const dx = p.x - e.x, dz = p.z - e.z, d = Math.hypot(dx, dz), m = (e.sentado ? .42 : e.r) + .24; if (d < m && d > 1e-3 && Math.abs(p.y - e.y) < 1.8) { p.x = e.x + dx / d * m; p.z = e.z + dz / d * m; this.w.resolver(p, .30); } }
+    for (const e of this.veci) { const dx = p.x - e.x, dz = p.z - e.z, d = Math.hypot(dx, dz), m = (e.sentado ? .42 : e.r) + .24; if (e.r > 0 && d < m && d > 1e-3 && Math.abs(p.y - e.y) < 1.8) { p.x = e.x + dx / d * m; p.z = e.z + dz / d * m; this.w.resolver(p, .30); } }
     // a dibujar: cerca con detalle, lejos ligero, y las sombras aparte
-    for (const s of this.esp.values()) for (const t of s.t) t.n = 0; for (const e of this.l) { const dx = e.x - cp.x, dy = e.y - cp.y, dz = e.z - cp.z, D = Math.hypot(dx, dy, dz), al = e.s.alto; if (D > 150 + al * 60) continue; const T = e.s.t; if (D < 46 + al * 9 && e.rol !== 'ave') T[2].mete(e); if (e.rol !== 'ave' && e.rol !== 'farol' && D < 45) this.manchas.mete(e.x, e.y, e.z, e.r * (e.sentado ? 1.6 : 1.5) + .1); esf.set(v1.set(e.x, e.y + al * .5, e.z), al * .9 + .4); if (!this.fr.intersectsSphere(esf)) continue; T[D < (this.cercaHi || 15) + al * 3 ? 0 : 1].mete(e); } for (const s of this.esp.values()) s.t.forEach((t, i) => { t.listo(); if (i < 2) s.m[i].visible = t.n > 0; else s.sm.visible = t.n > 0; }); this.manchas.listo();
+    for (const s of this.esp.values()) for (const t of s.t) t.n = 0; for (const e of this.l) { const dx = e.x - cp.x, dy = e.y - cp.y, dz = e.z - cp.z, D = Math.hypot(dx, dy, dz), al = e.s.alto; if (D > 150 + al * 60) continue; const T = e.s.t; if (D < 46 + al * 9 && e.rol !== 'ave') T[2].mete(e); if (e.rol !== 'ave' && e.rol !== 'farol' && !e.sinMancha && D < 45) this.manchas.mete(e.x, e.y, e.z, e.r * (e.sentado ? 1.6 : 1.5) + .1); esf.set(v1.set(e.x, e.y + al * .5, e.z), al * .9 + .4); if (!this.fr.intersectsSphere(esf)) continue; T[D < (this.cercaHi || 15) + al * 3 ? 0 : 1].mete(e); } for (const s of this.esp.values()) s.t.forEach((t, i) => { t.listo(); if (i < 2) s.m[i].visible = t.n > 0; else s.sm.visible = t.n > 0; }); this.manchas.listo();
   }
 }

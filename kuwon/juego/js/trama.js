@@ -1,0 +1,90 @@
+// La historia de KUWON: capitulos en orden, y las herramientas que comparten todas las escenas.
+import * as THREE from 'three';
+const $ = s => document.querySelector(s), lim = x => Math.min(1, Math.max(0, x));
+export const suave = (a, b, x) => { x = lim((x - a) / (b - a)); return x * x * (3 - 2 * x); };
+/** Orden de la historia. zona = mundo donde sucede; abre = mundo que queda en el mapa al llegar. */
+export const CAPITULOS = [
+  { id: 'fabrica', zona: 'fabrica', titulo: 'El despertar' },
+  { id: 'huida', zona: 'fabrica', titulo: 'Desaparecer', modulo: () => import('./escenas/huida.js') },
+  { id: 'camion', zona: 'kirguistan', titulo: 'El camino', modulo: () => import('./escenas/camion.js') },
+  { id: 'granja', zona: 'kirguistan', titulo: 'La primera libertad', modulo: () => import('./escenas/granja.js') },
+  { id: 'captura', zona: 'kirguistan', titulo: 'La Camada', modulo: () => import('./escenas/captura.js') },
+  { id: 'prision', zona: 'prision', titulo: 'El pozo', modulo: () => import('./escenas/prision.js') } ];
+export class Trama {
+  /** d: { jug, efe, son, ui, vida, cam, leer, guardar, irCapitulo(id), get mundo, get zona, get esc } */
+  constructor(d) { Object.defineProperties(this, Object.getOwnPropertyDescriptors(d)); this.escena = null; this.soltar(); }
+  get datos() { return this.leer().trama || {}; }
+  /** Guarda cosas de la historia: identidad, recuerdo pagado, dia de la granja... */
+  apunta(o) { this.guardar({ trama: { ...this.datos, ...o } }); }
+  async entrar(id) { this.soltar(); const c = CAPITULOS.find(q => q.id === id); this.cap = id; if (!c?.modulo) return false; const { default: Escena } = await c.modulo(), e = new Escena(this); await e.entrar(); this.escena = e; return true; }
+  /** Termina la escena y pasa a la siguiente. Los fundidos los deja la escena como quiera: el capitulo nuevo decide como abrir. */
+  siguiente(id) { if (this.saliendo) return; this.saliendo = true; this.irCapitulo(id); }
+  soltar() { this.escena?.salir?.(); this.escena = null; this.cap = null; this.saliendo = false; this.cola = []; this.dicho = null; this.puntos = []; this.relojes = []; this.fun = null; this.camara = null; this.menu = null; this.cerca = null; $('#elige')?.classList.remove('ver'); this.lineas?.classList.remove('ver'); }
+
+  // ---------- palabras
+  /** Encola un subtitulo. Quien habla es opcional: decir('Hola', 3, 'Voz del telefono'). fn se llama cuando aparece. */
+  decir(t, s, quien, fn) { this.cola.push({ t: quien ? `${quien}: «${t}»` : t, s: s ?? 1.6 + t.length * .055, fn }); return this; }
+  calla() { this.cola.length = 0; this.dicho = null; this.ui.voz(''); }
+  get hablando() { return !!(this.dicho || this.cola.length); }
+  objetivo(t) { this.ui.objetivo(t); }
+  /** Llama fn dentro de s segundos de juego (respeta la pausa). */
+  en(s, fn) { this.relojes.push({ s, fn }); return this; }
+  /** Cartel grande al centro: «Tres semanas despues». */
+  cartel(t, sub = '') { const e = $('#titulo'); e.querySelector('b').textContent = t; const q = e.querySelector('span'); q.textContent = sub; q.hidden = !sub; q.dataset.c = ''; e.classList.add('ver'); clearTimeout(this.tt); this.tt = setTimeout(() => e.classList.remove('ver'), 4600); }
+  /** Pregunta con 2 a 4 opciones [{ t: 'Texto', sub: 'detalle', no: true si esta bloqueada }]. Teclado A/D + E, clic, o celular. Devuelve el numero elegido. */
+  elegir(titulo, ops) {
+    const e = $('#elige'), J = this.jug, era = J.libre; J.libre = false; J.palo = null; this.ui.aviso(''); return new Promise(fin => {
+      const m = this.menu = { i: ops.findIndex(o => !o.no), ops, quieto: true, t: 0, pinta: () => { [...e.querySelectorAll('button')].forEach((b, i) => b.setAttribute('aria-current', i === m.i)); }, mueve: d => { let i = m.i; do i = (i + d + ops.length) % ops.length; while (ops[i].no); m.i = i; m.pinta(); this.son.toque?.(); }, ok: i => { if (ops[i]?.no) return; this.menu = null; e.classList.remove('ver'); J.libre = era; J.accion = null; this.son.toque?.(); fin(i); } };
+      e.querySelector('p').textContent = titulo; e.querySelector('div').replaceChildren(...ops.map((o, i) => { const b = document.createElement('button'), s = document.createElement('strong'); s.textContent = o.t; b.append(s); if (o.sub) { const q = document.createElement('span'); q.textContent = o.sub; b.append(q); } b.disabled = !!o.no; b.tabIndex = -1; b.onclick = () => m.ok(i); return b; })); m.pinta(); e.classList.add('ver'); }); }
+  /** Teclas mientras hay una pregunta. Regresa true si la uso. */
+  tecla(c) { const m = this.menu; if (!m) return false; if (m.t < .25) return true; if (['KeyA', 'ArrowLeft', 'KeyW', 'ArrowUp'].includes(c)) m.mueve(-1); else if (['KeyD', 'ArrowRight', 'KeyS', 'ArrowDown'].includes(c)) m.mueve(1); else if (['KeyE', 'Enter', 'Space'].includes(c)) m.ok(m.i); else if (/^Digit[1-4]$/.test(c)) m.ok(+c[5] - 1); else return false; return true; }
+
+  // ---------- pantalla
+  /** Funde a un nivel: fundir('negro', 1, 2) oscurece en 2 s. Uniformes: negro, blanco, recuerdo. Devuelve promesa (tiempo de juego). */
+  fundir(u, a, s = 1.5) { const U = this.efe.mF.uniforms[u], de = U.value; (this.fun ||= {})[u] = null; if (!(s > 0)) { U.value = a; return Promise.resolve(); } return new Promise(fin => { this.fun[u] = { U, de, a, s, t: 0, fin }; }); }
+  espera(s) { return new Promise(f => this.en(s, f)); }
+
+  // ---------- cosas que se tocan
+  /** Lugar donde se puede presionar E. o: { x, z, y?, r=1.6, texto: string | () => string|'' , fn, una=false, atras=false }. Texto vacio = no disponible. */
+  punto(o) { this.puntos.push(o); return o; }
+  quita(o) { const i = this.puntos.indexOf(o); if (i >= 0) this.puntos.splice(i, 1); }
+  usar() { if (this.menu) { this.menu.t >= .25 && this.menu.ok(this.menu.i); return true; } const o = this.cerca; if (!o) return !!this.escena?.usar?.(); if (o.una) this.quita(o); this.cerca = null; this.ui.aviso(''); o.fn(o); return true; }
+  // ---------- personajes de la historia (los dibuja Vida)
+  /** Carga especies que aun no estan en el mundo. */
+  traer(...ks) { return this.vida.traer(ks); }
+  /** Pone un actor quieto: solo hace lo que la escena le diga. Ver Vida.actor. */
+  actor(k, x, y, z, yaw = 0, ex) { return this.vida.actor(k, x, y, z, yaw, ex); }
+  saca(e) { this.vida.saca(e); }
+  clip(e, n, fundido, desde) { this.vida.clip(e, n, fundido, desde); }
+  /** Mueve un actor hacia (x,z) a su paso; regresa true al llegar. anim = clip de caminar. y sigue el terreno salvo vuela. */
+  lleva(e, x, z, dt, anim = 'caminar', vel, alto = 'quieto') { return this.vida.lleva(e, x, z, dt, anim, vel, alto); }
+
+  actualizar(dt) {
+    if (this.menu) { const m = this.menu; m.t += dt; const p = this.jug.paloMenu; if (p && Math.abs(p) > .5) { if (m.quieto) { m.quieto = false; m.mueve(Math.sign(p)); } } else m.quieto = true; }
+    for (const q of Object.values(this.fun || {})) if (q) { q.t += dt; q.U.value = q.de + (q.a - q.de) * lim(q.t / q.s); if (q.t >= q.s) { for (const k in this.fun) if (this.fun[k] === q) this.fun[k] = null; q.fin(); } }
+    for (const q of [...this.relojes]) if ((q.s -= dt) <= 0) { this.relojes.splice(this.relojes.indexOf(q), 1); q.fn(); }
+    if (!this.menu) { if (this.dicho) { if ((this.dicho.s -= dt) <= 0) { this.dicho = null; if (!this.cola.length) this.ui.voz(''); } } if (!this.dicho && this.cola.length) { this.dicho = this.cola.shift(); this.ui.voz(this.dicho.t); this.dicho.fn?.(); } }
+    this.escena?.actualizar?.(dt);
+    // lo mas cercano y de frente gana
+    const J = this.jug, p = J.pos, fx = Math.sin(J.giro), fz = Math.cos(J.giro); let mj = null, md = 1e9, tx = ''; if (J.libre && !J.accion && !this.menu) for (const o of this.puntos) { const x = o.x - p.x, z = o.z - p.z, d = Math.hypot(x, z); if (d > (o.r ?? 1.6) || d >= md || (o.y !== undefined && Math.abs(o.y - p.y) > 2) || (!o.atras && d > .5 && (x * fx + z * fz) / d < -.2)) continue; const t = typeof o.texto === 'function' ? o.texto() : o.texto; if (!t) continue; mj = o; md = d; tx = t; }
+    this.cerca = mj; if (mj) { this.ui.aviso(tx); this.tuvo = true; } else if (this.tuvo) { this.tuvo = false; if (!this.vida.cerca && !this.vida.hablando) this.ui.aviso(''); }
+  }
+}
+/** Mundo que se mueve: el jugador camina dentro de un vehiculo mientras el vehiculo recorre el mundo real.
+ *  caja: { x: medioAncho, z0, z1, y: piso, alto } en ejes del vehiculo (frente +z). obs: [[x, z, r]] cosas adentro.
+ *  Uso: const v = new Vehiculo(trama, actor, caja, obs); v.sube(x, z, giro); cada cuadro: mover actor.x/y/z/yaw y luego v.arrastra(); v.baja(). */
+export class Vehiculo {
+  constructor(t, e, caja, obs = []) { Object.assign(this, { t, e, c: caja, obs }); this.z = t.zona?.z; }
+  aLocal(x, z) { const s = Math.sin(this.e.yaw), c = Math.cos(this.e.yaw), a = x - this.e.x, b = z - this.e.z; return [a * c - b * s, a * s + b * c]; }
+  aMundo(x, z) { const s = Math.sin(this.e.yaw), c = Math.cos(this.e.yaw); return [this.e.x + x * c + z * s, this.e.z - x * s + z * c]; }
+  sube(x, z, giro = 0) { const J = this.t.jug; this.dentro = true; this.antes = { x: this.e.x, y: this.e.y, z: this.e.z, yaw: this.e.yaw }; const [a, b] = this.aMundo(x, z); J.mudar(this, a, b, this.e.yaw + giro); J.pos.y = this.e.y + this.c.y; J.dist = Math.min(J.dist, 2.6); }
+  baja(x, z, giro) { const J = this.t.jug; this.dentro = false; J.mudar(this.t.mundo, x, z, giro, this.t.mundo.terreno(x, z) + 1.5); }
+  /** Despues de mover el actor: arrastra a Claude, su mirada y la camara junto con el piso. */
+  arrastra() { if (!this.dentro) return; const J = this.t.jug, a = this.antes, e = this.e, d = Math.atan2(Math.sin(e.yaw - a.yaw), Math.cos(e.yaw - a.yaw)), s = Math.sin(a.yaw), c = Math.cos(a.yaw), x = J.pos.x - a.x, z = J.pos.z - a.z, [X, Z] = this.aMundo(x * c - z * s, x * s + z * c); J.pos.x = X; J.pos.z = Z; J.pos.y += e.y - a.y; J.giro += d; J.yaw += d; if (J.meta !== undefined) J.meta += d; this.antes = { x: e.x, y: e.y, z: e.z, yaw: e.yaw }; }
+  altura() { return this.e.y + this.c.y; }
+  terreno() { return this.altura(); }
+  enAgua() { return false; }
+  empujar() { return 0; }
+  resolver(p, r) { let [x, z] = this.aLocal(p.x, p.z); const c = this.c; for (const [ox, oz, or] of this.obs) { const a = x - ox, b = z - oz, d = Math.hypot(a, b), m = or + r; if (d < m) { const k = d > 1e-4 ? m / d : 0; x = ox + (k ? a * k : m); z = oz + b * k; } } x = Math.min(c.x - r, Math.max(-c.x + r, x)); z = Math.min(c.z1 - r, Math.max(c.z0 + r, z)); [p.x, p.z] = this.aMundo(x, z); return p; }
+  libre(p) { const [x, z] = this.aLocal(p.x, p.z), y = p.y - this.e.y - this.c.y, c = this.c; return Math.abs(x) < c.x - .14 && z > c.z0 + .14 && z < c.z1 - .14 && y > .15 && y < c.alto - .16; }
+}
