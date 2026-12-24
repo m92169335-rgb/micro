@@ -66,7 +66,7 @@ gl_FragColor=vec4(c*s.a*exp(-.0030*min(z,60.))+s.rgb,1.);
     const v = ocultar.map(o => o.visible); ocultar.forEach(o => { o.visible = false; }); reflejo.uHay.value = 0; reflejo.tRef.value = null; this.r.setRenderTarget(this.R); this.r.render(this.esc, k); ocultar.forEach((o, i) => { o.visible = v[i]; }); reflejo.tRef.value = this.R.texture; reflejo.uHay.value = 1;
   }
   dibujar(dt, ocultar) {
-    const r = this.r, c = this.cam; c.updateMatrixWorld(); if (this.refleja && (!this.zona || !(this.nr++ % 2) || !reflejo.tRef.value)) { this.zona?.paraReflejo(); this.#reflejar(ocultar); this.zona?.paraVista(); } this.zona?.tapados.prepara(c); r.setRenderTarget(this.A); r.render(this.esc, c); this.zona?.tapados.cierra(); const u = this.uP; u.pInv.value.copy(c.projectionMatrixInverse); u.vInv.value.copy(c.matrixWorld); u.ojo.value.setFromMatrixPosition(c.matrixWorld); u.cuadro.value = (u.cuadro.value + 1) % 64; this.mC.uniforms.cl.value.set(c.near, c.far);
+    const r = this.r, c = this.cam; c.updateMatrixWorld(); this.zona?.miraLejos(c); if (this.refleja && (!this.zona || !(this.nr++ % 2) || !reflejo.tRef.value)) { this.zona?.paraReflejo(); this.#reflejar(ocultar); this.zona?.paraVista(); } this.zona?.tapados.prepara(c); r.setRenderTarget(this.A); r.render(this.esc, c); this.zona?.tapados.cierra(); const u = this.uP; u.pInv.value.copy(c.projectionMatrixInverse); u.vInv.value.copy(c.matrixWorld); u.ojo.value.setFromMatrixPosition(c.matrixWorld); u.cuadro.value = (u.cuadro.value + 1) % 64; this.mC.uniforms.cl.value.set(c.near, c.far);
     this.#pase(this.mN, this.N); this.#pase(this.mC, this.B); this.bloom.render(r, null, this.B, dt, false); this.#pase(this.mF, null);
   }
 }

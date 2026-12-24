@@ -69,9 +69,9 @@ export class Cielo {
   }
   sombras(p, dir, ocultar) {
     if (this.cerrado) return; const D = aire.dSol.value; this.n++; const esc = this.esc; let v;
-    this.cas.forEach((c, i) => { const giro = 1 - c.s.dot(D), q = this.sc.copy(p).addScaledVector(dir, c.R * .55); const mov = c.p.distanceTo(q); if (i === 1 && this.n % 3 && giro < 1e-4 && mov < 14) return; if (i === 2 && giro < 1e-3 && mov < 200 && (this.n % 3 !== 1 || (giro < 4e-5 && mov < 70))) return;
+    this.cas.forEach((c, i) => { const giro = 1 - c.s.dot(D), q = this.sc.copy(p).addScaledVector(dir, c.R * .55); const mov = c.p.distanceTo(q); /* lo lejano no se mueve: su sombra solo se rehace si avanza el sol, si caminas lejos o si hay algo grande andando */ if (i === 1 && giro < 1e-4 && mov < 14 && (!this.vivo || this.n % 3)) return; if (i === 2 && giro < 1e-3 && mov < 200 && (this.n % 3 !== 1 || (giro < 1.2e-4 && mov < 70))) return;
       if (!v) { v = ocultar.map(o => o.visible); ocultar.forEach(o => { o.visible = false; }); } this.antes?.(i); c.s.copy(D); c.p.copy(q); const k = c.R * 2 / 2048; c.c.up.set(0, 1, 0); c.c.position.set(0, 0, 0); c.c.lookAt(D); c.c.updateMatrixWorld(); const inv = c.c.matrixWorldInverse, w = q.clone().applyMatrix4(inv); w.x = Math.round(w.x / k) * k; w.y = Math.round(w.y / k) * k; w.applyMatrix4(c.c.matrixWorld); c.c.position.copy(w).addScaledVector(D, -(c.R + 420)); c.c.updateMatrixWorld();
-      aire.mCas.value[i].multiplyMatrices(this.b, c.c.projectionMatrix).multiply(c.c.matrixWorldInverse); const o = esc.overrideMaterial; esc.overrideMaterial = this.mat0; this.r.setRenderTarget(c.t); this.r.clear(); this.r.render(esc, c.c); esc.overrideMaterial = o; if (i < 2 && this.extra) this.extra(c.c); });
+      aire.mCas.value[i].multiplyMatrices(this.b, c.c.projectionMatrix).multiply(c.c.matrixWorldInverse); const o = esc.overrideMaterial; esc.overrideMaterial = this.mat0; this.r.setRenderTarget(c.t); this.r.clear(); this.r.render(esc, c.c); esc.overrideMaterial = o; if ((i === 0 || i === 1 && this.vivo) && this.extra) this.extra(c.c); });
     if (v) { ocultar.forEach((o, i) => { o.visible = v[i]; }); this.despues?.(); } this.r.setRenderTarget(null);
   }
   actualizar(dt, ritmo = 1) { if (!this.cerrado) { this.hora = (this.hora + dt / 60 * ritmo) % 24; } this.#calcular(); }
