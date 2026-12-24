@@ -126,10 +126,10 @@ Revisé el juego por dentro. Lo más flojo es que Claude solo tiene **8 movimien
 - [ ] 111. Viaje de varios días
 - [ ] 112. Campamentos
 - [ ] 113. Fogata y descanso
-- [ ] 114. Zona verde como aprendizaje
-- [ ] 115. Zona gris sin mapa confiable
-- [ ] 116. Zona roja con cacería
-- [ ] 117. Zona negra llena de misterio
+- [x] 114. Zona verde como aprendizaje
+- [~] 115. Zona gris sin mapa confiable (sin mapa todavía)
+- [~] 116. Zona roja con cacería (una pelea con Kirks salvajes)
+- [~] 117. Zona negra llena de misterio (el monolito, de noche)
 - [ ] 118. Mapa que dibujas al explorar
 - [ ] 119. Rutas que se cierran y obligan a rodear
 - [ ] 120. Puentes que se caen
@@ -137,8 +137,8 @@ Revisé el juego por dentro. Lo más flojo es que Claude solo tiene **8 movimien
 - [ ] 122. Cuevas
 - [ ] 123. Ruinas del siglo XXI
 - [ ] 124. Restos de la guerra
-- [ ] 125. Encuentro con el perro gigante
-- [ ] 126. Ganarse su confianza
+- [x] 125. Encuentro con el perro gigante
+- [x] 126. Ganarse su confianza
 - [ ] 127. Montarlo en un tramo
 - [ ] 128. Reptiles extraños
 - [ ] 129. Insectos enormes
@@ -146,14 +146,14 @@ Revisé el juego por dentro. Lo más flojo es que Claude solo tiene **8 movimien
 - [ ] 131. Manadas que migran
 - [ ] 132. Cadena alimenticia visible
 - [ ] 133. Plantas que guardan agua
-- [ ] 134. Esqueleto del titán explorable por dentro
-- [ ] 135. Kirks independientes
-- [ ] 136. Señal de radio antigua
+- [~] 134. Esqueleto del titán explorable por dentro (está el esqueleto, falta entrar)
+- [x] 135. Kirks independientes
+- [x] 136. Señal de radio antigua
 - [ ] 137. Primera vista de la muralla
-- [ ] 138. Entrar a la ciudad con identidad falsa
+- [~] 138. Entrar a la ciudad con identidad falsa (solo se menciona)
 
 ## G. Las Raíces
-- [ ] 139. Llegada con el humano
+- [x] 139. Llegada con el humano
 - [ ] 140. Calor como peligro real
 - [ ] 141. Chalecos y cuartos fríos
 - [ ] 142. Reparar una torre de enfriamiento
@@ -166,14 +166,14 @@ Revisé el juego por dentro. Lo más flojo es que Claude solo tiene **8 movimien
 - [ ] 149. Protesta por el agua
 - [ ] 150. Decidir de qué lado estás
 - [ ] 151. Clínica para modificados
-- [ ] 152. Elevador hacia arriba
+- [x] 152. Elevador hacia arriba
 
 ## H. La Superficie
 - [ ] 153. Barrios más distintos entre sí
 - [ ] 154. Tiendas con interior
 - [ ] 155. Restaurante de proteína cultivada
 - [ ] 156. Hospital
-- [ ] 157. Universidad
+- [~] 157. Universidad (por fuera, con la historiadora)
 - [ ] 158. Zona de corporaciones
 - [ ] 159. Barrio Kirk ampliado
 - [ ] 160. Tranvía que se puede usar
@@ -181,45 +181,45 @@ Revisé el juego por dentro. Lo más flojo es que Claude solo tiene **8 movimien
 - [ ] 162. Noticias en pantallas
 - [ ] 163. Anuncios con humor propio
 - [ ] 164. Festival nocturno
-- [ ] 165. Mercado de recuerdos
-- [ ] 166. Encontrar el recuerdo que vendiste
+- [x] 165. Mercado de recuerdos
+- [x] 166. Encontrar el recuerdo que vendiste
 - [ ] 167. Refugio para ti y el humano
 - [ ] 168. Decorar el refugio
 
 ## I. La Ciudad Celestial
-- [ ] 169. Entrar sin permiso
+- [~] 169. Entrar sin permiso (nadie te detiene)
 - [ ] 170. Disfraz de mayordomo
 - [ ] 171. Fiesta de la élite
-- [ ] 172. Jardines con agua desperdiciada
+- [~] 172. Jardines con agua desperdiciada (con la válvula de la cascada)
 - [ ] 173. Mansión explorable
-- [ ] 174. Mayordomo que quiere renunciar
+- [~] 174. Mayordomo que quiere renunciar (es el piloto de la nave)
 - [ ] 175. Transporte colgante
 - [ ] 176. Investigar la corporación Jiun
-- [ ] 177. Joven de la élite que duda
+- [~] 177. Joven de la élite que duda (es una consejera adulta)
 - [ ] 178. Vista de los tres niveles
 
 ## J. Kirks Lo Wolwins
 - [ ] 179. Dos especies nuevas
 - [ ] 180. Aprender su forma de comunicarse
 - [ ] 181. Ritual del agua
-- [ ] 182. Kirks explotados por su agua
-- [ ] 183. Liberarlos o negociar
+- [x] 182. Kirks explotados por su agua
+- [x] 183. Liberarlos o negociar
 - [ ] 184. Kirk sabio del origen
 - [ ] 185. Su historia evolutiva
 - [ ] 186. Diferencias entre comunidades
 - [ ] 187. Oficios de cada especie
 - [ ] 188. Kirk que no confía en los robots
 - [ ] 189. Canto como acertijo
-- [ ] 190. Crías y ciclo de vida
+- [~] 190. Crías y ciclo de vida (solo una cría)
 
 ## K. Granjas humanas
 - [ ] 191. Pistas antes de verla
-- [ ] 192. Lugar nuevo, sombrío y sin morbo
-- [ ] 193. Trabajador que la defiende
+- [~] 192. Lugar nuevo, sombrío y sin morbo (usa el edificio que ya existía; adentro se cuenta con palabras)
+- [x] 193. Trabajador que la defiende
 - [ ] 194. Persona criada ahí que habla por sí misma
-- [ ] 195. Debate sin respuesta fácil
-- [ ] 196. Decisión con consecuencias
-- [ ] 197. Relación con el origen del humano
+- [x] 195. Debate sin respuesta fácil
+- [~] 196. Decisión con consecuencias (cambia el epílogo, no el mundo)
+- [x] 197. Relación con el origen del humano
 - [ ] 198. Historia del ganado enfermo
 
 ## L. África
@@ -252,23 +252,23 @@ Revisé el juego por dentro. Lo más flojo es que Claude solo tiene **8 movimien
 - [ ] 223. Buscar a quienes se llevaron
 
 ## N. El Continente de Datos y el final
-- [ ] 224. Infiltración
+- [~] 224. Infiltración (puedes esquivar o pelear)
 - [ ] 225. Pasillos de servidores
 - [ ] 226. Zonas de enfriamiento
-- [ ] 227. Técnicos con dudas
+- [x] 227. Técnicos con dudas
 - [ ] 228. Mar muerto por el calor
-- [ ] 229. Voz antigua que te reconoce
-- [ ] 230. Verdad sobre tu despertar
-- [ ] 231. General Kiwi, cara a cara
-- [ ] 232. Por qué te traicionó
-- [ ] 233. Perdonarlo o no
-- [ ] 234. Decidir el destino del centro
-- [ ] 235. Final: apagarlo y olvidar
-- [ ] 236. Final: salvarlo
-- [ ] 237. Final difícil: repartir el agua
-- [ ] 238. Epílogo según tus decisiones
+- [x] 229. Voz antigua que te reconoce
+- [x] 230. Verdad sobre tu despertar
+- [x] 231. General Kiwi, cara a cara
+- [x] 232. Por qué te traicionó
+- [x] 233. Perdonarlo o no
+- [x] 234. Decidir el destino del centro
+- [x] 235. Final: apagarlo y olvidar
+- [x] 236. Final: salvarlo
+- [x] 237. Final difícil: repartir el agua
+- [x] 238. Epílogo según tus decisiones
 - [ ] 239. Créditos con tu nombre, si quieres
-- [ ] 240. Seguir jugando después del final
+- [x] 240. Seguir jugando después del final
 
 ## O. El mundo vivo
 - [ ] 241. Agua como moneda

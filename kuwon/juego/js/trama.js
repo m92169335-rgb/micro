@@ -12,7 +12,12 @@ export const CAPITULOS = [
   { id: 'prision', zona: 'prision', titulo: 'El pozo', modulo: () => import('./escenas/prision.js') },
   { id: 'humano', zona: 'prision', titulo: 'La primera palabra', modulo: () => import('./escenas/humano.js') },
   { id: 'escape', zona: 'prision', titulo: 'Hacia arriba', modulo: () => import('./escenas/escape.js') },
-  { id: 'nieve', zona: 'nieve', titulo: 'El cielo', modulo: () => import('./escenas/nieve.js') } ];
+  { id: 'nieve', zona: 'nieve', titulo: 'El cielo', modulo: () => import('./escenas/nieve.js') },
+  { id: 'canones', zona: 'canones', titulo: 'Los cañones', modulo: () => import('./escenas/canones.js') },
+  { id: 'raices', zona: 'raices', titulo: 'Las Raíces', modulo: () => import('./escenas/raices.js') },
+  { id: 'superficie', zona: 'superficie', titulo: 'La Superficie', modulo: () => import('./escenas/superficie.js') },
+  { id: 'celestial', zona: 'celestial', titulo: 'La Ciudad Celestial', modulo: () => import('./escenas/celestial.js') },
+  { id: 'oceano', zona: 'oceano', titulo: 'El Continente de Datos', modulo: () => import('./escenas/oceano.js') } ];
 export class Trama {
   /** d: { jug, efe, son, ui, vida, cam, leer, guardar, irCapitulo(id), get mundo, get zona, get esc } */
   constructor(d) { Object.defineProperties(this, Object.getOwnPropertyDescriptors(d)); this.escena = null; this.soltar(); }
