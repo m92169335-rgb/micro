@@ -24,11 +24,12 @@ def pantalon(ser, mat='tela|@2', r=(.104, .078, .066), z=.02, tri=(900, 110), pl
 CAM = [(.90, .158, .116), (1.0, .154, .112), (1.12, .138, .102), (1.27, .158, .116), (1.37, .172, .116), (1.44, .164, .100), (1.485, .112, .082), (1.515, .068, .066), (1.54, .060, .060)]
 def tela_(P, a, z): return a*(ruido3(P*(1, 1, .55)+(3, 1, 0), 15)*.9+.55*np.sin(P[:, 2]*46+9*ruido3(P, 5)+P[:, 0]*30)*sum(np.exp(-((P[:, 2]-c)/w)**2) for c, w in z))
 mang_pl = 1.
-def camisa(ser, mat='tela|@1', gordo=1., mang=(.070, .058, .048), zm=.03, tri=(1150, 130), plg=.006, corto=False, cuello=None, hueco=0, faldon=0):
+def camisa(ser, mat='tela|@1', gordo=1., mang=(.070, .058, .048), zm=.03, tri=(1150, 130), plg=.006, corto=False, cuello=None, hueco=0, faldon=0, escote=None):
     t = [(z, a*gordo, b*gordo) for z, a, b in CAM]; cu = t if cuello is None else t[:-1]+cuello
     def br(s): return brazo(s, mang, zm) if not corto else linea([H['hombro'+M_(s)]+(-.034*s, 0, -.032), H['hombro'+M_(s)]+(-.004*s, .002, -.085), H['codo'+M_(s)]+(0, 0, .085)], (mang[0]*.80, mang[0]*.86, mang[1]*.96))
     f = lambda P: unir(.030, perfil(cu), br(1), br(-1))(P)+tela_(P, plg*.9, ((1.03, .06), (1.17, .05)))
     if hueco: f0 = f; f = quitar(.006, f0, *[linea([H['codo'+M_(k)]+(0, 0, -.09), H['muneca'+M_(k)]+(0, 0, zm-hueco*1.15)], (.02, hueco), mang_pl) for k in (1, -1)])
+    if escote: f1 = f; f = quitar(.005, f1, escote)
     if faldon: falda(ser, [(.985-faldon, .176*gordo, .134*gordo), (.99, .160*gordo, .119*gordo), (1.05, .149*gordo, .1115*gordo)], mat, (420, 50), 7, .05)
     ser.forma(f, (-.40, -.2, .97 if faldon else .9), (.40, .2, 1.56), .0115, mat, tri, TR+['cuello']+[a+b for a in ('hombro', 'codo') for b in 'ID'], dureza=5)
 def tejer(ser, T_, mat, tri=(1100, 120), n=9, amp=.07, rig=FA, fase=0., irr=.35, abre=None, rango=None, borde=None, dureza=3, dobla=.022, nz=None, franja=None):
@@ -52,25 +53,41 @@ def tejer(ser, T_, mat, tri=(1100, 120), n=9, amp=.07, rig=FA, fase=0., irr=.35,
         if k: ser.laminas(V, F[L_-k:L_], M_n, franja[0], rig, (q,), dureza, True)
 def falda(ser, T_, mat, tri=(1100, 120), n=9, amp=.07, grosor=0, corte=None, fase=0., rig=FA, irr=.35, paso=0, frente=0., franja=None): tejer(ser, T_, mat, tri, n, amp*.8, rig, fase, irr, corte, franja=franja)
 def raja(x=0., z=1.0, w=.06, z0=.45): return (math.atan2(x, .13), w*4.2, z)
+OJO, BOCA = 1.6985, 1.6365
+def _labios(y0=0.): return (linea([(-.0235, -.0765+y0, 1.6372), (-.0085, -.0905+y0, 1.6425), (0, -.0915+y0, 1.6412), (.0085, -.0905+y0, 1.6425), (.0235, -.0765+y0, 1.6372)], (.0016, .0038, .0033, .0038, .0016)), linea([(-.0215, -.0775+y0, 1.6350), (0, -.0890+y0, 1.6298), (.0215, -.0775+y0, 1.6350)], (.0017, .0050, .0017)))
+def _hendidura(P): return linea([(-.0225, -.079, 1.6366), (0, -.094, 1.6362), (.0225, -.079, 1.6366)], (.0012, .0017, .0012))(P)
 def cuerpo_cabeza(barba=0, viejo=0):
-    o = (0, .002, 0); X = lambda *p: A3(p)+o
-    f = unir(.035, esf(X(0, .014, 1.722), (.074, .094, .092)), esf(X(0, -.030, 1.660), (.056, .064, .070))); f = unir(.025, f, esf(X(0, -.052, 1.618), (.030, .030, .022)), *[esf(X(s*.043, -.050, 1.672), (.021, .026, .022)) for s in (1, -1)]); f = unir(.02, f, *[esf(X(s*.030, -.078, 1.722), (.030, .014, .012), (0, 0, s*-14)) for s in (1, -1)])
-    f = quitar(.020, f, *[esf(X(s*.0315, -.101, 1.699), (.019, .018, .013)) for s in (1, -1)]); f = unir(.012, f, linea([X(0, -.084, 1.712), X(0, -.099, 1.690), X(0, -.108, 1.671)], (.0085, .0095, .0125)), *[esf(X(s*.012, -.094, 1.667), (.0082, .011, .0078)) for s in (1, -1)])
-    f = unir(.006, f, linea([X(-.022, -.080, 1.6385), X(-.008, -.0905, 1.6425), X(.008, -.0905, 1.6425), X(.022, -.080, 1.6385)], (.0035, .0062, .0062, .0035)), linea([X(-.019, -.079, 1.632), X(0, -.0885, 1.6295), X(.019, -.079, 1.632)], (.004, .0076, .004))); f = quitar(.003, f, linea([X(-.024, -.088, 1.6365), X(0, -.0985, 1.6358), X(.024, -.088, 1.6365)], (.0018,)*3))
-    ore = par(lambda s: quitar(.006, esf(X(s*.077, .010, 1.690), (.0085, .020, .031), (8, 0, s*18)), esf(X(s*.086, .006, 1.692), (.006, .011, .019)))); parp = par(lambda s: quitar(.001, esf(X(s*.0315, -.0795, 1.6985), .0148), caja(X(s*.0315, -.096, 1.6965), (.0125, .02, .0042), .004)))
-    return unir(.006, unir(.03, f, cap((0, .014, 1.50), (0, .010, 1.65), .051, .047)), ore, parp)
-def cabeza(ser, tri=(1500, 90), pelo=None, ojos='laca|2a1a10'):
-    ser.forma(cuerpo_cabeza(), (-.11, -.14, 1.50), (.11, .13, 1.83), .0042, 'piel|@3', tri, ['cuello', 'cabeza'], dureza=6)
-    for s in (1, -1): ser.forma(esf((s*.0315, -.0765, 1.6985), .0132), (s*.0315-.02, -.1, 1.68), (s*.0315+.02, -.05, 1.72), .0035, 'porcelana|e8e2da', (60, 0), ['cabeza'], lejos=False); ser.forma(esf((s*.0310, -.0862, 1.6978), (.0058, .0046, .0058)), (s*.031-.01, -.1, 1.685), (s*.031+.01, -.075, 1.71), .0022, ojos, (36, 0), ['cabeza'], lejos=False)
-    ser.forma(par(lambda s: linea([(s*.017, -.0905, 1.7175), (s*.032, -.0915, 1.7235), (s*.048, -.0785, 1.7185)], (.003, .0038, .002))), (-.06, -.11, 1.705), (.06, -.06, 1.735), .0022, 'pelo|1a120d', (120, 0), ['cabeza'], lejos=False)
+    """Craneo, pomulos, mandibula y cuello: se funden poco, para que cada plano de la cara agarre su propia luz."""
+    X = lambda *p: A3(p)
+    f = unir(.030, esf(X(0, .016, 1.724), (.0735, .093, .090)), esf(X(0, -.028, 1.668), (.0555, .062, .060)))
+    f = unir(.014, f, linea([X(-.0555, .004, 1.660), X(-.0465, -.018, 1.622), X(-.017, -.062, 1.603), X(.017, -.062, 1.603), X(.0465, -.018, 1.622), X(.0555, .004, 1.660)], (.013, .0145, .0175, .0175, .0145, .013)))       # mandibula
+    f = unir(.016, f, esf(X(0, -.050, 1.622), (.034, .034, .026)), *[esf(X(s*.0400, -.050, 1.6735), (.0185, .0215, .0180), (0, 0, s*34)) for s in (1, -1)]); f = unir(.016, f, *[linea([X(s*.010, -.0800, 1.7195), X(s*.030, -.0775, 1.7225), X(s*.0480, -.0580, 1.7185)], (.0100, .0100, .0085)) for s in (1, -1)])
+    f = quitar(.016, f, *[esf(X(s*.0315, -.101, 1.6985), (.0185, .0175, .0125)) for s in (1, -1)]); f = quitar(.020, f, *[esf(X(s*.060, -.066, 1.641), (.011, .018, .018)) for s in (1, -1)])
+    f = unir(.009, f, linea([X(0, -.084, 1.713), X(0, -.0985, 1.691), X(0, -.1095, 1.6715)], (.0070, .0078, .0098)), *[esf(X(s*.0118, -.0935, 1.6675), (.0072, .0105, .0068)) for s in (1, -1)]); f = quitar(.003, f, *[esf(X(s*.0062, -.0995, 1.6600), (.0032, .0050, .0032)) for s in (1, -1)])
+    f = quitar(.004, f, cap(X(0, -.0935, 1.6585), X(0, -.0925, 1.6480), .0026)); f = unir(.006, f, *_labios(.0014)); f = quitar(.0016, f, _hendidura); f = quitar(.010, f, esf(X(0, -.0935, 1.6195), (.016, .008, .0045)))
+    ore = par(lambda s: quitar(.004, unir(.003, esf(X(s*.077, .010, 1.692), (.0070, .0185, .029), (10, 0, s*20)), esf(X(s*.0735, .002, 1.668), (.006, .009, .010))), esf(X(s*.0865, .006, 1.695), (.0065, .0105, .018), (10, 0, s*20))))
+    parp = par(lambda s: quitar(.0012, esf(X(s*.0315, -.0795, OJO), .0149), lambda P: esf(X(s*.0315, -.096, OJO-.0005), (.0132, .03, .0062))(P)))
+    cue = unir(.010, cap(X(0, .034, 1.49), X(0, .020, 1.665), .053, .047), *[cap(X(s*.020, -.012, 1.500), X(s*.052, .020, 1.655), .010, .009) for s in (1, -1)], esf(X(0, -.018, 1.572), (.009, .012, .011)))
+    return unir(.004, unir(.010, f, cue), unir(.004, ore, parp))
+def _quijada(P):
+    """Cuanto sigue cada punto a la mandibula cuando habla (0 a 1)."""
+    z = P[:, 2]+.006*np.clip(np.abs(P[:, 0])/.024, 0, 1)**2*0; w = np.clip((BOCA-z)/.0016, 0, 1)*np.clip((z-1.560)/.030, 0, 1)*np.clip((.012-P[:, 1])/.05, 0, 1); lado = np.clip(1.35-np.abs(P[:, 0])/.040, 0, 1); alto = np.clip((BOCA-z)/.016, 0, 1); return np.round(np.where(w*(lado*(1-alto)+alto) > .01, 128+127*w*(lado*(1-alto)+alto), 0))
+def cabeza(ser, tri=(2700, 130), pelo=None, ojos='laca|3a2212'):
+    ser.forma(cuerpo_cabeza(), (-.11, -.14, 1.47), (.11, .13, 1.83), .0033, 'piel|@3', tri, ['cuello', 'cabeza'], dureza=6, cara=_quijada)
+    a, b = _labios(-.0003); ser.forma(lambda P: np.maximum(np.minimum(a(P), b(P)), .0008-_hendidura(P)), (-.032, -.104, 1.618), (.032, -.066, 1.652), .0014, 'piel|@3', (420, 0), ['cabeza'], lejos=False, cara=_quijada, tono=1)
+    ser.forma(esf((0, -.0735, 1.6362), (.0185, .0125, .0030)), (-.024, -.092, 1.630), (.024, -.055, 1.643), .0020, 'laca|1c0807', (60, 0), ['cabeza'], lejos=False)
+    for s in (1, -1):
+        c = A3((s*.0315, -.0765, OJO)); __import__('nilo').ojo_(ser, s, 18, ('8a5a34', '4a2c1a', '20130c'), True)
+        ser.forma(lambda P: cortar(quitar(.0004, esf(c, .0143), esf(c, .0134)), plano((0, .36, -1), -c[2]*1/np.linalg.norm((0, .36, 1))+c[1]*.36/np.linalg.norm((0, .36, 1))))(P), c-.018, c+.018, .0011, 'piel|@3', (170, 0), ['cabeza'], lejos=False, cara=lambda P: np.full(len(P), 100), tono=2)
+    ser.forma(par(lambda s: lambda P: linea([(s*.0130, -.0885, 1.7180), (s*.029, -.0880, 1.7245), (s*.0500, -.0660, 1.7200)], (.0034, .0038, .0018))(P)+.0008*np.sin(P[:, 0]*1500+P[:, 2]*900)), (-.06, -.11, 1.705), (.06, -.06, 1.735), .0017, 'pelo|@4' if ser.info.get('ropa', {}).get('pelo') else 'pelo|1a120d', (300, 0), ['cabeza'], lejos=False)
     if pelo: cabello(ser, pelo)
 def cabello(ser, tipo, mat='pelo|@4'):
-    ra = lambda P: .0035*np.sin(np.arctan2(P[:, 0], P[:, 1]+.03)*34+P[:, 2]*30)+.0045*ruido3(P, 34); cas = esf((0, .021, 1.733), (.085, .099, .098)); cara = lambda z, k=1.: esf((0, -.115, z), (.074*k, .085, .100)); f = quitar(.012, cas, cara(1.665), lambda P: P[:, 2]-1.655-np.clip(-P[:, 1]*.5, 0, .08)+.0)
+    ra = lambda P: .0021*np.sin(np.arctan2(P[:, 0], P[:, 1]+.03)*46+P[:, 2]*34+5*ruido3(P, 14))+.0036*ruido3(P, 30); cas = esf((0, .021, 1.733), (.085, .099, .098)); cara = lambda z, k=1.: esf((0, -.115, z), (.074*k, .085, .100)); f = quitar(.012, cas, cara(1.665), lambda P: P[:, 2]-1.655-np.clip(-P[:, 1]*.5, 0, .08)+.0)
     if tipo == 'trenza': f = unir(.02, quitar(.012, esf((0, .021, 1.728), (.086, .101, .104)), cara(1.66)), *[esf((0, .118+.012*math.sin(i*1.4), 1.655-.043*i), (.022-.0012*i, .020, .029), (0, 0, 0)) for i in range(9)])
     if tipo == 'largo': f = unir(.03, quitar(.012, esf((0, .021, 1.728), (.088, .101, .104)), cara(1.66)), cortar(perfil([(1.42, .085, .030, 0, .075), (1.55, .092, .045, 0, .062), (1.70, .084, .070, 0, .040)]), plano((0, -1, 0), .02)))
     if tipo == 'mono': f = unir(.014, f, esf((0, .085, 1.80), (.040, .040, .036)))
     if tipo == 'chino': f = quitar(.012, unir(.02, cas, *[esf((.075*math.cos(a)*math.cos(b), .022+.088*math.sin(a)*math.cos(b), 1.735+.088*math.sin(b)), .030) for a in np.arange(0, 6.2, .52) for b in (0, .45, .95)]), cara(1.655))
-    ser.forma(lambda P: f(P)+ra(P), (-.14, -.12, 1.22 if tipo == 'trenza' else 1.4), (.14, .17, 1.87), .0062, mat, (800, 80), ['cabeza', 'pecho'] if tipo == 'trenza' else ['cabeza'], dureza=3)
+    ser.forma(lambda P: f(P)+ra(P), (-.14, -.12, 1.22 if tipo == 'trenza' else 1.4), (.14, .17, 1.87), .0044, mat, (2000, 90), ['cabeza', 'pecho'] if tipo == 'trenza' else ['cabeza'], dureza=3)
 def capucha(ser, mat, cae=1.36, hondo=.0, tri=(800, 100), punta=.03):
     o = unir(.05, esf((0, .022, 1.722), (.112, .128, .128)), esf((0, .10, 1.77), (.05, .05+punta, .05)), perfil([(cae, .215, .150, 0, .012), (1.47, .185, .132, 0, .010), (1.53, .115, .105, 0, .010), (1.62, .098, .105, 0, .015)], pliegues(7, .06, cae, 1.55))); ab = unir(.03, esf((0, -.15, 1.70), (.073, .125+hondo, .094)), esf((0, -.17, 1.60), (.045, .1, .05)))
     ser.forma(quitar(.010, concha(o, .012), ab, plano((0, 0, 1), cae+.012)), (-.26, -.21, cae-.02), (.26, .22, 1.88), .0095, mat, tri, ['pecho', 'cuello', 'cabeza'], dureza=5)

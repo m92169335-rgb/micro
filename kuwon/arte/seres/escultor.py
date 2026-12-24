@@ -71,7 +71,7 @@ class Ser:
         if k.shape[1] < 3: k = np.pad(k, ((0, 0), (0, 3-k.shape[1])), mode='edge'); u = np.take_along_axis(w, k, 1); u[:, len(rig):] = 0
         else: u = np.take_along_axis(w, k, 1)
         u = u/u.sum(1, keepdims=True); u[u < .04] = 0; u = u/u.sum(1, keepdims=True); q = np.floor(u*255).astype(int); q[:, 0] += 255-q.sum(1); return np.array([s.J.index(j) for j in rig])[k], q
-    def forma(s, f, lo, hi, paso, mat, tri, rig=None, dureza=4, lejos=True):
+    def forma(s, f, lo, hi, paso, mat, tri, rig=None, dureza=4, lejos=True, cara=None, tono=0, col=None):
         """tri=(cerca, lejos). La normal sale del campo: se ve suave aun con pocos triangulos."""
         lo, hi = A3(lo), A3(hi); n = np.ceil((hi-lo)/paso).astype(int)+1; ax = [lo[i]+np.arange(n[i])*paso for i in range(3)]; G = np.stack(np.meshgrid(*ax, indexing='ij'), -1).reshape(-1, 3); v = np.concatenate([f(G[i:i+300000]) for i in range(0, len(G), 300000)]).reshape(n)
         v = np.pad(v, 1, constant_values=paso); V, F, _, _ = marching_cubes(v, 0, spacing=(paso,)*3); V = V+lo-paso; e = paso*.6; k = len(F)
@@ -81,7 +81,7 @@ class Ser:
             me.calc_loop_triangles(); X = np.empty(len(me.vertices)*3); me.vertices.foreach_get('co', X); X = X.reshape(-1, 3); I = np.empty(len(me.loop_triangles)*3, 'i'); me.loop_triangles.foreach_get('vertices', I); I = I.reshape(-1, 3); bpy.data.objects.remove(o)
             N_ = np.stack([f(X+d)-f(X-d) for d in np.eye(3)*e], 1); N_ /= np.maximum(np.linalg.norm(N_, axis=1, keepdims=True), 1e-9); g = np.cross(X[I[:, 1]]-X[I[:, 0]], X[I[:, 2]]-X[I[:, 0]])
             if (g*N_[I[:, 0]]).sum() < 0: I = I[:, ::-1]
-            s.P.append((q, X, I, N_, mat, *s._pesos(X, rig, dureza)))
+            s.P.append((q, X, I, N_, mat, *s._pesos(X, rig, dureza), None, cara(X) if cara else 0, tono, *([col(X)] if col else [])))
     def dura(s, rig, fn, lejos=.25, dureza=4):
         """Piezas mecanicas hechas con las herramientas de siempre (box, lathe, tube...)."""
         with grupo('tmp'): fn()
@@ -111,9 +111,13 @@ class Ser:
             X = V[:, [0, 2, 1]]*(1, 1, -1); Y = N_[:, [0, 2, 1]]*(1, 1, -1); mn, mx = X.min(0), X.max(0); ex = np.maximum(mx-mn, 1e-4); reg = np.zeros(len(V), dtype=[('p', '<u2', 3), ('o', '<u2'), ('n', 'i1', 3), ('m', 'u1'), ('c', 'u1', 3), ('e', 'u1'), ('k', 'u1', 4), ('b', 'u1', 4), ('w', 'u1', 4)])
             reg['p'] = np.round((X-mn)/ex*65535); reg['o'] = np.round(np.clip(oc, 0, 1)*65535); reg['n'] = np.round(np.clip(Y, -1, 1)*127); reg['b'][:, :3] = B; reg['w'][:, :3] = W
             for i, p in enumerate(ps):
+                if len(p) > 8: reg['w'][mt == i, 3] = p[8]
                 m = mt == i; a = p[4].split('|'); tin = int(a[1][1:]) if len(a) > 1 and a[1].startswith('@') else 0; c = [200]*3 if tin else [int(a[1][j:j+2], 16) for j in (0, 2, 4)] if len(a) > 1 else [min(255, int(255*x**(1/2.2))) for x in BASE.get(a[0], (.3, .3, .3))]; reg['c'][m] = c
                 if a[0] == 'luz': reg['e'][m] = min(255, int(float(a[2])*25)); reg['k'][m] = (0, tin, 0, 0)
                 else: b = {'piel': 'marfil', 'pelo': 'tela'}.get(a[0], a[0]); reg['k'][m] = (CAPAS.index(b if b in CAPAS else 'tela'), tin, {'piel': 1, 'pelo': 2, 'membrana': 3}.get(a[0], 0), 0); reg['m'][m] = int(255*METAL.get(a[0], 0))
+            for i, p in enumerate(ps):
+                if len(p) > 9: reg['k'][mt == i, 3] = p[9]
+                if len(p) > 10: reg['c'][mt == i] = np.clip(np.round(p[10]), 0, 255)
             u, inv = np.unique(reg, return_inverse=True); ix = inv.ravel()[F.ravel()].astype('<u2').tobytes(); ix += b'\0'*(-len(ix) % 4); b = u.tobytes(); assert len(u) < 65536; cab.append(dict(min=mn.round(4).tolist(), ex=ex.round(4).tolist(), v=[off, len(u)], i=[off+len(b), F.size])); blo += [b, ix]; off += len(b)+len(ix); nv[q] = len(F)
         cl = []
         for c, M in s.clips: b = M.astype('<f2').tobytes(); b += b'\0'*(-len(b) % 4); cl.append({**c, 'o': off}); blo.append(b); off += len(b)
