@@ -1,0 +1,8 @@
+// Carga un capitulo de la historia: node capitulo.js huida
+const U=process.env.KUWON_URL||'http://localhost:8123/';
+// humo.js S puerto capitulo : carga un capitulo y avanza unos segundos sin dibujar
+const {chromium}=require('playwright');(async()=>{const cap=process.argv[2];const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});const p=await b.newPage({viewport:{width:320,height:180}});p.on('pageerror',e=>console.log('PAGEERR',e.stack.slice(0,500)));p.on('console',m=>{if(m.type()==='error')console.log('ERR',m.text().slice(0,300))});
+await p.goto(U+`?manual&q=baja&juego`);await p.waitForFunction(()=>globalThis.kuwon,null,{timeout:80000});await p.evaluate(()=>{kuwon.dib=kuwon.efe.dibujar;kuwon.efe.dibujar=()=>{}});
+await p.evaluate(c=>kuwon.capitulo(c),cap);console.log(cap,await p.evaluate(()=>{for(let i=0;i<180;i++)kuwon.paso(1/60);const k=kuwon;return JSON.stringify({cap:k.trama.cap,esc:!!k.trama.escena,libre:k.jug.libre,pos:k.jug.pos.toArray(),negro:k.efe.mF.uniforms.negro.value,clase:document.body.className,g:localStorage['kuwon-cap1']})}));
+if(cap==='huida')console.log(await p.evaluate(async()=>{const t=kuwon.trama;const q=t.elegir('Prueba',[{t:'uno'},{t:'dos'}]);for(let i=0;i<30;i++)kuwon.paso(1/60);dispatchEvent(new KeyboardEvent('keydown',{code:'KeyD'}));dispatchEvent(new KeyboardEvent('keydown',{code:'KeyE'}));const r=await q;await t.traer('oficial','rastreador');t.actor('oficial',0,0,3,0);for(let i=0;i<30;i++)kuwon.paso(1/60);return 'eligio '+r+' actores '+kuwon.vida.l.length}));
+await b.close()})().catch(e=>{console.log(e.message.slice(0,500));process.exit(1)})

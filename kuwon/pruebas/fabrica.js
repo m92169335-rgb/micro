@@ -1,0 +1,18 @@
+// Primer capitulo: caminar, correr, golpear, agua, choques y los tres recuerdos.
+const U=process.env.KUWON_URL||'http://localhost:8123/';
+// Pruebas de juego sin dibujar: rapidas y con numeros.
+const {chromium}=require('playwright');(async()=>{const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});const p=await b.newPage({viewport:{width:160,height:90}});p.on('pageerror',e=>console.log('PAGEERR',e.stack.slice(0,400)));
+await p.goto(U+'?manual&q=baja');await p.waitForFunction(()=>globalThis.kuwon,null,{timeout:80000});
+console.log(await p.evaluate(()=>{const k=kuwon,j=k.jug,o=[];k.efe.dibujar=()=>{};const T=(c,on)=>{dispatchEvent(new KeyboardEvent(on?'keydown':'keyup',{code:c}))},pasos=(s,f)=>{for(let i=0;i<s*60;i++){k.paso(1/60);f&&f()}};const ok=(n,v,x='')=>o.push((v?'OK   ':'FALLA ')+n+' '+x);
+k.empezar(false);pasos(12.5);ok('cinematica entrega el control',j.libre&&k.his.fase==='juego','z='+j.pos.z.toFixed(2));
+const pie=(n,s)=>{const h=k.rob.huesos.tobilloI,a={x:0,n:0},z0=j.pos.z;let z=null;pasos(s,()=>{k.rob.raiz.updateMatrixWorld(true);const e=h.matrixWorld.elements,y=e[13]-j.pos.y;if(z!==null&&y<.107&&k.rob.actual===n){a.x+=Math.abs(e[14]-z);a.n++}z=e[14]});return [j.pos.z-z0,a.n?a.x/a.n*60:-1]};
+j.pos.set(0,0,-1);j.giro=j.meta=0;j.yaw=0;T('KeyW',1);pasos(.6);let r=pie('caminar',3);ok('W camina hacia adelante, mirando al frente',r[0]>3&&Math.abs(Math.sin(j.giro))<.05,`avanza ${r[0].toFixed(2)} m; pie apoyado resbala ${r[1].toFixed(2)} m/s de ${j.v.toFixed(2)}`);
+j.agua=1;T('ShiftLeft',1);pasos(.8);r=pie('correr',2);ok('Shift corre',k.rob.actual==='correr'&&r[0]>7,`${(r[0]/2).toFixed(1)} m/s; resbala ${r[1].toFixed(2)}`);T('ShiftLeft',0);T('KeyW',0);pasos(1);ok('suelta y se detiene',j.v===0&&k.rob.actual==='quieto');
+T('KeyS',1);pasos(1.2);ok('S regresa dando la vuelta',Math.cos(j.giro)<-.9);T('KeyS',0);T('KeyD',1);const x0=j.pos.x;pasos(1.5);ok('D va a la derecha de la pantalla',j.pos.x<x0,(j.pos.x-x0).toFixed(2));T('KeyD',0);pasos(.6);
+T('KeyC',1);T('KeyC',0);pasos(.8);ok('C se agacha',k.rob.actual==='agacharse');T('KeyC',1);T('KeyC',0);pasos(.6);
+j.pos.set(3.0,0,3);j.giro=j.meta=Math.PI/2;const c=[...k.mundo.colgados].sort((a,b)=>Math.hypot(a.x-4.3,a.z-3)-Math.hypot(b.x-4.3,b.z-3))[0];j.pos.z=c.z;pasos(.2);const v0=Math.abs(c.ax);T('KeyF',1);T('KeyF',0);let mx=0;pasos(1.6,()=>{mx=Math.max(mx,Math.abs(c.ax))});ok('la patada mece al robot colgado',mx>v0+.05,`${(mx*57.3).toFixed(0)} grados`);ok('despues de la patada vuelve a quieto',k.rob.actual==='quieto');
+const a0=j.agua=.3;j.pos.set(4.3,-.46,3+3.5);pasos(2);ok('el canal llena el tanque',j.agua>a0+.2);
+let fuera=0;const malos=[];for(let i=0;i<4000;i++){j.pos.set((Math.random()-.5)*25,0,-16+Math.random()*41);k.mundo.resolver(j.pos,.3);for(const q of k.mundo.circ)if(Math.hypot(j.pos.x-q.x,j.pos.z-q.z)<q.r+.2){fuera++;malos.push([j.pos.x.toFixed(1),j.pos.z.toFixed(1),q.x.toFixed(1),q.z.toFixed(1)].join())}}ok('no atraviesa columnas ni maquinas',fuera<40,`${fuera} de 4000 `+[...new Set(malos)].slice(0,12).join(' ; '));
+for(const [x,z] of [[4.9,.6],[-5.6,9.6],[5.5,6.0]]){j.pos.set(x,0,z);k.mundo.resolver(j.pos,.3);pasos(.1);const n=k.his.hechos.size;T('KeyE',1);T('KeyE',0);ok('recuerdo '+(n+1),k.his.hechos.size===n+1,document.querySelector('#aviso span').textContent);pasos(2)}
+return o}).then(o=>o.join('\n')));
+console.log(await p.evaluate(async()=>{for(let i=0;i<60*13;i++)kuwon.paso(1/60);await new Promise(r=>setTimeout(r,2500));return 'sigue: '+kuwon.trama.cap}));await b.close()})().catch(e=>{console.log(e.message);process.exit(1)})

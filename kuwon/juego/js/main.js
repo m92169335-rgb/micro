@@ -12,11 +12,12 @@ import { aire, GLSL_EXT } from './cielo.js';
 import { Lugares, NOMBRES } from './lugares.js';
 import { Vida } from './vida.js';
 import { Trama, CAPITULOS } from './trama.js';
+import { Partida } from './partida.js';
 import { Mando } from './mando.js';
 import { Ritmo, tarjeta } from './ritmo.js';
 
 const $ = s => document.querySelector(s), P = new URLSearchParams(location.search), B = 'modelos/', K = 'kuwon-cap1';
-const guardado = () => { try { return JSON.parse(localStorage.getItem(K)) || {}; } catch { return {}; } }, guardar = d => { try { localStorage.setItem(K, JSON.stringify({ ...guardado(), ...d })); } catch { /* sin permiso para guardar */ } };
+const partida = new Partida(K, { getItem: k => localStorage.getItem(k), setItem: (k, v) => localStorage.setItem(k, v) }), guardado = () => partida.leer(), guardar = d => partida.guardar(d);
 const lienzo = $('canvas'), r = new THREE.WebGLRenderer({ canvas: lienzo, antialias: false, powerPreference: 'high-performance', stencil: false }); r.toneMapping = THREE.NoToneMapping; r.info.autoReset = false; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap;
 // de cerca a lejos: lo tapado casi no cuesta
 r.setOpaqueSort((a, b) => a.groupOrder - b.groupOrder || a.renderOrder - b.renderOrder || (a.object.userData.d ?? a.z) - (b.object.userData.d ?? b.z) || a.id - b.id);
