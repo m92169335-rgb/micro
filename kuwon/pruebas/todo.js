@@ -2,8 +2,8 @@
 // Va de una en una para no llenar la memoria. Necesita Playwright. Las fotos quedan en pruebas/salida (no se guardan en git).
 const http = require('http'), fs = require('fs'), path = require('path'), { spawn } = require('child_process');
 const raiz = path.join(__dirname, '../juego/salida/kuwon'), tipos = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.webp': 'image/webp', '.jpg': 'image/jpeg', '.png': 'image/png', '.woff2': 'font/woff2' };
-const pruebas = [['partida.mjs'], ['fabrica'], ['menu'], ['celular'], ['sin_lluvia'], ['mundos', 'kirguistan', 'prision', 'canones'], ['mundos', 'raices', 'superficie', 'celestial'], ['mundos', 'oceano', 'africa', 'archipielago', 'fabrica'], ...['huida', 'camion', 'granja', 'captura', 'prision'].map(c => ['capitulo', c])];
-const malo = /FALLA|ERR|^MAL|NO ABRIO|Error|^\d+s (con|fallo|[45]\d\d) /m;
+const pruebas = [['partida.mjs'], ['fabrica'], ['menu'], ['celular'], ['sin_lluvia'], ['mundos', 'kirguistan', 'prision', 'canones'], ['mundos', 'raices', 'superficie', 'celestial'], ['mundos', 'oceano', 'africa', 'archipielago', 'fabrica'], ['persecucion', 'todo'], ['persecucion', 'juega'], ['persecucion', 'fin'], ['granja', 'todo'], ['granja', '6'], ['captura', 'captura', 'logica', 'pelea'], ['captura', 'prision']];
+const malo = /FALLA|ERR|^MAL|NO ABRIO|Error|NUNCA|NO LLEGO|BAJO TIERRA|no cargo|!!|^\d+s (con|fallo|[45]\d\d) /m;
 fs.mkdirSync(path.join(__dirname, 'salida'), { recursive: true });
 const s = http.createServer((q, r) => { const f = path.join(raiz, decodeURIComponent(q.url.split('?')[0]).replace(/\/$/, '/index.html')); if (!f.startsWith(raiz)) { r.writeHead(403).end(); return; } fs.readFile(f, (e, d) => { r.writeHead(e ? 404 : 200, { 'Content-Type': tipos[path.extname(f)] || 'application/octet-stream' }); r.end(e ? '' : d); }); });
 s.listen(0, '127.0.0.1', async () => {

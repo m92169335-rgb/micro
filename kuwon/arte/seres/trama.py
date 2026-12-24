@@ -100,7 +100,7 @@ def siembra():      # girasol de agua: cada cuadro es un dia de vida
 def pelota():
     s = Ser('pelota', dict(b=((0, 0, 0), None)), alto=.3); s.dura('b', lambda: [lathe('e', [(0, .09)]+[(.09*math.sin(a), .09*math.cos(a)) for a in np.linspace(.15, PI-.15, 14)]+[(0, -.09)], (0, 0, 0), None, 'laca|d8402c', seg=26), ring('l', .0905, .006, (0, 0, 0), None, 'marfil', seg=30, sec=5), ring('m', .0905, .006, (0, 0, 0), None, 'marfil', seg=30, sec=5, M=rot(90))], .6); n = 24; t = np.arange(n)/n*2*PI; G_, W = glob(np.zeros((n, 3)), dict(b=RX(t)), s.esq); s.clip('rueda', G_, W, 24, True); G_, W = glob(np.zeros((2, 3)), {}, s.esq); s.clip('quieto', G_, W, 1, True); return s
 def reja():         # barrotes de luz de la celda de Claude
-    s = Ser('reja', dict(m=((0, 0, 0), None), i=((0, 0, 0), 'm'), d=((0, 0, 0), 'm')), alto=5., robot=1); s.dura('m', lambda: [box('a', (4.5, .22, .14), (0, 0, z), None, 'viga|2a3036', .03) for z in (.12, 3.95)])
+    s = Ser('reja', dict(m=((0, 0, 0), None), i=((0, 0, 0), 'm'), d=((0, 0, 0), 'm')), alto=5., robot=1); s.dura('m', lambda: [box('a', (4.5, h, .14), (0, 0, z), None, 'acero|8b949b', .02) for z, h in ((.03, .06), (3.95, .2))])
     for k, L in ((1, 'i'), (-1, 'd')): s.dura(L, lambda: [box('b', (.07, .09, 3.7), (k*(.13+j*.26), 0, 2.03), None, 'luz|d6e8ff|3' if j % 4 == 0 else 'acero_v', .015) for j in range(8)]+[box('h', (2.05, .10, .10), (k*1.05, 0, z), None, 'acero_v', .015) for z in (1.1, 2.9)], .6)
     n = 40; w = suav(np.arange(n), 0, 30)
     for nom, q in (('cierra', 1-w), ('abre', w)): o = np.zeros((n, 3)); G_, W = glob(o, {}, s.esq); W['i'] = np.stack([q*2.1, 0*q, 0*q], -1); W['d'] = -W['i']; s.clip(nom, G_, W, 40, False)

@@ -36,7 +36,7 @@ export class Vida {
       kiwi(x, z_) { ped.add('kiwi'); haz(() => { yo.k = yo.#alta('kiwi', x, yo.#alt(x, z_, 1e4), z_, Math.PI, { rol: 'kiwi', est: 'sentado', te: 3 }); }); } };
     return v;
   }
-  #alta(k, x, y, z, yaw, ex = {}) { const s = this.esp.get(k), e = { s, k, x, y, z, yaw, esc: s.esc * (s.h.robot || k === 'kiwi' ? 1 : az(.94, 1.06)), tin: s.tinte(Math.random), f: 0, fb: 0, m: 0, b: null, rit: az(.92, 1.08), te: az(2, 9), r: RADIO[k] || .32, v: 0, ...ex }; if (s.h.robot && k !== 'limpiador') e.voz = 'robot'; const c = e.fijo ? uno(e.fijo) : 'quieto'; e.clip = s.clips[c] || s.clips.quieto; e.f = az(e.clip.c - 1); this.l.push(e); return e; }
+  #alta(k, x, y, z, yaw, ex = {}) { const s = this.esp.get(k), e = { s, k, x, y, z, yaw, esc: s.esc * (s.h.robot || k === 'kiwi' ? 1 : az(.94, 1.06)), tin: s.tinte(Math.random), f: 0, fb: 0, m: 0, b: null, rit: az(.92, 1.08), te: az(2, 9), r: RADIO[k] || .32, v: 0, ...ex }; if (s.h.robot && k !== 'limpiador') e.voz = 'robot'; const c = e.fijo ? uno(e.fijo) : 'quieto'; e.clip = s.clips[c] || s.clips.quieto || Object.values(s.clips)[0]; e.f = az(e.clip.c - 1); this.l.push(e); return e; }
   // ---------- actores de la historia
   /** Agrega especies al mundo ya cargado. */
   async traer(ks) { const turno = this.turno; await Promise.all(ks.filter(k => !this.esp.has(k)).map(async k => { if (!cache.has(k)) cache.set(k, Especie.cargar(this.base, k).catch(e => { cache.delete(k); throw e; })); const s = await cache.get(k); if (turno !== this.turno || this.esp.has(k)) return; this.esp.set(k, s); const o = s.vestir(this.ext); if (this.ext) o.forEach((q, i) => { q.userData.d = i ? 40 : 6; }); this.g.add(...o); this.se.add(s.sm); })); }
