@@ -7,11 +7,11 @@ import { aire, GLSL_EXT } from './cielo.js';
 import { reflejo } from './mundo.js';
 
 const V = 'varying vec2 vUv; void main(){ vUv=uv; gl_Position=vec4(position.xy,0.,1.); }';
-export const CALIDAD = { baja: { esc: .7, pasos: 8, ref: .25, ao: 4 }, media: { esc: 1, pasos: 14, ref: .4, ao: 7 }, alta: { esc: 1.3, pasos: 22, ref: .5, ao: 10 } };
+export const CALIDAD = { baja: { esc: .8, pasos: 8, ref: .25, ao: 4, ms: 2 }, media: { esc: 1, pasos: 12, ref: .4, ao: 6, ms: 4 }, alta: { esc: 1.25, pasos: 20, ref: .5, ao: 10, ms: 4 } };
 
 export class Efectos {
   constructor(r, esc, cam) {
-    this.r = r; this.esc = esc; this.cam = cam; this.q = 'media'; const hf = { type: THREE.HalfFloatType, depthBuffer: false };
+    this.r = r; this.esc = esc; this.cam = cam; this.q = 'media'; this.din = 1; this.nr = 0; const hf = { type: THREE.HalfFloatType, depthBuffer: false };
     this.A = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4, depthTexture: new THREE.DepthTexture(4, 4, THREE.UnsignedIntType) }); this.B = new THREE.WebGLRenderTarget(4, 4, hf); this.N = new THREE.WebGLRenderTarget(4, 4, hf);
     this.R = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter }); this.camR = new THREE.PerspectiveCamera(); this.bloom = new UnrealBloomPass(new THREE.Vector2(4, 4), .20, .6, 1.2);
     this.haz = { value: new THREE.Vector4(.8, 14.6, -1.6, 0) }; this.hazD = { value: new THREE.Vector3(-.8, -13.2, -3.4).normalize() };
@@ -56,7 +56,7 @@ gl_FragColor=vec4(c*s.a*exp(-.0030*min(z,60.))+s.rgb,1.);
   }
   /** Cambia entre la fabrica (luz cerrada) y los mundos abiertos. */
   modo(ext, esc) { this.esc = esc; this.mN = this.Ns[+ext]; this.mC = this.Cs[+ext]; this.nivel = 0; this.refleja = true; this.mF.uniforms.toneMappingExposure.value = 2.35; this.umb ??= this.bloom.threshold; this.bloom.threshold = this.umb; this.bloom.strength = ext ? .13 : .20; }
-  medida(w, h, dpr) { const c = CALIDAD[this.q], k = Math.min(dpr, 1.5) * c.esc, W = Math.max(8, Math.round(w * k)), H = Math.max(8, Math.round(h * k)), n = (a) => [Math.max(4, W >> a), Math.max(4, H >> a)]; this.r.setPixelRatio(1); this.r.setSize(W, H, false); this.A.setSize(W, H); this.B.setSize(W, H); this.N.setSize(...n(1)); this.R.setSize(Math.max(4, Math.round(W * c.ref)), Math.max(4, Math.round(H * c.ref))); this.bloom.setSize(W, H); for (const m of this.Ns) { m.uniforms.px.value.set(2 / W, 2 / H); if (m.defines.PASOS !== c.pasos) { m.defines.PASOS = c.pasos; m.defines.NAO = c.ao; m.needsUpdate = true; } } for (const m of this.Cs) m.uniforms.pn.value.set(2 / W, 2 / H); this.cam.aspect = w / h; this.cam.updateProjectionMatrix(); }
+  medida(w, h, dpr) { const c = CALIDAD[this.q], k = Math.min(dpr, 1.5) * c.esc * this.din, W = Math.max(8, Math.round(w * k)), H = Math.max(8, Math.round(h * k)), n = (a) => [Math.max(4, W >> a), Math.max(4, H >> a)]; if (this.A.samples !== c.ms) { this.A.dispose(); this.A.samples = c.ms; } this.r.setPixelRatio(1); this.r.setSize(W, H, false); this.A.setSize(W, H); this.B.setSize(W, H); this.N.setSize(...n(1)); this.R.setSize(Math.max(4, Math.round(W * c.ref)), Math.max(4, Math.round(H * c.ref))); this.bloom.setSize(W, H); for (const m of this.Ns) { m.uniforms.px.value.set(2 / W, 2 / H); if (m.defines.PASOS !== c.pasos) { m.defines.PASOS = c.pasos; m.defines.NAO = c.ao; m.needsUpdate = true; } } for (const m of this.Cs) m.uniforms.pn.value.set(2 / W, 2 / H); this.cam.aspect = w / h; this.cam.updateProjectionMatrix(); }
   calidad(q) { this.q = q; }
   #pase(m, t) { this.cuad.material = m; this.r.setRenderTarget(t); this.cuad.render(this.r); }
   #reflejar(ocultar) {
@@ -66,7 +66,7 @@ gl_FragColor=vec4(c*s.a*exp(-.0030*min(z,60.))+s.rgb,1.);
     const v = ocultar.map(o => o.visible); ocultar.forEach(o => { o.visible = false; }); reflejo.uHay.value = 0; reflejo.tRef.value = null; this.r.setRenderTarget(this.R); this.r.render(this.esc, k); ocultar.forEach((o, i) => { o.visible = v[i]; }); reflejo.tRef.value = this.R.texture; reflejo.uHay.value = 1;
   }
   dibujar(dt, ocultar) {
-    const r = this.r, c = this.cam; c.updateMatrixWorld(); if (this.refleja) this.#reflejar(ocultar); r.setRenderTarget(this.A); r.render(this.esc, c); const u = this.uP; u.pInv.value.copy(c.projectionMatrixInverse); u.vInv.value.copy(c.matrixWorld); u.ojo.value.setFromMatrixPosition(c.matrixWorld); u.cuadro.value = (u.cuadro.value + 1) % 64; this.mC.uniforms.cl.value.set(c.near, c.far);
+    const r = this.r, c = this.cam; c.updateMatrixWorld(); if (this.refleja && (!this.zona || !(this.nr++ % 2) || !reflejo.tRef.value)) { this.zona?.paraReflejo(); this.#reflejar(ocultar); this.zona?.paraVista(); } this.zona?.tapados.prepara(c); r.setRenderTarget(this.A); r.render(this.esc, c); this.zona?.tapados.cierra(); const u = this.uP; u.pInv.value.copy(c.projectionMatrixInverse); u.vInv.value.copy(c.matrixWorld); u.ojo.value.setFromMatrixPosition(c.matrixWorld); u.cuadro.value = (u.cuadro.value + 1) % 64; this.mC.uniforms.cl.value.set(c.near, c.far);
     this.#pase(this.mN, this.N); this.#pase(this.mC, this.B); this.bloom.render(r, null, this.B, dt, false); this.#pase(this.mF, null);
   }
 }

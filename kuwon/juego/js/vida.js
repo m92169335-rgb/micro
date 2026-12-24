@@ -13,7 +13,7 @@ export class Vida {
     this.soltar(); const turno = ++this.turno, M = MUNDOS[id]; this.id = id; this.w = mundo; this.jug = jug; this.ext = ext; this.M = M; this.esc = esc; if (!M) return; this.z = ext ? mundo.z : null; const pedidos = new Set(); this.plan = []; this.k = null;
     M.escenas?.(this.#director(pedidos)); for (const [k] of [...(M.gente || []), ...(M.barrio || []).flatMap(b => b.gente)]) pedidos.add(k); if (M.aves) pedidos.add('ave'); if (M.faroles) pedidos.add('farolero');
     await Promise.all([...pedidos].map(async k => { if (!cache.has(k)) cache.set(k, Especie.cargar(this.base, k).catch(e => { cache.delete(k); throw e; })); const s = await cache.get(k); this.esp.set(k, s); })); if (turno !== this.turno) return;
-    this.g = new THREE.Group(); for (const s of this.esp.values()) this.g.add(...s.vestir(ext)); this.g.add(this.manchas.o); esc.add(this.g); this.se = new THREE.Scene(); for (const s of this.esp.values()) this.se.add(s.sm);
+    this.g = new THREE.Group(); for (const s of this.esp.values()) { const o = s.vestir(ext); if (ext) o.forEach((q, i) => { q.userData.d = i ? 40 : 6; }); this.g.add(...o); } this.g.add(this.manchas.o); esc.add(this.g); this.se = new THREE.Scene(); for (const s of this.esp.values()) this.se.add(s.sm);
     for (const p of this.plan) p(); this.plan = []; this.meta = Math.round((M.n || 0) * this.densidad); for (let i = 0; i < this.meta * 14 && this.#pasean() < this.meta; i++) this.#nace(true); if (M.aves) this.#parvada(M.aves); for (let i = 0; i < (M.faroles || 0); i++) this.#farol(); this.activa = true;
     if (ext) mundo.cielo.extra = c => { const r = mundo.r, a = r.autoClear; r.autoClear = false; r.render(this.se, c); r.autoClear = a; };
   }

@@ -44,7 +44,7 @@ export class Cielo {
         if(uDisco>.5){ float ds=mix(.99988,.99984,uLuna); c+=(uLuna>.5?vec3(.75,.82,1.)*(.7+.5*vn(e.xy*160.)):cSol*7.)*smoothstep(ds,ds+.00006,dot(e,s)); }
         vec2 q=e.xz/(y+.11)*.9+vec2(reloj*.0035,0.); float n=fb(q)*.75+fb(q*3.1+3.)*.25, k=mix(.74,.30,uNube), a=smoothstep(k,k+.26,n)*smoothstep(.0,.11,y); float o=fb(q+s.xz*.16); vec3 cl=mix(cHor*.75+cAlto*.45,cAlto*.55+cHor*.12,smoothstep(.35,.95,n)*.8)+cSol*(.022+.09*pow(m,7.))*smoothstep(.75,.25,o)*(1.-.5*uNube); c=mix(c,cl,a*.93);
         c=mix(c,bruma(e),exp(-y*(13.-5.*uNube))*.85); if(e.y<0.) c=mix(c,bruma(e)*.8,smoothstep(0.,-.15,e.y)); gl_FragColor=vec4(c,1.); }` });
-    this.domo = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 32), this.mat); this.domo.frustumCulled = false; this.domo.renderOrder = -5; this.escE = new THREE.Scene(); this.pm = new THREE.PMREMGenerator(r); this.ue = -99; this.sc = new V3(); if (!this.cerrado) esc.add(this.domo);
+    this.domo = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 32), this.mat); this.domo.frustumCulled = false; this.domo.renderOrder = 3; this.escE = new THREE.Scene(); this.pm = new THREE.PMREMGenerator(r); this.ue = -99; this.sc = new V3(); if (!this.cerrado) esc.add(this.domo);
     const mk = () => new THREE.WebGLRenderTarget(2048, 2048, { depthTexture: new THREE.DepthTexture(2048, 2048, THREE.UnsignedIntType) }); this.cas = this.cerrado ? [] : [30, 130, 620].map(R => ({ R, t: mk(), c: new THREE.OrthographicCamera(-R, R, R, -R, 1, R * 2 + 900), p: new V3(1e9, 0, 0), s: new V3() })); aire.tCas.value = this.cerrado ? [this.nada = mk().depthTexture, this.nada, this.nada] : this.cas.map(c => c.t.depthTexture); this.mat0 = new THREE.MeshBasicMaterial({ colorWrite: false, side: THREE.DoubleSide }); this.n = 0; this.b = new THREE.Matrix4().set(.5, 0, 0, .5, 0, .5, 0, .5, 0, 0, .5, .5, 0, 0, 0, 1); this.exp = 1;
   }
   poner(h) { this.hora = ((h % 24) + 24) % 24; this.#calcular(); }
@@ -63,10 +63,10 @@ export class Cielo {
   }
   sombras(p, dir, ocultar) {
     if (this.cerrado) return; const D = aire.dSol.value; this.n++; const esc = this.esc; let v;
-    this.cas.forEach((c, i) => { const giro = 1 - c.s.dot(D), q = this.sc.copy(p).addScaledVector(dir, c.R * .55); if (i === 1 && this.n % 2 && giro < 1e-4) return; if (i === 2 && giro < 4e-5 && c.p.distanceTo(q) < 90) return;
-      if (!v) { v = ocultar.map(o => o.visible); ocultar.forEach(o => { o.visible = false; }); } c.s.copy(D); c.p.copy(q); const k = c.R * 2 / 2048; c.c.up.set(0, 1, 0); c.c.position.set(0, 0, 0); c.c.lookAt(D); c.c.updateMatrixWorld(); const inv = c.c.matrixWorldInverse, w = q.clone().applyMatrix4(inv); w.x = Math.round(w.x / k) * k; w.y = Math.round(w.y / k) * k; w.applyMatrix4(c.c.matrixWorld); c.c.position.copy(w).addScaledVector(D, -(c.R + 420)); c.c.updateMatrixWorld();
+    this.cas.forEach((c, i) => { const giro = 1 - c.s.dot(D), q = this.sc.copy(p).addScaledVector(dir, c.R * .55); const mov = c.p.distanceTo(q); if (i === 1 && this.n % 3 && giro < 1e-4 && mov < 14) return; if (i === 2 && giro < 1e-3 && mov < 200 && (this.n % 3 !== 1 || (giro < 4e-5 && mov < 70))) return;
+      if (!v) { v = ocultar.map(o => o.visible); ocultar.forEach(o => { o.visible = false; }); } this.antes?.(i); c.s.copy(D); c.p.copy(q); const k = c.R * 2 / 2048; c.c.up.set(0, 1, 0); c.c.position.set(0, 0, 0); c.c.lookAt(D); c.c.updateMatrixWorld(); const inv = c.c.matrixWorldInverse, w = q.clone().applyMatrix4(inv); w.x = Math.round(w.x / k) * k; w.y = Math.round(w.y / k) * k; w.applyMatrix4(c.c.matrixWorld); c.c.position.copy(w).addScaledVector(D, -(c.R + 420)); c.c.updateMatrixWorld();
       aire.mCas.value[i].multiplyMatrices(this.b, c.c.projectionMatrix).multiply(c.c.matrixWorldInverse); const o = esc.overrideMaterial; esc.overrideMaterial = this.mat0; this.r.setRenderTarget(c.t); this.r.clear(); this.r.render(esc, c.c); esc.overrideMaterial = o; if (i < 2 && this.extra) this.extra(c.c); });
-    if (v) ocultar.forEach((o, i) => { o.visible = v[i]; }); this.r.setRenderTarget(null);
+    if (v) { ocultar.forEach((o, i) => { o.visible = v[i]; }); this.despues?.(); } this.r.setRenderTarget(null);
   }
   actualizar(dt, ritmo = 1) { if (!this.cerrado) { this.hora = (this.hora + dt / 60 * ritmo) % 24; } this.#calcular(); }
   soltar() { this.cas.forEach(c => { c.t.depthTexture.dispose(); c.t.dispose(); }); this.rt?.dispose(); this.pm.dispose(); }
