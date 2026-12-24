@@ -21,7 +21,7 @@ export class Mando {
   }
   #pantalla() { const c = document.body.classList; return c.contains('fin') ? 'fin' : c.contains('viaje') ? 'viaje' : c.contains('mapa') ? 'mapa' : c.contains('pausa') ? 'pausa' : c.contains('jugando') ? 'juego' : c.contains('listo') ? 'inicio' : 'carga'; }
   #dice() {
-    const j = this.al.jug; if (j.palo && performance.now() - this.visto > (this.sala ? 1300 : 700)) this.#para(); if (!this.con) return; const p = this.#pantalla(), e = { t: 'e', p, agua: Math.round(j.agua * 50) / 50, aviso: this.al.trama()?.menu ? 'Elegir' : $('#aviso').classList.contains('ver') ? $('#aviso span').textContent : '', agachado: j.agachado, seguir: this.al.haySeguir() }; if (p === 'mapa') e.mundos = Object.entries(NOMBRES).filter(([id]) => this.al.abierto(id)).map(([id, n]) => [id, n.nombre]); if (p === 'carga') e.titulo = 'Cargando…'; const s = JSON.stringify(e); if (s !== this.ult) { this.ult = s; this.#manda(e); }
+    const j = this.al.jug; if (j.palo && performance.now() - this.visto > (this.sala ? 1300 : 700)) this.#para(); if (!this.con) return; const p = this.#pantalla(), e = { t: 'e', p, agua: Math.round(j.agua * 50) / 50, aviso: this.al.trama()?.menu ? 'Elegir' : $('#aviso').classList.contains('ver') ? $('#aviso span').textContent : '', agachado: j.agachado, seguir: this.al.haySeguir() }; if (p === 'mapa') e.historia = !$('#volver').hidden; if (p === 'mapa') e.mundos = Object.entries(NOMBRES).filter(([id]) => this.al.abierto(id)).map(([id, n]) => [id, n.nombre]); if (p === 'carga') e.titulo = 'Cargando…'; const s = JSON.stringify(e); if (s !== this.ult) { this.ult = s; this.#manda(e); }
   }
   /** El golpe se siente en la mano. */
   golpe(ms) { if (this.con) this.#manda({ t: 'golpe', v: ms }); }

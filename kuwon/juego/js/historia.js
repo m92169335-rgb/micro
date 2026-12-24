@@ -25,6 +25,7 @@ export class Historia {
   usar() { const i = this.cerca(); if (i < 0) return; const r = RECUERDOS[i]; this.hechos.add(r.id); this.son.recuerdo(); this.rec = 1; this.apaga = i; this.jug.humor = r.humor; this.jug.rob.sentir(r.humor); const g = Math.atan2(r.pos[0] - this.jug.pos.x, r.pos[2] - this.jug.pos.z); this.jug.meta = g; this.cola.length = 0; r.texto.forEach(t => this.decir(t, 5)); this.objetivo(); this.al?.(); if (this.hechos.size === 3) { this.decir('Ya recuerdo mi nombre. Me llamo Claude.', 4.5); this.completo = 11.5; } }
   /** Con los tres recuerdos empieza la huida (js/escenas/huida.js). */
   alCompletar() {}
+  abre() { this.#abrir(); }
   #abrir() { this.fase = 'salir'; this.mundo.abrir(); this.son.puerta(); this.jug.sacude = .05; this.objetivo(); this.decir('La puerta… se está abriendo.', 4); }
 
   actualizar(dt) {
@@ -36,7 +37,7 @@ export class Historia {
     const c = this.cerca(); this.ui.aviso(c >= 0 && J.libre ? `Tocar ${RECUERDOS[c].nombre}` : '');
     if (this.fase === 'juego' && J.bebe && !this.bebio) { this.bebio = true; this.decir('Agua. Me enfría… y me mantiene vivo.', 3.5); }
     if (this.fase === 'juego' && J.humor && !this.rec) J.humor = 'tranquilo';
-    if (this.fase === 'salir') { U.blanco.value = Math.min(1, Math.max(0, (J.pos.z - 26.5) / 5)); if (J.pos.z > 31 && !this.fin) { this.fin = true; J.libre = false; this.ui.fin(); } }
+    if (this.fase === 'salir') { U.blanco.value = Math.min(1, Math.max(0, (J.pos.z - 26.5) / 5)); if (J.pos.z > 31 && !this.fin) { this.fin = true; J.libre = false; this.alSalir?.(); } }
   }
   /** Primer minuto de vida: ojos que parpadean, la mano, y la camara que se aleja hasta quedar en tus manos. */
   #cine(dt) { const t = this.t, J = this.jug, r = J.rob, U = this.efe.mF.uniforms, c = J.cam, una = (k, f) => { if (t > k && !(this.ya ||= new Set()).has(k)) { this.ya.add(k); f(); } };

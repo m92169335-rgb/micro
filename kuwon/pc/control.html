@@ -27,9 +27,9 @@ function completa(){if(!document.fullscreenElement&&document.documentElement.req
 let firma='';
 function pinta(e){E=e;$('#agua i').style.transform='scaleY('+(e.agua??.5)+')';const u=$('#usar');u.textContent=e.aviso||'';u.classList.toggle('ver',!!e.aviso);$('#agacha').classList.toggle('on',!!e.agachado);const f=JSON.stringify([e.p,e.seguir,e.p==='mapa'&&e.mundos]);if(f===firma)return;firma=f;
  if(e.p==='juego'){B.dataset.p='juego';return}
- if(e.p==='inicio')menu('KUWON','Tu celular ya es el control. Mira la computadora.',[...(e.seguir?[['Continuar',orden('continuar')]]:[]),['Despertar',orden('nuevo')],['Explorar el mundo',orden('mapa')]]);
+ if(e.p==='inicio')menu('KUWON','Tu celular ya es el control. Mira la computadora.',[...(e.seguir?[['Continuar la historia',orden('continuar')]]:[]),['Empezar la historia',orden('nuevo')],['Explorar libre',orden('mapa')]]);
  else if(e.p==='pausa')menu('Pausa','',[['Seguir',orden('seguir')],['Mapa',orden('mapa')]]);
- else if(e.p==='mapa')menu('¿A dónde vamos?','',[['Volver',orden('cerrar')],...e.mundos.map(([id,n])=>[n,()=>{completa();manda({t:'ir',v:id})}])]);
+ else if(e.p==='mapa')menu('¿A dónde vamos?','',[...(e.historia?[['Volver a la historia',orden('volver')]]:[]),['Cerrar',orden('cerrar')],...e.mundos.map(([id,n])=>[n,()=>{completa();manda({t:'ir',v:id})}])]);
  else if(e.p==='fin')menu('Fin del capítulo 1','',[['Ir a Kirguistán',()=>manda({t:'ir',v:'kirguistan'})]]);
  else menu(e.titulo||'Viajando…','Mira la computadora.',[])}
 function une(){const C=globalThis.KUWON_CANAL;if(!clave&&!C){menu('Escanea el código','Abre KUWON en tu computadora, elige "Jugar con mi celular" y escanea el código QR.',[]);return}
