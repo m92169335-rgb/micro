@@ -15,6 +15,7 @@ const ESTACIONADOS = {
   kirguistan: [['coche', 22, 26, .4], ['helice', -34, 34, 1]],
   canones: [['coche', 14, 604, PI]], oceano: [['helice', 12, 178, PI], ['avion', -16, 182, PI], ['coche', 6, 160, PI], ['barco', 0, 240, 0]],
   africa: [['coche', -226, 262, 0], ['helice', -40, 470, 0], ['coche', 286, -10, -1.1]], archipielago: [['helice', 0, 204, PI], ['avion', -22, 236, PI], ['barco', 0, 290, 0], ['barco', -262, 96, -PI / 2]] };
+const BAJA = 'Bajarte';
 /** Carriles: eje, sitio fijo, desde, hasta, altura sobre el piso, tipo, cuantos, velocidad. */
 const CARRILES = {
   superficie: [...[-576, -288, -72, 72, 288, 432].flatMap(z => [['x', z + 2.3, -690, 690, 0, 'coche', 3, 11], ['x', z - 2.3, 690, -690, 0, 'coche', 3, 12]]), ...[-144, 144, 432].flatMap(x => [['z', x - 2.3, -690, 690, 0, 'coche', 3, 11], ['z', x + 2.3, 690, -690, 0, 'coche', 3, 12]]), ['x', 288, -640, 640, 34, 'helice', 2, 15], ['z', 144, 640, -640, 44, 'helice', 2, 15], ['x', -72, 640, -640, 52, 'helice', 1, 14]],
@@ -46,7 +47,7 @@ export class Vehiculos {
   #busca() { const p = this.jug.pos; let m = null, d0 = 1e9; for (const q of this.l) { const d = Math.hypot(q.e.x - p.x, q.e.z - p.z) - q.T.r - q.T.eje * .6; if (d < (q.T.flota ? 9 : 1.7) && d < d0 && Math.abs(q.e.y - p.y) < (q.T.flota ? 9 : 2)) { m = q; d0 = d; } } return m; }
   usar() {
     if (this.act?.T.flota) { const q = this.act, s = this.#orilla(q.e), v = Math.abs(q.v) > 5; if (!s || v) { this.ui.voz(v ? 'Primero frena.' : 'Acércate más a la orilla.'); this.tv = 2.6; return true; } this.#fuera(s); return true; }
-    if (this.act) { const q = this.act, h = q.e.y - this.w.altura(q.e.x, q.e.z, q.e.y + .5); if (this.w.z.agua !== undefined && this.w.altura(q.e.x, q.e.z, q.e.y + .5) < this.w.z.agua - .4 && q.e.y < this.w.z.agua + 2) { this.ui.voz('Aquí no hay dónde pisar. Busca tierra firme.'); this.tv = 2.6; return true; } if (h > 1.2 || Math.hypot(q.vx, q.vz) > 5) { this.ui.voz(q.T.vuela && h > 1.2 ? 'Primero aterriza: baja con C.' : 'Primero frena.'); this.tv = 2.4; return true; } this.#fuera(); return true; }
+    if (this.act) { const q = this.act, h = q.e.y - this.w.altura(q.e.x, q.e.z, q.e.y + .5); if (this.w.z.agua !== undefined && this.w.altura(q.e.x, q.e.z, q.e.y + .5) < this.w.z.agua - .4 && q.e.y < this.w.z.agua + 2) { this.ui.voz('Aquí no hay dónde pisar. Busca tierra firme.'); this.tv = 2.6; return true; } if (h > 1.2 || Math.hypot(q.vx, q.vz) > 5) { this.ui.voz(q.T.vuela && h > 1.2 ? 'Primero aterriza: baja con C, o con Bajar en tu celular.' : 'Primero frena.'); this.tv = 2.4; return true; } this.#fuera(); return true; }
     if (!this.cerca) return false; const q = this.cerca, J = this.jug; if ((J.ocupado && !(q.T.flota && J.estado === 'nada')) || !J.libre) return false; J.estado = 'suelo'; this.act = q; this.cerca = null; J.agachado = J.apunta = J.bloquea = false; J.v = 0; J.vehiculo = this; this.camAlto = q.T.cam[0]; this.camDist = q.T.cam[1]; J.rob.raiz.rotation.order = 'YXZ'; J.rob.hacer('sentado', { fundido: .25 }); J.rob.raiz.visible = !!q.T.asiento; J.yaw = q.e.yaw; this.ya = J.yaw; this.tq = 9; J.pit = -.16; q.vy = 0; this.son_ = this.son.motor(q.T.motor[0], q.k === 'avion' ? 'triangle' : 'sawtooth', q.T.motor[1]); this.ui.aviso(''); this.son.toque?.(); if (!(this.vistos ??= new Set()).has(q.k)) { this.vistos.add(q.k); this.ui.voz(q.T.pista); this.tv = 7; }
     const h = this.trama()?.escena?.h; if (h?.e && q.k !== 'avion' && Math.hypot(h.e.x - J.pos.x, h.e.z - J.pos.z) < 14) { h.montado = q; } else if (h?.e && q.k === 'avion') { h.montado = q; h.e.esc0 = h.e.esc; h.e.esc = .001; } if (this.w.z?.id === 'celestial' && q.T.vuela) this.w.z.limite = 2300;
     return true;
@@ -89,11 +90,18 @@ export class Vehiculos {
   }
   #asiento(e, [l, a, f], o) { const s = Math.sin(e.yaw), c = Math.cos(e.yaw), si = Math.sin(e.incl || 0), sl = Math.sin(e.lado || 0); o.set(e.x + c * l + s * f, e.y + a + f * si - l * sl, e.z - s * l + c * f); }
   #topa(v) { if ((this.tt || 0) > 0) return; this.tt = .5; this.son.pega?.('patada'); this.jug.sacude = Math.min(.22, Math.abs(v) * .012); }
+  #puedeBajar() {
+    const q = this.act; if (!q) return false; const { x, y, z } = q.e; if (q.T.flota) return Math.abs(q.v) < 1.5 && !!this.#orilla(q.e);
+    const piso = this.w.altura(x, z, y + .5), agua = this.w.z.agua; return y - piso <= 1.2 && Math.hypot(q.vx, q.vz) < 1.5 && !(agua !== undefined && piso < agua - .4);
+  }
   /** La gente se quita del camino. */
   #aparta(e, q, dt) { const s = Math.sin(e.yaw), c = Math.cos(e.yaw), V = Math.abs(q.v ?? 0); if (V < 1 && !q.T.vuela) return; for (const o of this.vida.l) { if (['actor', 'ave', 'farol'].includes(o.rol) || o.sentado || o.vende || Math.abs(o.y - e.y) > 2.5) continue; const dx = o.x - e.x, dz = o.z - e.z; if (Math.abs(dx) > 16 || Math.abs(dz) > 16) continue; const f = (dx * s + dz * c) * (q.v < 0 ? -1 : 1), l = dx * c - dz * s, an = q.T.r + (o.r || .3) + .7; if (f < -2.6 || f > 3 + V * .75 || Math.abs(l) > an) continue; const k = (l < 0 ? -1 : 1) * Math.min(6 * dt, an - Math.abs(l) + .05); m1.set(o.x + c * k, o.y, o.z - s * k); this.w.choca.resolver(m1, o.r || .3); o.x = m1.x; o.z = m1.z; } }
   actualizar(dt) {
     this.tt = Math.max(0, (this.tt || 0) - dt); if (this.tv > 0 && (this.tv -= dt) <= 0) this.ui.voz(''); if (!this.w) return; const J = this.jug, p = J.pos, t = this.trama(); if (J.vehiculo !== this && this.act) { this.act = null; this.son_?.fin(); this.son_ = null; J.rob.raiz.visible = true; J.rob.raiz.rotation.x = J.rob.raiz.rotation.z = 0; }
     this.cerca = !this.act && J.libre && !J.vehiculo && J.m === this.w && !t?.cerca && !t?.dicho && !t?.menu && !this.vida.hablando && !J.bajoTecho ? this.#busca() : null; if (this.cerca) this.ui.aviso(`Subir al ${this.cerca.T.nom}`); else if (this.teni) this.ui.aviso(''); this.teni = !!this.cerca;
+    // ya quieto y en tierra firme, el letrero dice como bajarse
+    if ((this.tb = (this.tb || 0) - dt) <= 0) { this.tb = .25; this.baja = this.#puedeBajar(); }
+    const di = !!this.act && this.baja && J.libre && !t?.cerca && !t?.dicho && !t?.menu; if (di) this.ui.aviso(BAJA); else if (this.ui.a === BAJA) this.ui.aviso('');
     // los vehiculos quietos no se atraviesan
     if (!J.vehiculo) for (const q of [...this.l, ...this.tr]) { const e = q.e; if (Math.abs(e.y - p.y) > 1.6 || Math.abs(e.x - p.x) > 6 || Math.abs(e.z - p.z) > 6) continue; const s = Math.sin(e.yaw), c = Math.cos(e.yaw), dx = p.x - e.x, dz = p.z - e.z; let a = dx * c - dz * s, b = dx * s + dz * c; const A = (q.k === 'coche' ? 1.0 : .95) + .3, B = (q.k === 'coche' ? 2.35 : 2.4) + .3; if (Math.abs(a) < A && Math.abs(b) < B) { if (A - Math.abs(a) < B - Math.abs(b)) a = Math.sign(a || 1) * A; else b = Math.sign(b || 1) * B; p.x = e.x + a * c + b * s; p.z = e.z - a * s + b * c; } }
     for (const q of this.l) if (q !== this.act) this.vida.clip(q.e, 'quieto', 1.2);
