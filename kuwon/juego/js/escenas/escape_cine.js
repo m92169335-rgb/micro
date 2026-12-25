@@ -1,4 +1,5 @@
 // "Arriba": la fuga en una sola toma. Todo cuelga de un reloj (u, en segundos) que la musica comparte.
+import { prestaFoco, regresaFoco } from '../focos.js';
 import * as THREE from 'three';
 import { aire } from '../cielo.js';
 import { suave } from '../trama.js';
@@ -17,7 +18,7 @@ const CAMARA = new Toma([[0, .1, 1.62, -1.95, -.25, 1.5, 0, 50], [6, .3, 1.75, -
 export class CineEscape {
   constructor(e) {
     Object.assign(this, { e, t: e.t, u: 0, m: 0, r: 0 }); const { t } = e, J = t.jug; this.lista = new Promise(f => { this.listo = f; }); this.J = J; this.son = t.son; this.cam0 = t.cam.fov; this.marco = new Marco(); this.marco.nota('Espacio: saltar'); this.ch = new Chispas(t.esc); this.hechos = new Set();
-    this.luz = new THREE.PointLight(0xffc890, 0, 9, 1.7); t.esc.add(this.luz); if (this.son.c) { this.mus = new Arriba(this.son.c, this.son.bM, this.son.eco.buffer, this.son.r); this.son.mus?.g.gain.setTargetAtTime(0, this.son.c.currentTime, .25); const mi = t.mia; if (mi?.hay) mi.prepara().then(v => { if (v && !this.fuera) { this.mi = mi; this.mus.calla(); mi.toca(mi.boom - BOOM + this.u, .9); } }); }
+    this.luz = prestaFoco(0xffc890, 9, 1.7); if (this.son.c) { this.son.mus?.g.gain.setTargetAtTime(0, this.son.c.currentTime, .25); const mi = t.mia; (mi ? mi.prepara() : Promise.resolve(false)).then(v => { if (this.fuera) return; if (v) { this.mi = mi; mi.toca(mi.boom - BOOM + this.u, .9); } else this.mus = new Arriba(this.son.c, this.son.bM, this.son.eco.buffer, this.son.r); }); }
     t.calla(); J.accion = null; J.agachado = J.apunta = J.bloquea = false; this.vz = e.v.altura; this.vr = e.v.resolver; e.v.altura = () => this.py ?? e.elev.y + .01; e.v.resolver = p => p; J.rob.manos('suelta'); J.rob.hacer('quieto', { fundido: .5 }); J.rob.sentir('tranquilo');
     this.presos = []; for (let k = 3; k < 11; k++) for (let i = 0; i < 40; i++) { if ((i * 7 + k * 5) % 9 > 1) continue; const a = 2 * Math.PI * (i + .5) / 40 - Math.PI / 2, p = t.actor('preso', Math.cos(a) * 45.4, k * 6 + .05, -Math.sin(a) * 45.4, giro(-Math.cos(a), Math.sin(a)), { r: .3 }); p.a_ = a; p.k_ = k; this.presos.push(p); }
     this.lluvia = Array.from({ length: 14 }, (_, i) => { const p = t.actor('rastreador', 0, -50, 0, i, { r: 0, sinMancha: true }); p.luz = .2; p.i_ = i; return p; });
@@ -71,5 +72,5 @@ export class CineEscape {
     const q = CAMARA.en(this.u), y = this.e.elev.y, J = this.J, s = J.sacude || 0, r = this.r, k = .012 + Math.min(.05, Math.max(0, Math.abs(q[2]) - 2) * .004); J.sacude = s * .9; const n = (f, o) => Math.sin(r * f + o) * .6 + Math.sin(r * f * 2.3 + o * 3) * .4;
     cam.position.set(X0 + q[1] + n(.9, 1) * k + n(31, 0) * s * .5, y + q[2] + n(1.1, 2) * k + n(37, 1) * s * .5, Z0 + q[3] + n(.8, 3) * k); cam.up.set(0, 1, 0); cam.lookAt(X0 + q[4], y + q[5], Z0 + q[6]); cam.rotateZ(.05 * Math.sin(lim((this.u - 38) / 4) * Math.PI) + n(29, 2) * s * .15); if (Math.abs(cam.fov - q[7]) > .01) { cam.fov = q[7] * (innerWidth < innerHeight ? 1.3 : 1); cam.updateProjectionMatrix(); }
   }
-  fin() { const { t, e, J } = this; if (this.cerrado) return; this.cerrado = true; this.fuera = true; t.lento = 1; t.camara = null; delete J.al.cine; this.py = undefined; e.v.altura = this.vz; e.v.resolver = this.vr; aire.uCorte.value = 1e4; aire.uAbre.value = -1e4; aire.uPulso.value = 0; t.cam.fov = this.cam0; t.cam.updateProjectionMatrix(); this.luz.removeFromParent(); this.ch.fin(); this.marco.fin(); J.rob.sentir('tranquilo'); J.rob.manos('suelta'); this.mi?.fin(); if (this.mus) { this.mus.calla(); const m = this.son.mus; m?.g.gain.setTargetAtTime(1, this.son.c.currentTime + 1.5, 1.2); } }
+  fin() { const { t, e, J } = this; if (this.cerrado) return; this.cerrado = true; this.fuera = true; t.lento = 1; t.camara = null; delete J.al.cine; this.py = undefined; e.v.altura = this.vz; e.v.resolver = this.vr; aire.uCorte.value = 1e4; aire.uAbre.value = -1e4; aire.uPulso.value = 0; t.cam.fov = this.cam0; t.cam.updateProjectionMatrix(); regresaFoco(this.luz); this.ch.fin(); this.marco.fin(); J.rob.sentir('tranquilo'); J.rob.manos('suelta'); this.mi?.fin(); this.mi?.olvida(); if (this.son.c) { this.mus?.calla(); const m = this.son.mus; m?.g.gain.setTargetAtTime(1, this.son.c.currentTime + 1.5, 1.2); } }
 }

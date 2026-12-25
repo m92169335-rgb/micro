@@ -30,6 +30,9 @@ export async function cargarNave(render, BASE, rob, avance) {
   foco.shadow.camera.far = 18;
   foco.shadow.bias = -0.0006;
   foco.shadow.normalBias = 0.02;
+  foco.shadow.autoUpdate = false;
+  nave.foco = foco;
+  nave.cuenta = 0;
   escena.add(foco, foco.target);
   {
     const cuantos = 1400;
@@ -54,6 +57,8 @@ export async function cargarNave(render, BASE, rob, avance) {
     escena.add(malla);
     nave.esconder.push(malla);
   }
+  // lo de afuera de la puerta se carga aqui: salir no debe detener el juego
+  await taller.mirador(BASE);
   nave.esconder.push(...taller.lejos, ...taller.piso);
   nave.sombra = new SombraSol(render);
   nave.nuevo = true;

@@ -1,6 +1,7 @@
 // "La caminata": Claude cree que ya es libre. Todo va contado en pulsos de la musica, sea la mia o la cancion del jugador.
 import * as THREE from 'three';
 import { Toma, Marco } from '../cine.js';
+import { prestaFoco, regresaFoco } from '../focos.js';
 import { Paseo, PULSO } from '../paseo.js';
 const lim = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), su = x => { x = lim(x); return x * x * (3 - 2 * x); };
 const INI = 4.6, CORTE = 88, FINAL = 9.6, S = 1.274, BZ = 31;   // segundo en que entra la musica, pulso en que se corta, largo del final, metros por ciclo de paso, donde baila
@@ -26,8 +27,8 @@ export class CineCaminata {
   constructor(t, Haz) {
     Object.assign(this, { t, u: 0, c: 0, r: 0 }); const J = this.J = t.jug, m = this.m = t.mundo, son = this.son = t.son; this.lista = new Promise(f => { this.listo = f; }); this.hechos = new Set(); this.fov0 = t.cam.fov; this.marco = new Marco(); this.marco.nota('Espacio: saltar');
     J.accion = null; J.agachado = J.apunta = J.bloquea = false; J.v = 0; J.rob.manos('suelta'); J.rob.sentir('tranquilo'); J.rob.hacer('quieto', { fundido: .01 }); m.cierra(); J.mudar(m, 0, PASOS[0][1], 0); this.yaw = 0; this.vis = m.colgados.map(() => 0);
-    if (son.c) { this.mus = new Paseo(son.c, son.bM, son.eco.buffer, son.r); son.mus?.g.gain.setTargetAtTime(0, son.c.currentTime, .25); if (t.mia2?.hay) this.espera = t.mia2.prepara().then(v => { if (v && t.mia2.golpes?.length > 8) { this.mi = t.mia2; this.mus.calla(); } this.espera = null; }); }
-    this.relleno = new THREE.PointLight(0xffd2a0, 0, 13, 1.5); this.rojo = new THREE.PointLight(0xff1c0a, 0, 16, 1.4); t.esc.add(this.relleno, this.rojo); this.haz = new Haz(t.esc);
+    if (son.c) { const mia = t.mia2; son.mus?.g.gain.setTargetAtTime(0, son.c.currentTime, .25); this.espera = (mia ? mia.prepara() : Promise.resolve(false)).then(v => { if (v && mia.golpes?.length > 8) this.mi = mia; else this.mus = new Paseo(son.c, son.bM, son.eco.buffer, son.r); this.espera = null; }); }
+    this.relleno = prestaFoco(0xffd2a0, 13, 1.5); this.rojo = prestaFoco(0xff1c0a, 16, 1.4); this.haz = new Haz(t.esc);
     this.dron = [-1, 0, 1].map(i => { const e = t.actor('rastreador', i * 2.15, -50, 34.9 + Math.abs(i) * .5, Math.PI, { r: 0, vuela: true, sinMancha: true }); e.i_ = i; e.esc *= 1.5; return e; }); this.barren = t.vida.l.filter(e => ['limpiador', 'obrero'].includes(e.k)); J.al.cine = () => {}; t.camara = c => this.camara(c);
   }
   una(k, si, f) { if (si && !this.hechos.has(k)) { this.hechos.add(k); f(); } }
@@ -67,7 +68,7 @@ export class CineCaminata {
     cam.position.set(q[1] + n(.9, 1) * h, q[2] + y + n(1.1, 2) * h, q[3] + z + n(.8, 3) * h); cam.up.set(0, 1, 0); cam.lookAt(q[4], q[5] + y + .12 * acerca, q[6] + z); const f = (q[7] + 5 * acerca) * (innerWidth < innerHeight ? 1.3 : 1); if (Math.abs(cam.fov - f) > .01) { cam.fov = f; cam.updateProjectionMatrix(); }
   }
   fin() {
-    if (this.cerrado) return; this.cerrado = this.fuera = true; const { t, J, m } = this; t.camara = null; delete J.al.cine; J.rob.fijo = null; m.ojos(null); m.colgados.forEach(q => { q.ax = q.az = q.vx = q.vz = 0; }); m.cierra(); t.cam.fov = this.fov0; t.cam.updateProjectionMatrix(); for (const e of this.dron) t.saca(e); for (const e of this.barren) e.y = 0; this.haz.soltar(); for (const l of [this.relleno, this.rojo]) l.removeFromParent(); this.marco.fin(); J.rob.manos('suelta'); J.rob.sentir('tranquilo'); J.rob.hacer('quieto', { fundido: .01 });
+    if (this.cerrado) return; this.cerrado = this.fuera = true; const { t, J, m } = this; t.camara = null; delete J.al.cine; J.rob.fijo = null; m.ojos(null); m.colgados.forEach(q => { q.ax = q.az = q.vx = q.vz = 0; }); m.cierra(); t.cam.fov = this.fov0; t.cam.updateProjectionMatrix(); for (const e of this.dron) t.saca(e); for (const e of this.barren) e.y = 0; this.haz.soltar(); this.mi?.olvida(); regresaFoco(this.relleno); regresaFoco(this.rojo); this.marco.fin(); J.rob.manos('suelta'); J.rob.sentir('tranquilo'); J.rob.hacer('quieto', { fundido: .01 });
     this.#silencio(.05); const g = this.son.mus?.g.gain; if (this.son.c) g?.setTargetAtTime(1, this.son.c.currentTime + 1.2, 1.2);
   }
 }

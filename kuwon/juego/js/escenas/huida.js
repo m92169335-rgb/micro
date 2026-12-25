@@ -24,7 +24,7 @@ class Haz {
     const m2 = new THREE.ShaderMaterial({ ...op, vertexShader: 'uniform vec3 B;uniform float R;varying vec2 u;void main(){u=position.xz;gl_Position=projectionMatrix*viewMatrix*vec4(B+position*R*1.15,1.);}', fragmentShader: 'uniform vec3 c;uniform float k;varying vec2 u;void main(){float r=length(u);gl_FragColor=vec4(c*k*(.30*smoothstep(.92,.70,r)+.22*smoothstep(.06,.0,abs(r-.84))),1.);}' });
     const pl = new THREE.PlaneGeometry(2, 2); pl.rotateX(-Math.PI / 2); this.o = [new THREE.Mesh(g, m), new THREE.Mesh(pl, m2)]; for (const o of this.o) { o.frustumCulled = false; o.renderOrder = 3; esc.add(o); } }
   pon(a, x, z, r, k) { this.u.A.value.copy(a); this.u.B.value.set(x, .035, z); this.u.R.value = r; this.u.k.value = k; for (const o of this.o) o.visible = k > .01; }
-  soltar() { for (const o of this.o) { o.removeFromParent(); o.geometry.dispose(); o.material.dispose(); } }
+  soltar() { for (const o of this.o) { o.removeFromParent(); o.geometry.dispose(); } }
 }
 const AZUL = new THREE.Color(.35, .62, 1), AMBAR = new THREE.Color(1.3, .62, .14), ROJO = new THREE.Color(1.5, .13, .07);
 
@@ -38,12 +38,12 @@ export default class Huida {
     const t = this.t, J = t.jug, m = t.mundo, d = t.datos; this.va = true;
     // los recuerdos ya son suyos; estorba el limpiador que patrulla el centro
     this.empujar = m.empujar; m.empujar = (x, z, dx, dz, f, r) => (r === 1.35 ? this.golpe(x, z) : 0) + this.empujar.call(m, x, z, dx, dz, f, r);
-    this.ojo = this.#medidor(); this.brillo = this.#brillo(); this.fase = d.huida || 0;
+    this.ojo = this.#medidor(); this.brillo = this.#brillo(); t.alista(); this.fase = d.huida || 0;
     if (this.fase === 0) { if (t.efe.mF.uniforms.negro.value > .3 || !J.rob.actual) { J.mudar(m, 0, -5, 0); t.fundir('negro', 0, 1.6); } else t.efe.mF.uniforms.negro.value = 0; this.#despertar(); }
     else { this.nom = d.identidad?.nombre || YO[0].nombre; this.#policia(); this.#seguro(this.fase === 2 ? 3 : 0); t.efe.mF.uniforms.negro.value = 1; t.fundir('negro', 0, 1.6); if (this.fase === 2) { m.abrir(); this.#alerta(); } J.libre = true; this.#meta(); this.vigila = true; }
   }
   /** Antes de esconderse, cree que ya es libre: sale caminando, baila y lo cachan. */
-  async caminata() { const { t } = this, U = t.efe.mF.uniforms; this.cine = new CineCaminata(t, Haz); t.objetivo(''); t.fundir('negro', 0, 1.6); await this.cine.lista; if (this.adios) return; t.apunta({ caminata: true }); this.cine.fin(); this.cine = null; if (t.soloCine) { t.soloCine(); return; } U.negro.value = 1; this.bailo = true; this.empieza(); }
+  async caminata() { const { t } = this, U = t.efe.mF.uniforms; this.cine = new CineCaminata(t, Haz); t.alista(); t.objetivo(''); t.fundir('negro', 0, 1.6); await this.cine.lista; if (this.adios) return; t.apunta({ caminata: true }); this.cine.fin(); this.cine = null; if (t.soloCine) { t.soloCine(); return; } U.negro.value = 1; this.bailo = true; this.empieza(); }
   saltar() { this.cine?.saltar(); }
   get meta_() { return this.fase === 2 ? [0, 27] : null; }
   #meta() { this.t.objetivo(this.fase === 2 ? 'Escapa por la puerta de luna' : 'Contesta el teléfono sin que te vean'); }

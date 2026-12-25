@@ -1,5 +1,6 @@
 // Lugares donde se entra: su luz, su gente y lo que se puede hacer adentro. El dinero de la ciudad son gotas.
-import { PointLight, Color } from 'three';
+import { Color } from 'three';
+import { prestaFoco, regresaFoco } from './focos.js';
 import { aire } from './cielo.js';
 const azar = l => l[Math.floor(Math.random() * l.length)], $ = s => document.querySelector(s);
 const RUMORES = {
@@ -12,15 +13,15 @@ const MUSEO = { vaca: 'La placa dice: «Paloma, la última». Tenía nombre. Alg
 const PINTURAS = [['Marfil', [1, 1, 1]], ['Jade', [.66, .95, .84]], ['Cobre', [1.0, .74, .56]], ['Noche', [.42, .46, .60]]];
 export class Locales {
   /** c: { jug, vida, son, ui, rob, leer, guardar, trama(), efe, hora(h?) } */
-  constructor(c) { Object.assign(this, c); this.l = []; this.pts = []; this.luz = new PointLight(0xffffff, 0, 17, 1.6); this.#pinta(); }
+  constructor(c) { Object.assign(this, c); this.l = []; this.pts = []; this.luz = null; this.#pinta(); }
   get gotas() { return this.leer().gotas ?? 40; }
   cobra(n) { if (this.gotas < n) { this.di('No me alcanzan las gotas. Puedo trabajar en un taller o vender chatarra.'); return false; } this.guardar({ gotas: this.gotas - n }); this.#bolsa(); return true; }
   gana(n) { this.guardar({ gotas: this.gotas + n }); this.ui.logro(`${n} gotas`); this.#bolsa(); }
   #bolsa() { const e = $('#bolsa'); if (e) { e.lastElementChild.textContent = this.gotas; e.classList.toggle('ver', !!this.en); } }
   #pinta() { const c = PINTURAS[this.leer().pintura || 0][1]; this.rob.raiz.traverse(o => { const m = o.isMesh && o.material; if (m?.isMeshStandardMaterial && m.map) m.color.setRGB(...c); }); }
-  soltar() { aire.uCasaT.value.set(-1, -1, 0, 0); this.casa = null; this.luz.removeFromParent(); this.l = []; this.pts = []; this.en = this.cerca = null; this.#bolsa(); }
+  soltar() { aire.uCasaT.value.set(-1, -1, 0, 0); this.casa = null; regresaFoco(this.luz); this.luz = null; this.l = []; this.pts = []; this.en = this.cerca = null; this.#bolsa(); }
   async entrar(id, zona, esc) {
-    this.soltar(); this.id = id; if (!zona) return; const L = zona.z.locales || []; if (!L.length) return; this.l = L; this.zona = zona; esc.add(this.luz); this.luz.intensity = 0;
+    this.soltar(); this.id = id; if (!zona) return; const L = zona.z.locales || []; if (!L.length) return; this.l = L; this.zona = zona; this.luz = prestaFoco(0xffffff, 17, 1.6);
     const turno = this.turno = (this.turno || 0) + 1; await this.vida.traer([...new Set(L.flatMap(l => l.gente.map(g => g.k)))]); if (turno !== this.turno) return;
     for (const l of L) { for (const g of l.gente) this.vida.actor(g.k, g.p[0], g.p[1] - (g.sentado ? 0 : 0), g.p[2], g.g, { rol: 'fijo', fijo: g.clips, r: .34, ...(g.sentado ? { sentado: 1 } : {}) }); for (const q of l.pts) this.pts.push({ ...q, l }); }
   }

@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { comun, iluminar } from './luz.js';
+import { Pieza, Piezas, cargarNiveles } from './piezas.js';
 
 const METAL = { muro: 0, viga: .5, laca: 0, porcelana: 0, ocre_ind: 0, bronce: 1, acero_v: 1, tubo: .7, goma_v: 0, concreto: 0, piedra: 0, piso: .2 };
 const BRILLA = { ambar: [1, .40, .09, 9], ambar_t: [1, .36, .06, 2.4], cielo: [1, .56, .24, 5], teal: [.03, .62, .70, .9], pantalla: [1, .52, .16, 1.6], led: [.1, 1, .45, 9] };
@@ -13,13 +14,13 @@ const TRI_COLOR = /* glsl */`vec3 pT=uLocal>.5?vLoc:vMundo, nT=normalize(vNW), w
 const TRI_NORMAL = /* glsl */`{ vec3 nW=nT; nW+=vec3(0.,gTx.g-.5,gTx.r-.5)*2.*wT.x+vec3(gTy.r-.5,0.,gTy.g-.5)*2.*wT.y+vec3(gTz.r-.5,gTz.g-.5,0.)*2.*wT.z; normal=normalize((viewMatrix*vec4(normalize(nW),0.)).xyz); }`;
 
 export class Mundo {
-  constructor(esc) { this.esc = esc; this.grupo = new THREE.Group(); esc.add(this.grupo); this.piso = []; this.colgados = []; this.hojas = []; this.abierta = 0; this.lejos = []; this.circ = []; this.cajas = []; }
+  constructor(esc) { this.esc = esc; this.grupo = new THREE.Group(); esc.add(this.grupo); this.piso = []; this.colgados = []; this.hojas = []; this.abierta = 0; this.lejos = []; this.circ = []; this.cajas = []; this.piezas = new Piezas(); this.geos = []; }
 
   async cargar(base, cuerpoRobot, avance) {
     const tl = new THREE.TextureLoader(), tex = {}; const una = async (n, srgb) => { const t = await tl.loadAsync(base + 'tex/' + n + '.webp'); t.wrapS = t.wrapT = THREE.MirroredRepeatWrapping; t.anisotropy = 4; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t; };
     const nombres = Object.keys(METAL); await Promise.all([...nombres.flatMap(n => [una(n + '_c', true).then(t => { tex[n + '_c'] = t; }), una(n + '_d').then(t => { tex[n + '_d'] = t; })]), una('charcos').then(t => { tex.charcos = t; })]); avance(.35);
     const [g, inst] = await Promise.all([new GLTFLoader().loadAsync(base + 'fabrica.glb'), fetch(base + 'fabrica.json').then(r => r.json())]); avance(.8);
-    this.mats = this.#materiales(tex, cuerpoRobot);
+    this.niveles = await cargarNiveles(base + 'fabrica_niveles.bin').catch(() => ({})); this.mats = this.#materiales(tex, cuerpoRobot);
     for (const o of [...g.scene.children]) { const n = o.name, L = inst[n]; if (!L) { console.warn('sin lugar', n); continue; } const prim = o.isMesh ? [o] : o.children.filter(c => c.isMesh); this.#pieza(n, prim, L); }
     this.#choques(inst); this.#amanecer();
   }
@@ -28,7 +29,7 @@ export class Mundo {
     const M = {}, vert = 'varying vec3 vLoc; varying vec3 vNW;\n', vertFin = 'vLoc=position; { vec3 q=objectNormal;\n#ifdef USE_INSTANCING\nq=mat3(instanceMatrix)*q;\n#endif\nvNW=normalize(mat3(modelMatrix)*q); }';
     for (const n of Object.keys(METAL)) for (const loc of [0, 1]) {
       const m = new THREE.MeshStandardMaterial({ metalness: METAL[n] }); m.name = n; m.defines = { ...m.defines, CON_OC: 1 }; const pisoM = n === 'piso', U = { tC: { value: tex[n + '_c'] }, tD: { value: tex[n + '_d'] }, uLocal: { value: loc } }; if (pisoM) Object.assign(U, reflejo, { tCh: { value: tex.charcos } });
-      iluminar(m, { clave: loc, uniforms: U, vert, vertFin, frag: TRI + (pisoM ? 'uniform sampler2D tCh,tRef;uniform mat4 mRef;uniform float uHay;float gCh;' : ''),
+      iluminar(m, { clave: pisoM ? 'piso' : 'tri', uniforms: U, vert, vertFin, frag: TRI + (pisoM ? 'uniform sampler2D tCh,tRef;uniform mat4 mRef;uniform float uHay;float gCh;' : ''),
         color: TRI_COLOR + (pisoM ? 'gCh=smoothstep(.35,.65,texture2D(tCh,vec2((vMundo.x+14.)/28.,(26.-vMundo.z)/44.)).r)*smoothstep(.9,.99,nT.y); diffuseColor.rgb=mix(diffuseColor.rgb*1.35,vec3(.010,.009,.008),gCh);' : ''),
         normal: pisoM ? TRI_NORMAL.replace('normal=normalize(', 'nW=mix(nW,nT,gCh*.985); normal=normalize(') : TRI_NORMAL,
         reflejo: pisoM ? `{ vec4 qR=mRef*vec4(vMundo.x,0.,vMundo.z,1.); vec2 uvR=qR.xy/qR.w; vec3 dN=nMundo-vec3(0.,1.,0.); float lod=mix(clamp(material.roughness*9.,2.2,6.),.0,gCh); vec3 rr=textureLod(tRef,uvR+dN.xz*vec2(.9,.6)*mix(.6,1.,gCh),lod).rgb; iblRadiance=mix(iblRadiance,rr,uHay*smoothstep(.8,.97,nMundo.y)); }` : '' });
@@ -49,15 +50,17 @@ export class Mundo {
 
   #pieza(n, prim, L) {
     const mover = n === 'dormido' || n === 'percha', local = n.startsWith('hoja'); const tr = L.map(a => { const m = new THREE.Matrix4().compose(new THREE.Vector3(a[0], a[1], a[2]), new THREE.Quaternion(a[3], a[4], a[5], a[6]), new THREE.Vector3(a[7], a[8], a[9])); return m; });
-    const zonas = new Map(); tr.forEach((m, i) => { const k = mover || L.length < 5 ? 0 : `${Math.sign(L[i][0])}|${Math.floor((L[i][2] + 18) / (n === 'nicho' || n === 'cabeza_suelta' ? 8 : 22))}`; if (!zonas.has(k)) zonas.set(k, []); zonas.get(k).push(m); });
+    // lo que se abre, brilla solo o hace sombra propia va completo; lo demas elige su version segun la distancia
+    const fijo = local || n.startsWith('puerta') || n.startsWith('manip') || n === 'aro_cuna', pieza = fijo ? null : new Pieza(n, tr, mover); let k = 0;
     for (const p of prim) {
       const nm = (p.material.name || '').split('.')[0], mat = this.mats[nm + (local ? '_l' : '')] || this.mats[nm]; if (!mat) { console.warn('material', nm, n); continue; }
       const g = p.geometry; if (g.attributes.color) { g.setAttribute('oc', g.attributes.color); g.deleteAttribute('color'); } else if (mat.defines?.CON_OC) { g.setAttribute('oc', new THREE.BufferAttribute(new Uint8Array(g.attributes.position.count * 4).fill(255), 4, true)); }
-      p.updateMatrix(); if (p.parent && p.parent.name === n) g.applyMatrix4(p.matrix);
-      for (const [k, ms] of zonas) { const im = new THREE.InstancedMesh(g, mat, ms.length); ms.forEach((m, i) => im.setMatrixAt(i, m)); im.name = n; im.computeBoundingSphere(); this.grupo.add(im);
-        if (mover) { im.frustumCulled = false; im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); (this[n] ||= []).push(im); this[n + '0'] = tr; }
-        if (local) this.hojas.push({ im, base: ms.map(m => m.clone()) }); if (nm === 'piso' || nm === 'agua_canal') this.piso.push(im); if (n === 'puerta_ojo') this.ojo = im; if (n === 'puerta_luz') this.luzP = im; if (n === 'nicho' || n === 'estante' || n === 'losa' || n === 'fosa' || nm === 'linea' || nm === 'blanco') this.lejos.push(im); if (n === 'aro_cuna' || n.startsWith('manip')) { im.castShadow = true; } }
+      p.updateMatrix(); if (p.parent && p.parent.name === n) g.applyMatrix4(p.matrix); const clave = `${n}#${k++}`; this.geos.push([clave, g]); let L_;
+      if (pieza) { const q = pieza.parte(g, mat, this.niveles[clave]); L_ = q.mallas; if (mover) (this[n] ||= []).push(q); }
+      else { const im = new THREE.InstancedMesh(g, mat, tr.length); tr.forEach((m, i) => im.setMatrixAt(i, m)); im.computeBoundingSphere(); L_ = [im]; if (local) this.hojas.push({ im, base: tr.map(m => m.clone()) }); if (n === 'puerta_ojo') this.ojo = im; if (n === 'puerta_luz') this.luzP = im; if (n === 'aro_cuna' || n.startsWith('manip')) im.castShadow = true; }
+      for (const im of L_) { im.name = n; this.grupo.add(im); if (nm === 'piso' || nm === 'agua_canal') this.piso.push(im); if (n === 'nicho' || n === 'estante' || n === 'losa' || n === 'fosa' || nm === 'linea' || nm === 'blanco') this.lejos.push(im); }
     }
+    if (pieza?.partes.length) { this.piezas.l.push(pieza.lista()); if (mover) { this[n + 'P'] = pieza; this[n + '0'] = tr; } }
     if (n === 'dormido') this.colgados = L.map(a => ({ x: a[0], z: a[2], ax: 0, az: 0, vx: 0, vz: 0, f: Math.random() * 6 }));
   }
 
@@ -127,8 +130,7 @@ export class Mundo {
   actualizar(dt, t) {
     comun.reloj.value = t; const Y = 7.02;
     if (this.dormido) { this.colgados.forEach((c, i) => { const k = 9.81 / 4.4; const vz = .0016 * Math.sin(t * .5 + c.f); c.vx += (-k * c.ax - c.vx * .22 + vz) * dt; c.vz += (-k * c.az - c.vz * .22) * dt; c.ax += c.vx * dt; c.az += c.vz * dt;
-        this.#r.makeRotationFromEuler(this.#e.set(-c.az, 0, c.ax)); this.#m.makeTranslation(c.x, Y, c.z).multiply(this.#r).multiply(this.#t.makeTranslation(-c.x, -Y, -c.z)); const q = this.#m; for (const im of this.dormido) im.setMatrixAt(i, this.#t.multiplyMatrices(q, this.dormido0[i])); const j = this.#percha(c); if (j >= 0) for (const im of this.percha) im.setMatrixAt(j, this.#t.multiplyMatrices(q, this.percha0[j])); });
-      for (const im of [...this.dormido, ...this.percha]) im.instanceMatrix.needsUpdate = true; }
+        this.#r.makeRotationFromEuler(this.#e.set(-c.az, 0, c.ax)); this.#m.makeTranslation(c.x, Y, c.z).multiply(this.#r).multiply(this.#t.makeTranslation(-c.x, -Y, -c.z)); const q = this.#m; this.dormidoP.pon(i, this.#t.multiplyMatrices(q, this.dormido0[i])); const j = this.#percha(c); if (j >= 0) this.perchaP.pon(j, this.#t.multiplyMatrices(q, this.percha0[j])); }); }
     if (this.abriendo && this.abierta < 1.2) { this.abierta += dt / 6.5; const s = x => { x = Math.min(1, Math.max(0, x)); return x * x * (3 - 2 * x); }, atras = s(this.abierta / .28) * .95, fuera = s((this.abierta - .24) / .72) * 4.9; comun.uPuerta.value = s((this.abierta - .15) / .8);
       for (const h of this.hojas) h.base.forEach((b, i) => { const v = new THREE.Vector3(0, 1, 0).applyAxisAngle(new THREE.Vector3(0, 0, 1), 0); const q = new THREE.Quaternion().setFromRotationMatrix(b); if (!h.c) { h.im.geometry.computeBoundingBox(); h.c = h.im.geometry.boundingBox.getCenter(new THREE.Vector3()); h.c.z = 0; h.c.normalize(); } v.copy(h.c).applyQuaternion(q); h.im.setMatrixAt(i, this.#m.makeTranslation(v.x * fuera, v.y * fuera, atras).multiply(b)); h.im.instanceMatrix.needsUpdate = true; h.im.frustumCulled = false; });
       if (this.ojo) for (const o of this.grupo.children) if (o.name === 'puerta_ojo') { o.position.z = atras; o.scale.setScalar(1); o.position.y = -s((this.abierta - .3) / .6) * 7.5; } }

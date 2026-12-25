@@ -68,3 +68,10 @@ Los archivos `*_comun.js` guardan las cuentas que comparten los de su tema.
    antes y la de después con `herramientas/huellas_iguales.py`: deben salir iguales.
 3. Corre las pruebas antes de actualizar el juego.
 4. No se guardan aquí videos, fotos personales ni canciones comerciales.
+
+## Fluidez: tres reglas
+1. **Nunca agregues ni quites luces a media escena.** Pide una con `prestaFoco` (`focos.js`); si no, la tarjeta rehace todos los materiales y el juego se congela.
+2. **La musica y el ambiente se graban al cargar** (`cintas.js`). No fabriques notas en cada cuadro.
+3. **Antes de entregar:** `node pruebas/tirones.js huida 62` debe decir que no nacen materiales mientras se juega.
+
+Las versiones ligeras de la fabrica se rehacen con `herramientas/aligera.cjs`. Las canciones de Miguel viven en `juego/canciones/`, solo en su copia privada: nunca en GitHub.

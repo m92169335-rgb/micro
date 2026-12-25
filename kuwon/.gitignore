@@ -1,3 +1,5 @@
 __pycache__/
 # la raiz ignora pruebas/ de otros juegos; estas si se guardan
 !pruebas/
+# canciones de Miguel: solo para su copia privada, nunca en GitHub
+juego/canciones/

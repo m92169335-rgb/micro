@@ -39,7 +39,7 @@ export function iluminar(m, extra = {}) {
       { float ss=sombraSol(vMundo, nMundo); if(ss>0.){ IncidentLight sl; sl.color=cSol*ss; sl.direction=normalize((viewMatrix*vec4(-dSol,0.)).xyz); sl.visible=true; RE_Direct(sl, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight); } }`)
       .replace('#include <lights_fragment_maps>', MAPAS.replace('REFLEJO', extra.reflejo || ''));
     for (const [k, c] of [['rug', 'roughnessmap'], ['met', 'metalnessmap']]) if (extra[k]) s.fragmentShader = s.fragmentShader.replace(`#include <${c}_fragment>`, extra[k]); if (extra.glsl) s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', '#include <opaque_fragment>\ngl_FragColor.rgb=clamp(gl_FragColor.rgb,vec3(0.),vec3(48.)); if(!(gl_FragColor.r+gl_FragColor.g+gl_FragColor.b<=150.)) gl_FragColor.rgb=vec3(.02);'); if (extra.brillo) s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', extra.brillo); };
-  m.customProgramCacheKey = () => 'kw' + (extra.clave || '') + m.name + m.type; return m;
+  m.customProgramCacheKey = () => 'kw' + (extra.clave || m.name) + m.type; return m;
 }
 
 export async function cargarLuz(r, base) {

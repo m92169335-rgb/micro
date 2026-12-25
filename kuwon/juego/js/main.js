@@ -17,6 +17,8 @@ import { Partida } from './partida.js';
 import { Mando } from './mando.js';
 import { Ritmo, tarjeta } from './ritmo.js';
 import { MiMusica, panel } from './mimusica.js';
+import { ponFocos } from './focos.js';
+import { versiones } from './piezas.js';
 import { Entrada } from './entrada.js';
 import { Peligro } from './peligro.js';
 import { Nidos } from './nidos.js';
@@ -101,7 +103,7 @@ function vestir(escena) {
       crudos.set(m, m.onBeforeCompile);
     }
     m.onBeforeCompile = crudos.get(m);
-    iluminar(m, escena ? { clave: 'robE', glsl: GLSL_EXT, base: aire } : { clave: 'rob' });
+    iluminar(m, escena ? { clave: 'robE' + m.name, glsl: GLSL_EXT, base: aire } : { clave: 'rob' + m.name });
     m.needsUpdate = true;
     o.receiveShadow = true;
   });
@@ -252,6 +254,7 @@ async function armar() {
   });
   vehic = new Vehiculos({ jug, vida, son, ui, trama: () => trama });
   trama = new Trama({
+    alista,
     peligro,
     bolsa,
     jug,
@@ -372,7 +375,10 @@ async function mudar(id) {
     cam.near = 0.15;
     cam.far = zona.z.verFin || 9000;
   }
+  ponFocos(esc);
+  esc.matrixWorldAutoUpdate = false; // las posiciones se calculan una vez por cuadro, no una por cada pasada
   efe.zona = zona;
+  efe.nave = ext ? null : mundo.piezas;
   ritmo.reinicia();
   efe.din = 1;
   esc.add(rob.raiz, jug.linterna, jug.linterna.target);
@@ -384,6 +390,12 @@ async function mudar(id) {
     jug.mudar(mundo, 0, -5, 0);
     if (n.nuevo) {
       n.nuevo = false;
+      esc.updateMatrixWorld();
+      mundo.piezas.completas();
+      if (mundo.niveles.robot) {
+        cuerpos = versiones(rob.cuerpo.geometry, mundo.niveles.robot);
+        efe.ligero = robotLigero;
+      }
       sombra.hornear(esc, [rob.raiz, ...esconder.filter(o => o.isPoints)]);
     }
     his = n.his ||= new Historia({ esc, jug, mundo, son, efe, ui });
@@ -422,6 +434,9 @@ async function mudar(id) {
   vida.densidad = { baja: 0.5, media: 0.85, alta: 1.15 }[efe.q];
   vida.cercaHi = { baja: 7, media: 13, alta: 20 }[efe.q];
   await vida.entrar(id, esc, mundo, jug, ext);
+  if (!ext) {
+    await vida.traer(['rastreador', 'oficial']); // los de la huida, listos desde el principio
+  }
   await vehic.entrar(id, mundo, ext);
   await locales.entrar(id, zona, esc);
   await encargos.entrar(id, zona, esc);
@@ -460,13 +475,14 @@ async function calienta() {
     o.children.forEach(mira);
   };
   try {
+    esc.updateMatrixWorld();
     cam.updateMatrixWorld();
     render.setRenderTarget(miniatura);
     const listo = render.extensions.has('KHR_parallel_shader_compile')
       ? render.compileAsync(esc, cam)
       : render.compile(esc, cam);
     render.setRenderTarget(null);
-    await Promise.race([listo, new Promise(f => setTimeout(f, 9000))]);
+    await Promise.race([listo, new Promise(f => setTimeout(f, 180000))]);
     mira(esc);
     render.setRenderTarget(miniatura);
     render.render(esc, cam);
@@ -480,6 +496,18 @@ async function calienta() {
     render.setRenderTarget(null);
     miniatura.dispose();
   }
+}
+/** Prepara lo que la escena acaba de poner, sin detenerla si el navegador lo permite. */
+function alista() {
+  const antes = render.getRenderTarget();
+  esc.updateMatrixWorld();
+  render.setRenderTarget(efe.A); // el material se prepara para donde se va a pintar
+  if (render.extensions.has('KHR_parallel_shader_compile')) {
+    render.compileAsync(esc, cam).catch(() => {});
+  } else {
+    render.compile(esc, cam);
+  }
+  render.setRenderTarget(antes);
 }
 let viajando = false;
 let yendo = null;
@@ -523,6 +551,11 @@ async function capitulo(id) {
         his.fase = 'cedida';
       }
       await trama.entrar(id);
+      if (mismo || cap.zona === 'fabrica') {
+        alista();
+      } else {
+        await calienta();
+      }
     }
   } catch (e) {
     console.error(e);
@@ -790,20 +823,33 @@ function paso(dt) {
   });
   dibuja(dt);
 }
+/** En sombras y reflejos el robot usa una version con menos triangulos: el contorno es el mismo. */
+let cuerpos = null;
+function robotLigero(k) {
+  if (cuerpos) {
+    rob.cuerpo.geometry = cuerpos[Math.min(k, cuerpos.length - 1)];
+  }
+}
 /** Pinta el cuadro como esta el mundo ahora (la pausa lo usa con el tiempo quieto). */
 function dibuja(dt) {
   if (!ext) {
+    esc.updateMatrixWorld();
+    robotLigero(1);
     sombra.seguir(
       esc,
       rob.raiz,
       [mundo.grupo, vida.g, ...esconder.filter(o => o.isPoints), inter.hilo.m].filter(Boolean),
     );
+    robotLigero(0);
+    // la sombra del foco del techo solo cambia cuando alguien pasa por ahi
+    nave.foco.shadow.needsUpdate = nave.cuenta++ < 4 || Math.hypot(jug.pos.x, jug.pos.z + 5) < 4;
     efe.dibujar(dt, [...esconder, inter.hilo.m]);
     return;
   }
   const cielo = zona.cielo;
   cielo.actualizar(dt);
   cielo.entorno(jug.pos);
+  esc.updateMatrixWorld();
   cam.updateMatrixWorld();
   cam.getWorldDirection(dirC);
   const nada = [
@@ -817,7 +863,9 @@ function dibuja(dt) {
     ...zona.sueltos,
   ].filter(Boolean);
   cielo.vivo = vida.grandes || !!trama?.escena || !!vehic?.act;
+  robotLigero(1);
   cielo.sombras(jug.pos, dirC, nada);
+  robotLigero(0);
   efe.mF.uniforms.toneMappingExposure.value = cielo.exp * 1.18;
   efe.bloom.threshold = 5 / cielo.exp;
   if (!vida.hablando && !trama?.escena) {

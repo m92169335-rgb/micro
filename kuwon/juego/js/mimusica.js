@@ -17,31 +17,38 @@ export function pulsos(b) {
   const C = new Float32Array(n), B = new Int32Array(n).fill(-1); for (let i = 0; i < n; i++) { let v = 0, j = -1; for (let k = Math.max(0, Math.floor(i - 1.5 * P)); k < i - .65 * P; k++) { const w = Math.log((i - k) / P), s = C[k] - 220 * w * w; if (s > v) { v = s; j = k; } } C[i] = o[i] + v; B[i] = j; }
   let i = n - 1, t = -1e9; for (let k = Math.max(0, Math.floor(n * .9 - 3 * P)); k < n * .9; k++) if (C[k] > t) { t = C[k]; i = k; } const L = []; while (i >= 0) { L.unshift((i + .5) * H / r); i = B[i]; } const p = P * H / r; while (L[0] > p * .9) L.unshift(L[0] - p); return L;
 }
+/** Las canciones que ya vienen en la copia privada de Miguel. Si la carpeta no existe, suena la musica de KUWON. */
+const FIJAS = fetch('canciones/lista.json').then(r => r.ok ? r.json() : {}).catch(() => ({}));
 export class MiMusica {
-  constructor(son, clave = 'uno') { this.clave = clave; this.son = son; this.nombre = ''; this.boom = 0; this.listo = this.#lee(); }
+  constructor(son, clave = 'uno') { this.clave = clave; this.fija = FIJAS.then(f => { this.de = f[clave]; return this.de; }); this.son = son; this.nombre = ''; this.boom = 0; this.listo = this.#lee(); }
   async #lee() { try { const q = await pide('readonly', s => s.get(this.clave)); if (q) { this.archivo = q.archivo; this.nombre = q.nombre; this.boom = q.boom; this.golpes = q.golpes; } } catch { /* navegador sin almacen: la cancion dura mientras la pagina siga abierta */ } }
   async #guarda() { try { await pide('readwrite', s => s.put({ archivo: this.archivo, nombre: this.nombre, boom: this.boom, golpes: this.golpes }, this.clave)); return true; } catch { return false; } }
-  get hay() { return !!this.archivo; }
+  get hay() { return !!(this.archivo || this.de); }
   async elige(f) { this.son.iniciar(); const ab = await f.arrayBuffer(); let b; try { b = await this.son.c.decodeAudioData(ab.slice(0)); } catch { throw new Error(/\.m4p$/i.test(f.name) ? 'Esa canción está protegida por Apple Music. Necesita ser una comprada.' : 'Este navegador no pudo leer ese archivo. Prueba con MP3 o M4A.'); } this.fin(); this.archivo = new Blob([ab], { type: f.type }); this.nombre = f.name.replace(/\.[^.]+$/, ''); this.buf = b; if (this.clave === 'uno') this.boom = explosion(b); else this.golpes = pulsos(b); return this.#guarda(); }
+  /** Si la elegiste tu, manda la tuya. */
+  get propia() { return !!this.archivo; }
+  get titulo() { return this.archivo ? this.nombre : this.de?.nombre || ''; }
   ajusta(s) { this.boom = Math.max(0, Math.min(this.buf ? this.buf.duration - 5 : 1e4, s)); this.#guarda(); }
   async quita() { this.fin(); this.archivo = this.buf = null; this.nombre = ''; try { await pide('readwrite', s => s.delete(this.clave)); } catch { /* nada guardado */ } }
-  async prepara() { if (!this.archivo || !this.son.c) return false; if (!this.buf) try { this.buf = await this.son.c.decodeAudioData(await this.archivo.arrayBuffer()); } catch { return false; } return true; }
+  async prepara() { await this.fija; await this.listo; if (!this.hay || !this.son.c) return false; if (!this.archivo) { if (this.usa !== this.de) try { this.buf = await this.son.c.decodeAudioData(await (await fetch(this.de.archivo)).arrayBuffer()); this.boom = this.de.boom; this.golpes = this.de.golpes; this.usa = this.de; } catch (e) { console.warn('cancion', e); return false; } return true; } if (this.usa) { this.usa = null; this.buf = null; } if (!this.buf) try { this.buf = await this.son.c.decodeAudioData(await this.archivo.arrayBuffer()); } catch { return false; } return true; }
   /** Suena desde el segundo s (si es negativo, espera). */
   toca(s, vol = 1, entra = .05) { this.fin(.1); this.nv = null; const c = this.son.c, t = c.currentTime, q = this.src = c.createBufferSource(), g = this.g = c.createGain(); q.buffer = this.buf; g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + Math.max(0, -s) + entra); q.connect(g); g.connect(this.son.bM); q.start(t + Math.max(0, -s), Math.max(0, s)); this.t0 = t - s; }
   /** Volumen al que va llegando, para que lo fuerte se sienta fuerte. */
   nivel(v, s) { if (this.src && this.nv !== v) { this.nv = v; this.g.gain.cancelScheduledValues(0); this.g.gain.setTargetAtTime(v, this.son.c.currentTime, s); } }
   get seg() { return this.src ? this.son.c.currentTime - this.t0 : 0; }
+  /** Libera la memoria de una cancion que ya no se necesita. */
+  olvida() { if (!this.src) { this.buf = null; this.usa = null; } }
   fin(s = .08) { if (!this.src) return; const q = this.src, t = this.son.c.currentTime; this.src = null; this.g.gain.cancelScheduledValues(t); this.g.gain.setTargetAtTime(0, t, s); q.stop(t + s * 6); }
   /** El radio: suena mientras manejas. */
-  async radio(v) { if (v === !!this.rad) return; this.rad = v; const m = this.son.mus?.g.gain, t = this.son.c?.currentTime; if (v) { if (!await this.prepara() || !this.rad) return; m?.setTargetAtTime(0, t, .3); this.toca(this.quedo || 0, .7, .8); this.src.onended = () => { this.quedo = 0; }; } else if (this.src) { this.quedo = this.seg % this.buf.duration; this.fin(.3); m?.setTargetAtTime(1, t + .5, .6); } }
+  async radio(v) { if (v === !!this.rad) return; this.rad = v; const m = this.son.mus?.g.gain, t = this.son.c?.currentTime; if (!this.archivo && this.de?.radio) { if (!this.son.c) return; if (!this.cinta) { const a = this.cinta = new Audio(this.de.radio), g = this.gR = this.son.c.createGain(); a.loop = true; g.gain.value = 0; this.son.c.createMediaElementSource(a).connect(g); g.connect(this.son.bM); } this.gR.gain.setTargetAtTime(v ? .7 : 0, t, .3); m?.setTargetAtTime(v ? 0 : 1, v ? t : t + .5, .5); if (v) this.cinta.play().catch(() => {}); else setTimeout(() => { if (!this.rad) this.cinta.pause(); }, 1500); return; } if (v) { if (!await this.prepara() || !this.rad) return; m?.setTargetAtTime(0, t, .3); this.toca(this.quedo || 0, .7, .8); this.src.onended = () => { this.quedo = 0; }; } else if (this.src) { this.quedo = this.seg % this.buf.duration; this.fin(.3); m?.setTargetAtTime(1, t + .5, .6); } }
 }
 const mmss = s => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
 /** Botones de la pausa. */
 export function panel(mi, $0, x = '', donde = 'la cinemática del escape y cuando manejas') {
   const $ = q => $0(q + x), nada = {}, f = $('#miArchivo'), p = $('#miTexto'), a = $('#miAjuste'), r = $('#miSeg') || nada; let corre = 0;
-  const pinta = m => { p.textContent = m || (mi.hay ? `«${mi.nombre}» suena en ${donde}. Se queda en tu computadora.` : 'Pon una canción tuya en el juego. El archivo no se sube: se queda en tu computadora.'); a.hidden = !mi.hay; $('#miTexto2').textContent = m || (mi.hay ? `Con «${mi.nombre}»` : 'Con la música de KUWON'); $('#miElige2').textContent = mi.hay ? 'Cambiar canción' : 'Usar mi canción'; $('#miElige').textContent = (mi.hay ? 'Cambiar canción de ' : 'Mi canción para ') + (x ? '«La caminata»' : '«El escape»'); if (mi.hay && r !== nada) { r.max = Math.floor(mi.buf?.duration || Math.max(420, mi.boom + 60)); r.value = mi.boom; $('#miVe').textContent = mmss(mi.boom); } };
+  const pinta = m => { p.textContent = m || (mi.hay ? `«${mi.titulo}» suena en ${donde}.` : 'Pon una canción tuya en el juego. El archivo no se sube: se queda en tu computadora.'); a.hidden = !mi.propia; $('#miTexto2').textContent = m || (mi.hay ? `Con «${mi.titulo}»` : 'Con la música de KUWON'); $('#miElige2').textContent = mi.hay ? 'Cambiar canción' : 'Usar mi canción'; $('#miElige').textContent = (mi.hay ? 'Cambiar canción de ' : 'Mi canción para ') + (x ? '«La caminata»' : '«El escape»'); if (mi.propia && r !== nada) { r.max = Math.floor(mi.buf?.duration || Math.max(420, mi.boom + 60)); r.value = mi.boom; $('#miVe').textContent = mmss(mi.boom); } };
   $('#miElige').onclick = $('#miElige2').onclick = () => f.click(); f.onchange = async () => { const q = f.files[0]; f.value = ''; if (!q) return; pinta('Escuchando tu canción…'); try { const g = await mi.elige(q); pinta(g ? '' : `«${mi.nombre}» está lista, pero este navegador no la va a recordar: elígela otra vez cuando vuelvas.`); } catch (e) { pinta(e.message); } };
   r.oninput = () => { mi.ajusta(+r.value); $('#miVe').textContent = mmss(mi.boom); };
   $('#miOye').onclick = async () => { const c = mi.son.c; if (!c || !await mi.prepara()) return; await c.resume(); mi.son.mus?.g.gain.setTargetAtTime(0, c.currentTime, .05); mi.toca(x ? 0 : mi.boom - 4); clearTimeout(corre); corre = setTimeout(() => { mi.fin(.2); mi.son.mus?.g.gain.setTargetAtTime(1, c.currentTime + .5, .4); setTimeout(() => { if (document.body.classList.contains('pausa')) c.suspend(); }, 900); }, 9000); };
-  $('#miQuita').onclick = async () => { await mi.quita(); pinta(); }; mi.listo.then(() => pinta()); return pinta;
+  $('#miQuita').onclick = async () => { await mi.quita(); pinta(); }; Promise.all([mi.listo, mi.fija]).then(() => pinta()); return pinta;
 }
