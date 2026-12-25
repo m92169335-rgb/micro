@@ -81,3 +81,8 @@ Las versiones ligeras de la fabrica se rehacen con `herramientas/aligera.cjs`. L
 
 ## El corto (12 minutos, mudo)
 `js/corto/actos.js` dice qué se ve y en qué orden (tomas y letreros), `escenario.js` sabe filmar una toma y `funcion.js` pasa los actos y la música (`canciones/corto_*.mp3`, solo en la copia privada). Pruebas: `pruebas/corto.js` (lo pasa entero o con `salta`) y `corto_fotos.js acto`.
+
+## Misiones y guía
+- `js/misiones.js`: el panel de arriba a la izquierda y la lista de la pausa. Si un capítulo cambia sus objetivos, actualiza `PASOS`.
+- `js/rumbo.js` busca el camino a pie rodeando paredes (un poquito por cuadro), `js/hilo.js` lo dibuja con agua y `js/faro.js` pone la luz azul en el punto exacto.
+- `pruebas/auditoria.sh carpeta` juega toda la historia y avisa si en algún momento no hay destino, no hay texto o la ruta no llega.

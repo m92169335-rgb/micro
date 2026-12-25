@@ -26,18 +26,7 @@ export const creaPantalla = alTerminar => {
       }
     },
     objetivo: t => {
-      const nodo = $('#meta');
-      if (nodo.textContent !== t) {
-        nodo.textContent = t;
-        ui.muestraMeta();
-      }
-    },
-    /** La meta sale un momento y se va; la tecla del agua la trae de vuelta. */
-    muestraMeta() {
-      const nodo = $('#meta');
-      nodo.classList.toggle('ver', !!nodo.textContent);
-      clearTimeout(this.tm);
-      this.tm = setTimeout(() => nodo.classList.remove('ver'), 9000);
+      ui.misiones?.pon(t);
     },
     controles: () => {
       $('#teclas').classList.add('ver');

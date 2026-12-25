@@ -15,6 +15,8 @@ export default class {
     this.motor = t.son.motor(41, 'sawtooth', 240); this.motor.nivel(.11); u.negro.value = 0; u.blanco.value = 1; this.guion();
   }
   hasta(f, max = 1e9) { return new Promise(fin => { this.esp = { f, max, fin }; }); }
+  /** Mientras camina, la meta es el fondo de su celda. */
+  get meta_() { return this.f === 'camina' || this.f === 'anillo' ? mundo(0, 2.4) : null; }
   async guion() {
     const { t } = this, J = t.jug, son = t.son; t.fundir('blanco', 0, 3.4); const di = (s, x, d) => t.en(s, () => this.f === 'baja' && t.decir(x, d)); di(3.5, 'No hay cielo.', 2.4); di(8, 'Cuatrocientas ochenta celdas. Las conté dos veces.', 4); di(15, 'Nadie grita. Eso es lo peor.', 3.4);
     await this.hasta(() => this.r >= 25); this.f = 'camina'; this.r = 0; J.sacude = .06; son.tono(0, .9, 62, .35, 'sine', 1.2, .003, 36); son.ruido(0, .3, 600, 1, .16, 'bandpass', 1.4); this.motor.tono(30); this.motor.nivel(.05); this.v.c.z0 = -6.6; t.calla(); t.decir('Unidad cero siete, dos mil veinticuatro. Nivel dos. Camine.', 4, 'El Ojo'); son.habla('robot'); t.objetivo('Camina a tu celda');

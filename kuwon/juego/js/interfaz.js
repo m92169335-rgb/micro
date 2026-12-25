@@ -1,6 +1,7 @@
 // La interfaz de KUWON: casi todo vive en Claude. El agua es su tanque; el dano, grietas; el camino, un hilo de gotas.
 import { Vector3 } from 'three';
 import { Hilo } from './hilo.js';
+import { Faro } from './faro.js';
 const $ = s => document.querySelector(s), V = new Vector3();
 /** Lo que Claude recuerda de cada capitulo: foto y frase. */
 const RECUERDO = { fabrica: ['fabrica', 'Desperté aquí'], granja: ['kirguistan', 'La granja con Kiwi'], prision: ['prision', 'El pozo'], humano: ['prision', 'Una voz tras el muro'], nieve: ['nieve', 'Su primer cielo'], canones: ['canones', 'Los que cruzamos'], raices: ['raices', 'Los que cuidan el agua'], superficie: ['superficie', 'La ciudad que no duerme'], celestial: ['celestial', 'Donde sobra el agua'], africa: ['africa', 'Tres pueblos libres'], archipielago: ['archipielago', 'La gente de antes'], oceano: ['oceano', 'La última puerta'] };
@@ -12,21 +13,29 @@ function fractura(x, y, a, L, R, o, r = 1) {
   return o; }
 export class Interfaz {
   /** c: { jug, trama(), vida, cerca() -> cosa que se puede tocar } */
-  constructor(c) { Object.assign(this, c); this.hilo = new Hilo(); this.p = {}; this.x = this.y = 0; this.#orilla(); }
+  constructor(c) { Object.assign(this, c); this.hilo = new Hilo(); this.faro = new Faro(); this.p = {}; this.x = this.y = 0; this.#orilla(); }
   #orilla() {
     const R = azar(77), G = [[], [], []]; for (const [x, y, n] of [[0, 90, 0], [1600, 700, 0], [1600, 60, 1], [0, 620, 1], [420, 900, 1], [1180, 0, 1], [0, 330, 2], [1600, 380, 2], [380, 0, 2], [1230, 900, 2], [0, 880, 2], [1600, 890, 2]]) fractura(x, y, Math.atan2(450 - y, 800 - x) + (R() - .5) * .5, 150 + R() * 190, R, G[n]);
     const d = l => l.map(([a, b, c, e, r]) => `M${a.toFixed(0)} ${b.toFixed(0)}L${c.toFixed(0)} ${e.toFixed(0)}`).join(''), partes = l => [[1, .62, 2.6], [.62, .34, 1.7], [.34, 0, 1]].map(([a, b, w]) => `<path stroke-width="${w}" d="${d(l.filter(q => q[4] <= a && q[4] > b))}"/>`).join('');
     $('#orilla').innerHTML = `<i></i><svg viewBox="0 0 1600 900" preserveAspectRatio="none">${G.map(l => `<g><g class="s" transform="translate(1.5 2)">${partes(l)}</g><g>${partes(l)}</g></g>`).join('')}</svg>`; this.gr = [...$('#orilla').querySelectorAll('svg>g')]; this.vin = $('#orilla i');
   }
   #pon(k, e, prop, v) { if (this.p[k] !== v) { this.p[k] = v; e.style[prop] = v; } }
-  actualizar(dt, { cam, mundo, esc, exp, destino, encima }) {
+  actualizar(dt, { cam, mundo, esc, exp, destino, suelo, encargo, encima }) {
     const J = this.jug, t = this.trama(), sed = J.agua < .15, mal = J.vida < .35, d = Math.max(0, 1 - J.vida);
     // dano: tres tandas de grietas. sed o cuerpo roto: el tanque late en rojo
     this.gr.forEach((g, i) => this.#pon('g' + i, g, 'opacity', Math.min(1, Math.max(0, (d - [.12, .38, .62][i]) * 5)).toFixed(2))); const rojo = Math.min(1, Math.max(mal ? .55 + (.35 - J.vida) : d * .35, sed ? .42 : 0, J.calor > .6 ? (J.calor - .6) * 1.6 : 0)); this.#pon('v', this.vin, 'opacity', rojo.toFixed(2)); J.rob.alarma = sed || mal ? 1 : 0;
     // el tanquecito solo sale si no ves la espalda de Claude y te hace falta saberlo
     if (Math.abs(J.agua - (this.a0 ?? J.agua)) > .035) { this.a0 = J.agua; this.ta = 3.5; } this.a0 ??= J.agua; this.ta = Math.max(0, (this.ta || 0) - dt); cam.getWorldDirection(V); const espalda = V.x * Math.sin(J.giro) + V.z * Math.cos(J.giro) > .35 && !J.vehiculo && !J.apunta && !encima, tq = $('#agua'), ver = !espalda && J.libre && (this.ta > 0 || J.agua < .3); if (ver !== this.tv) { this.tv = ver; tq.classList.toggle('ver', ver); } this.#pon('a', tq.lastElementChild, 'transform', `scaleY(${J.agua.toFixed(2)})`); if (sed !== this.ts) { this.ts = sed; tq.classList.toggle('poca', sed); }
-    this.hilo.actualizar(dt, J.vehiculo ? null : destino, J, mundo, esc, exp, J.libre && !J.accion && !t?.dicho && !t?.menu && !this.vida.hablando && J.estado === 'suelo'); const m = !!destino && (this.hilo.vivo || !!J.vehiculo); if (m !== this.mk) { this.mk = m; $('#guia').classList.toggle('marca', m); }
+    this.hilo.actualizar(dt, J.vehiculo || destino?.length > 2 || t?.cap === 'camion' ? null : destino, J, mundo, esc, exp, J.libre && !J.accion && !t?.dicho && !t?.menu && !this.vida.hablando && J.estado === 'suelo'); const m = !!destino && !encargo; if (m !== this.mk) { this.mk = m; $('#guia').classList.toggle('marca', m); }
+    this.#faro(dt, destino, suelo, cam, mundo, esc, exp);
     this.#placa(cam, dt);
+  }
+  /** La luz va en el piso exacto de la meta. En una pelea no sale: ahi manda el enemigo. */
+  #faro(dt, d, suelo, cam, mundo, esc, exp) {
+    const J = this.jug, f = this.faro, r = this.hilo.rumbo; if (f.g.parent !== esc) esc.add(f.g); const k = d ? d[0].toFixed(1) + ',' + d[1].toFixed(1) + r.llego : null;
+    if (k && k !== this.fk) { const h = mundo.altura(d[0], d[1], r.llego && r.via ? r.via.at(-1)[1] + 1.4 : Math.max(suelo ?? 0, J.pos.y) + 1.4); this.fy = Number.isFinite(h) ? h : J.pos.y; } this.fk = k;
+    if (this.trama()?.cap === 'camion') this.fy = J.pos.y;
+    f.actualizar(dt, d && d.length < 3 ? d : null, this.fy ?? 0, cam, exp, !!J.vehiculo);
   }
   /** La placa de «E» flota junto a lo que vas a tocar. */
   #placa(cam, dt) {

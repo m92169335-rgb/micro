@@ -1,0 +1,4 @@
+# pasa la historia completa con audita.js enchufado y junta lo que diga. uso: bash auditoria.sh carpeta [filtro]
+cd "$(dirname "$0")"; mkdir -p $1; O=$1; F=${2:-.}
+printf '%s\n' "fabrica.js" "persecucion.js juega" "persecucion.js fin" "granja.js todo" "captura.js captura logica pelea" "captura.js prision logica" "viaje_humano.js humano 0 70000" "viaje_humano.js escape 0 70000" "viaje_humano.js nieve 0 70000" "viaje_final.js canones 0 70000" "viaje_final.js raices 0 70000" "viaje_final.js superficie 0 70000" "viaje_final.js celestial 0 70000" "viaje_final.js africa 0 70000" "viaje_final.js archipielago 0 70000" "viaje_final.js oceano 0 75000" | grep -E "$F" | xargs -P3 -I{} sh -c 'NODE_OPTIONS="--require ./audita.js" timeout 115 node {} > "'$O'/$(echo {} | tr " ./" "___").txt" 2>&1; echo "$? {}" >> '$O'/lista'
+echo LISTO >> $O/lista

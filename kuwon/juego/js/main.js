@@ -24,6 +24,7 @@ import { Peligro } from './peligro.js';
 import { Nidos } from './nidos.js';
 import { Recuerdos } from './recuerdos.js';
 import { Guia } from './guia.js';
+import { Misiones } from './misiones.js';
 import { Encargos } from './encargos.js';
 import { Locales } from './locales.js';
 import { Vehiculos } from './vehiculos.js';
@@ -292,6 +293,7 @@ async function armar() {
     miAlba,
     locales: () => locales,
   });
+  ui.misiones = new Misiones({ trama: () => trama, peligro, encargo: () => encargos?.act });
   inter = new Interfaz({ jug, vida, trama: () => trama, cerca: loCerca });
   vida.tapa = () =>
     !!vehic?.act ||
@@ -460,6 +462,8 @@ async function mudar(id) {
   if (inter) {
     esc.add(inter.hilo.m);
     inter.hilo.m.visible = true;
+    esc.add(inter.faro.g);
+    inter.faro.g.visible = true;
   }
   await calienta();
   if (zona) {
@@ -822,12 +826,15 @@ function paso(dt) {
   if (his?.fase === 'espera') {
     portada();
   }
+  ui.misiones.actualizar(jug, meta);
   inter.actualizar(dt, {
     cam,
     mundo,
     esc,
     exp: ext ? zona.cielo.exp : 0.8,
     destino: meta,
+    suelo: guia.y,
+    encargo: !!encargos?.act,
     encima: !!trama?.camara || !!trama?.pl,
   });
   dibuja(dt);
@@ -847,12 +854,12 @@ function dibuja(dt) {
     sombra.seguir(
       esc,
       rob.raiz,
-      [mundo.grupo, vida.g, ...esconder.filter(o => o.isPoints), inter.hilo.m].filter(Boolean),
+      [mundo.grupo, vida.g, ...esconder.filter(o => o.isPoints), inter.hilo.m, inter.faro.g].filter(Boolean),
     );
     robotLigero(0);
     // la sombra del foco del techo solo cambia cuando alguien pasa por ahi
     nave.foco.shadow.needsUpdate = nave.cuenta++ < 4 || Math.hypot(jug.pos.x, jug.pos.z + 5) < 4;
-    efe.dibujar(dt, [...esconder, inter.hilo.m]);
+    efe.dibujar(dt, [...esconder, inter.hilo.m, inter.faro.g]);
     return;
   }
   const cielo = zona.cielo;
@@ -869,6 +876,7 @@ function dibuja(dt) {
     zona.telon,
     vida.g,
     inter.hilo.m,
+    inter.faro.g,
     ...zona.sueltos,
   ].filter(Boolean);
   cielo.vivo = vida.grandes || !!trama?.escena || !!vehic?.act;
@@ -881,7 +889,7 @@ function dibuja(dt) {
     lugares.actualizar(dt, jug, cielo.hora);
   }
   efe.refleja = zona.aguaVista(cam);
-  efe.dibujar(dt, [zona.agua, zona.past, zona.gotas, vida.g, inter.hilo.m].filter(Boolean));
+  efe.dibujar(dt, [zona.agua, zona.past, zona.gotas, vida.g, inter.hilo.m, inter.faro.g].filter(Boolean));
 }
 /** Mira la cinematica del escape sin jugar hasta ahi. No toca tu avance. */
 let enRadio = null;
@@ -991,7 +999,7 @@ async function alInicio(al) {
     partida.devuelve();
   }
   viajando = true;
-  document.body.classList.remove('pausa', 'mapa', 'ajusta');
+  document.body.classList.remove('pausa', 'mapa', 'ajusta', 'mision');
   document.body.classList.add('viaje');
   $('#aNombre').textContent = 'KUWON';
   $('#aTexto').textContent = $('#aCap').textContent = '';
@@ -1062,7 +1070,7 @@ function pausar() {
   }
   pausa = true;
   jug.tecla = {};
-  document.body.classList.remove('ajusta');
+  document.body.classList.remove('ajusta', 'mision');
   document.body.classList.add('pausa');
   document.exitPointerLock?.();
   son.c?.suspend();
@@ -1159,7 +1167,18 @@ $('#salir').onclick = () => {
     alInicio();
   }
 };
+$('#verMisiones').onclick = e => {
+  const v = document.body.classList.toggle('mision');
+  document.body.classList.remove('ajusta');
+  $('#verAjustes').setAttribute('aria-expanded', false);
+  e.currentTarget.setAttribute('aria-expanded', v);
+  if (v) {
+    ui.misiones.lista(guardado().cap && trama.cap);
+  }
+};
 $('#verAjustes').onclick = e => {
+  document.body.classList.remove('mision');
+  $('#verMisiones').setAttribute('aria-expanded', false);
   const v = document.body.classList.toggle('ajusta');
   e.currentTarget.setAttribute('aria-expanded', v);
 };
@@ -1305,7 +1324,6 @@ const ordenes = {
     if (!jug.libre) {
       return;
     }
-    ui.muestraMeta();
     if (inter.hilo.lanza(meta)) {
       son.cuerpo('brazada');
     } else if (!$('#voz').classList.contains('ver')) {

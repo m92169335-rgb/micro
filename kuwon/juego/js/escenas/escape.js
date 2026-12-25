@@ -24,12 +24,20 @@ export default class {
     const w = Math.max(1, this.caos ? 2 : 4), R = 42.0; for (let i = 0; i < w; i++) { const a0 = A + (i % 2 ? 1 : -1) * (.62 + .62 * Math.floor(i / 2)), s = .24, P = [a0 - s, a0 + s].map(a => [Math.cos(a) * R, -Math.sin(a) * R, 2.2]); t.peligro.pon('celador', P[0][0], 12, P[0][1], 0, { ruta: P }); }
     if (this.caos) { aire.uAbre.value = 200; son.tono(0, 3, 330, .06, 'square', 1.2, .02, 520); t.decir('Cuatrocientas ochenta puertas. Todas a la vez.', 3.4); for (let i = 0; i < 26; i++) { const a = A + (i / 26 - .5) * 4.4, e = t.actor('preso', Math.cos(a) * 43.4, 12 + (i % 3 ? 0 : 6), -Math.sin(a) * 43.4, 0, { r: .3 }); e.va = a; e.s_ = i % 2 ? 1 : -1; (this.libres ||= []).push(e); } }
     t.objetivo('Rodea el anillo hasta el puente'); t.decir('Cuando pase la luz roja, pégate al muro.', 3.4); this.ojo = true; await this.hasta(() => J.pos.z > 38 && Math.abs(J.pos.x) < 7); t.peligro.punto = [J.pos.x, J.pos.z, 12.5]; await this.di('El puente. Se ve… hondo.', 2.8);
-    t.objetivo('Cruza el puente y sube la hélice'); await this.hasta(() => Math.hypot(J.pos.x, J.pos.z) < 11.5); t.peligro.punto = [J.pos.x, J.pos.z, J.pos.y + .5]; this.f = 'helice'; for (const [k, a] of [[.35, 14.5], [.8, 16.5]]) { const g = -Math.PI / 2 + 2 * Math.PI * k; t.peligro.pon('rastreador', Math.cos(g) * 9.5, a, -Math.sin(g) * 9.5, 0, {}); }
+    this.enPuente = true; t.objetivo('Cruza el puente y sube la hélice'); await this.hasta(() => Math.hypot(J.pos.x, J.pos.z) < 11.5); t.peligro.punto = [J.pos.x, J.pos.z, J.pos.y + .5]; this.f = 'helice'; for (const [k, a] of [[.35, 14.5], [.8, 16.5]]) { const g = -Math.PI / 2 + 2 * Math.PI * k; t.peligro.pon('rastreador', Math.cos(g) * 9.5, a, -Math.sin(g) * 9.5, 0, {}); }
     await this.hasta(() => J.pos.y > 20.4 && J.pos.z < -6); t.objetivo('Pon el fusible en el elevador'); await this.yo('El elevador de carga.', 2); await this.punto(0, -10.0, 21, 'Poner el fusible', 2.6); t.objetivo(''); J.meta = Math.PI; await J.actua('toca'); son.cuerpo('justo'); this.elev.luz = 1; this.motor = son.motor(52, 'sawtooth', 260); this.motor.nivel(.05); await t.espera(.8);
     // montar
     this.f = 'sube'; this.v = new Vehiculo(t, this.elev, { x: 1.95, z0: -1.95, z1: 1.95, y: .01, alto: 6 }, [[1.35, -1.35, .4]]); J.libre = false; await t.fundir('negro', 1, .5); this.v.sube(0, .5, Math.PI); this.h.espera('miedo'); this.hl = [-.9, -.9]; this.#lleva(); J.dist = 2.8; for (const q of [...t.peligro.l]) t.peligro.quita(q); await t.fundir('negro', 0, .5); J.libre = true;
     const i = await t.elegir('El tablero del elevador también manda sobre El Ojo.', [{ t: 'Apagarlo', sub: 'Que nadie los vea subir' }, { t: 'Voltearlo hacia adentro', sub: 'Que se mire a sí mismo' }]); this.ojo = false; son.cuerpo('apaga'); this.haz.material.uniforms.f.value = i ? .5 : 0; this.voltea = i; await this.yo(i ? 'Que cuente sus propias miradas.' : 'Cuatrocientas ochenta celdas a oscuras.', 3); this.r = 0; this.f = 'viaje'; J.sacude = .05; this.motor.tono(70); this.motor.nivel(.1); await this.di('No mires abajo. Tú tampoco.', 2.8);
     await this.hasta(() => this.elev.y > 25); this.#ataque(this.caos ? 3 : 2); t.objetivo('Defiende el elevador'); await this.hasta(() => this.elev.y > 32.9 && !t.peligro.vivos.length); t.objetivo(''); for (const q of [...t.peligro.l]) t.peligro.quita(q); await t.espera(.6); await this.cinematica();
+  }
+  /** A donde ir en cada parte; en la helice, siempre un poco mas arriba. */
+  get meta_() {
+    const p = this.t.jug.pos;
+    if (this.f === 'fuera') return this.enPuente ? [0, 10.5] : [0, 40.5];
+    if (this.f !== 'helice') return null;
+    const k = Math.min(1.5, Math.max(0, (p.y - 12) / 6) + .1), g = -Math.PI / 2 + 2 * Math.PI * k;
+    return k >= 1.5 ? [0, -10] : [Math.cos(g) * 9.5, -Math.sin(g) * 9.5];
   }
   async cinematica() {
     const { t } = this; t.jug.libre = false; this.haz.material.uniforms.f.value = 0; this.f = 'cine'; this.cine = new Arriba_(this); await this.cine.lista; t.apunta({ humano: { ...t.datos.humano, libre: true } }); this.motor.nivel(0); if (t.soloCine) t.soloCine(); else t.siguiente('nieve');
