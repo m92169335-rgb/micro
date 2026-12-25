@@ -14,6 +14,7 @@ for(let i=0;i<30*420&&!fin;i++){const t=K.trama,e=t.escena;if(t.saliendo||!e){aw
  const cp=t.cap,f=cp+':'+e.f;if(f!==f0){nota('== '+f);f0=f}T+=1/30;
  // piloto
  J.palo=null;J.tecla={};const ir=(x,z,r=.6)=>{const a=x-J.pos.x,b=z-J.pos.z,d=Math.hypot(a,b);if(d<r)return true;J.yaw=Math.atan2(a,b);J.palo={x:0,z:d>4?1:.7};return false};
+ if(e.cine&&T>3)e.cine.saltar();
  if(e.f==='cosecha'){const q=t.puntos[0];if(t.cerca)t.usar();else if(q)ir(q.x,q.z)}
  else if(e.f==='rodean'){if(estilo==='corre'){J.yaw=2.6;J.palo={x:0,z:1}}else if(estilo==='pelea'&&e.cerrado&&!J.accion){const c=e.camada.filter(q=>q.sale===null).sort((a,b)=>Math.hypot(a.x-J.pos.x,a.z-J.pos.z)-Math.hypot(b.x-J.pos.x,b.z-J.pos.z))[0];if(c&&!ir(c.x,c.z,1.5));else if(c){J.giro=J.meta=Math.atan2(c.x-J.pos.x,c.z-J.pos.z);J.golpe('punetazo')}}}
  else if(e.f==='vuelo'){const s=Math.sin(T*.7);J.palo={x:s,z:Math.cos(T*.5)};}

@@ -67,6 +67,7 @@ const mia = new MiMusica(son);
 const mia2 = new MiMusica(son, 'caminata');
 const miSed = new MiMusica(son, 'sed');
 const miAlba = new MiMusica(son, 'alba');
+const miCamada = new MiMusica(son, 'camada');
 const ui = creaPantalla(() => {
   pausa = true;
   document.exitPointerLock?.();
@@ -291,6 +292,7 @@ async function armar() {
     mia2,
     miSed,
     miAlba,
+    miCamada,
     locales: () => locales,
   });
   ui.misiones = new Misiones({ trama: () => trama, peligro, encargo: () => encargos?.act });
