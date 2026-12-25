@@ -778,6 +778,7 @@ function paso(dt) {
   reloj += dt;
   render.info.reset();
   entrada?.leer(dt);
+  mando?.leer(dt);
   const dtLento = dt * (trama?.lento ?? 1);
   jug.actualizar(dtLento);
   his?.actualizar(dt);
