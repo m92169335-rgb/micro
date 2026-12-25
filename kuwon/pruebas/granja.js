@@ -24,10 +24,10 @@ await p.evaluate(async()=>{const k=kuwon,t=k.trama,j=k.jug;let u='',g=0;const SU
   if(j.pos.y<k.zona.terreno(j.pos.x,j.pos.z)-.3)log('BAJO TIERRA');
   if(t.menu){await paso(30);E();await paso(30);continue}
   if(!j.libre){await paso(30);continue}
-  if(e.seca()||(j.agua<.15&&n!=='dormir')){await irA(-7.2,-3,.5,8);E();await paso(170);continue}
+  if(j.agua<.05){await irA(-7.2,-3,.5,8);E();await paso(170);continue}
   if(n==='casa'||n==='dormir'||n==='dormir2'){await irA(0,-6.8,.7);E();await paso(60)}
   else if(n==='perro'){if(e.llego&&!e.nombrado)E();await paso(40)}
-  else if(['sembrar','regar','regar2','cosecha'].includes(n)){const i=SUR.findIndex((_,q)=>!e.hechos.has(q));if(i<0){await paso(30);continue}await irA(SUR[i][0],SUR[i][1]+(i<4?-.7:.7),.35);if(t.cerca)E();await paso(90)}
+  else if(['sembrar','cosecha'].includes(n)){const i=SUR.findIndex((_,q)=>!e.hechos.has(q));if(i<0){await paso(30);continue}await irA(SUR[i][0],SUR[i][1]+(i<4?-.7:.7),.35);if(t.cerca)E();await paso(90)}
   else if(n==='pelota'){if(e.libreBola){await irA(e.bola.x,e.bola.z,.9);E();await paso(60)}else if(e.enMano){j.yaw=Math.PI*.5+e.tiros*.6;E();await paso(60)}else await paso(30)}
   else if(n==='buscar'){if(!e.visto){await irA(29.5,-2.5,1)}else await paso(30)}
   else if(n==='estrellas'){await irA(13.5,1.5,1);E();await paso(60)}
