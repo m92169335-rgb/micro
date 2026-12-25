@@ -3,11 +3,11 @@ import * as THREE from 'three';
 import { comun, GLSL } from './luz.js';
 const V3 = THREE.Vector3, C = (r, g, b) => new V3(r, g, b);
 const uv = v => ({ value: v });
-export const aire = { ...comun, tCas: uv([null, null, null]), mCas: uv([new THREE.Matrix4(), new THREE.Matrix4(), new THREE.Matrix4()]), rCas: uv(new V3(30, 130, 620)), cAlto: uv(C(.2, .4, .9)), cHor: uv(C(.6, .7, .9)), cBruma: uv(C(.6, .7, .9)), uLamp: uv(1), uNoche: uv(0), uAbierto: uv(1), tAlt: uv(null), uLado: uv(1024), uN: uv(512), uSonS: uv(0), uAgua: uv(-1e4), uMoja: uv(0), uDens: uv(.0006), uCaida: uv(.02), uViento: uv(1), uNube: uv(.5), uLuna: uv(0), uCasa: uv(new THREE.Vector4(0, 0, 1, 0)), uCasaT: uv(new THREE.Vector4(-1, -1, 0, 0)), uCasaL: uv(new V3()), uCorte: uv(1e4), uAbre: uv(-1e4), uPulso: uv(0) };
+export const aire = { ...comun, tCas: uv([null, null, null]), mCas: uv([new THREE.Matrix4(), new THREE.Matrix4(), new THREE.Matrix4()]), rCas: uv(new V3(30, 130, 620)), cAlto: uv(C(.2, .4, .9)), cHor: uv(C(.6, .7, .9)), cBruma: uv(C(.6, .7, .9)), uLamp: uv(1), uPrende: uv(1), uNoche: uv(0), uAbierto: uv(1), tAlt: uv(null), uLado: uv(1024), uN: uv(512), uSonS: uv(0), uAgua: uv(-1e4), uMoja: uv(0), uDens: uv(.0006), uCaida: uv(.02), uViento: uv(1), uNube: uv(.5), uLuna: uv(0), uCasa: uv(new THREE.Vector4(0, 0, 1, 0)), uCasaT: uv(new THREE.Vector4(-1, -1, 0, 0)), uCasaL: uv(new V3()), uCorte: uv(1e4), uAbre: uv(-1e4), uPulso: uv(0) };
 const pcf = GLSL.slice(GLSL.indexOf('float pcf('), GLSL.indexOf('float sombraSol('));
 export const GLSL_EXT = /* glsl */`
 precision highp sampler3D;
-uniform sampler3D tSondas; uniform vec3 sMin,sTam,sN; uniform float sRef; uniform highp sampler2D tCas[3]; uniform mat4 mCas[3]; uniform vec3 rCas,cSol,dSol,cAlto,cHor,cBruma; uniform float uLamp,uNoche,uAbierto,uLado,uN,uSonS,uAgua,uMoja,uDens,uCaida,uNube,uLuna; uniform highp sampler2D tAlt;
+uniform sampler3D tSondas; uniform vec3 sMin,sTam,sN; uniform float sRef; uniform highp sampler2D tCas[3]; uniform mat4 mCas[3]; uniform vec3 rCas,cSol,dSol,cAlto,cHor,cBruma; uniform float uPrende,uLamp,uNoche,uAbierto,uLado,uN,uSonS,uAgua,uMoja,uDens,uCaida,uNube,uLuna; uniform highp sampler2D tAlt;
 float suelo(vec2 p){ vec2 q=clamp((p/uLado+.5)*uN,vec2(0.),vec2(uN-.001)), i=floor(q), f=q-i; ivec2 c=ivec2(i); return mix(mix(texelFetch(tAlt,c,0).r,texelFetch(tAlt,c+ivec2(1,0),0).r,f.x),mix(texelFetch(tAlt,c+ivec2(0,1),0).r,texelFetch(tAlt,c+ivec2(1,1),0).r,f.x),f.y); }
 vec4 cara(float f, vec3 u){ return texture(tSondas, vec3((f*sN.x+u.x*(sN.x-1.)+.5)/(6.*sN.x), (u.y*(sN.y-1.)+.5)/sN.y, (u.z*(sN.z-1.)+.5)/sN.z)); }
 vec3 celda0(vec3 p){ if(uSonS>.5) p.y-=suelo(p.xz); return (p-sMin)/sTam; }

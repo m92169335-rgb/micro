@@ -544,7 +544,7 @@ async function capitulo(id) {
       $('#aCap').textContent = `Capítulo ${CAPITULOS.indexOf(cap) + 1} de ${CAPITULOS.length}`;
       clases.add('viaje');
       const lee =
-        opciones.has('manual') || !cap.puente
+        opciones.has('manual') || funcion || !cap.puente
           ? null
           : new Promise(f => setTimeout(f, 1800 + cap.puente.length * 45));
       await mudar(cap.zona);
@@ -885,11 +885,8 @@ function dibuja(dt) {
 }
 /** Mira la cinematica del escape sin jugar hasta ahi. No toca tu avance. */
 let enRadio = null;
-async function verCine(cual = 'escape') {
-  if (viajando) {
-    return;
-  }
-  son.iniciar();
+/** Una partida de mentira para ver cinematicas sin tocar la tuya. */
+function prestaPartida() {
   const humano = guardado().trama?.humano || {};
   partida.presta({
     trama: {
@@ -905,6 +902,13 @@ async function verCine(cual = 'escape') {
       },
     },
   });
+}
+async function verCine(cual = 'escape') {
+  if (viajando) {
+    return;
+  }
+  son.iniciar();
+  prestaPartida();
   const fin = new Promise(f => {
     trama.soloCine = f;
   });
@@ -920,8 +924,72 @@ async function verCine(cual = 'escape') {
   trama.soloCine = null;
   await alInicio(() => partida.devuelve());
 }
+/** El corto: toda la historia, muda. Usa una partida prestada, asi que no toca tu avance. */
+let funcion = null;
+function escenario() {
+  return {
+    trama,
+    son,
+    /** Lleva a un mundo y monta ahi un acto. */
+    mundo: async (id, elenco, monta) => {
+      viajando = true;
+      const mezcla = efe.mF.uniforms;
+      mezcla.negro.value = 1;
+      document.body.classList.add('jugando');
+      trama.soltar();
+      if (idZona !== id) {
+        await mudar(id);
+      }
+      if (his) {
+        his.fase = 'cedida';
+      }
+      mezcla.blanco.value = mezcla.recuerdo.value = 0;
+      await trama.traer(...elenco);
+      trama.escena = await monta(trama, (x, z) => mundo.altura(x, z, 1e4));
+      await calienta();
+      ritmo.reinicia();
+      viajando = false;
+    },
+    /** Pasa una de las cinematicas que ya existen. */
+    cine: async (id, lista) => {
+      const fin = new Promise(f => {
+        trama.soloCine = f;
+      });
+      trama.soltar();
+      await capitulo(id);
+      await lista();
+      if (trama.escena?.cine) {
+        await fin;
+      }
+      trama.soloCine = null;
+    },
+  };
+}
+async function verCorto() {
+  if (viajando || funcion) {
+    return;
+  }
+  son.iniciar();
+  prestaPartida();
+  const { Funcion } = await import('./corto/funcion.js');
+  funcion = new Funcion(escenario());
+  try {
+    await funcion.todo();
+  } catch (e) {
+    console.error(e);
+  }
+  if (funcion) {
+    await alInicio(() => partida.devuelve());
+  }
+}
 /** Vuelve a la portada. El avance ya esta guardado. */
 async function alInicio(al) {
+  if (funcion) {
+    funcion.corta();
+    funcion = null;
+    trama.soloCine = null;
+    partida.devuelve();
+  }
   viajando = true;
   document.body.classList.remove('pausa', 'mapa', 'ajusta');
   document.body.classList.add('viaje');
@@ -1073,6 +1141,7 @@ lienzo.addEventListener('click', () => {
     entrar();
   }
 });
+$('#verCorto').onclick = () => verCorto();
 for (const e of document.querySelectorAll('.verCine')) {
   e.onclick = () => verCine(e.dataset.cine);
 }
@@ -1313,6 +1382,19 @@ armar()
         pausar();
       },
       alInicio,
+      verCorto,
+      /** Un solo acto del corto, para las pruebas. */
+      acto: async id => {
+        const { Funcion, ACTOS } = await import('./corto/funcion.js');
+        funcion ||= new Funcion(escenario());
+        funcion.acto(ACTOS.find(q => q.id === id));
+        while (trama.escena?.i !== 0) {
+          await new Promise(f => setTimeout(f, 20));
+        }
+      },
+      get funcion() {
+        return funcion;
+      },
       get vehic() {
         return vehic;
       },

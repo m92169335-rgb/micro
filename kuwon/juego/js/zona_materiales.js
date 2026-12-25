@@ -49,7 +49,7 @@ export function materialUniversal(zona, lejano, lejos = false) {
     normal: 'normal=normalize((viewMatrix*vec4(gN,0.)).xyz);',
     rug: 'float roughnessFactor=clamp(gR,.13,1.);',
     met: 'float metalnessFactor=gM;',
-    brillo: `totalEmissiveRadiance+=gE+diffuseColor.rgb*cHor*uAbierto*${(zona.z.suelo?.bandas ? 0.3 : 0.03).toFixed(3)};`,
+    brillo: `totalEmissiveRadiance+=gE*uPrende+diffuseColor.rgb*cHor*uAbierto*${(zona.z.suelo?.bandas ? 0.3 : 0.03).toFixed(3)};`,
   });
 }
 

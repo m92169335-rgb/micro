@@ -78,3 +78,6 @@ Las versiones ligeras de la fabrica se rehacen con `herramientas/aligera.cjs`. L
 
 ## La Sed (cinemática)
 `js/escenas/sed_tomas.js` tiene los tiempos y las cámaras, `sed_tropa.js` quién llega y con quién pelea, y `sed_cine.js` la escena. Todo sale del segundo de la canción (`canciones/sed.mp3` y `alba.mp3`, que no se guardan en GitHub). Modelos: `arte/seres/guerra.py`. Pruebas: `pruebas/sed.js`, `sed_historia.js` y `sed_tirones.js`.
+
+## El corto (12 minutos, mudo)
+`js/corto/actos.js` dice qué se ve y en qué orden (tomas y letreros), `escenario.js` sabe filmar una toma y `funcion.js` pasa los actos y la música (`canciones/corto_*.mp3`, solo en la copia privada). Pruebas: `pruebas/corto.js` (lo pasa entero o con `salta`) y `corto_fotos.js acto`.
