@@ -7,4 +7,4 @@ rm -rf "$T"; mkdir -p "$T/canciones"; cp -r "$AQUI"/juego/salida/kuwon/{fotos,in
 python3 "$AQUI/musica/libre.py" "$T/canciones" >/dev/null
 printf '/*\n  X-Robots-Tag: noindex\n' > "$T/_headers"
 [ "$(ls "$T/canciones" | tr '\n' ' ')" = "alba.mp3 camada.mp3 lista.json sed.mp3 " ] || { echo "Hay canciones que no son libres"; exit 1; }
-mkdir -p "$1/enlace"; cd "$1/enlace"; netlify deploy --prod --no-build --site "$SITIO" --dir "$T" --json | python3 -c "import json,sys;d=json.load(sys.stdin);print('SUBIDO', d.get('url') or d.get('ssl_url') or d['deploy_url'])"
+mkdir -p "$1/enlace"; cd "$1/enlace"; netlify link --id "$SITIO" >/dev/null; netlify deploy --prod --no-build --dir "$T" --json | python3 -c "import json,sys;d=json.load(sys.stdin);print('SUBIDO', d.get('url') or d.get('ssl_url') or d['deploy_url'])"
