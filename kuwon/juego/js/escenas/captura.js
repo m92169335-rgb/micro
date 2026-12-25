@@ -1,6 +1,6 @@
 // La Camada: la ultima manana en la granja. Kiwi, el helicoptero y el viaje viendo la casa hacerse chiquita.
 import * as THREE from 'three';
-import { Vehiculo, suave } from '../trama.js';
+import { Vehiculo, suave, POZO_GRANJA } from '../trama.js';
 import { aire } from '../cielo.js';
 import { SURCOS } from './granja.js';
 const V = (x, y, z) => new THREE.Vector3(x, y, z), PISTA = [2, 30];
@@ -12,7 +12,7 @@ export default class {
     J.libre = true; if (corte) { t.zona.cielo.poner(8.2); J.mudar(t.mundo, 4.6, 8.2, Math.PI); t.fundir('blanco', 0, 0); t.fundir('negro', 0, 2); }
     // el huerto queda recien cosechado: solo la tierra, lista para volver a sembrar
     this.kiwi = t.vida.k; J.agua = Math.max(J.agua, .5); for (const [x, z] of SURCOS) { const e = t.actor('siembra', x, undefined, z, 0, { anima: false, r: 0, sinMancha: true }); e.clip = e.s.clips.crece; e.f = 1; this.tierra.push(e); }
-    this.motor = null; t.objetivo('Disfruta la mañana'); this.guion();
+    this.motor = null; t.objetivo('Disfruta la mañana'); t.pozo(POZO_GRANJA); this.guion();
   }
   /** Espera a que se cumpla algo, revisando cada cuadro de juego. */
   hasta(f, max = 1e9) { return new Promise(fin => { this.esp = { f, max, fin }; }); }

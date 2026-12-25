@@ -12,7 +12,7 @@ import { Zona } from './zona.js';
 import { aire, GLSL_EXT } from './cielo.js';
 import { Lugares, NOMBRES } from './lugares.js';
 import { Vida } from './vida.js';
-import { Trama, CAPITULOS } from './trama.js';
+import { Trama, CAPITULOS, POZO_GRANJA } from './trama.js';
 import { Partida } from './partida.js';
 import { Mando } from './mando.js';
 import { Ritmo, tarjeta } from './ritmo.js';
@@ -442,6 +442,9 @@ async function mudar(id) {
   await encargos.entrar(id, zona, esc);
   await nidos.entrar(id, zona);
   recs?.entrar(id, zona, esc);
+  if (id === 'kirguistan') {
+    trama.pozo(POZO_GRANJA); // tambien sirve al pasear; cada capitulo pone el suyo
+  }
   if (!ext) {
     esconder.push(vida.g);
     jug.al.usar = usar;

@@ -545,10 +545,15 @@ export class Vida {
       this.ui.voz('');
       jugador.humor = undefined;
     }
-    if (this.ext || this.cerca || this.tuvo) {
+    // el letrero es de todos: aqui solo se borra lo que escribieron los habitantes
+    if (!this.cerca && !this.hablando) {
+      if (this.puso && this.ui.a === this.puso) {
+        this.ui.aviso('');
+      }
+      this.puso = '';
+    } else {
       const cerca = this.cerca;
-      this.tuvo = !!cerca;
-      this.ui.aviso(
+      this.puso =
         this.hablando
           ? 'Seguir'
           : cerca
@@ -557,8 +562,8 @@ export class Vida {
               : ['carguero', 'limpiador'].includes(cerca.k)
                 ? `Mirar ${SALUDO[cerca.k]}`
                 : `Hablar con ${SALUDO[cerca.k] || cerca.nom || 'esta persona'}`
-            : '',
-      );
+            : '';
+      this.ui.aviso(this.puso);
     }
     // no se atraviesa a nadie
     for (const e of this.veci) {

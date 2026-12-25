@@ -1,8 +1,9 @@
 // La primera libertad: una casa, ocho surcos y un perro. Tres dias que tienen que doler cuando se acaben.
+import { POZO_GRANJA } from '../trama.js';
 import * as THREE from 'three';
 import { Partida, comoSeLlama } from './camion.js';
 
-const PUERTA = [0, -8.4], POZO = [-9, -3], MIRADOR = [33, -3], BANCA = [13.5, 1.5];
+const PUERTA = [0, -8.4], MIRADOR = [33, -3], BANCA = [13.5, 1.5];
 export const SURCOS = [0, 1, 2, 3, 4, 5, 6, 7].map(i => [2.4 + (i % 4) * 1.5, 10.2 + (i >> 2) * 1.8]);
 /** Pasos en orden; el numero se guarda para poder continuar a media granja. */
 export const PASOS = ['casa', 'perro', 'sembrar', 'regar', 'pelota', 'dormir', 'buscar', 'regar2', 'estrellas', 'dormir2', 'cosecha', 'fin'];
@@ -30,11 +31,13 @@ export default class Granja {
   va(n) { this.paso = PASOS.indexOf(n); this.hechos.clear(); this.rel = 0; this.guarda(); this.empieza(); }
   empieza() { this.rel = 0; const t = this.t, n = this.nombre; this.guarda(); this['p_' + n]?.(); this.meta(); return t; }
   meta() { const n = this.hechos.size, o = { casa: 'Ve a la puerta de la casa', perro: this.nombrado ? '' : 'Acércate al perro', sembrar: `Siembra junto al camino: ${n} de 8`, regar: `Riega los surcos: ${n} de 8`, pelota: `Juega con Kiwi: ${Math.min(3, this.tiros || 0)} de 3`, dormir: 'Entra a la casa a dormir', buscar: 'Busca a Kiwi, más allá del camión viejo', regar2: `Riega los surcos: ${n} de 8`, estrellas: 'Siéntate con Kiwi a ver el cielo', dormir2: 'Entra a la casa a dormir', cosecha: `Cosecha: ${n} de 8` }[this.nombre]; this.t.objetivo(this.seca() ? 'Llena tu tanque en el pozo' : o || ''); }
+  /** Sin agua, la guia lleva al pozo y no al surco. */
+  sed() { return this.seca() ? POZO_GRANJA : null; }
   seca() { return ['regar', 'regar2'].includes(this.nombre) && this.t.jug.agua < .12; }
   puntosFijos() {
     const t = this.t, J = t.jug, n = () => this.nombre;
     t.punto({ x: PUERTA[0], z: PUERTA[1], r: 2.3, atras: true, texto: () => n() === 'casa' ? 'Tocar la puerta' : ['dormir', 'dormir2'].includes(n()) ? 'Dormir' : '', fn: () => n() === 'casa' ? this.casa() : this.duerme() });
-    t.punto({ x: POZO[0], z: POZO[1], r: 2.8, atras: true, texto: () => J.agua < .92 && !this.llenando ? 'Llenar tu tanque' : '', fn: () => this.llena() });
+    t.pozo(POZO_GRANJA, () => { this.meta(); if (!this.pozo) { this.pozo = true; t.decir('En la ciudad me habrían cobrado un año por esto.', 3.8); } });
     SURCOS.forEach(([x, z], i) => t.punto({ x, z, r: 1.15, atras: true, texto: () => this.hechos.has(i) || this.ocupado ? '' : n() === 'sembrar' ? 'Sembrar' : n() === 'cosecha' ? 'Cosechar' : ['regar', 'regar2'].includes(n()) ? J.agua < .12 ? 'Sin agua: ve al pozo' : 'Regar con tu agua' : '', fn: () => this.surco(i) }));
     t.punto({ x: BANCA[0], z: BANCA[1], r: 2.4, atras: true, texto: () => n() === 'estrellas' && !this.viendo ? 'Sentarte junto a Kiwi' : '', fn: () => this.estrellas() });
     this.pBola = t.punto({ x: 0, z: 0, r: 1.5, atras: true, texto: () => !this.bola || this.ocupado ? '' : this.enMano ? 'Lanzar la pelota' : this.libreBola ? 'Tomar la pelota' : '', fn: () => this.enMano ? this.lanza() : this.toma() });
@@ -64,7 +67,6 @@ export default class Granja {
       this.guarda(); this.meta(); if (c === 8) t.en(1.4, () => this.va({ sembrar: 'regar', regar: 'pelota', regar2: 'estrellas', cosecha: 'fin' }[n])); });
   }
   gota(x, z, s) { const m = new THREE.Mesh(this.gGota, this.mGota), J = this.t.jug.pos, a = Math.random() * 6.28, r = Math.random() * .32; m.visible = false; this.g.add(m); const y = this.t.mundo.terreno(x, z), de = [J.x + (x - J.x) * .55, y + .75, J.z + (z - J.z) * .55]; this.gotas.push({ m, t: -s, y, de, a: [x + Math.cos(a) * r, z + Math.sin(a) * r] }); }
-  llena() { const t = this.t, J = t.jug; this.llenando = true; this.mira(...POZO); J.libre = false; J.v = 0; J.rob.hacer('quieto', { fundido: .2 }); t.son.ruido?.(0, 2.2, 900, .7, .09, 'bandpass', .5, 1700); t.en(2.4, () => { this.llenando = false; J.agua = 1; J.libre = true; this.meta(); if (!this.pozo) { this.pozo = true; t.decir('En la ciudad me habrían cobrado un año por esto.', 3.8); } }); }
 
   // ---------- la pelota
   nacePelota() { if (this.bola) return; const t = this.t, x = 11, z = -4, b = this.bola = t.actor('pelota', x, t.mundo.terreno(x, z) + .09, z, 0, { anima: false, r: 0 }); b.clip = b.s.clips.rueda || b.clip; b.f = 0; this.vb = [0, 0, 0]; this.libreBola = true; this.enMano = false; this.boca = false; }

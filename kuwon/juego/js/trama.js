@@ -20,6 +20,7 @@ export const CAPITULOS = [
   { id: 'africa', puente: 'Volamos dos días con medio tanque. Abajo apareció el único lugar que nunca le pidió nada a la ciudad.', zona: 'africa', titulo: 'Las tres naciones', modulo: () => import('./escenas/africa.js') },
   { id: 'archipielago', puente: 'Con las semillas de Mbolu en el tanque, volamos sobre el mar. {N} quería ver a gente con su misma cara.', zona: 'archipielago', titulo: 'El archipiélago', modulo: () => import('./escenas/archipielago.js') },
   { id: 'oceano', puente: 'La barca se llama La Que Espera. Seguimos la ruta de la nave hasta donde el mar se calienta.', zona: 'oceano', titulo: 'El Continente de Datos', modulo: () => import('./escenas/oceano.js') } ];
+export const POZO_GRANJA = [-9, -3];
 export class Trama {
   /** d: { jug, efe, son, ui, vida, cam, leer, guardar, irCapitulo(id), get mundo, get zona, get esc } */
   constructor(d) { Object.defineProperties(this, Object.getOwnPropertyDescriptors(d)); this.escena = null; this.soltar(); }
@@ -58,8 +59,27 @@ export class Trama {
   /** Lugar donde se puede presionar E. o: { x, z, y?, r=1.6, texto: string | () => string|'' , fn, una=false, atras=false }. Texto vacio = no disponible. */
   punto(o) { this.puntos.push(o); return o; }
   quita(o) { const i = this.puntos.indexOf(o); if (i >= 0) this.puntos.splice(i, 1); }
+  /** Un pozo de donde Claude llena su tanque. No es una meta: la guia solo lleva a el si la escena dice que hay sed. */
+  pozo([x, z], alLlenar) {
+    const J = this.jug;
+    let llenando = false;
+    const llena = () => {
+      const de = J.agua, N = 12;
+      llenando = true;
+      J.libre = false;
+      J.v = 0;
+      J.giro = J.meta = Math.atan2(x - J.pos.x, z - J.pos.z);
+      J.rob.hacer('quieto', { fundido: .2 });
+      this.son.ruido?.(0, 1.5, 900, .7, .09, 'bandpass', .5, 1700);
+      for (let i = 1; i <= N; i++) this.en(i * .12, () => {
+        J.agua = Math.max(J.agua, de + (1 - de) * i / N);
+        if (i === N) { llenando = false; J.libre = true; alLlenar?.(); }
+      });
+    };
+    return this.punto({ x, z, r: 2.8, atras: true, extra: true, texto: () => J.agua < .92 && !llenando ? 'Llenar tu tanque' : '', fn: llena });
+  }
   /** A donde hay que ir ahora: lo que se puede tocar, la meta de la escena o el recuerdo que falta. */
-  destino() { if (this.encargos?.act) return null; if (this.vehic?.act) return this.escena?.meta_ || null; const p = this.jug.pos, v = this.puntos.filter(o => typeof o.texto === 'function' ? o.texto() : o.texto); if (this.dicho && !v.length || this.menu || !this.jug.libre) return null; if (v.length) { const o = v.reduce((a, b) => Math.hypot(a.x - p.x, a.z - p.z) < Math.hypot(b.x - p.x, b.z - p.z) ? a : b); return [o.x, o.z]; } return this.escena?.meta_ || null; }
+  destino() { if (this.encargos?.act) return null; if (this.vehic?.act) return this.escena?.meta_ || null; const p = this.jug.pos, sed = this.escena?.sed?.(), v = this.puntos.filter(o => !o.extra).filter(o => typeof o.texto === 'function' ? o.texto() : o.texto); if (this.dicho && !v.length || this.menu || !this.jug.libre) return null; if (sed) return sed; if (v.length) { const o = v.reduce((a, b) => Math.hypot(a.x - p.x, a.z - p.z) < Math.hypot(b.x - p.x, b.z - p.z) ? a : b); return [o.x, o.z]; } return this.escena?.meta_ || null; }
   usar() { if (this.menu) { this.menu.t >= .25 && this.menu.ok(this.menu.i); return true; } const o = this.cerca; if (!o) return !!this.escena?.usar?.(); if (o.una) this.quita(o); this.cerca = null; this.ui.aviso(''); o.fn(o); return true; }
   /** Plano de conversacion: Claude y quien le habla, de lado, mientras nadie camine. Regresa false si toca la camara normal. */
   plano(cam, dt) {
