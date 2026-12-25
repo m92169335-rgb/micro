@@ -28,7 +28,7 @@ def foco(x, y, z, c='ffc98a', f=6, r=.16, hilo=1.0, forma=0, tapa='bronce'):
     cyl('h', .012, hilo, (x, y, z+hilo/2+r), None, 'goma_v', seg=5)
     if forma == 0: lathe('l', [(0, -r), (r*.8, -r*.6), (r, 0), (r*.7, r*.7), (0, r)], (x, y, z), None, f'luz|{c}|{f}', seg=14)
     elif forma == 1: lathe('c', [(r*2.4, -r*.5), (r*1.4, r*.9), (.03, r*1.3), (.02, r*1.1), (r*1.3, r*.7), (r*2.3, -r*.55)], (x, y, z), None, tapa, seg=20); lathe('l', [(0, -r*.6), (r*.8, -r*.2), (r*.7, r*.4), (0, r*.7)], (x, y, z), None, f'luz|{c}|{f}', seg=12)
-    else: lathe('l', [(0, -r*1.7), (r*1.1, -r*1.4), (r*1.5, 0), (r*1.1, r*1.4), (0, r*1.7)], (x, y, z), None, f'luz|{c}|{f*.5}', seg=16); [ring('a', r*k, .012, (x, y, z+q*r), None, 'bronce', seg=16, sec=5) for k, q in ((1.14, -1.4), (1.14, 1.4), (1.52, 0))]
+    else: lathe('l', [(0, -r*1.7), (r*1.1, -r*1.4), (r*1.5, 0), (r*1.1, r*1.4), (0, r*1.7)], (x, y, z), None, f'papel|{c}|{f*.5}', seg=16); [ring('a', r*k, .012, (x, y, z+q*r), None, 'bronce', seg=16, sec=5) for k, q in ((1.14, -1.4), (1.14, 1.4), (1.52, 0))]
 def planta(x, y, r=.5, c='5c8a4a', mac='porcelana|d8d0bc', z=0, s=1): lathe('m', [(0, z), (r*.42, z), (r*.6, z+r*.5), (r*.52, z+r*.9), (r*.46, z+r*.8), (0, z+r*.8)], (x, y, 0), None, mac, seg=16); hoj(x, y, z+r*.9, r*1.05, 'hoja|'+c); s and S('o', x, y, z, z+r*1.6, r*.6)
 def cosas_en(q, x0, x1, y, z, n, tipo='frasco', col=('c8a050', '8a3a28', '5a7a6a', 'd8d0b8', '4a6a8a')):
     for i in range(n):

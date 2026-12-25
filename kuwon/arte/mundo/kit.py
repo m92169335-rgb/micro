@@ -16,7 +16,7 @@ def lin(h): c = [int(h[i:i+2], 16)/255 for i in (0, 2, 4)]; return tuple(x/12.92
 class Mats(dict):
     def __missing__(s, k):
         p = k.split('|'); m = bpy.data.materials.new(k); m.use_nodes = True; b = m.node_tree.nodes['Principled BSDF']; b.inputs['Roughness'].default_value = .7
-        if p[0] in ('luz', 'luzn'): c, f = lin(p[1]), float(p[2])
+        if p[0] in ('luz', 'luzn', 'papel'): c, f = lin(p[1]), float(p[2])
         elif p[0] == 'vent': c, f = lin(p[3]), .22
         else: c, f = (lin(p[1]) if len(p) > 1 else BASE.get(p[0], (.3, .3, .3))), 0
         b.inputs['Base Color'].default_value = (*(lin(p[2]) if p[0] == 'vent' else c), 1)
@@ -120,7 +120,9 @@ class Zona:
             for M in L: p, q, e = (C @ M @ Ci).decompose(); a += [round(p.x, 2), round(p.y, 2), round(p.z, 2)]+[round(v, 4) for v in (q.x, q.y, q.z, q.w)]+[round(v, 3) for v in (e.x, e.y, e.z)]
             j['inst'][n] = a
         if s.H is not None: s._terreno(j)
-        if sondas: s._sondas(j, sondas, muestras)
+        viejo = f'{OUT}/{s.id}.json'
+        if sondas and os.environ.get('SONDAS') == 'igual': j['sondas'] = json.load(open(viejo))['sondas']      # la luz ya horneada sigue sirviendo si solo se agrega una pieza
+        elif sondas: s._sondas(j, sondas, muestras)
         json.dump(j, open(f'{OUT}/{s.id}.json', 'w'), separators=(',', ':'), ensure_ascii=False); tri = sum(s.tri.get(n, 0)*len(L) for n, L in s.inst.items()); di('LISTO', s.id, 'piezas', len(PROTO), 'copias', sum(map(len, s.inst.values())), 'tri %.1fM' % (tri/1e6), 'KB', {e: os.path.getsize(f'{OUT}/{s.id}.{e}')//1024 for e in ('bin', 'json', 'alt', 'luz') if os.path.exists(f'{OUT}/{s.id}.{e}')})
     def _binario(s, mallas):
         """Formato propio: posicion u16x3 + sombra u8 + normal i8x3 = 12 bytes por vertice."""

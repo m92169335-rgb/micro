@@ -142,4 +142,5 @@ for c in CAN:
         [Z.poner('barda', x, c+s*16.3, 0) for s in (-1, 1)]
 Z.aj['vapor'] = [[-55+JX+i*28, 92, -(JY+20), 7, 90] for i in range(5)]+[[R.uniform(-500, 500), R.uniform(60, 120), -R.uniform(-500, 300), 4, 40] for _ in range(14)]
 Z.lugar('plaza', 'La Plaza de la Gota', 'La fuente marca cuánta agua queda. Todos la miran. Nadie dice nada.', 0, 0, 20, 0); Z.lugar('tallo', 'El Tallo', 'Mil metros hacia arriba. Por dentro sube el agua; nunca baja.', 0, 345, 26, 0); Z.lugar('jiun', 'La fábrica Jiun, por fuera', 'Ahí adentro abrí los ojos. Desde aquí parece pequeña.', JX, JY-62, 26, 0); Z.lugar('kirks', 'Barrio Kirk', 'Ellos no construyen casas: las cultivan.', -288, 72, 40, 0); Z.lugar('uni', 'La Universidad del Antes', 'Estudian a la humanidad vieja. No saben que tienen un testigo.', 180, 0+8, 34, 0); Z.lugar('puerta', 'La Puerta Bermellón', 'Todos pasan. Solo unos cuantos suben.', 0, -216, 18, 0)
+import puesto; puesto.en_canal(Z, 22, -157.5, -90); Z.low['caldo'] = .1; Z.lugar('caldo', 'Caldo Largo', 'El vapor regresa a la olla. Aquí no se tira ni el aire.', 22, -157.5, 9, .1)
 Z.exportar(((-300, -420, 1.5), (300, 360, 60), (44, 56, 5)), 16)

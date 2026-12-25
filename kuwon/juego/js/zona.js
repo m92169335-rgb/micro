@@ -5,7 +5,7 @@ import { Choques } from './choques.js';
 import { Tapados } from './tapados.js';
 import { comprime } from './comprime.js';
 import { hex, uv } from './zona_comun.js';
-import { armaSondas, materialUniversal, materialVidrio } from './zona_materiales.js';
+import { armaSondas, materialUniversal, materialVidrio, texturaManchas } from './zona_materiales.js';
 import { armaTerreno } from './zona_suelo.js';
 import { armaPiezas, miraLejos } from './zona_piezas.js';
 import { armaAgua, armaClima, armaVapor, armaNubes } from './zona_aire.js';
@@ -13,7 +13,9 @@ import { armaPasto } from './zona_pasto.js';
 
 const METAL = { bronce: 1, acero_v: 1, tubo: 0.7, viga: 0.5 };
 
-const TIPO = { luz: 1, luzn: 2, vent: 3, hoja: 4, vidrio: 5, agua: 6 };
+// cuanto se nota el tiempo en paredes y pisos de cada mundo
+const DESGASTADO = { celestial: 0.35, oceano: 0.6, nieve: 0.5, prision: 0.7, superficie: 0.85, raices: 1 };
+const TIPO = { luz: 1, papel: 1, luzn: 2, vent: 3, hoja: 4, vidrio: 5, agua: 6 };
 
 let texturas = {};
 // capas ya cargadas, compartidas entre mundos
@@ -136,7 +138,7 @@ export class Zona {
       }
       tablaA.push(new THREE.Vector4(c.r, c.g, c.b, t));
       tablaB.push(new THREE.Vector4(l, METAL[p[0]] || 0, iv, x));
-      tablaC.push(new THREE.Vector4(c2.r, c2.g, c2.b, 0));
+      tablaC.push(new THREE.Vector4(c2.r, c2.g, c2.b, p[0] === 'papel' ? 1 : 0));
     });
     const cuantos = Math.max(1, claves.length);
     const comprimida =
@@ -177,10 +179,10 @@ export class Zona {
       textura.needsUpdate = true;
       return textura;
     };
-    this.uT = { tC: uv(arr(0, 1)), tD: uv(arr(1)), tabA: uv(tablaA), tabB: uv(tablaB), tabC: uv(tablaC) };
+    this.uT = { tC: uv(arr(0, 1)), tD: uv(arr(1)), tabA: uv(tablaA), tabB: uv(tablaB), tabC: uv(tablaC), uMan: uv(texturaManchas()), uDes: uv(DESGASTADO[datos.id] ?? 0.85) };
     avance(0.75);
     armaTerreno(this, datos, alt);
-    this.mat = materialUniversal(this, cuantos);
+    this.mat = materialUniversal(this, cuantos, false, capas.indexOf('tela'));
     this.matL = materialUniversal(this, cuantos, true);
     this.vid = materialVidrio(this, cuantos);
     armaPiezas(this, datos, cab, bin, 4 + largo, claves, eco);

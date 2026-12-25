@@ -24,6 +24,8 @@ vec3 sondaMediaA(vec3 p){ vec3 c=celda0(p), u=clamp(c,0.,1.); float k=dentro(c);
 vec3 sondaMedia(vec3 p){ return mix(sondaMediaA(p),uCasaL*.7,encasa(p)); }
 ${pcf}
 float solLibre(vec3 p){ vec3 s=(mCas[1]*vec4(p,1.)).xyz; if(any(lessThan(s,vec3(.002)))||any(greaterThan(s,vec3(.998)))) return 1.; return step(s.z-.001, texture(tCas[1],s.xy).r); }
+// 1 si a esa distancia hacia el sol ya no hay nada: lo delgado deja pasar la luz
+float asoma(vec3 p, float g){ vec3 s=(mCas[0]*vec4(p-dSol*g,1.)).xyz; vec2 a=abs(s.xy-.5); if(max(a.x,a.y)>.485) return solLibre(p-dSol*g); return step(s.z-.0001, texture(tCas[0],s.xy).r); }
 float sombraSol(vec3 p, vec3 n){ if(uAbierto<.5) return 0.; if(dot(n,dSol)>.05) return 0.; vec3 s=(mCas[0]*vec4(p+n*.045-dSol*.03,1.)).xyz; vec2 a=abs(s.xy-.5); if(max(a.x,a.y)<.485) return pcf(tCas[0],s.xy,s.z-.0002,2048.,1.);
   s=(mCas[1]*vec4(p+n*.34-dSol*.12,1.)).xyz; a=abs(s.xy-.5); if(max(a.x,a.y)<.49) return pcf(tCas[1],s.xy,s.z-.0003,2048.,1.);
   s=(mCas[2]*vec4(p+n*1.7-dSol*.7,1.)).xyz; a=abs(s.xy-.5); if(max(a.x,a.y)<.495) return pcf(tCas[2],s.xy,s.z-.0004,2048.,1.); return 1.; }

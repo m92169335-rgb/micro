@@ -38,6 +38,8 @@ Cada archivo empieza con una línea que dice para qué sirve. Los principales:
 | **Centro del juego** | `main.js` (menús, viajes y cada cuadro), `nave.js` (carga la fábrica), `pantalla.js` (textos), `partida.js` (guardado) |
 | **Claude** | `jugador.js` (acciones), `jugador_estados.js` (suelo, aire, agua, trepar), `jugador_camara.js`, `robot.js`, `entrada.js` |
 | **Mundos** | `zona.js` (carga), `zona_suelo.js`, `zona_piezas.js` (edificios y árboles), `zona_pasto.js`, `zona_aire.js` (agua, polvo, nubes), `zona_materiales.js`, `cielo.js`, `mundo.js` (solo la fábrica) |
+| **Puesto de caldo** | `arte/mundo/puesto.py` (el modelo; `python3 puesto.py foto.png` lo muestra solo), `locales.js` (`_largo`: el menú). Si solo se agrega una pieza a un mundo: `SONDAS=igual python3 superficie.py` y luego `aligerar.mjs` |
+| **Luz que atraviesa** | `seres.js` (`TRAVES`: piel y tela), `zona_materiales.js` (`papel`: lámparas; `TELAS`; `DESGASTE`: manchas), `zona.js` (`DESGASTADO`: cuánto por mundo) |
 | **Habitantes** | `vida.js`, `vida_nacer.js` (quién aparece), `vida_andar.js` (cómo se mueve), `poblacion.js`, `voces.js` (lo que dicen) |
 | **Peleas** | `peligro.js`, `peligro_mente.js` (qué decide un enemigo), `peligro_efectos.js` (balas y ondas), `enemigos.js` (la tabla: vida, daño, velocidad), `nidos.js` |
 | **Historia** | `trama.js` (el orden de los capítulos) y `escenas/` (un archivo por capítulo) |

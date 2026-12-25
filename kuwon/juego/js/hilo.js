@@ -10,6 +10,8 @@ export class Hilo {
     const g = new SphereGeometry(1, 8, 6), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const y = p.getY(i); if (y > 0) { const k = 1 - y * .75; p.setXYZ(i, p.getX(i) * k, y * 1.7, p.getZ(i) * k); } }
     g.computeVertexNormals(); // agua: honda al centro, encendida en la orilla y con un punto de sol
     this.mat = new ShaderMaterial({ uniforms: { uE: { value: 1 } }, vertexShader: 'varying vec3 vN,vP;void main(){vec4 p=vec4(position,1.);vec3 n=normal;\n#ifdef USE_INSTANCING\np=instanceMatrix*p;n=mat3(instanceMatrix)*n;\n#endif\nvec4 v=modelViewMatrix*p;vN=normalMatrix*n;vP=v.xyz;gl_Position=projectionMatrix*v;}', fragmentShader: 'varying vec3 vN,vP;uniform float uE;void main(){vec3 n=normalize(vN),v=normalize(-vP);float f=pow(1.-max(dot(n,v),0.),1.7),s=pow(max(dot(n,normalize(v+vec3(-.45,.85,.35))),0.),38.),b=.5+.5*n.y;vec3 c=mix(vec3(.004,.20,.46),vec3(.02,.55,1.),b*.6)+vec3(.22,1.05,1.35)*f+vec3(2.6)*s;gl_FragColor=vec4(c*uE,1.);}' }); this.m = new InstancedMesh(g, this.mat, N); this.m.instanceMatrix.setUsage(DynamicDrawUsage); this.m.frustumCulled = false; this.m.count = 0; this.m.visible = false; this.g = []; this.hebras = []; this.queda = 0; this.debe = 0; this.quieto = 0; this.v = 0;
+    // las hebras no son copias, y para la tarjeta eso es otro material: esta muestra invisible lo deja listo en la pantalla de carga
+    const muestra = new Mesh(new SphereGeometry(.001, 3, 2), this.mat); muestra.visible = false; this.m.add(muestra);
   }
   get vivo() { return this.queda > 0 || this.g.length > 0 || this.hebras.length > 0; }
   /** Suelta agua durante s segundos hacia d = [x, z]. */

@@ -216,7 +216,7 @@ const final = () => ({
     { d: 9, hora: 6.5, claude: { x: -503.2, z: 0.6, yaw: -PI / 2 }, seres: [{ k: 'humano_cara', x: -503.2, z: -0.9, yaw: -PI / 2, n: 'mira' }, { k: 'kiwi', x: -503.6, z: 1.9, yaw: -PI / 2, n: 'sentado' }], cam: [[0, -499, 8.6, 1.6, -540, 9.4, -2, 44], [9, -494, 9.2, 2.4, -540, 9.8, -3, 42]] },
     L('—¿Y tú cómo te llamas?', 4),
     { d: 5, hora: 6.6, claude: { x: -503.2, z: 0.6, yaw: -PI / 2, ojos: 'feliz' }, cam: [[0, -505.2, 8.6, 1.5, -503.2, 8.62, 0.6, 34], [5, -505.0, 8.62, 1.2, -503.2, 8.66, 0.6, 28]], haz: (u, S) => alumbra(S.luz, -505.4, 9.6, 2.4, 6) },
-    { letra: 'KUWON', sub: 'Historia, dirección y actuación: Miguel', d: 9, grande: true },
+    { letra: 'KUWON', sub: 'Fin', d: 9, grande: true },
   ],
 });
 
