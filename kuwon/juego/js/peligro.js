@@ -2,7 +2,7 @@
 import { TIPOS } from './enemigos.js';
 import * as THREE from 'three';
 import { ang, lim, V, az } from './peligro_comun.js';
-import { ponEnMundo, sacaChispas, sueltaPremio, dibujaRayo, mueveProyectiles } from './peligro_efectos.js';
+import { ponEnMundo, sacaChispas, revienta, sueltaPremio, dibujaRayo, mueveProyectiles } from './peligro_efectos.js';
 import { descubre, llamaCrias, piensa } from './peligro_mente.js';
 const $ = s => document.querySelector(s);
 
@@ -191,13 +191,14 @@ export class Peligro {
       this.son.tono?.(0, 0.5, 1240, 0.07, 'triangle', 0.6, 0.002, 900);
       this.son.ruido?.(0, 0.08, 3000, 0.8, 0.2, 'bandpass', 0.3, 900);
       enemigo.al = 1;
+      sacaChispas(this, enemigo, 'chispas', 0.7);
       if (!['persigue', 'ataca'].includes(enemigo.est)) {
         descubre(this, enemigo);
       }
       if ((enemigo.rompe = (enemigo.rompe || 0) + fuerza) > 1.15) {
         enemigo.rompe = 0;
         this.aturde(enemigo, 2.8);
-        sacaChispas(this, enemigo);
+        sacaChispas(this, enemigo, 'chispas');
       } else if (!this.avisoMuro) {
         this.avisoMuro = true;
         this.ui.voz('De frente no le hago nada. Tengo que rodearlo o cansarle el escudo.');
@@ -226,6 +227,7 @@ export class Peligro {
       enemigo.e.luz = 0;
       enemigo.e.r = 0;
       this.son.cuerpo('apaga');
+      revienta(this, enemigo, x, z, fuerza);
       sueltaPremio(this, enemigo);
       enemigo.alMorir?.(enemigo);
       return;

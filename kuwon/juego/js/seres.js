@@ -31,13 +31,21 @@ class Tanda {
 export class Especie {
   static async cargar(base, n) {
     const [b, tex] = await Promise.all([fetch(`${base}seres/${n}.bin`).then(r => { if (!r.ok) throw new Error('falta ' + n); return r.arrayBuffer(); }), tejidos(base)]), L = new DataView(b).getUint32(0, true), h = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, L))), o = 4 + L, s = new Especie(); Object.assign(s, { n, h, tex, alto: h.alto * (h.esc || 1), esc: h.esc || 1, ropa: h.ropa || {}, clips: {} });
-    const J = h.huesos.length, W = J * 3; let H = 0; for (const c of h.clips) { c.fila = H; H += c.c + 1; } const d = new Uint16Array(W * H * 4); for (const c of h.clips) { const src = new Uint16Array(b, o + c.o, c.c * J * 12); d.set(src, c.fila * W * 4); const f = c.ciclo ? 0 : c.c - 1; d.set(src.subarray(f * J * 12, (f + 1) * J * 12), (c.fila + c.c) * W * 4); c.dur = c.c / c.fps; c.vel *= s.esc; s.clips[c.n] = c; }
-    const t = new THREE.DataTexture(d, W, H, THREE.RGBAFormat, THREE.HalfFloatType); t.minFilter = t.magFilter = THREE.NearestFilter; t.needsUpdate = true; s.tH = uv(t);
+    const J = h.huesos.length, W = J * 3; let H = 0; for (const c of h.clips) { c.fila = H; H += c.c + 1; } const LIBRES = { bultos: 24, trozos: 6 }[n] ?? (h.robot ? 6 : 0); s.libres = Array.from({ length: LIBRES }, (_, i) => H + i * 2); s.W = W; H += LIBRES * 2; const d = new Uint16Array(W * H * 4); for (const c of h.clips) { const src = new Uint16Array(b, o + c.o, c.c * J * 12); d.set(src, c.fila * W * 4); const f = c.ciclo ? 0 : c.c - 1; d.set(src.subarray(f * J * 12, (f + 1) * J * 12), (c.fila + c.c) * W * 4); c.dur = c.c / c.fps; c.vel *= s.esc; s.clips[c.n] = c; }
+    const t = new THREE.DataTexture(d, W, H, THREE.RGBAFormat, THREE.HalfFloatType); t.minFilter = t.magFilter = THREE.NearestFilter; t.needsUpdate = true; s.tH = uv(t); s.d = d;
     const geo = q => { const [v0, n] = q.v, dv = new DataView(b, o + v0, n * 28), u8 = new Uint8Array(b, o + v0, n * 28), P = new Float32Array(n * 3), N = new Int8Array(n * 3), O = new Uint8Array(n * 4), C = new Uint8Array(n * 4), K = new Uint8Array(n * 4), B = new Uint8Array(n * 4), P_ = new Uint8Array(n * 4); for (let i = 0; i < n; i++) { const a = i * 28; for (let c = 0; c < 3; c++) { P[i * 3 + c] = q.min[c] + dv.getUint16(a + c * 2, true) / 65535 * q.ex[c]; N[i * 3 + c] = dv.getInt8(a + 8 + c); C[i * 4 + c] = u8[a + 12 + c]; } O[i * 4] = u8[a + 7]; O[i * 4 + 1] = u8[a + 11]; O[i * 4 + 2] = u8[a + 15]; for (let c = 0; c < 4; c++) { K[i * 4 + c] = u8[a + 16 + c]; B[i * 4 + c] = u8[a + 20 + c]; P_[i * 4 + c] = u8[a + 24 + c]; } }
       return { position: new THREE.BufferAttribute(P, 3), normal: new THREE.BufferAttribute(N, 3, true), serO: new THREE.BufferAttribute(O, 4, true), serC: new THREE.BufferAttribute(C, 4, true), serK: new THREE.BufferAttribute(K, 4), serB: new THREE.BufferAttribute(B, 4), serW: new THREE.BufferAttribute(P_, 4, true), i: new THREE.BufferAttribute(new Uint16Array(b.slice(o + q.i[0], o + q.i[0] + q.i[1] * 2)), 1) }; };
     const at = h.niveles.map(geo), nueva = a => { const g = new THREE.InstancedBufferGeometry(); for (const [k, v] of Object.entries(a)) k === 'i' ? g.setIndex(v) : g.setAttribute(k, v); g.instanceCount = 0; return new Tanda(g); };
     s.t = [nueva(at[0]), nueva(at[1]), nueva(at[1])]; s.sm = new THREE.Mesh(s.t[2].g, s.#sombra()); s.sm.frustumCulled = false; s.mats = {}; return s;
   }
+  // ---------- renglones libres: poses que escribe la fisica en vez de una animacion
+  /** Aparta un renglon de la textura de huesos (-1 si ya no hay). */
+  pide() { return this.libres.pop() ?? -1; }
+  regresa(f) { this.libres.push(f); }
+  fila(f) { const n = this.W * 4; return this.d.subarray(f * n, (f + 1) * n); }
+  sube(f) { const t = this.tH.value, n = this.W * 4; t.addUpdateRange(f * n, n); t.needsUpdate = true; }
+  /** Las matrices de cada hueso en un cuadro de la textura. */
+  lee(f) { const d = this.fila(f), x = i => THREE.DataUtils.fromHalfFloat(d[i]); return this.h.huesos.map((_, j) => { const o = j * 12, v = Array.from({ length: 12 }, (_, i) => x(o + i)); return new THREE.Matrix4().set(...v, 0, 0, 0, 1); }); }
   #sombra() { const m = new THREE.MeshBasicMaterial({ colorWrite: false, side: THREE.DoubleSide }); m.onBeforeCompile = s => { s.uniforms.tHuesos = this.tH; s.vertexShader = PIEL + s.vertexShader.replace('#include <begin_vertex>', 'mover(position,vec3(0.,1.,0.)); vec3 transformed=sPos;'); }; m.customProgramCacheKey = () => 'serSombra'; return m; }
   material(ext) {
     if (this.mats[ext]) return this.mats[ext]; const m = new THREE.MeshStandardMaterial({ side: THREE.DoubleSide }); m.name = 'ser';

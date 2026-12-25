@@ -1,6 +1,8 @@
 // Lo que vuela en una pelea: balas, ondas, rayos, chispas y premios.
 import * as THREE from 'three';
 import { V, az } from './peligro_comun.js';
+import { fuegos } from './fuegos.js';
+import { fisica } from './fisica.js';
 
 export function lanzaBala(peligro, q, o, d, vel) {
   const malla = new THREE.Mesh(
@@ -12,6 +14,7 @@ export function lanzaBala(peligro, q, o, d, vel) {
   malla.lookAt(o.clone().add(d));
   ponEnMundo(peligro, malla);
   peligro.balas.push({ m: malla, t: 3.4, d, q, vel });
+  fuegos.lanza('disparo', o.x, o.y, o.z, 1.1);
 }
 
 export function lanzaOnda(peligro, extra, R) {
@@ -27,6 +30,8 @@ export function lanzaOnda(peligro, extra, R) {
   malla.position.set(extra.x, extra.y + 0.08, extra.z);
   ponEnMundo(peligro, malla);
   peligro.balas.push({ m: malla, t: 0.45, onda: R });
+  fuegos.lanza('pisoton', extra.x, extra.y, extra.z, R / 4.5);
+  fisica.empuja(extra.x, extra.y + 0.5, extra.z, 0, 0, 5, R);
 }
 
 export function dibujaRayo(peligro, a, b, c, vida = 0.12) {
@@ -43,6 +48,10 @@ export function dibujaRayo(peligro, a, b, c, vida = 0.12) {
   malla.scale.z = a.distanceTo(b);
   ponEnMundo(peligro, malla);
   peligro.balas.push({ m: malla, t: vida, rayo: 1 });
+  if (vida >= 0.12) {
+    fuegos.lanza('disparo', a.x, a.y, a.z, 0.7);
+    fuegos.lanza('impacto', b.x, b.y, b.z);
+  }
 }
 
 export function ponEnMundo(peligro, m) {
@@ -52,7 +61,36 @@ export function ponEnMundo(peligro, m) {
   peligro.g.add(m);
 }
 
-export function sacaChispas(peligro, donde) {
+/** Un robot vencido: explota, suelta pedazos y se desploma con su propio peso. */
+export function revienta(peligro, enemigo, dx, dz, fuerza) {
+  const { e: ser, T: ficha } = enemigo;
+  if (ficha.bestia || !ser.s.h.robot) {
+    return;
+  }
+  const alto = ser.s.alto;
+  const y = ser.y + (ficha.vuela ? 0 : alto * 0.55);
+  const tam = Math.min(1.6, 0.35 + alto * 0.32);
+  const empuje = Math.min(6.5, 2.2 + fuerza * 5);
+  fuegos.lanza('explota', ser.x, y, ser.z, tam);
+  fisica.pedazos(ser.x, y, ser.z, dx, dz, empuje * 0.7, ser.tin);
+  enemigo.cae = fisica.desploma(ser, dx, dz, empuje);
+  fuegos.lanza('corto', ser.x, y, ser.z, tam, () => ({ x: ser.x, y: ser.y + (enemigo.cae ? alto * 0.4 : 0.3), z: ser.z }));
+}
+
+export function sacaChispas(peligro, donde, cual = 'golpe', tam = 1) {
+  const lado = Math.atan2(peligro.jug.pos.x - donde.e.x, peligro.jug.pos.z - donde.e.z);
+  const fuera = Math.min(0.35, donde.T.r || 0.3);
+  if (
+    fuegos.lanza(
+      cual,
+      donde.e.x + Math.sin(lado) * fuera,
+      donde.e.y + (donde.T.alto || 0.2) * 0.65,
+      donde.e.z + Math.cos(lado) * fuera,
+      tam,
+    )
+  ) {
+    return;
+  }
   const cuantas = 9;
   const posiciones = new Float32Array(cuantas * 3);
   const rapidez = [];
@@ -159,6 +197,9 @@ export function mueveProyectiles(peligro, cuadro) {
     }
     if (b.t <= 0) {
       m.removeFromParent();
+      if (!b.v && !b.rayo && !b.onda) {
+        fuegos.lanza('impacto', m.position.x, m.position.y, m.position.z, b.piedra ? 0.4 : 1);
+      }
       if (!b.piedra) {
         m.material.dispose();
       }

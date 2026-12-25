@@ -10,6 +10,7 @@ import { armaTerreno } from './zona_suelo.js';
 import { armaPiezas, miraLejos } from './zona_piezas.js';
 import { armaAgua, armaClima, armaVapor, armaNubes } from './zona_aire.js';
 import { armaPasto } from './zona_pasto.js';
+import { fisica } from './fisica.js';
 
 const METAL = { bronce: 1, acero_v: 1, tubo: 0.7, viga: 0.5 };
 
@@ -292,8 +293,11 @@ export class Zona {
   libre(p) {
     return this.choca.libre(p);
   }
-  empujar() {
-    return 0;
+  /** Patadas y golpes mueven lo que este suelto. (Al caminar empuja tu propio cuerpo.) */
+  empujar(x, z, dx, dz, fuerza, radio) {
+    return this.jugY === undefined || fuerza < 0.9 || radio < 1
+      ? 0
+      : fisica.empuja(x, this.jugY + 0.5, z, dx, dz, fuerza * 4.2, radio * 0.85);
   }
   /** Solo se calcula el reflejo si hay agua a la vista. */
   aguaVista(cam) {

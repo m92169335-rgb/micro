@@ -1,6 +1,7 @@
 // La vida de los mundos: caminar, trabajar, platicar, esquivar a Claude, dormir. Todo sucede aunque nadie mire.
 import * as THREE from 'three';
 import { Especie, Manchas } from './seres.js';
+import { fisica } from './fisica.js';
 import { MUNDOS } from './poblacion.js';
 import { VOCES, NOMBRE, SALUDO, GENTE, KIWI } from './voces.js';
 import { az, uno, ang, RADIO, v1, esf } from './vida_comun.js';
@@ -42,6 +43,9 @@ export class Vida {
     ficha.escenas?.(director(this, pedidos));
     for (const [k] of [...(ficha.gente || []), ...(ficha.barrio || []).flatMap(b => b.gente)]) {
       pedidos.add(k);
+    }
+    if (fisica.listo) {
+      pedidos.add('bultos').add('trozos');
     }
     if (ficha.aves) {
       pedidos.add('ave');
@@ -584,6 +588,9 @@ export class Vida {
       }
     }
     for (const e of this.l) {
+      if (e.oculto) {
+        continue;
+      }
       const dx = e.x - posCam.x;
       const dy = e.y - posCam.y;
       const dz = e.z - posCam.z;

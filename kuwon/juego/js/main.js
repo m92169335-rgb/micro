@@ -30,6 +30,8 @@ import { Locales } from './locales.js';
 import { Vehiculos } from './vehiculos.js';
 import { cargarObjetos } from './objetos.js';
 import { Interfaz, retrato } from './interfaz.js';
+import { fisica } from './fisica.js';
+import { fuegos } from './fuegos.js';
 
 const $ = s => document.querySelector(s);
 const opciones = new URLSearchParams(location.search);
@@ -62,6 +64,8 @@ render.setOpaqueSort(
 );
 let esc = new THREE.Scene();
 const cam = new THREE.PerspectiveCamera(52, 1, 0.08, 90);
+/** Fisica (Jolt) y efectos (Effekseer). Si uno no carga, el juego sigue sin el. */
+const motores = Promise.all([fisica.abrir(), fuegos.abrir(BASE, render, cam)]);
 const son = new Sonido();
 const mia = new MiMusica(son);
 const mia2 = new MiMusica(son, 'caminata');
@@ -192,6 +196,11 @@ async function armar() {
     },
   });
   peligro.toma = n => bolsa(n);
+  fisica.alPatear = (c, w) => {
+    if (c.k === 'barril' && Math.random() < 0.5) {
+      fuegos.lanza('agua', w.GetX(), w.GetY() + 0.3, w.GetZ());
+    }
+  };
   jug.grapas = guardado().grapas ?? 1;
   for (const k of guardado().armas || []) {
     jug.armas[k] = true;
@@ -342,6 +351,7 @@ const usar = () =>
   (his?.cerca() >= 0 ? his.usar() : vehic?.usar() || vida.usar() || his?.usar());
 /** Cambia de mundo: suelta el anterior para cuidar la memoria de la tarjeta. */
 async function mudar(id) {
+  await motores; // antes de subir nada a la tarjeta: comparten el mismo lienzo
   recs?.soltar();
   nidos.soltar();
   encargos.soltar();
@@ -350,6 +360,8 @@ async function mudar(id) {
   trama.soltar();
   peligro.limpia();
   vida.muda = false;
+  fisica.soltar();
+  fuegos.apaga();
   vida.soltar();
   if (zona) {
     zona.soltar();
@@ -443,6 +455,8 @@ async function mudar(id) {
   vida.densidad = { baja: 0.5, media: 0.85, alta: 1.15 }[efe.q];
   vida.cercaHi = { baja: 7, media: 13, alta: 20 }[efe.q];
   await vida.entrar(id, esc, mundo, jug, ext);
+  fisica.entrar(id, vida, mundo, son);
+  fuegos.entrar(esc);
   if (!ext) {
     await vida.traer(['rastreador', 'oficial']); // los de la huida, listos desde el principio
   }
@@ -498,6 +512,7 @@ async function calienta() {
     render.setRenderTarget(null);
     await Promise.race([listo, new Promise(f => setTimeout(f, 180000))]);
     mira(esc);
+    fuegos.ensaya();
     render.setRenderTarget(miniatura);
     render.render(esc, cam);
   } catch (e) {
@@ -509,6 +524,7 @@ async function calienta() {
     }
     render.setRenderTarget(null);
     miniatura.dispose();
+    fuegos.apaga();
   }
 }
 /** Prepara lo que la escena acaba de poner, sin detenerla si el navegador lo permite. */
@@ -795,6 +811,7 @@ function paso(dt) {
   his?.actualizar(dt);
   trama?.actualizar(dt);
   peligro?.actualizar(dtLento);
+  mundo.jugY = jug.pos.y;
   mundo.actualizar(dt, reloj, cam);
   if (trama?.camara) {
     jug.camara(dt, true);
@@ -804,6 +821,8 @@ function paso(dt) {
     jug.camara(dt);
   }
   cam.updateMatrixWorld();
+  fisica.actualizar(dtLento, jug, !!trama?.escena?.cine);
+  fuegos.actualizar(dtLento);
   vida.actualizar(dtLento, cam, zona?.cielo.hora);
   locales?.actualizar(dt);
   encargos?.actualizar(dt);
@@ -1393,6 +1412,8 @@ armar()
     $('#dificultad').value = String(peligro.nivel);
     $('#sens').value = jug.sens;
     globalThis.kuwon = {
+      fisica,
+      fuegos,
       mia,
       mia2,
       inter,

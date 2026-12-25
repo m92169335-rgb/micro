@@ -81,6 +81,15 @@ Las versiones ligeras de la fabrica se rehacen con `herramientas/aligera.cjs`. L
 ## La Camada (cinemática)
 `js/escenas/captura_cine.js` tiene todo: `M` son los momentos de la música, `NOTAS` cuándo se prende cada ojo, `GOLPES` cuándo cae cada golpe y `PLANOS` las cámaras. `captura.js` la pone y sigue con el vuelo. Canción: `canciones/camada.mp3` (no se guarda en GitHub). Prueba: `pruebas/camada.js`.
 
+## Física y efectos (librerías)
+- **Jolt Physics** 1.1.2 (MIT, github.com/jrouwe/JoltPhysics.js) en `juego/libs/jolt.*`. `js/fisica.js` lleva los robots que se desploman,
+  los pedazos y las cosas que se patean; `fisica_cuerpos.js` dice cómo se arma cada cuerpo y `fisica_cosas.js` dónde hay cosas.
+  El dibujo no cambia: la física escribe poses en renglones libres de la textura de huesos (`Especie.pide/fila/sube`).
+- **Effekseer** 1.80.8 (MIT, github.com/effekseer/EffekseerForWebGL) en `juego/libs/effekseer.*`, usado por `js/fuegos.js`.
+  Los ocho efectos nacen en `arte/efectos/efectos.py`; hace falta el editor de Effekseer para Linux (no va en el repositorio).
+- Las licencias están junto a cada librería. Si una no carga, el juego sigue sin ella.
+- Los objetos sueltos y los pedazos se modelan en Blender con `arte/seres/sueltos.py`. Prueba: `node pruebas/fisica.js mundo [fotos|no] [robots]`.
+
 ## La Sed (cinemática)
 `js/escenas/sed_tomas.js` tiene los tiempos y las cámaras, `sed_tropa.js` quién llega y con quién pelea, y `sed_cine.js` la escena. Todo sale del segundo de la canción (`canciones/sed.mp3` y `alba.mp3`, que no se guardan en GitHub). Modelos: `arte/seres/guerra.py`. Pruebas: `pruebas/sed.js`, `sed_historia.js` y `sed_tirones.js`.
 

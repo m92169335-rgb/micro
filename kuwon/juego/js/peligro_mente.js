@@ -43,6 +43,13 @@ export function piensa(peligro, enemigo, cuadro) {
 /** Golpes, caida y aturdimiento. Devuelve true si no puede hacer nada mas. */
 export function sienteCuerpo(peligro, enemigo, dt) {
   const { e: ser, T: ficha } = enemigo;
+  if (enemigo.cae) {
+    // la fisica lleva el cuerpo: aqui solo se cuenta el tiempo
+    if (enemigo.t > 16) {
+      peligro.quita(enemigo);
+    }
+    return true;
+  }
   if (enemigo.gol > 0) {
     enemigo.gol -= dt;
     ser.x += enemigo.gx * enemigo.gf * dt * enemigo.gol * 4;
