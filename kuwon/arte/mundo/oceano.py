@@ -58,12 +58,28 @@ Z.solido('caja', ('c', 0, 0, 0, HD+3.1, 3.1, 6.1))
 with grupo('agua_dulce'):          # deposito de agua robada
     cyl('b', 13, 2, (0, 0, HD+1), None, PL, seg=48, b=.2); lathe('v', [(12, HD+2), (12, HD+18), (8, HD+23), (0, HD+24)], (0, 0, 0), None, 'vidrio|bfe6ee', seg=48); cyl('a', 11.5, 13, (0, 0, HD+8.6), None, 'agua|4fb8c4', seg=48); [ring('r', 12.2, .4, (0, 0, HD+z), None, NA, seg=48, sec=8) for z in (3, 10, 17.6)]; text('AGUA DULCE 9,000,000 L', 1.0, None, 'luz|ffb35a|3', Matrix.Translation((0, -13.1, HD+4)) @ rot(90), .05); box('pl', (17, .3, 2), (0, -12.9, HD+4.3), None, NE, .05)
 Z.solido('agua_dulce', ('o', 0, 0, 0, HD+24, 13.2))
+with grupo('umbral'):              # la explanada del oeste: una escalinata que baja al mar abierto
+    box('d', (A, A, 3), (0, 0, HD-1.5), None, PL, .25, seg=1); box('f', (A+1.4, A-1, .7), (.8, 0, HD-.6), None, NA, .1, seg=1); W_ = 92
+    for x in range(-2, 3):
+        for y in range(-2, 3): lathe('p', [(4.4, -30), (4.2, 1), (3.4, 2.4), (3.2, HD-3)], (x*27, y*27, 0), None, 'concreto|6f7678', seg=18)
+    for k in range(16): z = HD-.5*(k+1); box('e', (1.5, W_, 3.4), (-A/2-.75-k*1.5, 0, z-1.7), None, 'concreto|8d9495' if k % 2 else PL, .05, seg=1); k % 3 == 1 and box('el', (.06, W_-3, .05), (-A/2-.03-k*1.5, 0, z-.10), None, CY+'4', .01, seg=1)
+    for s in (-1, 1):
+        box('mu', (27, 4.4, 13), (-A/2-12.5, s*(W_/2+2.2), HD-4.6), None, 'concreto|7f8688', .3, seg=1); box('mc', (28, 5, .8), (-A/2-12.5, s*(W_/2+2.2), HD+2.2), None, NA, .08, seg=1); lathe('fa', [(2.1, HD+2), (1.7, HD+5), (1.2, HD+15), (1.8, HD+17), (0, HD+17.4)], (-A/2-23, s*(W_/2+2.2), 0), None, ac, seg=32); lathe('fl', [(0, HD+17.3), (1.25, HD+17.6), (1.5, HD+19), (1.1, HD+20.4), (0, HD+20.8)], (-A/2-23, s*(W_/2+2.2), 0), None, 'luzn|ffd9a0|12', seg=24); ring('fr', 1.75, .16, (-A/2-23, s*(W_/2+2.2), HD+17.2), None, NA, seg=32, sec=8)
+    for R_ in (15, 27, 43): ring('an', R_, .16, (0, 0, HD-.04), None, NA, seg=96, sec=6); ring('al', R_+.6, .07, (0, 0, HD-.01), None, CY+'2.5', seg=96, sec=4)
+    for a in range(0, 360, 30): barra((15.4*math.cos(math.radians(a)), 15.4*math.sin(math.radians(a)), HD+.0), (42.6*math.cos(math.radians(a)), 42.6*math.sin(math.radians(a)), HD+.0), .30, .05, 'viga')
+    lathe('de', [(0, HD-.02), (5.2, HD-.02), (5.4, HD+.10), (6.0, HD+.12), (6.2, HD+.02)], (0, 0, 0), None, NA, seg=64); [barra((5.2*math.cos(k*PI/9), 5.2*math.sin(k*PI/9), HD+.05), (.6*math.cos(k*PI/9+.5), .6*math.sin(k*PI/9+.5), HD+.05), .18, .10, 'viga') for k in range(18)]    # el desague: por aqui se va el agua del mundo
+    for s in (-1, 1):
+        for z in (.55, 1.1): box('b', (A-2, .08, .08), (0, s*(A/2-.5), HD+z), None, NA, .01, seg=1); box('b2', (.08, A/2-9, .08), (A/2-.5, s*(A/4+4), HD+z), None, NA, .01, seg=1)
+        for k in range(30): box('po', (.1, .1, 1.1), (-A/2+2+k*4.1, s*(A/2-.5), HD+.55), None, NA, .01, seg=1)
+Z.solido('umbral', ('c', 0, 0, 2, HD, A, A), *[('c', 0, s*(A/2-.5), HD, HD+1.2, A-2, .3) for s in (-1, 1)], *[('c', A/2-.5, s*(A/4+4), HD, HD+1.2, .3, A/2-9) for s in (-1, 1)], *[('c', -A/2-.75-k*1.5, 0, HD-.5*(k+1)-3, HD-.5*(k+1), 1.5, 92) for k in range(16)], *[('c', -A/2-12.5, s*48.2, -2, HD+2.6, 27, 4.4) for s in (-1, 1)])
 G = A+44; N = 3
 for i in range(-N, N+1):
     for j in range(-N, N+1):
-        x, y = i*G, j*G; Z.poner('cubierta', x, y, 0)
+        x, y = i*G, j*G; um = (i, j) == (-3, 0); Z.poner('umbral' if um else 'cubierta', x, y, 0)
         if i < N: Z.poner('puente', x+G/2, y, 0, 90)
         if j < N: Z.poner('puente', x, y+G/2, 0)
+        if um:                     # aqui no hay torres: caben todos. (Los sorteos se gastan igual para no mover lo demas)
+            R.random(); [(R.choice((0, 1)), R.uniform(0, 1)) for _ in range(2)]; R.choice((0, 1)); R.uniform(0, 1); [Z.poner('farol', x+a*50, y+s*56, 0, 90*s) for a in (-1, -.33, .33, 1) for s in (-1, 1)]; continue
         for a, b in ((-1, -1), (1, 1), (1, -1), (-1, 1)): Z.poner('farol', x+a*10, y+b*42, 0, 90*a); Z.poner('farol', x+a*42, y+b*10, 0, 0)
         if (i, j) == (0, 0): Z.poner('cerebro', x, y, HD-.2); continue
         if (i, j) == (0, -1): [Z.poner('ser2', x+s*37, y+t*40, HD, 90) for s in (-1, 1) for t in (-1, 1)]; [Z.poner('caja', x+R.uniform(-1, 1)+s*20, y+k*9, 0, R.choice((0, 90))) for s in (-1, 1) for k in (-5, -3, 3, 5)]; continue
@@ -78,9 +94,9 @@ for i in range(-13, 14):           # hasta donde alcanza la vista
     for j in range(-13, 14):
         d = max(abs(i), abs(j))
         if d <= N or R.random() < .12: continue
-        x, y = i*G, j*G; Z.poner('cubierta', x, y, 0); q = R.random(); Z.poner('intercambio', x, y, HD, 0, R.uniform(.9, 1.6)) if q < .28 else [Z.poner(R.choice(('ser0', 'ser1', 'ser3')), x+a*33, y+a*30, HD, R.choice((0, 90)), (1.2, 1.2, R.uniform(.7, 1.7))) for a in (-1, 1)]
+        x, y = i*G, j*G; P_ = Z.poner if i >= -3 else (lambda *a: None); P_('cubierta', x, y, 0); q = R.random(); P_('intercambio', x, y, HD, 0, R.uniform(.9, 1.6)) if q < .28 else [P_(R.choice(('ser0', 'ser1', 'ser3')), x+a*33, y+a*30, HD, R.choice((0, 90)), (1.2, 1.2, R.uniform(.7, 1.7))) for a in (-1, 1)]
 for x, y, g in ((G*.5, -G*1.5, 0), (-G*2.5, G*.5, 180), (G*2.5, -G*.5, 0), (-G*.5, G*2.5, 180)): Z.poner('barco', x, y, .3, g)
 Z.aj['vapor'] = [[round(m.translation.x), 74, round(-m.translation.y), 15, 150] for m in Z.inst['intercambio'] if abs(m.translation.x) < 1300 and abs(m.translation.y) < 1300][:46]
-Z.lugar('cerebro', 'El Anillo', 'Aquí piensan todas las máquinas del mundo. Todas menos una.', 0, -52, 20, HD); Z.lugar('muelle', 'La llegada', 'Dicen que es del tamaño de Australia. Yo solo veo que no termina.', 0, -196, 20, HD); Z.lugar('dulce', 'Agua que no es suya', 'Nueve millones de litros. En Las Raíces la cuentan por gotas.', G, 0, 26, HD); Z.lugar('vapor', 'La torre que bebe mar', 'Se traga el océano para que nadie tenga que esperar un mensaje.', G*1, -G*1-28, 30, HD); Z.lugar('borde', 'El borde', 'Desde aquí se oye zumbar al mundo entero.', -G*2, -G, 40, HD)
+Z.lugar('cerebro', 'El Anillo', 'Aquí piensan todas las máquinas del mundo. Todas menos una.', 0, -52, 20, HD); Z.lugar('muelle', 'La llegada', 'Dicen que es del tamaño de Australia. Yo solo veo que no termina.', 0, -196, 20, HD); Z.lugar('dulce', 'Agua que no es suya', 'Nueve millones de litros. En Las Raíces la cuentan por gotas.', G, 0, 26, HD); Z.lugar('vapor', 'La torre que bebe mar', 'Se traga el océano para que nadie tenga que esperar un mensaje.', G*1, -G*1-28, 30, HD); Z.lugar('umbral', 'El Umbral', 'Una escalera que baja al mar. Nadie sabe para quién la hicieron.', -G*3, 0, 40, HD); Z.lugar('borde', 'El borde', 'Desde aquí se oye zumbar al mundo entero.', -G*2, -G, 40, HD)
 import lejanas as LE; LE.pon(Z, 'frio', 168, -13, 180, 7)
 Z.exportar(((-560, -560, 8), (560, 560, 90), (56, 56, 5)), 12)

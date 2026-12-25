@@ -64,6 +64,8 @@ const cam = new THREE.PerspectiveCamera(52, 1, 0.08, 90);
 const son = new Sonido();
 const mia = new MiMusica(son);
 const mia2 = new MiMusica(son, 'caminata');
+const miSed = new MiMusica(son, 'sed');
+const miAlba = new MiMusica(son, 'alba');
 const ui = creaPantalla(() => {
   pausa = true;
   document.exitPointerLock?.();
@@ -286,6 +288,9 @@ async function armar() {
     },
     mia,
     mia2,
+    miSed,
+    miAlba,
+    locales: () => locales,
   });
   inter = new Interfaz({ jug, vida, trama: () => trama, cerca: loCerca });
   vida.tapa = () =>
@@ -905,7 +910,7 @@ async function verCine(cual = 'escape') {
   });
   trama.soltar();
   trama.cap = null;
-  await capitulo(cual);
+  await capitulo(cual === 'sed' ? 'oceano' : cual);
   if (!trama.escena?.cine) {
     trama.soloCine = null;
     partida.devuelve();

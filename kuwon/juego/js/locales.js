@@ -1,5 +1,5 @@
 // Lugares donde se entra: su luz, su gente y lo que se puede hacer adentro. El dinero de la ciudad son gotas.
-import { Color } from 'three';
+import { Color, PointLight } from 'three';
 import { prestaFoco, regresaFoco } from './focos.js';
 import { aire } from './cielo.js';
 const azar = l => l[Math.floor(Math.random() * l.length)], $ = s => document.querySelector(s);
@@ -19,7 +19,10 @@ export class Locales {
   gana(n) { this.guardar({ gotas: this.gotas + n }); this.ui.logro(`${n} gotas`); this.#bolsa(); }
   #bolsa() { const e = $('#bolsa'); if (e) { e.lastElementChild.textContent = this.gotas; e.classList.toggle('ver', !!this.en); } }
   #pinta() { const c = PINTURAS[this.leer().pintura || 0][1]; this.rob.raiz.traverse(o => { const m = o.isMesh && o.material; if (m?.isMeshStandardMaterial && m.map) m.color.setRGB(...c); }); }
-  soltar() { aire.uCasaT.value.set(-1, -1, 0, 0); this.casa = null; regresaFoco(this.luz); this.luz = null; this.l = []; this.pts = []; this.en = this.cerca = null; this.#bolsa(); }
+  /** Una cinematica necesita las dos luces: la tienda suelta la suya y luego la recupera. */
+  presta() { if (this.luz && !this.guardada) { regresaFoco(this.luz); this.guardada = true; this.luz = new PointLight(); } }
+  recupera() { if (this.guardada) { this.guardada = false; this.casa = null; this.luz = this.l.length ? prestaFoco(0xffffff, 17, 1.6) : null; } }
+  soltar() { this.guardada = false; aire.uCasaT.value.set(-1, -1, 0, 0); this.casa = null; regresaFoco(this.luz); this.luz = null; this.l = []; this.pts = []; this.en = this.cerca = null; this.#bolsa(); }
   async entrar(id, zona, esc) {
     this.soltar(); this.id = id; if (!zona) return; const L = zona.z.locales || []; if (!L.length) return; this.l = L; this.zona = zona; this.luz = prestaFoco(0xffffff, 17, 1.6);
     const turno = this.turno = (this.turno || 0) + 1; await this.vida.traer([...new Set(L.flatMap(l => l.gente.map(g => g.k)))]); if (turno !== this.turno) return;

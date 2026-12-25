@@ -75,3 +75,6 @@ Los archivos `*_comun.js` guardan las cuentas que comparten los de su tema.
 3. **Antes de entregar:** `node pruebas/tirones.js huida 62` debe decir que no nacen materiales mientras se juega.
 
 Las versiones ligeras de la fabrica se rehacen con `herramientas/aligera.cjs`. Las canciones de Miguel viven en `juego/canciones/`, solo en su copia privada: nunca en GitHub.
+
+## La Sed (cinemática)
+`js/escenas/sed_tomas.js` tiene los tiempos y las cámaras, `sed_tropa.js` quién llega y con quién pelea, y `sed_cine.js` la escena. Todo sale del segundo de la canción (`canciones/sed.mp3` y `alba.mp3`, que no se guardan en GitHub). Modelos: `arte/seres/guerra.py`. Pruebas: `pruebas/sed.js`, `sed_historia.js` y `sed_tirones.js`.
