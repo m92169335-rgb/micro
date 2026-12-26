@@ -1,7 +1,19 @@
 ﻿# Instala o actualiza "Trece Meses" en una carpeta. No toca nada fuera de ella y no pide permisos de administrador.
 param([Parameter(Mandatory=$true)][string]$Version, [string]$Destino = "$env:USERPROFILE\Favorites\TreceMeses")
-# El antivirus a veces ocupa un archivo recién creado; por eso se reintenta.
-function Expandir($z, $d) { foreach ($i in 1..4) { & "$env:SystemRoot\System32\tar.exe" -xf $z -C $d; if (-not $LASTEXITCODE) { return }; Start-Sleep 3 }; throw "No se pudo descomprimir $z" }
+Add-Type -AssemblyName System.IO.Compression.FileSystem
+function Faltan($z, $d) {
+  $a = [IO.Compression.ZipFile]::OpenRead($z)
+  try { @($a.Entries | Where-Object { $_.Name } | Where-Object { $f = Join-Path $d $_.FullName; -not (Test-Path -LiteralPath $f) -or (Get-Item -LiteralPath $f).Length -ne $_.Length } | ForEach-Object FullName) } finally { $a.Dispose() }
+}
+# Saca solo lo que falta y comprueba; el antivirus a veces ocupa un archivo recién creado y hay que reintentar.
+function Expandir($z, $d) {
+  foreach ($i in 1..5) {
+    $m = @(Faltan $z $d); if (-not $m.Count) { return }
+    if ($m.Count -gt 20) { & "$env:SystemRoot\System32\tar.exe" -xf $z -C $d } else { foreach ($f in $m) { & "$env:SystemRoot\System32\tar.exe" -xf $z -C $d $f } }
+    Start-Sleep 2
+  }
+  $m = @(Faltan $z $d); if ($m.Count) { throw "No se pudo descomprimir: $($m -join ', ')" }
+}
 $ErrorActionPreference = 'Stop'; $ProgressPreference = 'SilentlyContinue'; [Net.ServicePointManager]::SecurityProtocol = 'Tls12'
 $base = "https://raw.githubusercontent.com/m92169335-rgb/micro/$Version/trece-meses/instalar"; $motor = '45.8.2'; $huella = '995589212d0daceb6e37e828dcc565765c343aba9bf2b7acbc4f912c8b1be3b3'
 $tmp = Join-Path $Destino '_descarga'; New-Item -ItemType Directory -Force $tmp | Out-Null
