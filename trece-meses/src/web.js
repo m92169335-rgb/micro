@@ -1,0 +1,65 @@
+// Arranque: carga, portada, orden de los capítulos, guardado, pausa y opciones.
+import { $, G, V, THREE, input, jug, snd, pref, clamp, tactil, carga, cuadro, ponCuadro, pcalidad, menuFoto, compila, cam, lugar, negro, scene, info, Nivel, Persona } from './motor.js';
+import { corta, nuevoTurno, esCorte, pintaUi, dedos, candado, radio, tarjeta, acciones } from './pantallas.js';
+import { CAPS, ORDEN, FREC, NOMBRES, HOMBRES, E, ponE, nuevaPartida, escenaPortada } from './capitulos.js';
+
+const CORTO = { ramiro: 'Ramiro', reed: 'Reed', hale: 'Hale', whitcomb: 'Whitcomb', minh: 'Minh' }; const LL = 'trece-meses', copia = o => JSON.parse(JSON.stringify(o)); let P = pref.get(LL, null), actual = null, vuelta = 0;
+const guarda = () => { P ||= { fotos: {} }; P.E = copia(E); pref.set(LL, P); };
+const src = () => input.source === 'xbox' ? 1 : input.source === 'phone' || tactil ? 2 : 0;
+G.ayudaMov = () => ['Camina con W A S D. Mira con el ratón. E para actuar.', 'Palanca izquierda para caminar, derecha para mirar, X para actuar.', 'Pulgar izquierdo para caminar, derecho para mirar.'][src()];
+G.ayudaTiro = () => ['Dispara con clic o barra espaciadora. Recarga con R.', 'Dispara con el gatillo derecho. Recarga con Y.', 'Dispara con Fuego. El botón de arriba recarga.'][src()] + ' Apunta a las latas.';
+G.ayudaSenas = () => ['Clic: Avanzar. E: Cubrir. Si los agarra corriendo, E es Alto.', 'Gatillo: Avanzar. X: Cubrir. Si los agarra corriendo, X es Alto.', 'Usa los botones de señas. Si los agarra corriendo, toca Alto.'][src()] + ' Avanza cuando la ametralladora se calle.';
+G.ayudaVuelo = () => ['A y D para girar. S sube, W baja. Clic: cohete de humo.', 'Palanca izquierda para volar. Gatillo: cohete de humo.', 'Pulgar izquierdo para volar: hacia ti sube. Humo: cohete.'][src()] + ' Apunta la nariz a los destellos.';
+G.ayudaHumo = () => 'Apunta la nariz al lugar y lanza el cohete de humo.';
+G.turnoNuevo = () => { nuevoTurno(); acciones.length = 0; G.prom = ''; G.metaP = G.latas = G.senas = null; for (const i of ['elige', 'subt']) $(i).hidden = true; };
+
+/* ---------- historia ---------- */
+const vive = id => !(CAPS[id].q && E.muertos.includes(CAPS[id].q));
+async function juega(id) {
+  actual = id; E.actual = id; guarda(); P.fotos[id] = copia(E); pref.set(LL, P); G.capitulo = id; const v = vuelta; const r = await CAPS[id].f(); if (v !== vuelta) return; if (!E.vistos.includes(id)) E.vistos.push(id); E.actual = null; return r;
+}
+async function historia() {
+  const v = ++vuelta; try {
+    while (E.i < ORDEN.length) {
+      const o = ORDEN[E.i]; if (typeof o === 'string') { if (vive(o)) await juega(o); if (v !== vuelta) return; }
+      else for (;;) { let id = o.ids.includes(E.actual) ? E.actual : null; const faltan = o.ids.filter(k => vive(k) && !E.hechos.includes(k)); if (!faltan.length) break; if (!id) { actual = null; G.capitulo = 'radio'; guarda(); snd.ambiente({}); negro.v = negro.meta = 0; const c = await radio(o.radio, o.ids.map(k => ({ id: k, f: FREC[CAPS[k].q], quien: NOMBRES[CAPS[k].q], corto: CORTO[CAPS[k].q], txt: vive(k) ? CAPS[k].r : '', estado: !vive(k) ? 'muerto' : E.hechos.includes(k) ? 'hecho' : 'listo' }))); id = c.id; } await juega(id); if (v !== vuelta) return; E.hechos.push(id); }
+      E.i++; guarda();
+    }
+    P.finales = [...new Set([...(P.finales || []), E.final])]; guarda(); portada();
+  } catch (e) { if (esCorte(e)) return; console.error(e); G.fallo = String(e?.stack || e); if (v !== vuelta) return; const d = document.createElement('div'); d.id = 'error'; d.textContent = 'Algo falló en este capítulo. Tu avance está guardado. '; const b = document.createElement('button'); b.textContent = 'Repetir capítulo'; b.onclick = () => { d.remove(); desde(actual); }; d.append(b); document.body.append(d); }
+}
+function empieza() { snd.start(); corta(); for (const i of ['portada', 'capitulos', 'ayuda', 'menu', 'libreta']) $(i).hidden = true; document.body.classList.add('jugando'); menuFoto(0); G.modo = 'juego'; input.clear(); jug.vida = 1; candado(); if (tactil) pantallaCompleta(); historia(); }
+function desde(id) { const f = P?.fotos?.[id]; if (!f) return; ponE(copia(f)); empieza(); }
+function pantallaCompleta() { const d = document.documentElement; try { (d.requestFullscreen || d.webkitRequestFullscreen)?.call(d)?.then?.(() => screen.orientation?.lock?.('landscape').catch(() => {}), () => {}); } catch {} }
+function portada() {
+  vuelta++; corta(); actual = null; G.modo = 'portada'; document.body.classList.remove('jugando', 'libre'); if (document.pointerLockElement) document.exitPointerLock(); $('menu').hidden = true; escenaPortada(); menuFoto(1); snd.ambiente({ insectos: .6, viento: .4 }); const hay = P?.E && (P.E.i > 0 || P.E.actual) && P.E.i < ORDEN.length; $('seguirP').hidden = !hay; $('nueva').textContent = hay ? 'Empezar de nuevo' : P?.finales ? 'Volver a empezar' : 'Empezar'; $('caps').hidden = !P?.fotos || !Object.keys(P.fotos).length; $('portada').hidden = false; seguro = 0;
+}
+let seguro = 0; $('nueva').onclick = () => { if (!$('seguirP').hidden && !seguro) { seguro = 1; $('nueva').textContent = '¿Borrar tu avance? Toca otra vez'; return; } P = { ...(P || {}), fotos: P?.fotos || {} }; ponE(nuevaPartida()); empieza(); }; $('seguirP').onclick = () => { ponE(copia(P.E)); empieza(); };
+$('caps').onclick = () => { const L = $('capL'); L.innerHTML = ''; for (const o of ORDEN) for (const id of typeof o === 'string' ? [o] : o.ids) { if (!P.fotos[id]) continue; const b = document.createElement('button'), s = document.createElement('small'); s.textContent = CAPS[id].m + (CAPS[id].q ? ', ' + CORTO[CAPS[id].q] : ''); b.append(s, CAPS[id].t); b.onclick = () => desde(id); L.append(b); } $('capitulos').hidden = false; };
+const AY = [['Teclado y ratón', 'W A S D: caminar o volar\nRatón: mirar\nClic o espacio: disparar, avanzar, cohete\nE: actuar, cubrir, pasar texto\nR: recargar\n1 a 4: elegir respuesta\nEsc: pausa'], ['Control de Xbox', 'Palanca izquierda: caminar o volar\nPalanca derecha: mirar\nGatillo derecho: disparar, avanzar, cohete\nX: actuar, cubrir, pasar texto\nY: recargar\nMenú: pausa'], ['Teléfono', 'Pulgar izquierdo: caminar o volar\nPulgar derecho: mirar\nBotón grande: disparar, avanzar, cohete\nBotón de arriba: actuar, cubrir, recargar']];
+$('ayudaC').append(...AY.map(([t, x]) => { const d = document.createElement('div'), b = document.createElement('b'), p = document.createElement('p'); b.textContent = t; p.textContent = x; p.style.whiteSpace = 'pre-line'; d.append(b, p); return d; })); $('ayudaBtn').onclick = () => { $('ayuda').hidden = false; }; for (const b of document.querySelectorAll('[data-cierra]')) b.onclick = () => { b.closest('section').hidden = true; };
+
+/* ---------- pausa ---------- */
+function pausa() { if (G.modo !== 'juego') return; G.modo = 'pausa'; input.clear(); input.release(); snd.pause(true); $('menuP').textContent = actual ? `${CAPS[actual].m}. ${CAPS[actual].t}. ${G.metaTexto || ''}` : ''; $('reinicia').hidden = !actual || actual.startsWith('hue_'); $('menu').hidden = false; document.body.classList.add('libre'); if (document.pointerLockElement) document.exitPointerLock(); }
+function sigue() { if (G.modo !== 'pausa') return; $('menu').hidden = $('libreta').hidden = true; G.modo = 'juego'; snd.pause(false); input.clear(); const quieto = G.eligiendo || !$('codigo').hidden || !$('radio').hidden; document.body.classList.toggle('libre', !!quieto); if (!quieto) candado(); }
+$('seguir').onclick = sigue; $('reinicia').onclick = () => { snd.pause(false); desde(actual); }; $('aPortada').onclick = () => { snd.pause(false); if (actual && P.fotos[actual]) { ponE(copia(P.fotos[actual])); guarda(); } portada(); };
+$('verLibreta').onclick = () => { const L = $('libL'); L.innerHTML = ''; for (const [h, t] of HOMBRES) { const v = E.hombres.includes(h), d = document.createElement('div'), b = document.createElement('b'); if (!v) d.className = 'caido'; b.textContent = h; d.append(b, '. ' + t); L.append(d); } $('libreta').hidden = false; };
+const op = () => { $('sens').value = input.cfg.sens; $('sensV').textContent = Number(input.cfg.sens).toFixed(1); $('inv').checked = input.cfg.inv; $('calidad').value = G.calidad; $('zurdo').checked = pref.get('zurdo', false); document.body.classList.toggle('zurdo', pref.get('zurdo', false)); }; $('zurdoL').hidden = !tactil; $('sens').oninput = e => { input.cfg.sens = +e.target.value; pref.set('cfg', input.cfg); op(); }; $('inv').onchange = e => { input.cfg.inv = e.target.checked; pref.set('cfg', input.cfg); }; $('zurdo').onchange = e => { pref.set('zurdo', e.target.checked); op(); }; $('calidad').onchange = e => pcalidad(e.target.value); G.alBajar = op;
+document.addEventListener('pointerlockchange', () => { const libre = document.body.classList.contains('libre'); if (document.pointerLockElement) { input.arrastra = false; if (libre || G.modo !== 'juego') document.exitPointerLock(); return; } if (libre || G.modo !== 'juego') return; if (performance.now() - (G.soltar || -1e4) < 600) { candado(); return; } pausa(); }); document.addEventListener('visibilitychange', () => { if (document.hidden && !G.prueba) pausa(); }); addEventListener('blur', () => { if (!G.prueba && !tactil) pausa(); });
+input.sinCandado = e => input.arrastra && e.target === $('lienzo') && G.modo === 'juego'; let cx = .5, cy = .5; addEventListener('mousemove', e => { cx = e.clientX / innerWidth; cy = e.clientY / innerHeight; }); $('lienzo').addEventListener('click', () => { if (G.modo === 'juego' && !document.pointerLockElement && !input.arrastra) candado(); });
+
+/* ---------- cada cuadro ---------- */
+const v3 = V(); let menuS = -1; ponCuadro(dt => {
+  if (input.take('pause')) G.modo === 'juego' ? pausa() : sigue();
+  if (G.modo !== 'juego') { const s = ['libreta', 'capitulos', 'ayuda', 'menu', 'portada'].map($).find(s => !s.hidden); if (s && input.source === 'xbox') { const b = [...s.querySelectorAll('button')].filter(b => b.offsetParent), m = (input.take('abajo') ? 1 : 0) - (input.take('arriba') ? 1 : 0); if (m && b.length) { menuS = (b.indexOf(document.activeElement) + m + b.length) % b.length; b[menuS].focus(); } if (input.take('context')) document.activeElement?.click?.(); } else input.queue.arriba = input.queue.abajo = input.queue.context = 0; $('tactil').hidden = true; $('aviso').textContent = ''; $('rumbo').style.opacity = 0; return; }
+  if (input.arrastra && !document.body.classList.contains('libre')) { const k = (v, a) => Math.max(0, v - (1 - a)) / a - Math.max(0, a - v) / a; input.mouse[0] += k(cx, .14) * dt * 900; input.mouse[1] += k(cy, .10) * dt * 420; }
+  pintaUi(); $('medidor').textContent = jug.arma && jug.recarga > 0 ? `Quedaban ${jug.bala} balas\nCargadores: ${jug.reserva}` : '';
+  const mr = $('mira'); if (G.apunto) { v3.copy(G.apunto).project(cam); mr.className = 'aro'; mr.style.left = (v3.x + 1) * 50 + '%'; mr.style.top = (1 - v3.y) * 50 + '%'; mr.style.visibility = v3.z < 1 ? '' : 'hidden'; } else if (mr.className) { mr.className = ''; mr.style.cssText = ''; }
+  const b = G.blanco || (G.metaP && !G.metaP.gira && V(G.metaP.x, (G.nivel?.altura(G.metaP.x, G.metaP.z) || 0) + 1.1, G.metaP.z)), R = $('rumbo'); if (b && G.nivel && !G.eligiendo && negro.v > .8) { v3.copy(b).project(cam); const at = v3.z > 1; let x = at ? -v3.x : v3.x, y = at ? -.6 : v3.y; const lej = G.blanco || Math.hypot(b.x - jug.p.x, b.z - jug.p.z) > (G.metaP?.r || 1) + .6; if (at) x = Math.sign(x || 1) * .92; x = clamp(x, -.94, .94); y = clamp(y, -.8, .85); R.style.transform = `translate(${(x + 1) / 2 * innerWidth}px,${(1 - y) / 2 * innerHeight}px)`; R.style.opacity = lej ? .6 : 0; } else R.style.opacity = 0;
+});
+(async () => {
+  try { await carga(p => { $('barra').firstChild.style.width = p * 92 + '%'; }, 'modelos/'); $('cargaT').textContent = 'Preparando la selva…'; await new Promise(r => setTimeout(r, 30)); dedos(); op(); G.sinDibujo = /logica/.test(location.hash); portada(); if (!G.sinDibujo) await Promise.race([compila().catch(() => {}), new Promise(r => setTimeout(r, 6000))]); $('barra').firstChild.style.width = '100%'; $('cargando').className = 'ya'; requestAnimationFrame(cuadro); G.lista = 1; }
+  catch (e) { console.error(e); G.fallo = String(e?.stack || e); $('barra').hidden = true; $('cargaT').textContent = /WebGL|context/i.test(String(e)) ? 'Este navegador no pudo abrir los gráficos 3D. Prueba con Chrome, Edge o Safari actualizado.' : 'No se pudo cargar el juego. Revisa tu conexión y vuelve a abrir la página.'; }
+})();
+if (/prueba/.test(location.hash)) window.TM = { Nivel, Persona, V, G, jug, input, E: () => E, ponE, nuevaPartida, ORDEN, CAPS, juega: id => { P ||= { fotos: {} }; const e = E; empiezaUno(id); }, lugar, cam, scene, info, THREE, negro };
+async function empiezaUno(id) { snd.start(); corta(); vuelta++; for (const i of ['portada', 'capitulos', 'menu']) $(i).hidden = true; document.body.classList.add('jugando'); menuFoto(0); G.modo = 'juego'; G.listo = 0; try { await CAPS[id].f(); G.listo = id; } catch (e) { if (!esCorte(e)) { G.fallo = String(e.stack); console.error(e); } } }

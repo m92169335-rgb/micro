@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><title>Trece Meses</title>
+<meta name="claude:search" content="Juego en primera persona sobre la guerra de Vietnam, 1967-1968. Se juega a cinco hombres que comparten un error: soldado, cabo, piloto, general e intérprete. Hay patrullas, vuelo, señas, traducciones, cartas y varios finales. Se ve realista, con grano de película, selva, lluvia y papel de máquina de escribir. Shooter narrativo en 3D para computadora, control y teléfono.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="color-scheme" content="dark">
+<link rel="stylesheet" href="juego.css"></head><body>
+<canvas id="lienzo"></canvas><div id="mira"></div><div id="rumbo"></div>
+<div id="meta" role="status"></div><div id="aviso"></div><div id="medidor"></div>
+<div id="subt" hidden><b></b><span></span></div>
+<div id="tactil" hidden><i id="palanca"><b></b></i><button id="bFuego">Fuego</button><button id="bCtx" hidden></button><button id="bPausa" aria-label="Pausa">II</button></div>
+<section id="elige" hidden><div class="papel"><p id="eligeT"></p><div id="eligeO"></div></div></section>
+<section id="carta" hidden><div class="hoja"><div id="cartaT"></div><div id="cartaO"></div></div></section>
+<section id="codigo" hidden><div class="papel"><p id="codT"></p><div id="codN"></div><div class="fila"><button id="codOk">Transmitir</button></div></div></section>
+<section id="radio" hidden><div class="aparato"><p id="radioM"></p><div class="escala"><div id="marcas"></div><div id="aguja"></div></div><div class="abajo"><button id="perilla" aria-label="Perilla de la radio"></button><div id="radioQ"><h2></h2><p></p><button id="radioOk">Escuchar</button></div></div><small id="radioAy"></small></div></section>
+<section id="tarjeta" hidden><div><p id="tarM"></p><h2 id="tarT"></h2><p id="tarS"></p></div></section>
+<section id="final" hidden><div id="finalT"></div></section>
+<section id="portada" hidden><div class="papel"><h1>Trece Meses</h1><p class="sub">Vietnam, 1967-1968.<br>Cinco hombres, un error.<br>Solo tú sabes la verdad completa.</p>
+<div id="pcConexion" hidden><div id="qrcaja"><svg id="qr" shape-rendering="crispEdges" role="img" aria-label="Código QR para conectar el teléfono"></svg><div id="sello">Conectado</div></div><p id="paso">Abre la cámara del iPhone, apunta al código y toca el enlace.</p><p id="red" class="alerta" hidden></p></div>
+<div class="botones"><button id="seguirP" hidden>Continuar</button><button id="nueva">Empezar</button><button id="caps" hidden>Capítulos</button><button id="ayudaBtn">Controles</button></div><p class="nota">Usa audífonos. La partida se guarda sola.</p></div></section>
+<section id="capitulos" class="menu" hidden><div class="papel ancho"><h2>Capítulos</h2><div id="capL"></div><button data-cierra>Volver</button></div></section>
+<section id="ayuda" class="menu" hidden><div class="papel ancho"><h2>Controles</h2><div id="ayudaC"></div><button data-cierra>Volver</button></div></section>
+<section id="menu" class="menu" hidden><div class="papel"><h2 id="menuT">Pausa</h2><p id="menuP"></p><button id="seguir">Seguir</button><button id="verLibreta">Libreta de Reed</button><button id="reinicia">Repetir este capítulo</button>
+<label>Sensibilidad <input id="sens" type="range" min="0.4" max="2" step="0.1"><output id="sensV"></output></label><label><input id="inv" type="checkbox"> Invertir la mirada</label><label id="zurdoL"><input id="zurdo" type="checkbox"> Botones para zurdo</label>
+<label>Gráficos <select id="calidad"><option value="0">Baja</option><option value="1">Media</option><option value="2">Alta</option></select></label><button id="aPortada">Guardar y salir a la portada</button></div></section>
+<section id="libreta" class="menu" hidden><div class="hoja"><h2>Libreta del cabo Reed</h2><div id="libL"></div><button data-cierra>Cerrar</button></div></section>
+<div id="girar"><p>Gira el teléfono para jugar</p></div>
+<div id="cargando"><div><h1>Trece Meses</h1><p id="cargaT">Sintonizando…</p><div id="barra"><i></i></div></div></div>
+<script src="juego.js"></script></body></html>
