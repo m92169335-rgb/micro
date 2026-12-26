@@ -1,6 +1,7 @@
 ﻿# Instala o actualiza "Trece Meses" en una carpeta. No toca nada fuera de ella y no pide permisos de administrador.
 param([Parameter(Mandatory=$true)][string]$Version, [string]$Destino = "$env:USERPROFILE\Favorites\TreceMeses")
-function Expandir($z, $d) { & "$env:SystemRoot\System32\tar.exe" -xf $z -C $d; if ($LASTEXITCODE) { throw "No se pudo descomprimir $z" } }
+# El antivirus a veces ocupa un archivo recién creado; por eso se reintenta.
+function Expandir($z, $d) { foreach ($i in 1..4) { & "$env:SystemRoot\System32\tar.exe" -xf $z -C $d; if (-not $LASTEXITCODE) { return }; Start-Sleep 3 }; throw "No se pudo descomprimir $z" }
 $ErrorActionPreference = 'Stop'; $ProgressPreference = 'SilentlyContinue'; [Net.ServicePointManager]::SecurityProtocol = 'Tls12'
 $base = "https://raw.githubusercontent.com/m92169335-rgb/micro/$Version/trece-meses/instalar"; $motor = '45.8.2'; $huella = '995589212d0daceb6e37e828dcc565765c343aba9bf2b7acbc4f912c8b1be3b3'
 $tmp = Join-Path $Destino '_descarga'; New-Item -ItemType Directory -Force $tmp | Out-Null
