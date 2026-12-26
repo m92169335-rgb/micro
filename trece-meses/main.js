@@ -46,6 +46,7 @@ app.whenReady().then(async () => {
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' })); win.webContents.on('will-navigate', e => e.preventDefault());
   win.webContents.on('before-input-event', (e, i) => { if (i.type === 'keyDown' && i.key === 'F11') win.setFullScreen(!win.isFullScreen()); });
   win.loadURL('juego://app/index.html');
+  if (process.argv.includes('--prueba')) win.webContents.once('did-finish-load', () => require('./autoprueba')({ win, server, network, dir: app.getPath('userData') }).finally(() => app.quit()));
 });
 app.on('window-all-closed', () => { if (server) server.close(); app.quit(); });
 app.on('second-instance', () => { if (win) { win.restore(); win.focus(); } });
