@@ -100,7 +100,7 @@ export function camina(dt, f) {
   const s = Math.sin(j.yaw), c = Math.cos(j.yaw), m = j.libre ? f.move : [0, 0], sp = j.rapidez * (j.recarga > 0 ? .75 : 1), k = 1 - Math.exp(-dt * 13); j.v.x += ((m[0] * c + m[1] * s) * sp - j.v.x) * k; j.v.z += ((-m[0] * s + m[1] * c) * sp - j.v.z) * k; j.p.x += j.v.x * dt; j.p.z += j.v.z * dt; if (j.libre) G.nivel.choca(j.p, .27);
   const y = (j.piso ?? G.nivel.altura)(j.p.x, j.p.z); j.p.y += (y - j.p.y) * Math.min(1, dt * 12); const v = Math.hypot(j.v.x, j.v.z), was = Math.sin(j.bob); j.bob += v * dt * 2.35; if (was * Math.sin(j.bob) < 0 && v > .5) { j.side *= -1; (j.paso || snd.step)(v / 2.7, j.side * .25); }
   j.cubierto = v < .6 && apoyo(); j.eye += (j.eyeT - j.eye) * Math.min(1, dt * 7); j.sx += (clamp(f.look[0] * 1.2, -.05, .05) - j.sx) * Math.min(1, dt * 9); j.sy += (clamp(f.look[1] * 1.2, -.05, .05) - j.sy) * Math.min(1, dt * 9); j.kv += (-j.kick * 260 - j.kv * 22) * dt; j.kick += j.kv * dt;
-  if (j.arma) { j.cool -= dt; if (j.recarga > 0) { j.recarga -= dt; if (j.recarga <= 0) { j.bala = j.cargador; j.reserva--; } } else { const q = input.take('fire'); if (q || input.apretado && j.cool < -.02 && tactil) { if (j.cool > 0) input.press('fire'); else dispara(); } if (input.take('recarga')) recarga(); } }
+  if (j.arma) { j.cool -= dt; if (j.recarga > 0) { j.recarga -= dt; if (j.recarga <= 0) { j.bala = j.cargador; j.reserva--; } } else { const q = input.take('fire'); if (q || input.apretado && j.cool < -.02 && (tactil || input.source === 'phone')) { if (j.cool > 0) input.press('fire'); else dispara(); } if (input.take('recarga')) recarga(); } }
   j.dolor += dt; if (j.dolor > 4 && j.vida > 0) j.vida = Math.min(1, j.vida + dt * .16); if (j.vida < .45 && j.vida > 0 && Math.random() < dt * 1.1) snd.latido();
 }
 export const puedeRecargar = () => jug.arma && jug.recarga <= 0 && jug.bala < jug.cargador && jug.reserva > 0;
@@ -143,7 +143,7 @@ function vista(t) {
 export const negro = { v: 0, meta: 0, vel: 1.2 };
 export function cuadro(now) {
   requestAnimationFrame(cuadro); const raw = (now - last) / 1000; last = now; const dt = G.sinDibujo ? .05 : Math.min(.05, Math.max(0, raw)); shared.uT.value += dt; const t = shared.uT.value; if (raw < 2) G.ft += (raw * 1000 - G.ft) * .04;
-  const f = input.frame(dt); alCuadro(dt, f);
+  G.antes?.(dt); const f = input.frame(dt); alCuadro(dt, f);
   if (G.modo === 'juego' || G.modo === 'portada') { const n = G.prueba ? G.vel : 1; for (let k = 0; k < n; k++) paso(dt, k ? { move: f.move, look: [0, 0] } : f); }
   if (!G.nivel) { film.uniforms.uNegro.value = 0; return; } vista(t); if (G.nivel) { const o = lugar.activo ? cam.position : jug.p, c = V(o.x, o.y, o.z).add(V(-Math.sin(cam.rotation.y) * 9, 0, -Math.cos(cam.rotation.y) * 9)), g = 34 / sun.shadow.mapSize.x * 4; c.set(Math.round(c.x / g) * g, Math.round(c.y / g) * g, Math.round(c.z / g) * g); sun.target.position.copy(c); sun.position.copy(c).add(G.nivel.sol); }
   negro.v += clamp(negro.meta - negro.v, -dt * negro.vel, dt * negro.vel); film.uniforms.uNegro.value = negro.v; film.uniforms.uGolpe.value += ((G.modo === 'juego' || G.modo === 'pausa' ? clamp(1 - jug.vida, 0, 1) : 0) - film.uniforms.uGolpe.value) * .12;

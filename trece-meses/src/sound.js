@@ -24,7 +24,8 @@ export const pause = v => ac && (v ? ac.suspend() : ac.resume());
 
 // Mezcla del lugar: { lluvia, insectos, viento, motor, cuarto, estatica, guerra, agua } de 0 a 1.
 export function ambiente(a = {}, seg = 1.2) { pend = a; insectos = a.insectos ?? 0; if (!ac) return; for (const k in capas) for (const [g, n] of capas[k]) g.setTargetAtTime(n * (a[k] || 0), ac.currentTime, seg / 3); }
-export function capa(k, v, seg = .15) { pend[k] = v; if (ac) for (const [g, n] of capas[k]) g.setTargetAtTime(n * v, ac.currentTime, seg); }
+let tel = false; export const enTelefono = v => { tel = v; if (v) capa('estatica', 0); };
+export function capa(k, v, seg = .15) { if (tel && k === 'estatica') v = 0; pend[k] = v; if (ac) for (const [g, n] of capas[k]) g.setTargetAtTime(n * v, ac.currentTime, seg); }
 export function gas(v) { if (ac) for (const c of capas.motor) if (c[2]) c[2].setTargetAtTime(c[3] * v, ac.currentTime, .2); }
 export const lejos = (pan = 0, k = 1) => { burst(160, .6, .5 * k, 1.4, 'lowpass', 40, .7, pan); };
 export const tiro = (d, pan = 0) => { const k = Math.min(1, 14 / (d + 8)); burst(3600 * k + 500, .4, .75 * k, .10, 'lowpass', 500, .6 * k + .2, pan); burst(700, .7, .7 * k, .24, 'lowpass', 130, .8, pan, .01); };
@@ -37,7 +38,7 @@ export const recarga = () => { burst(1700, 3, .30, .05, 'bandpass', 1200); burst
 export const seco = () => burst(2600, 5, .22, .03);
 export const tecla = () => { burst(2500 + Math.random() * 900, 3, .10, .025); burst(420, 2, .10, .03, 'lowpass', 200); };
 export const papel = () => { burst(3200, .8, .10, .22, 'bandpass', 5200); burst(2400, .8, .07, .16, 'bandpass', 4000, 0, 0, .12); };
-export const chasquido = () => { burst(2100, 1.2, .16, .09); burst(3800, 1, .10, .14, 'bandpass', 1800); };
+export const chasquido = () => { if (tel) return; burst(2100, 1.2, .16, .09); burst(3800, 1, .10, .14, 'bandpass', 1800); };
 export const silbato = () => { tone(1750, 2250, .10, .18); setTimeout(() => tone(2250, 1900, .10, .22), 170); };
 export const latido = () => { tone(58, 40, .55, .12); setTimeout(() => tone(52, 36, .40, .12), 190); };
 export const timbre = (f = 1) => { for (let i = 0; i < 14; i++) setTimeout(() => { tone(1180 * f, 1170 * f, .055, .06, 'triangle'); tone(1490 * f, 1480 * f, .04, .06, 'triangle'); }, i * 62); };
@@ -48,3 +49,5 @@ export const puerta = () => { burst(700, 6, .16, .9, 'bandpass', 420, .2); setTi
 function cuerda(f, cuando, g = .22, pan = 0) { const n = Math.round(ac.sampleRate / f), L = ac.sampleRate * 3.2 | 0, b = ac.createBuffer(1, L, ac.sampleRate), d = b.getChannelData(0); let l = 0; for (let i = 0; i < n; i++) { l += ((Math.random() * 2 - 1) - l) * .45; d[i] = l; } for (let i = n; i < L; i++) d[i] = (d[i - n] * .5 + d[i - n + 1 < i ? i - n + 1 : i - n] * .5) * .9965; const s = ac.createBufferSource(), v = ac.createGain(), p = ac.createStereoPanner(), w = ac.createGain(); s.buffer = b; v.gain.value = g; p.pan.value = pan; w.gain.value = .5; s.connect(v).connect(p).connect(out); p.connect(w).connect(verb); s.start(cuando); }
 export function musica(que) { if (!ac) return; const t = ac.currentTime + .2, S = { // notas propias: [semitonos desde la2, tiempo]
   ausencia: [[0, 0], [7, .8], [12, 1.6], [15, 2.4], [14, 4], [7, 4.8], [-4, 6.4], [8, 7.2], [12, 8], [10, 9.6], [7, 11.2], [0, 12.8], [12, 13]], casa: [[3, 0], [10, .7], [15, 1.4], [19, 2.1], [17, 3.5], [15, 4.2], [-2, 5.6], [10, 6.3], [14, 7], [17, 7.7], [15, 9.1], [0, 11.2], [7, 11.9], [12, 12.6], [15, 13.3], [19, 14], [3, 16.8], [10, 17.1], [15, 17.4], [22, 17.7]] }[que] || []; for (const [n, d] of S) cuerda(110 * 2 ** (n / 12), t + d, .20, Math.sin(n) * .25); }
+
+export const mudo = () => !!ac && ac.state !== 'running';

@@ -17,7 +17,7 @@ export class Input {
   sticks(m) { this.phone.move = m.move; this.phone.look = m.look; this.source = 'phone'; if (m.moved && m.at) this.waiting.push(m.at); }
   button(m) { this.source = 'phone'; this.held['t' + m.button] = m.down; if (m.down) this.press(m.button); if (m.at) this.waiting.push(m.at); }
   release() { this.phone.move = [0, 0]; this.phone.look = [0, 0]; this.dedo.move = [0, 0]; this.dedo.look = [0, 0]; this.held = {}; }
-  get apretado() { const h = this.held; return !!(h.k || h.m || h.tfire || h.d || this.pad.b?.fire); }
+  get apretado() { const h = this.held; return !!(h.k || h.m || h.tfire || h.d || h.tel || this.pad.b?.fire); }
   gamepad() {
     const g = [...navigator.getGamepads()].find(p => p && p.connected && p.mapping === 'standard'); if (!g) { this.pad = {}; return; }
     const was = this.pad.b || {}, b = { fire: g.buttons[7].value > .4, context: g.buttons[2].pressed || g.buttons[0].pressed, pause: g.buttons[9].pressed, up: g.buttons[12].pressed || g.axes[1] < -.6, down: g.buttons[13].pressed || g.axes[1] > .6, ok: g.buttons[0].pressed, recarga: g.buttons[3].pressed, arriba: g.buttons[12].pressed || g.axes[1] < -.6, abajo: g.buttons[13].pressed || g.axes[1] > .6 };
