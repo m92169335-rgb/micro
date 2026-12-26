@@ -22,7 +22,7 @@ function manda() { const t = now(); if (!sala || !(sucio || t - ultimo > 400)) r
 const contesta = v => { resp = [P?.id || 'menu', v, resp[2] + 1]; sucio = true; manda(); };
 function oye(ps) {
   yo = ps.find(p => p.sameTab)?.peer || yo; const c = ps.filter(p => p.isMe && !p.sameTab && p.presence.rol === 'juego').sort((a, b) => (b.presence.c === yo) - (a.presence.c === yo) || b.updatedAt - a.updatedAt)[0] || null, antes = pc; pc = c; if (!c) { estado(); return; }
-  if (c === antes) { estado(); return; } const q = c.presence; vistoPC = now(); if (typeof q.e === 'number' && q.e && q.e !== ecoV && mia()) { ecoV = q.e; const r = now() - q.e; if (r > 0 && r < 4000) { muestras.push(r); muestras = muestras.slice(-15); lat = Math.round([...muestras].sort((a, b) => a - b)[muestras.length >> 1] / 2); } }
+  if (c === antes) { estado(); return; } const q = c.presence; vistoPC = now(); if (typeof q.e === 'number' && q.e && q.e !== ecoV && mia()) { ecoV = q.e; const r = now() - q.e; if (r > 0 && r < 4000) { muestras.push(r); muestras = muestras.slice(-15); lat = Math.round([...muestras].sort((a, b) => a - b)[muestras.length >> 1] / 2 + clamp(+q.f || 0, 0, 500)); } }
   pinta(q); estado();
 }
 async function conecta() { try { sala = await window.claude?.use?.('room') || null; } catch { sala = null; } if (!sala) { fallo = 'sala'; estado(); return; } sala.onPeers(c => oye(c.peers), () => { fallo = 'permiso'; sala = null; estado(); }); sala.onConnection(() => estado(), () => {}); manda(); }
