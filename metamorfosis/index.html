@@ -1,0 +1,2583 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#121014">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>La Metamorfosis</title>
+<meta name="claude:search" content="Videojuego corto en stop motion, como una maqueta pintada a plumilla y a color, inspirado en La metamorfosis de Franz Kafka y ambientado en Tokio. Eres Kenji, un oficinista aburrido: tomas el metro, te mandan al cuarto de destierro donde no hay nada que hacer y una mañana despiertas convertido en un bicho enorme. Tus decisiones con tu familia cambian el final. Se juega en computadora con teclado o en celular con joystick táctil.">
+<style>
+@font-face{font-family:"Caveat";src:url(fonts/caveat.woff2) format("woff2");font-weight:400 700;font-display:swap}
+@font-face{font-family:"Caveat Brush";src:url(fonts/brush.woff2) format("woff2");font-display:swap}
+:root{--mano:"Caveat","Segoe Print","Bradley Hand",cursive;--tinta:#2a1d14}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{width:100%;height:100%;overflow:hidden;background:#121014;color:#f4ead8;font-family:var(--mano);font-size-adjust:.5;user-select:none;-webkit-user-select:none;touch-action:none}
+canvas{display:block;position:fixed;inset:0;width:100%;height:100%}
+.capa{position:fixed;inset:0;pointer-events:none}
+.papel{background:#efe3cc var(--papel) center/420px;color:var(--tinta);box-shadow:0 6px 18px rgba(0,0,0,.45),inset 0 0 22px rgba(120,80,40,.25);
+ clip-path:polygon(0 4%,3% 0,22% 3%,41% 0,63% 2%,82% 0,100% 3%,99% 30%,100% 58%,98% 82%,100% 100%,77% 97%,55% 100%,33% 97%,12% 100%,0 96%,2% 70%,0 44%,1% 20%)}
+/* cartón de caja, con cinta adhesiva */
+.carton{background:#b48c62 var(--carton) center/300px!important;color:#24170e!important;box-shadow:inset 0 0 30px rgba(60,35,15,.45)!important}
+.cinta{position:relative}
+.cinta::before,.cinta::after{content:"";position:absolute;width:86px;height:24px;background:rgba(236,226,196,.78);box-shadow:0 1px 2px rgba(0,0,0,.15);top:8px;pointer-events:none}
+.cinta::before{left:10px;transform:rotate(-8deg)}
+.cinta::after{right:10px;transform:rotate(6deg)}
+/* Titulo */
+#titulo{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2vh;pointer-events:auto;transition:opacity .9s;padding:0 4vw}
+#titulo .pre{font-family:var(--mano);font-size:clamp(18px,2.6vw,26px);color:#e6d3ae;transform:rotate(-2deg);text-shadow:0 2px 8px #000}
+#titulo h1{font-family:"Caveat Brush",var(--mano);font-weight:400;font-size-adjust:none;font-size:clamp(52px,12vw,150px);line-height:1;color:#f1e3c4;text-align:center;
+ text-shadow:2px 3px 0 rgba(20,12,6,.75),0 12px 26px rgba(0,0,0,.6)}
+#titulo h1 span{display:inline-block}
+#titulo h1 i{display:inline-block;font-style:normal;animation:tiembla .6s steps(3) infinite}
+#titulo p.sub{font-family:var(--mano);font-size:clamp(18px,2.7vw,26px);color:#d9c7a6;opacity:.9;text-shadow:0 2px 8px #000;text-align:center}
+@keyframes tiembla{0%{transform:translate(0,0) rotate(-.3deg)}17%{transform:translate(.6px,-.4px) rotate(.2deg)}33%{transform:translate(-.5px,.5px) rotate(-.1deg)}50%{transform:translate(.4px,.3px) rotate(.3deg)}67%{transform:translate(-.6px,-.2px) rotate(0)}83%{transform:translate(.2px,.6px) rotate(-.2deg)}}
+.boton{pointer-events:auto;cursor:pointer;border:0;font-family:var(--mano);font-weight:700;font-size:clamp(22px,3vw,30px);padding:.45em 2em;transition:transform .15s}
+.boton:hover{transform:scale(1.05) rotate(-1deg)}
+.boton:active{transform:scale(.96)}
+#actos{display:none;gap:.8em;flex-wrap:wrap;justify-content:center}
+#actos.ver{display:flex}
+#actos .boton{font-size:clamp(13px,1.8vw,16px);padding:.5em 1.3em;background:#cdbb98}
+#finalesVistos{font-size:clamp(17px,2.2vw,21px);color:#d9c7a6;text-shadow:0 2px 6px #000;text-align:center;transform:rotate(-1deg)}
+#finalesVistos b{color:#f1e3c4}
+#finalesVistos i{font-style:normal;opacity:.6}
+#creditos{position:absolute;bottom:3vh;font-size:17px;color:#a89478;opacity:.8;letter-spacing:.05em;text-align:center;padding:0 4vw}
+/* HUD */
+#objetivo{position:fixed;top:max(14px,env(safe-area-inset-top));left:max(14px,env(safe-area-inset-left));padding:.55em 1.1em .55em .9em;font-family:var(--mano);font-size:clamp(19px,2.4vw,24px);line-height:1.15;max-width:60vw;opacity:0;transform:rotate(-1.2deg) translateY(-10px);transition:opacity .5s,transform .5s}
+#objetivo.ver{opacity:1;transform:rotate(-1.2deg)}
+#objetivo b{display:block;font-size:.85em;color:#8c5a36;margin-bottom:0}
+#subtitulo{position:fixed;left:50%;bottom:max(15vh,90px);transform:translateX(-50%);width:min(88vw,780px);text-align:center;font-weight:700;font-size:clamp(24px,3.6vw,38px);line-height:1.15;color:#fff;
+ text-shadow:0 2px 0 #000,0 0 14px rgba(0,0,0,.9),0 0 4px #000;opacity:0;transition:opacity .25s}
+#subtitulo.ver{opacity:1}
+#subtitulo .quien{display:block;font-size:.7em;margin-bottom:0}
+#subtitulo.piensa{color:#f3e3c2}
+#subtitulo.narra{font-family:var(--mano);font-weight:500;color:#e6d6b8}
+#aviso{position:fixed;left:50%;bottom:max(5vh,26px);transform:translateX(-50%) rotate(-.7deg);padding:.35em 1.3em;font-size:clamp(20px,2.6vw,25px);font-weight:700;opacity:0;transition:opacity .2s;white-space:nowrap}
+#aviso.ver{opacity:1}
+#aviso kbd{display:inline-block;background:#3a2a1e;color:#efe3cc;border-radius:6px 3px 7px 4px;padding:.05em .5em;margin-right:.5em;font-family:inherit;font-size:.85em}
+#toast{position:fixed;top:max(16px,env(safe-area-inset-top));left:50%;transform:translateX(-50%) rotate(.8deg);padding:.4em 1.2em;font-size:clamp(19px,2.4vw,23px);font-weight:700;opacity:0;transition:opacity .4s;text-align:center}
+#toast.ver{opacity:1}
+#medidor{position:fixed;left:50%;top:max(16px,env(safe-area-inset-top));transform:translateX(-50%) rotate(-.6deg);width:min(70vw,380px);padding:.5em 1.1em .8em;font-weight:700;font-size:clamp(19px,2.4vw,23px);text-align:center;display:none}
+#medidor.ver{display:block}
+#medidor .barra{margin-top:.3em;height:14px;border-radius:9px 4px 8px 5px;background:#cdbb98;overflow:hidden;box-shadow:inset 0 2px 4px rgba(0,0,0,.3)}
+#medidor .barra i{display:block;height:100%;width:0;background:linear-gradient(#8e5b33,#6b3f22);border-radius:8px}
+@media (max-aspect-ratio:1/1){#medidor{top:calc(max(14px,env(safe-area-inset-top)) + 74px)}}
+#pausaBtn{position:fixed;top:max(12px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right));width:48px;height:48px;border-radius:52% 46% 55% 44%/48% 55% 45% 52%;border:0;background:#efe3cc var(--papel) center/200px;color:var(--tinta);font-size:24px;font-weight:700;font-family:var(--mano);pointer-events:auto;cursor:pointer;display:none;box-shadow:0 4px 12px rgba(0,0,0,.4);z-index:3}
+/* Tactil */
+#tactil{display:none}
+.tactil.jugando #tactil{display:block}
+.tactil #subtitulo{bottom:max(22vh,150px);width:min(80vw,620px)}
+@media (max-width:1000px),(max-aspect-ratio:1/1){#toast{top:calc(max(14px,env(safe-area-inset-top)) + 70px);max-width:86vw}}
+#zonaStick{position:fixed;left:0;bottom:0;width:50%;height:65%;pointer-events:auto}
+#stick{position:fixed;width:120px;height:120px;margin:-60px 0 0 -60px;border-radius:50%;border:3px solid rgba(239,227,204,.45);background:rgba(0,0,0,.18);display:none}
+#stick i{position:absolute;left:50%;top:50%;width:52px;height:52px;margin:-26px 0 0 -26px;border-radius:50%;background:rgba(239,227,204,.85);box-shadow:0 3px 10px rgba(0,0,0,.4)}
+.tbtn{position:fixed;border-radius:53% 47% 51% 49%/46% 54% 46% 54%;border:0;pointer-events:auto;background:#efe3cc var(--papel) center/240px;color:#3a2a1e;font-weight:900;box-shadow:0 5px 14px rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;font-size:30px;touch-action:none}
+#btnUsar svg{width:62%;height:62%}
+#btnUsar{right:max(26px,env(safe-area-inset-right));bottom:max(30px,env(safe-area-inset-bottom));width:88px;height:88px;opacity:.45;transition:opacity .2s,transform .1s}
+#btnUsar.activo{opacity:1}
+#btnUsar:active{transform:scale(.92)}
+/* Tarjeta de acto */
+#tarjeta{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(8,6,6,.78);pointer-events:auto;z-index:5;opacity:0;transition:opacity .6s}
+#tarjeta.ver{display:flex}
+#tarjeta.sube{opacity:1}
+#tarjeta .papel{padding:2em 2.6em 1.8em;max-width:min(88vw,560px);text-align:center;transform:rotate(-.8deg);display:flex;flex-direction:column;gap:.8em;align-items:center}
+#tarjeta small{font-family:var(--mano);letter-spacing:.08em;color:#5a3c22;font-size:clamp(20px,2.6vw,26px);font-weight:700}
+#tarjeta h2{font-family:"Caveat Brush",var(--mano);font-size-adjust:none;font-weight:400;font-size:clamp(40px,7vw,64px);line-height:1}
+#tarjeta p{font-family:var(--mano);font-size:clamp(21px,2.8vw,26px);line-height:1.3;color:#2a1a10;background:#efe3cc var(--papel) center/400px;padding:.7em 1em;transform:rotate(.8deg);box-shadow:0 3px 8px rgba(0,0,0,.3)}
+#tarjeta .boton{background:#3a2a1e;color:#efe3cc;margin-top:.4em}
+/* Menus */
+.menu{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(8,6,6,.62);pointer-events:auto;z-index:6}
+.menu.ver{display:flex}
+.menu .papel{padding:2.2em 2.8em;display:flex;flex-direction:column;gap:1em;align-items:center;min-width:min(80vw,340px);max-width:min(90vw,560px);transform:rotate(-.6deg)}
+.menu h2{font-family:"Caveat Brush",var(--mano);font-size-adjust:none;font-weight:400;font-size:clamp(38px,6vw,56px);line-height:1}
+.menu p{font-family:var(--mano);text-align:center;max-width:440px;line-height:1.25;font-size:clamp(20px,2.6vw,24px);color:#2a1a10}
+.menu .boton{background:#3a2a1e;color:#efe3cc;width:100%}
+.menu .boton.sec{background:#efe3cc var(--papel) center/300px;color:#2a1a10;font-size:clamp(20px,2.6vw,24px);padding:.35em 1.6em}
+#negro{position:fixed;inset:0;background:#000;opacity:1;transition:opacity 1.2s;pointer-events:none;z-index:4}
+#cargando{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;font-family:var(--mano);font-size:24px;color:#a89478;z-index:7;background:#121014;transition:opacity .6s}
+#eleccion{position:fixed;inset:0;display:none;align-items:flex-end;justify-content:center;padding-bottom:max(6vh,calc(env(safe-area-inset-bottom) + 24px));background:linear-gradient(transparent 35%,rgba(8,6,6,.75));pointer-events:auto;z-index:5;opacity:0;transition:opacity .4s}
+#eleccion.ver{display:flex}
+#eleccion.sube{opacity:1}
+#eleccion .papel{padding:1.4em 1.8em 1.5em;width:min(92vw,620px);display:flex;flex-direction:column;gap:.7em;transform:rotate(-.5deg)}
+#eleccion small{font-family:var(--mano);color:#8c5a36;font-size:clamp(19px,2.4vw,23px);text-align:center;font-weight:700}
+#eleccion h3{font-family:var(--mano);font-size:clamp(25px,3.4vw,32px);line-height:1.1;text-align:center;margin-bottom:.1em}
+.opcion{display:flex;gap:.7em;align-items:center;width:100%;text-align:left;font-family:var(--mano);font-size:clamp(22px,2.8vw,27px);line-height:1.1;color:#2a1a10;background:rgba(226,211,181,.7);border:2px solid transparent;border-radius:14px 6px 12px 7px;padding:.45em .9em;cursor:pointer;transition:background .15s,border-color .15s,transform .15s}
+.opcion b{flex:none;width:1.5em;height:1.5em;border-radius:52% 46% 55% 44%/48% 55% 45% 52%;background:#3a2a1e;color:#efe3cc;display:grid;place-items:center;font-size:.85em}
+.opcion.sel,.opcion:hover{background:#f7eedd;border-color:#8c6a46;transform:translateX(4px)}
+#finTrato{font-size:1em;color:#4a2e18!important}
+/* Créditos */
+#rollo{position:fixed;inset:0;display:none;pointer-events:auto;z-index:6;background:linear-gradient(90deg,rgba(8,6,6,.88) 0,rgba(8,6,6,.7) 38%,transparent 62%)}
+#rollo.ver{display:block}
+#rollo .lista{position:absolute;left:max(6vw,24px);top:100%;width:min(40vw,420px);color:#efe3cc;text-align:left;font-size:clamp(20px,2.4vw,26px);line-height:1.2;text-shadow:0 2px 6px #000}
+#rollo .lista h4{font-family:"Caveat Brush",var(--mano);font-size-adjust:none;font-weight:400;font-size:1.9em;margin:1.4em 0 .2em;color:#f1e3c4;line-height:1}
+#rollo .lista p{margin:.15em 0}
+#rollo .lista small{display:block;color:#bba684;font-size:.8em}
+#rollo .nota{position:fixed;right:max(5vw,20px);bottom:max(7vh,30px);max-width:min(46vw,420px);padding:.5em 1.1em;font-size:clamp(20px,2.6vw,26px);transform:rotate(-1.5deg);opacity:0;transition:opacity .6s}
+#rollo .nota.ver{opacity:1}
+#rollo .salir{position:fixed;top:max(14px,env(safe-area-inset-top));right:max(14px,env(safe-area-inset-right));font-size:22px;padding:.25em 1em}
+@media (max-aspect-ratio:1/1){#rollo{background:linear-gradient(0deg,rgba(8,6,6,.9) 0,rgba(8,6,6,.7) 45%,transparent 70%)}#rollo .lista{width:84vw}#rollo .nota{top:calc(max(14px,env(safe-area-inset-top)) + 60px);bottom:auto;left:5vw;right:auto;max-width:70vw}}
+</style>
+</head>
+<body>
+<div id="cargando">Un momento, estoy acomodando la maqueta…</div>
+<div id="negro"></div>
+
+<div id="titulo" class="capa">
+  <p class="pre">Miguel presenta</p>
+  <h1 id="tituloH1">La Metamorfosis</h1>
+  <p class="sub">una historia de Tokio, a partir de Kafka</p>
+  <button class="boton papel" id="btnJugar">Empezar</button>
+  <div id="finalesVistos"></div>
+  <div id="actos"></div>
+  <div id="creditos">Se oye mejor con audífonos</div>
+</div>
+
+<div id="objetivo" class="papel"><b>Objetivo</b><span id="objTxt"></span></div>
+<div id="medidor" class="papel"><span id="medTxt"></span><div class="barra"><i id="medBar"></i></div></div>
+<div id="subtitulo"></div>
+<div id="aviso" class="papel"></div>
+<div id="toast" class="papel"></div>
+<button id="pausaBtn" aria-label="Pausa">II</button>
+
+<div id="tactil">
+  <div id="zonaStick"></div>
+  <div id="stick"><i></i></div>
+  <button class="tbtn" id="btnUsar" aria-label="Usar"><svg viewBox="0 0 64 64" fill="none" stroke="#2a1d14" stroke-linecap="round" stroke-linejoin="round"><path d="M19 45c-1 9 6 15 15 15 9 .5 14-6 14-15l1-9" stroke-width="3.2" fill="#efe3cc"/><path d="M25 35 23.5 12.5M32 33l.3-24M39 34l1.8-21M46 38l3.2-16M20 46c-3-4-7-9-10.5-12" stroke-width="6.5"/><path d="M19 45c-1 9 6 15 15 15 9 .5 14-6 14-15" stroke-width="3.2"/></svg></button>
+</div>
+
+<div id="tarjeta"><div class="papel carton cinta">
+  <small id="tarActo"></small>
+  <h2 id="tarTitulo"></h2>
+  <p id="tarTexto"></p>
+  <button class="boton" id="btnTarjeta">Seguir</button>
+</div></div>
+
+<div id="eleccion"><div class="papel">
+  <small>¿Qué haces?</small>
+  <h3 id="elePregunta"></h3>
+  <button class="opcion" data-i="0"><b>1</b><span></span></button>
+  <button class="opcion" data-i="1"><b>2</b><span></span></button>
+</div></div>
+
+<div class="menu" id="menuPausa"><div class="papel carton cinta">
+  <h2>Pausa</h2>
+  <button class="boton" id="btnSeguir">Seguir jugando</button>
+  <button class="boton sec" id="btnSonido">Sonido: sí</button>
+  <button class="boton sec" id="btnReiniciar">Volver al inicio</button>
+</div></div>
+
+<div class="menu" id="menuFin"><div class="papel carton cinta">
+  <h2 id="finTitulo">Fin</h2>
+  <p id="finP1"></p>
+  <p id="finP2"></p>
+  <p id="finTrato"></p>
+  <button class="boton" id="btnCreditos">Créditos y detrás de cámaras</button>
+  <button class="boton sec" id="btnOtraVez">Jugar otra vez</button>
+</div></div>
+
+<div id="rollo">
+  <div class="lista" id="rolloLista">
+    <h4>La Metamorfosis</h4>
+    <p>Un juego de <b>Miguel</b></p>
+    <h4>Historia</h4>
+    <p>Miguel</p>
+    <small>A partir de «La metamorfosis», de Franz Kafka (1915)</small>
+    <h4>Maquetas y muñecos</h4>
+    <p>Miguel</p>
+    <h4>Animación cuadro por cuadro</h4>
+    <p>Miguel</p>
+    <h4>Reparto</h4>
+    <p>Kenji Sato · <small style="display:inline">el oficinista, y después el bicho</small></p>
+    <p>Yui · <small style="display:inline">su hermana</small></p>
+    <p>Mamá</p>
+    <p>El señor Tanaka</p>
+    <p>Sakura, Watanabe y Ono · <small style="display:inline">piso 9</small></p>
+    <p>El escritorio vacío de Mori</p>
+    <p>Los pasajeros del tren de las 7:42</p>
+    <p>Una paloma</p>
+    <h4>Voces y sonidos</h4>
+    <p>cicifyre · Kenney · wolfwoot</p>
+    <p>El tren: TheFrog001</p>
+    <small>Grabaciones libres (CC0) de OpenGameArt, Kenney y Wikimedia Commons</small>
+    <h4>En números</h4>
+    <p id="rolloCuadros"></p>
+    <h4>Gracias</h4>
+    <p>A ti, por jugar hasta el final.</p>
+    <p style="margin-top:2.5em">Tokio, cualquier lunes.</p>
+  </div>
+  <div class="nota papel" id="rolloNota"></div>
+  <button class="boton papel salir" id="btnSalirRollo">Salir</button>
+</div>
+
+<script type="module">
+import * as THREE from './three.module.min.js';
+
+/* ================================================================
+   LA METAMORFOSIS · versión Tokio
+   Una maqueta hecha a mano, pintada a plumilla y a color,
+   animada a 12 cuadros por segundo (stop motion).
+   ================================================================ */
+
+const $ = id => document.getElementById(id);
+const TOUCH = matchMedia('(pointer:coarse)').matches || 'ontouchstart' in window;
+if (TOUCH) document.body.classList.add('tactil');
+const FPS_STOP = 12, FRAME = 1 / FPS_STOP;
+// letra a mano: esperamos a que cargue para pintar los letreros con ella
+try { await Promise.race([Promise.all([document.fonts.load('700 48px Caveat'), document.fonts.load('48px "Caveat Brush"')]), new Promise(r => setTimeout(r, 3000))]); } catch { }
+const MANO = '"Caveat", "Segoe Print", "Bradley Hand", cursive';
+const rnd = (a = 0, b = 1) => a + Math.random() * (b - a);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+const ease = t => t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
+
+/* ---------------- Render ---------------- */
+const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
+const PR = Math.min(devicePixelRatio || 1, TOUCH ? 1.5 : 2);
+renderer.setPixelRatio(PR);
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+document.body.prepend(renderer.domElement);
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x15130f);
+const camera = new THREE.PerspectiveCamera(30, 1, .1, 80);
+const rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType });
+
+/* Pase final: contorno de tinta, el trazo tiembla, papel cálido con grano y viñeta */
+const post = new THREE.ShaderMaterial({
+  uniforms: { tColor: { value: rt.texture }, tPapel: { value: null }, uPapel: { value: 0 }, res: { value: new THREE.Vector2(1, 1) }, seed: { value: 0 }, expo: { value: 1 } },
+  vertexShader: `varying vec2 vUv; void main(){ vUv=uv; gl_Position=vec4(position.xy,0.,1.); }`,
+  fragmentShader: `
+  uniform sampler2D tColor, tPapel; uniform vec2 res; uniform float seed, expo, uPapel;
+  varying vec2 vUv;
+  float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898,78.233))) * 43758.5453); }
+  float n2(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f);
+    return mix(mix(h(i),h(i+vec2(1,0)),f.x), mix(h(i+vec2(0,1)),h(i+1.),f.x), f.y); }
+  vec3 aces(vec3 x){ return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14), 0., 1.); }
+  vec3 tono(vec3 c){ return pow(aces(c * expo), vec3(1./2.2)); }
+  float lum(vec3 c){ return dot(c, vec3(.3,.59,.11)); }
+  void main(){
+    vec2 px = 1. / res; float esc = max(res.y / 900., 1.);
+    vec2 p = vUv * res / esc;
+    vec2 uv = vUv + (vec2(n2(p / 10. + seed), n2(p / 10. + 7.3 + seed)) - .5) * px * esc * 1.3;
+    vec3 col = tono(texture2D(tColor, uv).rgb);
+    vec2 e = px * esc * 1.2;
+    float lx = lum(tono(texture2D(tColor, uv + vec2(e.x, 0.)).rgb)) - lum(tono(texture2D(tColor, uv - vec2(e.x, 0.)).rgb));
+    float ly = lum(tono(texture2D(tColor, uv + vec2(0., e.y)).rgb)) - lum(tono(texture2D(tColor, uv - vec2(0., e.y)).rgb));
+    float borde = smoothstep(.16, .34, length(vec2(lx, ly)));
+    col = mix(col, vec3(.05, .055, .07), borde * .85);
+    col = col * .95 + vec3(.035, .03, .02);
+    col *= .965 + n2(p * .8) * .05;
+    // la hoja de papel sobre la que todo está pintado
+    vec3 pap = texture2D(tPapel, vUv * res / esc / 1024.).rgb;
+    col = mix(col, col * pap * 1.12, uPapel * .55);
+    vec2 d = vUv - .5; d.x *= res.x / res.y;
+    col *= 1. - smoothstep(.55, 1.2, length(d)) * .5;
+    gl_FragColor = vec4(col, 1.);
+  }`,
+  depthTest: false, depthWrite: false
+});
+const postScene = new THREE.Scene(), postCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+postScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), post));
+
+/* ---------- Rayado de tinta dentro de cada material ----------
+   Las líneas viven sobre la superficie, así que siguen la forma.
+   Más sombra = más líneas, más gruesas y cruzadas. Cada cuadro se redibujan un poco. */
+const SEMILLA = { value: 0 };
+const SEMILLAS = [];   // cada material tiene la suya: no todo se redibuja en el mismo cuadro
+function tinta(m, eje1 = [1, .5, 1], eje2 = [-1, 1, 0], sep = .025, punto = 0) {
+  if (m.userData.tinta) return m;
+  const mio = { value: Math.floor(Math.random() * 50) }; SEMILLAS.push(mio);
+  m.onBeforeCompile = sh => {
+    const U = m.userData;
+    Object.assign(sh.uniforms, { uSeed: mio, uE1: { value: new THREE.Vector3(...eje1).normalize() }, uE2: { value: new THREE.Vector3(...eje2).normalize() }, uSep: { value: sep }, uPunto: { value: punto },
+      uRayas: { value: U.sinRayas ? 0 : 1 }, uAmp: { value: U.plasti ? .0045 : 0 }, uHuella: { value: U.plasti ? 1 : 0 } });
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>
+      varying vec3 vWP; varying vec3 vOP; uniform float uSeed, uAmp;
+      float hv(vec3 p){ return fract(sin(dot(p, vec3(12.9898,78.233,37.719))) * 43758.5453); }
+      float vv(vec3 p){ vec3 i=floor(p), f=fract(p); f=f*f*(3.-2.*f);
+        return mix(mix(mix(hv(i),hv(i+vec3(1,0,0)),f.x), mix(hv(i+vec3(0,1,0)),hv(i+vec3(1,1,0)),f.x), f.y),
+                   mix(mix(hv(i+vec3(0,0,1)),hv(i+vec3(1,0,1)),f.x), mix(hv(i+vec3(0,1,1)),hv(i+vec3(1,1,1)),f.x), f.y), f.z); }`)
+      .replace('#include <begin_vertex>', `#include <begin_vertex>
+      vOP = transformed;
+      // la plastilina nunca queda igual entre un cuadro y otro: los dedos la mueven
+      if (uAmp > 0.) { vec3 q = position * 9. + uSeed * 1.7; transformed += (vec3(vv(q), vv(q + 17.), vv(q + 31.)) - .5) * uAmp; }`)
+      .replace('#include <project_vertex>', '#include <project_vertex>\nvWP = (modelMatrix * vec4(transformed, 1.)).xyz;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
+      varying vec3 vWP; varying vec3 vOP; uniform float uSeed, uSep, uPunto, uRayas, uHuella; uniform vec3 uE1, uE2;
+      float hh(vec3 p){ return fract(sin(dot(p, vec3(12.9898,78.233,37.719))) * 43758.5453); }
+      float vn(vec3 p){ vec3 i=floor(p), f=fract(p); f=f*f*(3.-2.*f);
+        return mix(mix(mix(hh(i),hh(i+vec3(1,0,0)),f.x), mix(hh(i+vec3(0,1,0)),hh(i+vec3(1,1,0)),f.x), f.y),
+                   mix(mix(hh(i+vec3(0,0,1)),hh(i+vec3(1,0,1)),f.x), mix(hh(i+vec3(0,1,1)),hh(i+vec3(1,1,1)),f.x), f.y), f.z); }
+      float raya(float c, float ancho){ float d = abs(fract(c + .5) - .5); float fw = fwidth(c) * 1.1; return 1. - smoothstep(ancho - fw, ancho + fw, d); }
+      // huellas digitales que quedaron en la plastilina
+      float huella(vec3 p){
+        float tam = .085; vec3 c = floor(p / tam); float r0 = hh(c);
+        if (r0 > .4) return 0.;
+        vec3 ctr = (c + .5 + (vec3(hh(c + 1.), hh(c + 2.), hh(c + 3.)) - .5) * .5) * tam;
+        vec3 d = p - ctr; float r = length(d * vec3(1., 1.3, 1.1));
+        float m = 1. - smoothstep(.018, .034, r);
+        float k = r / .0052 + (vn(p * 70.) - .5) * 1.4;
+        float rid = sin(k * 6.2832);
+        return m * rid * (1. - clamp(fwidth(k) * 1.2, 0., 1.)) - m * .35;
+      }`)
+      .replace('#include <dithering_fragment>', `#include <dithering_fragment>
+      if (uHuella > 0.) {
+        gl_FragColor.rgb *= 1. + huella(vOP) * .09;
+        gl_FragColor.rgb *= .95 + vn(vOP * 16. + 3.) * .1;
+      }
+      if (uRayas > 0.) {
+        vec3 lc = gl_FragColor.rgb; vec3 tc = lc * (2.51 * lc + .03) / (lc * (2.43 * lc + .59) + .14);
+        float l = pow(clamp(dot(tc, vec3(.3,.59,.11)), 0., 1.), 1. / 2.2);
+        vec3 q = vWP / uSep;
+        float tiembla = (vn(vWP * 9. + uSeed) - .5) * .35;
+        float corta = step(.22, vn(vWP * 6. + uSeed * .5));
+        float ancho = mix(.035, .15, 1. - l);
+        float t = 0.;
+        t = max(t, raya(dot(q, uE1) + tiembla, ancho) * (1. - smoothstep(.5, .7, l)) * corta);
+        t = max(t, raya(dot(q, uE2) + tiembla, ancho * .9) * (1. - smoothstep(.3, .45, l)));
+        t = max(t, raya(dot(q, normalize(uE1 + uE2)) * 1.4 + tiembla, ancho * .8) * (1. - smoothstep(.14, .24, l)));
+        float pt = step(.9 - uPunto * .25, hh(floor(vWP * 260.) + floor(uSeed))) * uPunto * (1. - smoothstep(.55, .9, l));
+        t = max(t, pt);
+        gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(.0035, .0045, .007), t * .9);
+      }`);
+  };
+  m.userData.tinta = true;
+  return m;
+}
+
+/* ---------------- Fotos de materiales reales ----------------
+   Papel, cartón, tela, plastilina y madera. Para cambiar una, pon otra foto
+   con el mismo nombre en la carpeta texturas/ (cuadrada, de cerca y con luz pareja). */
+const FOTOS = { papel: 'texturas/papel.jpg', carton: 'texturas/carton.jpg', tela: 'texturas/tela.jpg', plastilina: 'texturas/plastilina.jpg', madera: 'texturas/madera.jpg' };
+const fotos = {};
+const cargaFotos = Promise.all(Object.entries(FOTOS).map(([k, url]) => new Promise(res => {
+  if (!url) return res();
+  new THREE.TextureLoader().load(url, t => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; fotos[k] = t; res(); }, undefined, () => { console.warn('Falta la foto', url); res(); });
+})));
+document.documentElement.style.setProperty('--carton', `url(${FOTOS.carton})`);
+document.documentElement.style.setProperty('--papel', `url(${FOTOS.papel})`);
+
+/* ---------------- Ayudas para construir la maqueta ---------------- */
+const mat = (c, r = .7, extra = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: r, metalness: 0, ...extra });
+const luzM = (c, i = 1.5) => new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: i });
+function add(geo, m, x = 0, y = 0, z = 0, padre = scene) { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.castShadow = o.receiveShadow = true; padre.add(o); return o; }
+const caja = (w, h, d, m, x, y, z, p) => add(new THREE.BoxGeometry(w, h, d), m, x, y, z, p);
+function barra(a, b, r, m, padre = scene, lados = 8) {
+  const d = b.clone().sub(a), o = add(new THREE.CylinderGeometry(r, r, d.length(), lados), m, 0, 0, 0, padre);
+  o.position.copy(a).add(b).multiplyScalar(.5); o.quaternion.setFromUnitVectors(V(0, 1, 0), d.normalize()); return o;
+}
+// Letreros pintados a mano (canvas)
+function lienzo(w, h, pinta) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  const g = c.getContext('2d'); pinta(g, w, h);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
+}
+function letrero(ancho, alto, pinta, padre, x, y, z, ry = 0, emis = 0) {
+  const tex = lienzo(Math.round(ancho * 256), Math.round(alto * 256), pinta);
+  const m = new THREE.MeshStandardMaterial({ map: tex, roughness: .85, emissive: emis ? 0xffffff : 0x000000, emissiveMap: emis ? tex : null, emissiveIntensity: emis });
+  const o = add(new THREE.PlaneGeometry(ancho, alto), m, x, y, z, padre); o.rotation.y = ry; o.castShadow = false; return o;
+}
+const FUENTE = 'Georgia, "Times New Roman", serif';
+function textoCentrado(g, txt, x, y, tam, color, peso = 'bold', fuente = FUENTE) { g.fillStyle = color; g.font = `${peso} ${tam}px ${fuente}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(txt, x, y, g.canvas.width * .94); }
+const MADERAS = [];
+
+/* La maqueta: base de madera gruesa, un rótulo de papel al frente
+   y, en la mesa de trabajo, los lápices y pinceles con los que se pintó. */
+const mesaTrabajo = add(new THREE.PlaneGeometry(80, 80), tinta(mat(0x3b2c20, .85), [1, 0, .2], [0, 0, 1], .05), 0, -.42, 0);
+mesaTrabajo.rotation.x = -Math.PI / 2; mesaTrabajo.castShadow = false; MADERAS.push(mesaTrabajo.material);
+function maqueta(g, w, d, nombre, colorBase = 0x6b4a2e) {
+  const madera = tinta(mat(colorBase, .75), [1, 0, 0], [0, 1, 0], .03); MADERAS.push(madera);
+  caja(w + .5, .4, d + .5, madera, 0, -.21, 0, g);
+  caja(w + .6, .05, d + .6, tinta(mat(0x2b1d12, .7)), 0, -.395, 0, g);
+  // rótulo de papel pegado al frente de la base
+  const r = letrero(Math.min(2.4, w * .4), .26, (c, W, H) => {
+    c.fillStyle = '#efe4cb'; c.fillRect(0, 0, W, H);
+    c.strokeStyle = '#8c6a46'; c.lineWidth = 3; c.strokeRect(6, 6, W - 12, H - 12);
+    c.save(); c.translate(W / 2, H / 2 + 3); c.rotate(-.02); textoCentrado(c, nombre, 0, 0, H * .62, '#2e2118', '700', MANO); c.restore();
+  }, g, -w / 2 + Math.min(2.4, w * .4) / 2 + .2, -.2, d / 2 + .252);
+  r.rotation.z = .012;
+  // utilería sobre la mesa: un lápiz, un pincel y un frasco de pintura
+  const lapiz = new THREE.Group(); lapiz.position.set(w / 2 + 1.1, -.36, d / 2 - .4); lapiz.rotation.y = .5; g.add(lapiz);
+  add(new THREE.CylinderGeometry(.06, .06, 1.6, 6).rotateZ(Math.PI / 2), mat(0xd9a52b, .6), 0, 0, 0, lapiz);
+  add(new THREE.ConeGeometry(.06, .2, 6).rotateZ(-Math.PI / 2), mat(0xe2c79a, .8), .9, 0, 0, lapiz);
+  add(new THREE.CylinderGeometry(.062, .062, .12, 6).rotateZ(Math.PI / 2), mat(0xb8b8b8, .4, { metalness: .5 }), -.84, 0, 0, lapiz);
+  const pincel = new THREE.Group(); pincel.position.set(w / 2 + .9, -.37, d / 2 + .5); pincel.rotation.y = -.25; g.add(pincel);
+  add(new THREE.CylinderGeometry(.035, .045, 1.5, 8).rotateZ(Math.PI / 2), mat(0x7a2a22, .4), 0, 0, 0, pincel);
+  add(new THREE.CylinderGeometry(.05, .05, .18, 8).rotateZ(Math.PI / 2), mat(0xb0a890, .3, { metalness: .6 }), .82, 0, 0, pincel);
+  add(new THREE.ConeGeometry(.05, .22, 8).rotateZ(-Math.PI / 2), mat(0x2a3a5a, .8), 1.02, 0, 0, pincel);
+  const frasco = add(new THREE.CylinderGeometry(.22, .22, .38, 14), mat(0x8fa9b8, .2, { transparent: true, opacity: .7 }), -w / 2 - .9, -.23, d / 2 - .1, g);
+  add(new THREE.CylinderGeometry(.2, .2, .18, 14), mat(0x33435f, .5), 0, -.09, 0, frasco);
+}
+
+/* ---------------- Luces compartidas (cada escena las acomoda a su gusto) ---------------- */
+const hemi = new THREE.HemisphereLight(0xc6d6ea, 0x3a3028, 1.2); scene.add(hemi);
+const sol = new THREE.DirectionalLight(0xbcd6f2, 2.4); sol.castShadow = true;
+sol.shadow.mapSize.set(TOUCH ? 1024 : 2048, TOUCH ? 1024 : 2048); sol.shadow.bias = -.0005; sol.shadow.normalBias = .02;
+scene.add(sol, sol.target);
+const foco1 = new THREE.PointLight(0xffb866, 4, 6, 1.7), foco2 = new THREE.PointLight(0x8fb4ff, 5, 6, 1.6);
+scene.add(foco1, foco2);
+const luz = { hemiI: 1.2, solI: 2.4, f1: 4, f2: 5, expo: 1 };
+function ponLuz(o) {
+  if (o.cielo !== undefined) hemi.color.set(o.cielo);
+  if (o.suelo !== undefined) hemi.groundColor.set(o.suelo);
+  if (o.hemiI !== undefined) hemi.intensity = luz.hemiI = o.hemiI;
+  if (o.solC !== undefined) sol.color.set(o.solC);
+  if (o.solI !== undefined) sol.intensity = luz.solI = o.solI;
+  if (o.solP) sol.position.set(...o.solP);
+  if (o.solT) sol.target.position.set(...o.solT);
+  if (o.sombra) { const s = o.sombra; Object.assign(sol.shadow.camera, { left: -s, right: s, top: s, bottom: -s, near: .5, far: 30 }); sol.shadow.camera.updateProjectionMatrix(); }
+  if (o.f1) { foco1.color.set(o.f1[0]); foco1.intensity = luz.f1 = o.f1[1]; foco1.position.set(...o.f1[2]); foco1.distance = o.f1[3] ?? 6; }
+  if (o.f2) { foco2.color.set(o.f2[0]); foco2.intensity = luz.f2 = o.f2[1]; foco2.position.set(...o.f2[2]); foco2.distance = o.f2[3] ?? 6; }
+  if (o.expo !== undefined) luz.expo = o.expo;
+  if (o.fondo !== undefined) scene.background.set(o.fondo);
+}
+// mezcla suave entre dos ambientes (atardecer → noche → amanecer)
+const transicion = { de: null, a: null, t: 0, dur: 0 };
+function luzHacia(a, dur) {
+  const leer = () => ({ cielo: hemi.color.clone(), suelo: hemi.groundColor.clone(), hemiI: hemi.intensity, solC: sol.color.clone(), solI: sol.intensity, f1c: foco1.color.clone(), f1: foco1.intensity, f2c: foco2.color.clone(), f2: foco2.intensity, expo: luz.expo, fondo: scene.background.clone() });
+  Object.assign(transicion, { de: leer(), a, t: 0, dur });
+}
+function pasoTransicion(dt) {
+  const T = transicion; if (!T.a || T.t >= T.dur) return;
+  T.t = Math.min(T.dur, T.t + dt); const k = ease(T.t / T.dur), a = T.a, d = T.de;
+  const col = (obj, de, hacia) => { if (hacia !== undefined) obj.copy(de).lerp(new THREE.Color(hacia), k); };
+  col(hemi.color, d.cielo, a.cielo); col(hemi.groundColor, d.suelo, a.suelo); col(sol.color, d.solC, a.solC); col(scene.background, d.fondo, a.fondo);
+  if (a.hemiI !== undefined) hemi.intensity = lerp(d.hemiI, a.hemiI, k);
+  if (a.solI !== undefined) sol.intensity = lerp(d.solI, a.solI, k);
+  if (a.f1 !== undefined) { foco1.intensity = lerp(d.f1, a.f1[1], k); foco1.color.copy(d.f1c).lerp(new THREE.Color(a.f1[0]), k); }
+  if (a.f2 !== undefined) { foco2.intensity = lerp(d.f2, a.f2[1], k); foco2.color.copy(d.f2c).lerp(new THREE.Color(a.f2[0]), k); }
+  if (a.expo !== undefined) luz.expo = lerp(d.expo, a.expo, k);
+  if (a.solP) sol.position.lerp(V(...a.solP), k * .2);
+}
+
+/* ---------------- Sonido (todo hecho con código) ---------------- */
+/* Sonidos grabados de verdad (carpeta audio/): pasos, toquidos, puertas, el teléfono…
+   Varias tomas de cada uno: cada vez suena una distinta, como en la vida real. */
+const tomas = (nombre, n) => Array.from({ length: n }, (_, i) => `audio/${nombre}${i}.mp3`);
+const SONIDOS = {
+  'paso-duro': tomas('paso-duro', 5), 'paso-madera': tomas('paso-madera', 5), 'paso-suave': tomas('paso-suave', 5),
+  toc: tomas('toc', 6), patita: tomas('patita', 5), riel: tomas('riel', 3), caida: tomas('caida', 3),
+  puerta: tomas('puerta', 2), telefono: 'audio/telefono.mp3', vibra: 'audio/vibra.mp3', alarma: 'audio/alarma.mp3',
+  hoja: 'audio/hoja.mp3', pin: 'audio/pin.mp3', pon: 'audio/pon.mp3',
+  // voces de personas reales (CC0), cortadas en sílabas: una hoja por personaje
+  'voz-kenji': 'audio/voz-kenji.mp3', 'voz-tanaka': 'audio/voz-tanaka.mp3', 'voz-mama': 'audio/voz-mama.mp3',
+  'voz-yui': 'audio/voz-yui.mp3', 'voz-sakura': 'audio/voz-sakura.mp3',
+  'mama-grito': 'audio/mama-grito.mp3', 'mama-suspiro': tomas('mama-suspiro', 2), 'mama-risa': 'audio/mama-risa.mp3',
+  'yui-grito': 'audio/yui-grito.mp3', 'yui-risa': 'audio/yui-risa.mp3', 'tanaka-grito': 'audio/tanaka-grito.mp3',
+  // tren eléctrico grabado por dentro (CC0, Wikimedia Commons)
+  'tren-marcha': 'audio/tren-marcha.mp3'
+};
+// dónde empieza y cuánto dura cada sílaba dentro de cada hoja de voz (segundos)
+const SILABAS = {"kenji":[[0.0,0.09],[0.12,0.15],[0.3,0.12],[0.45,0.13],[0.61,0.18],[0.82,0.16],[1.01,0.22],[1.26,0.2],[1.49,0.21],[1.73,0.19],[1.95,0.21],[2.19,0.21],[2.43,0.21],[2.67,0.18],[2.88,0.11],[3.02,0.18],[3.23,0.2],[3.46,0.19],[3.68,0.12],[3.83,0.21],[4.07,0.16],[4.26,0.09],[4.38,0.09],[4.5,0.09],[4.62,0.21],[4.86,0.21],[5.1,0.09],[5.22,0.18],[5.43,0.09],[5.55,0.13],[5.71,0.17],[5.91,0.2],[6.14,0.19],[6.36,0.13],[6.52,0.16],[6.71,0.15],[6.89,0.21],[7.13,0.1],[7.26,0.17],[7.46,0.21]],"tanaka":[[0.0,0.17],[0.2,0.11],[0.34,0.21],[0.58,0.11],[0.72,0.19],[0.94,0.09],[1.06,0.21],[1.3,0.2],[1.53,0.17],[1.73,0.22],[1.98,0.18],[2.19,0.12],[2.34,0.15],[2.52,0.19],[2.74,0.15],[2.92,0.21],[3.16,0.18],[3.37,0.11],[3.51,0.11],[3.65,0.14],[3.82,0.22],[4.07,0.09],[4.19,0.21],[4.43,0.19],[4.65,0.11],[4.79,0.21]],"mama":[[0.0,0.22],[0.25,0.19],[0.47,0.09],[0.59,0.16],[0.78,0.09],[0.9,0.14],[1.07,0.21],[1.31,0.16],[1.5,0.14],[1.67,0.22],[1.92,0.11],[2.06,0.14],[2.23,0.21],[2.47,0.21],[2.71,0.13],[2.87,0.21],[3.11,0.21],[3.35,0.17],[3.55,0.09],[3.67,0.15],[3.85,0.21],[4.09,0.09],[4.21,0.21],[4.45,0.17],[4.65,0.21],[4.89,0.11],[5.03,0.09],[5.15,0.17],[5.35,0.21],[5.59,0.14],[5.76,0.15],[5.94,0.14],[6.11,0.1],[6.24,0.21],[6.48,0.21],[6.72,0.09],[6.84,0.1],[6.97,0.22],[7.22,0.14],[7.39,0.21],[7.63,0.17],[7.83,0.17],[8.03,0.09],[8.15,0.14],[8.32,0.21]],"yui":[[0.0,0.21],[0.24,0.15],[0.42,0.19],[0.64,0.09],[0.76,0.21],[1.0,0.1],[1.13,0.1],[1.26,0.14],[1.43,0.14],[1.6,0.22],[1.85,0.17],[2.05,0.21],[2.29,0.14],[2.46,0.13],[2.62,0.21],[2.86,0.14],[3.03,0.15],[3.21,0.14],[3.38,0.21],[3.62,0.14],[3.79,0.21],[4.03,0.21],[4.27,0.14],[4.44,0.18],[4.65,0.14],[4.82,0.18],[5.03,0.11],[5.17,0.19],[5.39,0.1],[5.52,0.21],[5.76,0.21],[6.0,0.17],[6.2,0.21],[6.44,0.18],[6.65,0.18],[6.86,0.15],[7.04,0.21],[7.28,0.22],[7.53,0.21],[7.77,0.17],[7.97,0.21],[8.21,0.21],[8.45,0.21],[8.69,0.17],[8.89,0.21]],"sakura":[[0.0,0.18],[0.21,0.21],[0.45,0.2],[0.68,0.14],[0.85,0.22],[1.1,0.13],[1.26,0.21],[1.5,0.22],[1.75,0.13],[1.91,0.17],[2.11,0.2],[2.34,0.09],[2.46,0.1],[2.59,0.09],[2.71,0.22],[2.96,0.13],[3.12,0.09],[3.24,0.21],[3.48,0.13],[3.64,0.1],[3.77,0.18],[3.98,0.16],[4.17,0.13],[4.33,0.13],[4.49,0.11],[4.63,0.18],[4.84,0.09],[4.96,0.12],[5.11,0.12],[5.26,0.11],[5.4,0.09],[5.52,0.21],[5.76,0.16],[5.95,0.2],[6.18,0.18],[6.39,0.21],[6.63,0.1],[6.76,0.16],[6.95,0.19],[7.17,0.09]]};
+const audio = (() => {
+  let ctx = null, master, reverb, sonido = true, trenG = null, trenF = null, zumbG = null, alarmaT = null, ciudadG = null;
+  function init() {
+    if (ctx) { if (ctx.state === 'suspended') ctx.resume(); return; }
+    ctx = new (window.AudioContext || window.webkitAudioContext)();
+    master = ctx.createGain(); master.gain.value = sonido ? .9 : 0; master.connect(ctx.destination);
+    reverb = ctx.createConvolver();
+    const len = ctx.sampleRate * 2, ir = ctx.createBuffer(2, len, ctx.sampleRate);
+    for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3.4); }
+    reverb.buffer = ir; const rg = ctx.createGain(); rg.gain.value = .3; reverb.connect(rg); rg.connect(master);
+    // ruido café: el aire de la ciudad, siempre de fondo
+    const nb = ctx.createBuffer(1, ctx.sampleRate * 4, ctx.sampleRate), d = nb.getChannelData(0); let last = 0;
+    for (let i = 0; i < d.length; i++) { last = (last + .02 * (Math.random() * 2 - 1)) / 1.02; d[i] = last * 3.5; }
+    const src = ctx.createBufferSource(); src.buffer = nb; src.loop = true;
+    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 420;
+    ciudadG = ctx.createGain(); ciudadG.gain.value = .18; src.connect(lp); lp.connect(ciudadG); ciudadG.connect(master); src.start();
+    // el tren: retumbar grave que sube y baja con la velocidad
+    const tb = ctx.createBufferSource(); tb.buffer = nb; tb.loop = true; tb.playbackRate.value = 1.7;
+    trenF = ctx.createBiquadFilter(); trenF.type = 'lowpass'; trenF.frequency.value = 160;
+    trenG = ctx.createGain(); trenG.gain.value = 0; tb.connect(trenF); trenF.connect(trenG); trenG.connect(master); tb.start();
+    // tubo fluorescente de la oficina: zumbido de 100 Hz
+    const z = ctx.createOscillator(); z.type = 'sawtooth'; z.frequency.value = 100;
+    const zf = ctx.createBiquadFilter(); zf.type = 'bandpass'; zf.frequency.value = 400; zf.Q.value = 3;
+    zumbG = ctx.createGain(); zumbG.gain.value = 0; z.connect(zf); zf.connect(zumbG); zumbG.connect(master); z.start();
+    cargarGrabados();
+  }
+  const ok = () => ctx && sonido;
+  // Sonidos grabados (carpeta audio/). Si un archivo no está, suena el de código.
+  const GRAB = {};
+  async function cargarGrabados() {
+    await Promise.all(Object.entries(SONIDOS).flatMap(([k, v]) => [].concat(v).filter(Boolean).map(async url => {
+      try { const r = await fetch(url); if (!r.ok) throw 0; const b = await r.arrayBuffer(); const buf = await new Promise((ok, mal) => ctx.decodeAudioData(b, ok, mal)); (GRAB[k] = GRAB[k] || []).push(buf); }
+      catch { console.warn('Falta el sonido', url); }
+    })));
+    if (GRAB['tren-marcha']) {   // el tren de verdad reemplaza al retumbar hecho con código
+      marchaS = ctx.createBufferSource(); marchaS.buffer = GRAB['tren-marcha'][0]; marchaS.loop = true;
+      metroG = ctx.createGain(); metroG.gain.value = trenG.gain.value * 1.3;
+      marchaS.connect(metroG); metroG.connect(master); marchaS.start(0, Math.random() * 15);
+      trenG.gain.setTargetAtTime(trenG.gain.value * .3, ctx.currentTime, .2);
+    }
+  }
+  let metroG = null, marchaS = null, ciudad2G = null, suelo = 'duro', alarmaS = null;
+  // toca una de las tomas al azar, cada vez un poquito distinta (como en la vida real)
+  function grabado(k, pan = 0, vol = .6, rev = .25, vel = [.94, 1.06]) {
+    const L = GRAB[k]; if (!L || !L.length || !ok()) return false;
+    const s = ctx.createBufferSource(); s.buffer = L[Math.floor(Math.random() * L.length)]; s.playbackRate.value = rnd(vel[0], vel[1]);
+    s.connect(salida(pan, vol * rnd(.85, 1.1), rev)); s.start(); return true;
+  }
+  function ruido(dur) { const b = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * dur), ctx.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; const s = ctx.createBufferSource(); s.buffer = b; return s; }
+  function salida(pan = 0, vol = 1, rev = .3) {
+    const g = ctx.createGain(); g.gain.value = vol; const p = ctx.createStereoPanner(); p.pan.value = clamp(pan, -1, 1);
+    g.connect(p); p.connect(master); if (rev) { const r = ctx.createGain(); r.gain.value = rev; p.connect(r); r.connect(reverb); } return g;
+  }
+  function tono(f, dur, vol = .1, tipo = 'sine', pan = 0, rev = .4, t0 = 0) {
+    if (!ok()) return;
+    const t = ctx.currentTime + t0, o = ctx.createOscillator(); o.type = tipo; o.frequency.value = f;
+    const e = ctx.createGain(); e.gain.setValueAtTime(0, t); e.gain.linearRampToValueAtTime(vol, t + .01); e.gain.exponentialRampToValueAtTime(.0001, t + dur);
+    o.connect(e); e.connect(salida(pan, 1, rev)); o.start(t); o.stop(t + dur + .05);
+  }
+  function tren(v, tAj = .6) {
+    if (!ctx) return;
+    if (metroG) { metroG.gain.setTargetAtTime(v * .75, ctx.currentTime, tAj); marchaS.playbackRate.setTargetAtTime(.72 + v * .28, ctx.currentTime, tAj); trenG.gain.setTargetAtTime(v * .15, ctx.currentTime, tAj); }
+    else trenG.gain.setTargetAtTime(v * .55, ctx.currentTime, tAj);
+    trenF.frequency.setTargetAtTime(90 + v * 120, ctx.currentTime, tAj);
+  }
+  function zumbido(on) { if (!ctx) return; zumbG.gain.setTargetAtTime(on ? .012 : 0, ctx.currentTime, .3); }
+  function ciudad(v) { if (!ctx) return; ciudadG.gain.setTargetAtTime(ciudad2G ? v * .4 : v, ctx.currentTime, .8); if (ciudad2G) ciudad2G.gain.setTargetAtTime(v * 1.4, ctx.currentTime, .8); }
+  function golpe(pan = 0, vol = .5, f = 90) {
+    if (!ok()) return;
+    const t = ctx.currentTime, o = ctx.createOscillator(); o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f * .45, t + .18);
+    const e = ctx.createGain(); e.gain.setValueAtTime(vol, t); e.gain.exponentialRampToValueAtTime(.001, t + .3);
+    o.connect(e); e.connect(salida(pan, 1, .35)); o.start(t); o.stop(t + .32);
+    const s = ruido(.15), lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 700;
+    const e2 = ctx.createGain(); e2.gain.setValueAtTime(vol * .7, t); e2.gain.exponentialRampToValueAtTime(.001, t + .12);
+    s.connect(lp); lp.connect(e2); e2.connect(salida(pan, 1, .3)); s.start(t);
+  }
+  function traqueteo() { if (!ok()) return; if (grabado('riel', -.2, .22, .2, [.42, .5])) { setTimeout(() => grabado('riel', .2, .18, .2, [.4, .48]), rnd(105, 135)); return; } golpe(-.2, .16, 140); setTimeout(() => golpe(.2, .13, 130), 120); }   // las ruedas en las uniones del riel
+  function pinpon() { if (GRAB.pin && GRAB.pon) { grabado('pin', 0, .4, .6, [1, 1]); setTimeout(() => grabado('pon', 0, .4, .6, [1, 1]), 450); return; } tono(659, 1.1, .09, 'sine', 0, .6); tono(523, 1.4, .09, 'sine', 0, .6, .45); }               // campanita del metro
+  function puertasTren() {
+    if (!ok()) return;
+    const t = ctx.currentTime, s = ruido(.9), f = ctx.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = 2500;
+    const e = ctx.createGain(); e.gain.setValueAtTime(0, t); e.gain.linearRampToValueAtTime(.12, t + .05); e.gain.exponentialRampToValueAtTime(.001, t + .85);
+    s.connect(f); f.connect(e); e.connect(salida(.3, 1, .2)); s.start(t); setTimeout(() => golpe(.3, .25, 120), 700);
+  }
+  function toc(pan = .5, veces = 3, vol = .5) { if (!ok()) return; for (let i = 0; i < veces; i++) setTimeout(() => grabado('toc', pan, vol * 1.3, .35, [.85, 1]) || golpe(pan, vol, 170), i * rnd(230, 300)); }
+  function tic(vol = .12) { if (!ok()) return; const t = ctx.currentTime, s = ruido(.02), f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 3800; f.Q.value = 4; const e = ctx.createGain(); e.gain.setValueAtTime(vol, t); e.gain.exponentialRampToValueAtTime(.001, t + .02); s.connect(f); f.connect(e); e.connect(salida(0, 1, .2)); s.start(t); }
+  function telefono(veces = 2) {   // timbre de teléfono de oficina: trino doble
+    if (grabado('telefono', -.2, .55, .3, [1, 1])) return;
+    if (!ok()) return;
+    for (let k = 0; k < veces; k++) for (let i = 0; i < 16; i++) tono(i % 2 ? 1300 : 1000, .07, .045, 'square', .2, .2, k * 2 + i * .062);
+  }
+ function vibra() { if (!ok()) return; if (grabado('vibra', -.2, .7, .1, [1, 1])) return; for (let i = 0; i < 3; i++) tono(150, .22, .12, 'sawtooth', -.2, .05, i * .35); }
+  function alarma(on) {
+    clearInterval(alarmaT); alarmaT = null;
+    if (alarmaS) { try { alarmaS.stop(); } catch { } alarmaS = null; }
+    if (on && GRAB.alarma && ok()) { alarmaS = ctx.createBufferSource(); alarmaS.buffer = GRAB.alarma[0]; alarmaS.loop = true; alarmaS.connect(salida(-.4, .45, .25)); alarmaS.start(); return; }
+    if (on) { const bip = () => { for (let i = 0; i < 4; i++) tono(2100, .07, .05, 'square', -.4, .2, i * .12); }; bip(); alarmaT = setInterval(bip, 900); }
+  }
+  function patitas(pan = 0) {
+    if (!ok()) return;
+    if (GRAB.patita) { for (let i = 0; i < 3; i++) setTimeout(() => grabado('patita', pan, .07, .1, [1.6, 2.3]), i * rnd(28, 45)); return; }
+    for (let i = 0; i < 3; i++) {
+      const t = ctx.currentTime + i * .035, s = ruido(.015), f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = rnd(2800, 4200); f.Q.value = 3;
+      const e = ctx.createGain(); e.gain.setValueAtTime(.09, t); e.gain.exponentialRampToValueAtTime(.001, t + .015);
+      s.connect(f); f.connect(e); e.connect(salida(pan, 1, .1)); s.start(t);
+    }
+  }
+  function paso(pan = 0, vol = .1) {
+    if (grabado('paso-' + suelo, pan, vol * 3.2, .15, [.9, 1.1])) return;
+    if (!ok()) return;
+    const t = ctx.currentTime, s = ruido(.08), f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = rnd(700, 1100); f.Q.value = 1.4;
+    const e = ctx.createGain(); e.gain.setValueAtTime(vol, t); e.gain.exponentialRampToValueAtTime(.001, t + .07);
+    s.connect(f); f.connect(e); e.connect(salida(pan, 1, .25)); s.start(t);
+  }
+  function pasos(pan = .5, n = 6, vol = .2) { if (!ok()) return; for (let i = 0; i < n; i++) setTimeout(() => paso(pan, vol * (.5 + i / n * .5)), i * 420); }
+  function crujido(pan = 0, vol = .2, dur = 1.2) {
+    if (!ok()) return;
+    const t = ctx.currentTime, o = ctx.createOscillator(); o.type = 'sawtooth';
+    for (let i = 0; i < 14; i++) o.frequency.setValueAtTime(rnd(60, 160), t + dur * i / 14);
+    const f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 900; f.Q.value = 4;
+    const e = ctx.createGain(); e.gain.setValueAtTime(0, t); e.gain.linearRampToValueAtTime(vol, t + .08); e.gain.setValueAtTime(vol, t + dur * .7); e.gain.linearRampToValueAtTime(0, t + dur);
+    o.connect(f); f.connect(e); e.connect(salida(pan, 1, .5)); o.start(t); o.stop(t + dur + .05);
+  }
+  function corrediza(pan = .3, dur = .8) {   // la puerta de papel se desliza
+    if (grabado('puerta', pan, .5, .2, [.8 / Math.max(.5, dur), .95 / Math.max(.5, dur)])) return;
+    if (!ok()) return;
+    const t = ctx.currentTime, s = ruido(dur), f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 900; f.Q.value = 1.5;
+    const e = ctx.createGain(); e.gain.setValueAtTime(0, t); e.gain.linearRampToValueAtTime(.16, t + .1); e.gain.linearRampToValueAtTime(0, t + dur);
+    s.connect(f); f.connect(e); e.connect(salida(pan, 1, .2)); s.start(t);
+  }
+  function clac(vol = .3, f = 2600) {
+    if (!ok()) return;
+    const t = ctx.currentTime, s = ruido(.03), hp = ctx.createBiquadFilter(); hp.type = 'bandpass'; hp.frequency.value = f; hp.Q.value = 2;
+    const e = ctx.createGain(); e.gain.setValueAtTime(vol, t); e.gain.exponentialRampToValueAtTime(.001, t + .03);
+    s.connect(hp); hp.connect(e); e.connect(salida(0, 1, .2)); s.start(t);
+  }
+  function comer() { if (!ok()) return; for (let i = 0; i < 5; i++) setTimeout(() => clac(.22, rnd(1200, 2600)), i * 90 + rnd(0, 30)); }
+  function hoja() { if (!ok()) return; if (grabado('hoja', 0, .35, .2)) return; const t = ctx.currentTime, s = ruido(.25), f = ctx.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = 3000; const e = ctx.createGain(); e.gain.setValueAtTime(.08, t); e.gain.exponentialRampToValueAtTime(.001, t + .22); s.connect(f); f.connect(e); e.connect(salida(0, 1, .2)); s.start(t); }
+  function campanita() { [0, 4, 7, 12].forEach((n, i) => tono(523 * Math.pow(2, n / 12), .8, .09, 'sine', 0, .5, i * .07)); }
+  function pajaros() { if (!ok()) return; for (let i = 0; i < 5; i++) { const t0 = rnd(0, 2.5), f = rnd(2600, 3800); for (let k = 0; k < 3; k++) { const o = ctx.createOscillator(), t = ctx.currentTime + t0 + k * .09; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f * 1.35, t + .06); const e = ctx.createGain(); e.gain.setValueAtTime(0, t); e.gain.linearRampToValueAtTime(.035, t + .01); e.gain.exponentialRampToValueAtTime(.001, t + .07); o.connect(e); e.connect(salida(.7, 1, .5)); o.start(t); o.stop(t + .08); } } }
+  // voces: sílabas de personas reales en un murmullo sin palabras; si no cargan, la voz de muñeco hecha con código
+  function vozGrabada(texto, id, vel = 1, pan = 0) {
+    const hoja = GRAB['voz-' + id], M = SILABAS[id]; if (!hoja || !M) return false;
+    const buf = hoja[0], pregunta = /\?\s*$/.test(texto), grito = /!\s*$/.test(texto);
+    let t = ctx.currentTime + .04, i = 0, ult = -1;
+    const partes = texto.replace(/[…]/g, ',').split(/[,.;:]/).map(p => p.trim()).filter(Boolean);
+    const total = Math.min(14, Math.max(2, Math.round(texto.length / 6)));
+    const letras = partes.reduce((a, p) => a + p.length, 0) || 1;
+    partes.forEach((p, k) => {
+      const n = Math.max(1, Math.round(total * p.length / letras));
+      for (let j = 0; j < n; j++, i++) {
+        let m; do { m = Math.floor(Math.random() * M.length); } while (m === ult && M.length > 1); ult = m;
+        const [ini, dur] = M[m], s = ctx.createBufferSource(); s.buffer = buf;
+        const fin = k === partes.length - 1 && j === n - 1;
+        s.playbackRate.value = vel * rnd(.95, 1.05) * (fin && pregunta ? 1.12 : fin ? .94 : 1);
+        const g = ctx.createGain(), v = (grito ? .95 : .7) * rnd(.8, 1.05), d = dur / s.playbackRate.value;
+        g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + .015); g.gain.setValueAtTime(v, t + Math.max(.02, d - .03)); g.gain.linearRampToValueAtTime(0, t + d);
+        s.connect(g); g.connect(salida(pan, 1, .18)); s.start(t, ini, dur); t += d * rnd(.82, .95);
+      }
+      t += rnd(.16, .26);   // respira en cada coma o punto
+    });
+    return true;
+  }
+  function reaccion(k, pan = 0) { return grabado(k, pan, .75, .2, [.97, 1.03]); }
+  function voz(texto, tonoV = [330, 420], pan = 0, id = null, vel = 1) {
+    if (!ok()) return;
+    if (id && vozGrabada(texto, id, vel, pan)) return;
+    let t = ctx.currentTime; const sil = Math.min(12, Math.ceil(texto.length / 5));
+    for (let i = 0; i < sil; i++) {
+      const o = ctx.createOscillator(); o.type = 'triangle'; const f0 = rnd(tonoV[0], tonoV[1]) * (texto.includes('?') && i === sil - 1 ? 1.25 : 1);
+      o.frequency.setValueAtTime(f0, t); o.frequency.linearRampToValueAtTime(f0 * rnd(.9, 1.08), t + .08);
+      const fl = ctx.createBiquadFilter(); fl.type = 'lowpass'; fl.frequency.value = tonoV[0] < 200 ? 900 : 1400;
+      const e = ctx.createGain(); e.gain.setValueAtTime(0, t); e.gain.linearRampToValueAtTime(.05, t + .015); e.gain.exponentialRampToValueAtTime(.001, t + .09);
+      o.connect(fl); fl.connect(e); e.connect(salida(pan, 1, .2)); o.start(t); o.stop(t + .1); t += rnd(.08, .12);
+    }
+  }
+  function altavoz(texto) {   // anuncio del metro: voz de muñeco por bocina
+    if (!ok()) return;
+    let t = ctx.currentTime; const sil = Math.min(14, Math.ceil(texto.length / 4));
+    for (let i = 0; i < sil; i++) {
+      const o = ctx.createOscillator(); o.type = 'square'; const f0 = rnd(380, 470); o.frequency.setValueAtTime(f0, t);
+      const fl = ctx.createBiquadFilter(); fl.type = 'bandpass'; fl.frequency.value = 1500; fl.Q.value = 3;
+      const e = ctx.createGain(); e.gain.setValueAtTime(0, t); e.gain.linearRampToValueAtTime(.03, t + .015); e.gain.exponentialRampToValueAtTime(.001, t + .1);
+      o.connect(fl); fl.connect(e); e.connect(salida(0, 1, .7)); o.start(t); o.stop(t + .11); t += rnd(.09, .12);
+    }
+  }
+  function chillido(largo = 1) {   // la voz de Kenji ya no es humana
+    if (!ok()) return;
+    const n = Math.round(6 * largo);
+    for (let i = 0; i < n; i++) {
+      const t = ctx.currentTime + i * .09, o = ctx.createOscillator(); o.type = 'square';
+      const f0 = rnd(1500, 2300); o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f0 * rnd(.6, 1.4), t + .07);
+      const e = ctx.createGain(); e.gain.setValueAtTime(0, t); e.gain.linearRampToValueAtTime(.035, t + .01); e.gain.exponentialRampToValueAtTime(.001, t + .08);
+      const f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 2200; f.Q.value = 2;
+      o.connect(f); f.connect(e); e.connect(salida(0, 1, .3)); o.start(t); o.stop(t + .09);
+    }
+  }
+  function grito(pan = .3, quien = 'mama') {
+    if (!ok()) return;
+    if (reaccion(quien + '-grito', pan)) return;
+    const t = ctx.currentTime, o = ctx.createOscillator(); o.type = 'sawtooth';
+    o.frequency.setValueAtTime(520, t); o.frequency.linearRampToValueAtTime(880, t + .25); o.frequency.linearRampToValueAtTime(600, t + .9);
+    const v = ctx.createOscillator(); v.frequency.value = 7; const vg = ctx.createGain(); vg.gain.value = 18; v.connect(vg); vg.connect(o.frequency);
+    const f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 1100; f.Q.value = 2;
+    const e = ctx.createGain(); e.gain.setValueAtTime(0, t); e.gain.linearRampToValueAtTime(.12, t + .08); e.gain.linearRampToValueAtTime(0, t + 1);
+    o.connect(f); f.connect(e); e.connect(salida(pan, 1, .5)); o.start(t); v.start(t); o.stop(t + 1.05); v.stop(t + 1.05);
+  }
+  // Música: una cajita de música (melodía original) para el final
+  const CAJITA = [[0, .5], [7, .5], [12, .5], [11, .5], [7, 1], [5, .5], [4, .5], [0, 1], [2, .5], [4, .5], [5, .5], [7, .5], [4, 1.5], [0, .5], [7, .5], [12, .5], [14, .5], [12, 1], [11, .5], [7, .5], [9, 1.5], [7, 2]];
+  function cajita(triste = false) {
+    if (!ok()) return 0;
+    let t = .1;
+    for (const [n, d] of CAJITA) { const f = 523 * Math.pow(2, (n - (triste && (n % 12 === 4 || n % 12 === 11) ? 1 : 0)) / 12) * (triste ? .5 : 1); tono(f, 1.6, .06, 'sine', 0, .7, t); tono(f * 2, .6, .015, 'sine', 0, .7, t); t += d * (triste ? .75 : .55); }
+    return t;
+  }
+  function setSonido(v) { sonido = v; if (master) master.gain.setTargetAtTime(v ? .9 : 0, ctx.currentTime, .05); }
+  function setSuelo(s) { suelo = s; }
+  return { init, setSuelo, get grabados() { return Object.fromEntries(Object.entries(GRAB).map(([k, v]) => [k, v.length])); }, grab: (...a) => ctx && grabado(...a), tren, zumbido, ciudad, golpe, traqueteo, pinpon, puertasTren, toc, tic, telefono, vibra, alarma, patitas, paso, pasos, crujido, corrediza, clac, comer, hoja, campanita, pajaros, voz, reaccion, altavoz, chillido, grito, cajita, setSonido, get sonido() { return sonido; } };
+})();
+
+/* ---------------- Papeles recortados a mano: cada uno con su propio corte ---------------- */
+function cortePapel() {
+  const lado = (n, f) => Array.from({ length: n + 1 }, (_, i) => f(i / n));
+  const n = 6 + Math.floor(Math.random() * 4), m = 4 + Math.floor(Math.random() * 3);
+  const pts = [
+    ...lado(n, t => [t * 100 + (t > 0 && t < 1 ? rnd(-3, 3) : 0), rnd(0, 3)]),
+    ...lado(m, t => [100 - rnd(0, 2.2), t * 100 + (t > 0 && t < 1 ? rnd(-4, 4) : 0)]).slice(1),
+    ...lado(n, t => [100 - t * 100 + (t > 0 && t < 1 ? rnd(-3, 3) : 0), 100 - rnd(0, 3)]).slice(1),
+    ...lado(m, t => [rnd(0, 2.2), 100 - t * 100 + (t > 0 && t < 1 ? rnd(-4, 4) : 0)]).slice(1, -1)
+  ];
+  return `polygon(${pts.map(([x, y]) => `${x.toFixed(1)}% ${y.toFixed(1)}%`).join(',')})`;
+}
+document.querySelectorAll('.papel').forEach(el => { el.style.clipPath = cortePapel(); });
+// El título: letras recortadas y pegadas una por una, ninguna queda derecha
+{
+  const h = $('tituloH1'), t = h.textContent; h.textContent = '';
+  [...t].forEach((c, i) => {
+    const sp = document.createElement('span'), it = document.createElement('i');
+    it.textContent = c === ' ' ? '\u00a0' : c; it.style.animationDelay = `-${rnd(0, .6).toFixed(2)}s`;
+    sp.style.transform = `translateY(${rnd(-5, 5).toFixed(1)}px) rotate(${rnd(-6, 6).toFixed(1)}deg) scale(${rnd(.94, 1.06).toFixed(2)})`;
+    sp.appendChild(it); h.appendChild(sp);
+  });
+}
+
+/* ---------------- Interfaz ---------------- */
+const ui = {
+  obj(t) { const o = $('objetivo'); if (!t) { o.classList.remove('ver'); return; } $('objTxt').textContent = t; o.classList.remove('ver'); void o.offsetWidth; o.classList.add('ver'); },
+  objTxt(t) { $('objTxt').textContent = t; },
+  aviso(t) { const a = $('aviso'); if (!t) { a.classList.remove('ver'); return; } const h = TOUCH ? t : `<kbd>Espacio</kbd>${t}`; if (a._h !== h) { a.innerHTML = h; a._h = h; } a.classList.add('ver'); },
+  toast(t, s = 3.5) { const e = $('toast'); e.textContent = t; e.classList.add('ver'); clearTimeout(e._t); e._t = setTimeout(() => e.classList.remove('ver'), s * 1000); },
+  medidor(t, v) { const m = $('medidor'); if (t === null) { m.classList.remove('ver'); return; } if (t !== undefined) $('medTxt').textContent = t; $('medBar').style.width = clamp(v ?? 0, 0, 1) * 100 + '%'; m.classList.add('ver'); }
+};
+let dialogo = null;
+const escapar = s => s.replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+// suspiros, risas y sustos grabados en las líneas que los piden
+function hablaGrabado(texto, quien) {
+  const id = quien.voz, pan = quien.pan ?? 0;
+  if (id === 'mama' && /^¡(Aaah|Ay)/.test(texto)) audio.reaccion('mama-grito', pan);
+  else if (id === 'mama' && /^…/.test(texto)) { audio.reaccion('mama-suspiro', pan); setTimeout(() => audio.voz(texto, quien.tono, pan, id, quien.vel), 650); return; }
+  else if (id === 'mama' && /^Qué bueno/.test(texto)) audio.reaccion('mama-risa', pan);
+  else if (id === 'yui' && /^¡(Kenji|Hermano)!/.test(texto)) audio.reaccion('yui-grito', pan);
+  else if (id === 'yui' && /me como tu parte/.test(texto)) setTimeout(() => audio.reaccion('yui-risa', pan), 1400);
+  audio.voz(texto, quien.tono, pan, id, quien.vel);
+}
+// quien: 'piensa' (Kenji piensa), 'narra', 'bicho' (Kenji intenta hablar) o un personaje {nombre, color, tono, p}
+function decir(texto, quien = 'piensa', dur) {
+  dur = dur ?? clamp(1.3 + texto.length * .055, 2, 5.5);
+  return new Promise(res => {
+    if (dialogo) dialogo.res();
+    const s = $('subtitulo'); s.className = ''; s.innerHTML = '';
+    let pre = '';
+    if (quien === 'piensa') s.classList.add('piensa');
+    else if (quien === 'narra') s.classList.add('narra');
+    else if (quien === 'bicho') { pre = '<span class="quien" style="color:#9fc3e8">Kenji</span>'; audio.chillido(texto.length / 22); if (bicho) bicho.chilla = 1.2; }
+    else if (quien === 'altavoz') { pre = '<span class="quien" style="color:#e8d08a">Altavoz</span>'; audio.altavoz(texto); }
+    else { pre = `<span class="quien" style="color:${quien.color}">${quien.nombre}</span>`; hablaGrabado(texto, quien); if (quien.p) quien.p.hablando = Math.min(dur * .7, .3 + texto.length * .045); }
+    dialogo = { texto, t: 0, dur, res, pre };
+    s.classList.add('ver');
+  });
+}
+function cerrarDialogo() { if (!dialogo) return; const r = dialogo.res; dialogo = null; $('subtitulo').classList.remove('ver'); r(); }
+function tarjeta(acto, titulo, texto) {
+  return new Promise(res => {
+    $('tarActo').textContent = acto; $('tarTitulo').textContent = titulo; $('tarTexto').textContent = texto;
+    const t = $('tarjeta'); t.classList.add('ver'); void t.offsetWidth; t.classList.add('sube');
+    estado.tarjeta = () => { estado.tarjeta = null; t.classList.remove('sube'); setTimeout(() => t.classList.remove('ver'), 500); audio.init(); res(); };
+    estado.tarjetaT = 0;
+  });
+}
+$('btnTarjeta').addEventListener('click', () => estado.tarjeta && estado.tarjetaT > .6 && estado.tarjeta());
+const negro = (v, s = 1.2) => { const n = $('negro'); n.style.transition = `opacity ${s}s`; n.style.opacity = v ? 1 : 0; };
+
+/* ---------------- Elecciones: cómo tratas a tu familia ---------------- */
+const trato = {
+  leer() { try { return JSON.parse(localStorage.getItem('metamorfosis_tokio_trato')) || {}; } catch { return {}; } },
+  poner(acto, carino) { const t = this.leer(); t[acto] = carino ? 1 : 0; try { localStorage.setItem('metamorfosis_tokio_trato', JSON.stringify(t)); } catch { } },
+  total() { const t = this.leer(); return [5, 2, 3, 7, 8, 4].reduce((s, k) => s + (t[k] || 0), 0); },
+  reiniciar() { try { localStorage.removeItem('metamorfosis_tokio_trato'); } catch { } }
+};
+const eleBox = $('eleccion'), eleOps = [...eleBox.querySelectorAll('.opcion')];
+function elegir(pregunta, opciones) {
+  return new Promise(res => {
+    $('elePregunta').textContent = pregunta;
+    opciones.forEach((o, i) => eleOps[i].querySelector('span').textContent = o);
+    let sel = 0;
+    const marcar = i => { sel = i; eleOps.forEach((b, j) => b.classList.toggle('sel', j === i)); };
+    marcar(TOUCH ? -1 : 0);
+    const fin = i => { estado.eleccion = null; eleBox.classList.remove('sube'); setTimeout(() => eleBox.classList.remove('ver'), 400); audio.campanita(); res(i); };
+    estado.eleccion = { ok: () => sel >= 0 && fin(sel), mover: d => marcar(((sel < 0 ? 0 : sel) + d + 2) % 2), elegir: i => fin(i), t: 0 };
+    eleBox.classList.add('ver'); void eleBox.offsetWidth; eleBox.classList.add('sube');
+  });
+}
+eleOps.forEach((b, i) => b.addEventListener('click', () => estado.eleccion && estado.eleccion.t > .4 && estado.eleccion.elegir(i)));
+
+/* ---------------- Tiempo y estado ---------------- */
+const esperas = [], condiciones = [];
+const esperar = s => new Promise(r => esperas.push({ t: s, r }));
+const hasta = cond => new Promise(r => condiciones.push({ cond, r }));
+const estado = { fase: 'titulo', acto: 1, escena: null, pausa: false, control: false, tarjeta: null, especial: null, mash: null, holdActivo: false, sostener: false, f: {} };
+const progreso = { get() { try { return +localStorage.getItem('metamorfosis_tokio_acto') || 1; } catch { return 1; } }, set(n) { try { if (n > this.get()) localStorage.setItem('metamorfosis_tokio_acto', n); } catch { } } };
+let bicho = null;   // se crea más abajo
+
+/* ================================================================
+   PERSONAJES: muñecos de maqueta (cuerpo, piernas con rodilla, brazos)
+   ================================================================ */
+function persona(o = {}) {
+  // Muñeco de stop motion: cabeza grande, ojos de cuentas que parpadean, pelo de fieltro en mechones,
+  // ropa de tela con costuras, manos de alambre forradas y bocas de reemplazo.
+  const P = { root: new THREE.Group(), fase: rnd(0, 6), hablando: 0, pose: o.pose || 'parado', vel: 0, yaw: 0, mirar: null, extra: {}, parpadeo: rnd(1, 4), cierre: 0 };
+  const traje = mat(o.traje ?? 0x2b3140, .85), pant = o.pantalon !== undefined ? mat(o.pantalon, .85) : traje;
+  const piel = mat(o.piel ?? 0xe6bc96, .6, { emissive: 0x0c0705 }), pelo = mat(o.pelo ?? 0x17171b, .9), camisa = mat(o.camisa ?? 0xece6d8, .9), zap = mat(o.zapato ?? 0x1a1410, .35);
+  const costura = mat(0x0c0c10, .9);
+  const cuerpo = new THREE.Group(); P.root.add(cuerpo); P.cuerpo = cuerpo;
+  P.piernas = [];
+  for (const s of [-1, 1]) {
+    const cad = new THREE.Group(); cad.position.set(s * .1, .86, 0); cuerpo.add(cad);
+    add(new THREE.CylinderGeometry(.085, .072, .44, 10), o.falda ? piel : pant, 0, -.21, 0, cad);
+    const rod = new THREE.Group(); rod.position.y = -.43; cad.add(rod);
+    add(new THREE.SphereGeometry(.07, 10, 8), o.falda ? piel : pant, 0, 0, 0, rod);
+    add(new THREE.CylinderGeometry(.07, .06, .38, 10), o.falda ? (o.medias !== undefined ? mat(o.medias, .8) : piel) : pant, 0, -.19, 0, rod);
+    add(new THREE.SphereGeometry(.075, 12, 8), zap, 0, -.41, .05, rod).scale.set(1.05, .6, 1.75);   // zapato redondo, de muñeco
+    P.piernas.push({ cad, rod, s });
+  }
+  const torso = new THREE.Group(); torso.position.y = .86; cuerpo.add(torso); P.torso = torso;
+  add(new THREE.CapsuleGeometry(.2, .32, 6, 14), traje, 0, .33, 0, torso).scale.set(1.02, 1, .66);
+  if (o.falda) add(new THREE.CylinderGeometry(.18, .27, .44, 14), mat(o.falda, .9), 0, -.1, 0, torso);
+  if (o.saco !== false) {
+    caja(.11, .22, .02, camisa, 0, .49, .125, torso);
+    if (o.corbata) { caja(.045, .2, .02, mat(o.corbata, .6), 0, .43, .136, torso); add(new THREE.SphereGeometry(.03, 8, 6), mat(o.corbata, .6), 0, .54, .14, torso).scale.set(1, .8, .6); }
+    for (const s of [-1, 1]) { const sol = caja(.075, .3, .018, traje, s * .075, .45, .134, torso); sol.rotation.z = s * .38; }   // solapas del saco
+    for (const y of [.26, .14]) add(new THREE.SphereGeometry(.016, 6, 5), costura, .03, y, .13, torso);
+  } else {
+    caja(.2, .025, .02, camisa, 0, .6, .12, torso);    // cuello redondo
+    for (let k = 0; k < 4; k++) caja(.006, .5, .004, costura, -.12 + k * .08, .32, .127, torso).material.transparent = false;   // tejido del suéter
+  }
+  P.brazos = [];
+  for (const s of [-1, 1]) {
+    const h = new THREE.Group(); h.position.set(s * .25, .6, 0); torso.add(h);
+    add(new THREE.SphereGeometry(.072, 10, 8), traje, 0, 0, 0, h);
+    add(new THREE.CylinderGeometry(.066, .058, .46, 10), traje, 0, -.24, 0, h);
+    add(new THREE.CylinderGeometry(.052, .052, .04, 10), camisa, 0, -.47, 0, h);       // puño de la camisa
+    const mano = new THREE.Group(); mano.position.y = -.54; h.add(mano);
+    add(new THREE.SphereGeometry(.058, 10, 8), piel, 0, 0, 0, mano).scale.set(.8, 1.15, .6);
+    add(new THREE.SphereGeometry(.024, 8, 6), piel, -s * .04, .02, .03, mano).scale.set(.8, 1.5, .8);   // pulgar
+    P.brazos.push(h);
+  }
+  const cab = new THREE.Group(); cab.position.y = .74; torso.add(cab); P.cabeza = cab;
+  add(new THREE.CylinderGeometry(.05, .06, .1, 8), piel, 0, -.02, 0, cab);
+  add(new THREE.SphereGeometry(.19, 22, 16), piel, 0, .17, 0, cab).scale.set(1, 1.08, .96);
+  add(new THREE.SphereGeometry(.032, 10, 8), piel, 0, .14, .185, cab).scale.set(1, .9, 1.1);                 // nariz
+  for (const s of [-1, 1]) add(new THREE.SphereGeometry(.04, 8, 6), piel, s * .188, .16, 0, cab).scale.set(.45, 1, .75);   // orejas
+  // ojos de cuenta: blanco, pupila y un puntito de brillo
+  P.ojos = [];
+  const blanco = new THREE.MeshStandardMaterial({ color: 0xf4efe6, roughness: .3, emissive: 0x141210 }), pupila = new THREE.MeshStandardMaterial({ color: 0x0a0a0c, roughness: .15 });
+  for (const s of [-1, 1]) {
+    const ojo = new THREE.Group(); ojo.position.set(s * .072, .205, .158); cab.add(ojo);
+    add(new THREE.SphereGeometry(.04, 12, 10), blanco, 0, 0, 0, ojo).scale.set(1, 1.15, .55);
+    add(new THREE.SphereGeometry(.021, 10, 8), pupila, 0, -.003, .02, ojo);
+    const br = add(new THREE.SphereGeometry(.006, 6, 4), luzM(0xffffff, 1.2), .008, .007, .038, ojo); br.castShadow = false;
+    P.ojos.push(ojo);
+  }
+  P.cejas = [];
+  for (const s of [-1, 1]) { const c = caja(.075, .018, .02, pelo, s * .072, .262, .165, cab); c.rotation.z = -s * .08; P.cejas.push(c); }
+  // pelo de fieltro: un casco y mechones aplastados
+  add(new THREE.SphereGeometry(.2, 18, 12, 0, Math.PI * 2, 0, Math.PI * .46), pelo, 0, .19, -.012, cab).scale.set(1.02, 1.08, 1.04);
+  add(new THREE.SphereGeometry(.19, 16, 12), pelo, 0, .16, -.035, cab).scale.set(1.04, 1.06, .97);   // nuca
+  const mechones = o.peloLargo ? 9 : 7;
+  for (let k = 0; k < mechones; k++) {
+    const a = -1.1 + k / (mechones - 1) * 2.2, m = add(new THREE.SphereGeometry(.075, 10, 8), pelo, Math.sin(a) * .15, .31 - Math.abs(Math.sin(a)) * .05, Math.cos(a) * .12 - .01, cab);
+    m.scale.set(1, .45, 1.35); m.rotation.set(-.5, a, rnd(-.2, .2));
+  }
+  if (o.peloLargo) for (const s of [-1, 0, 1]) add(new THREE.SphereGeometry(.1, 10, 8), pelo, s * .12, .02, -.1, cab).scale.set(.75, 2.1, .6);
+  if (o.chongo) add(new THREE.SphereGeometry(.085, 12, 10), pelo, 0, .27, -.17, cab);
+  if (o.canas) for (const s of [-1, 1]) add(new THREE.SphereGeometry(.06, 8, 6), mat(0xbab6ae, .9), s * .17, .17, -.04, cab).scale.set(.6, 1, 1.2);
+  if (o.lentes) { const lm = mat(0x15151a, .4); for (const s of [-1, 1]) add(new THREE.TorusGeometry(.05, .008, 6, 16), lm, s * .072, .205, .19, cab); caja(.05, .008, .008, lm, 0, .21, .195, cab); }
+  if (o.bigote) add(new THREE.SphereGeometry(.05, 10, 6), pelo, 0, .105, .18, cab).scale.set(1.3, .35, .5);
+  // bocas de reemplazo (como en el stop motion de verdad: se cambia una pieza por otra)
+  const bocaM = mat(0x5a2222, .5);
+  P.bocas = [
+    caja(.07, .012, .012, bocaM, 0, .085, .178, cab),
+    add(new THREE.SphereGeometry(.03, 10, 8), bocaM, 0, .08, .172, cab),
+    add(new THREE.SphereGeometry(.026, 10, 8), bocaM, 0, .082, .174, cab),
+  ];
+  P.bocas[1].scale.set(1.4, .9, .45); P.bocas[2].scale.set(.8, 1.15, .45);
+  P.bocas.forEach((b, i) => b.visible = i === 0);
+  P.boca = P.bocas[0];
+  P.alto = o.alto ?? 1; P.root.scale.setScalar(P.alto);
+  return P;
+}
+// Coloca cosas en la mano (portafolio, celular, periódico…)
+function enMano(P, i, obj, y = -.56) { obj.position.y += y; P.brazos[i].add(obj); return obj; }
+
+function animarPersona(P, dt) {
+  const b = P.brazos, pi = P.piernas;
+  P.hablando = Math.max(0, P.hablando - dt);
+  const pose = P.pose;
+  P.cuerpo.position.y = 0; P.torso.rotation.set(0, 0, 0); P.cabeza.rotation.set(0, 0, 0);
+  let piernaA = 0, rodA = 0, brA = [0, 0], brZ = [-.06, .06];
+  if (pose === 'camina') {
+    P.fase += dt * 7.5;
+    const s = Math.sin(P.fase);
+    pi[0].cad.rotation.x = s * .5; pi[1].cad.rotation.x = -s * .5;
+    pi[0].rod.rotation.x = Math.max(0, -s) * .6; pi[1].rod.rotation.x = Math.max(0, s) * .6;
+    brA = [-s * .35, s * .35];
+    P.cuerpo.position.y = Math.abs(Math.cos(P.fase)) * .03; P.torso.rotation.y = s * .1; P.torso.rotation.z = Math.cos(P.fase) * .03; P.cabeza.rotation.y = -s * .08;
+  } else if (pose === 'sentado' || pose === 'dormido' || pose === 'celular' || pose === 'escritorio' || pose === 'sentadaSuelo') {
+    piernaA = pose === 'sentadaSuelo' ? -1.57 : -1.5; rodA = pose === 'sentadaSuelo' ? .2 : 1.5;
+    pi.forEach(p => { p.cad.rotation.x = piernaA; p.rod.rotation.x = rodA; });
+    brA = [-.35, -.35];
+    if (pose === 'dormido') { P.cabeza.rotation.x = .45 + Math.sin(performance.now() / 900 + P.fase) * .08; P.torso.rotation.x = .1; brA = [-.5, -.5]; }
+    if (pose === 'celular') { brA = [-1.15, -1.15]; brZ = [.35, -.35]; P.cabeza.rotation.x = .35; }
+    if (pose === 'escritorio') { brA = [-1.2, -1.2]; brZ = [.15, -.15]; P.cabeza.rotation.x = .2 + (P.extra.desgano || 0) * .5; P.torso.rotation.x = .08 + (P.extra.desgano || 0) * .35; }
+  } else {
+    pi.forEach(p => { p.cad.rotation.x = 0; p.rod.rotation.x = 0; });
+    const resp = Math.sin(performance.now() / 700 + P.fase) * .02;
+    brA = [resp, -resp];
+    if (pose === 'agarrado') { brA = [-2.95, resp]; brZ = [.12, .06]; }
+    if (pose === 'periodico') { brA = [-1.05, -1.05]; brZ = [.45, -.45]; P.cabeza.rotation.x = .2; }
+    if (pose === 'susto') { brA = [-1.25, -1.25]; brZ = [.3, -.3]; P.torso.rotation.x = -.2; P.cabeza.rotation.x = -.15; }
+    if (pose === 'cubreBoca') { brA = [-2.0, resp]; brZ = [.55, .06]; P.cabeza.rotation.x = .05; }
+    if (pose === 'manoPuerta') { brA = [-1.4, resp]; brZ = [-.1, .06]; }
+    if (pose === 'triste') { P.cabeza.rotation.x = .4; P.torso.rotation.x = .1; }
+    if (pose === 'carga') { brA = [-1.3, -1.3]; brZ = [.3, -.3]; }
+    if (pose === 'reverencia') { P.torso.rotation.x = .55; P.cabeza.rotation.x = .2; brA = [.1, .1]; }
+  }
+  if (P.extra.brazo) { brA[1] = P.extra.brazo; brZ[1] = P.extra.brazoZ ?? brZ[1]; }
+  b[0].rotation.set(brA[0], 0, brZ[0]); b[1].rotation.set(brA[1], 0, brZ[1]);
+  if (pose === 'camina' || pose === 'parado' || pose === 'agarrado' || pose === 'periodico' || pose === 'carga') pi.forEach(p => { if (pose !== 'camina') { p.cad.rotation.x = 0; p.rod.rotation.x = 0; } });
+}
+function bocaStop(P) {
+  // al hablar, cada cuadro se pone otra boca; los ojos parpadean de vez en cuando
+  const k = P.hablando > 0 ? [0, 1, 2, 1][Math.floor(Math.random() * 4)] : 0;
+  P.bocas.forEach((b, i) => b.visible = i === k);
+  P.parpadeo -= FRAME;
+  if (P.parpadeo < 0) { P.cierre = 2; P.parpadeo = rnd(2.5, 5); }
+  const cerrado = P.cierre > 0 || P.pose === 'dormido';
+  P.ojos.forEach(o => o.scale.y = cerrado ? .12 : 1);
+  if (P.cierre > 0) P.cierre--;
+  const susto = P.pose === 'susto' || P.pose === 'cubreBoca', triste = P.pose === 'triste' || (P.extra.desgano || 0) > .4;
+  P.cejas.forEach((c, i) => { const s = i ? 1 : -1; c.rotation.z = susto ? s * .3 : triste ? s * .35 : -s * .08; c.position.y = susto ? .28 : .262; });
+}
+
+/* ================================================================
+   EL BICHO: escarabajo enorme y alargado (como en el grabado), a color
+   ================================================================ */
+function crearBicho() {
+  const B = { root: new THREE.Group(), fase: 0, chilla: 0, yaw: 0, impulso: 0, patasArriba: false, mastica: 0 };
+  const cuerpo = new THREE.Group(); B.root.add(cuerpo); B.cuerpo = cuerpo;
+  const concha = tinta(mat(0x33435f, .3, { metalness: .12 }), [0, 0, 1], [1, 0, 0], .018);
+  const conchaOsc = mat(0x07090d, .5);
+  const panza = tinta(mat(0x5a8fb8, .45), [0, 0, 1], [1, 0, 0], .018);
+  const patasM = tinta(mat(0x2a3140, .35, { metalness: .1 }), [0, 1, 0], [1, 0, 1], .02);
+  const LARGO = 2.4;
+  const pro = add(new THREE.SphereGeometry(.42, 28, 18), concha, 0, .3, LARGO / 2 - .25, cuerpo); pro.scale.set(1, .68, .72);
+  B.anillos = [];
+  for (let i = 0; i < 9; i++) {
+    const t = i / 8, z = LARGO / 2 - .62 - t * (LARGO - .75);
+    const r = .48 * Math.pow(Math.sin(Math.PI * (.3 + t * .66)), .7) + .05;
+    const a = add(new THREE.SphereGeometry(r, 28, 16), concha, 0, .26 + r * .12, z, cuerpo); a.scale.set(1, .72, .5);
+    if (i < 7) { const paso = (LARGO - .75) / 16, k = Math.sqrt(Math.max(0, 1 - Math.pow(paso / (r * .45), 2)));
+      add(new THREE.TorusGeometry(r * k * 1.01, .016, 6, 26, Math.PI), conchaOsc, 0, .26 + r * .12, z - paso, cuerpo).scale.set(1, .78, 1); }
+    const pz = add(new THREE.SphereGeometry(r * .86, 18, 10), panza, 0, .16, z, cuerpo); pz.scale.set(1.02, .5, .32);
+    B.anillos.push(a);
+  }
+  const cabeza = new THREE.Group(); cabeza.position.set(0, .26, LARGO / 2 + .05); cuerpo.add(cabeza); B.cabeza = cabeza;
+  add(new THREE.SphereGeometry(.17, 18, 12), concha, 0, 0, 0, cabeza).scale.set(1.15, .85, 1);
+  B.mandibulas = [];
+  for (const s of [-1, 1]) {
+    add(new THREE.SphereGeometry(.06, 14, 10), mat(0x05070a, .1, { metalness: .3 }), s * .13, .04, .07, cabeza);
+    const md = add(new THREE.ConeGeometry(.03, .13, 6), conchaOsc, s * .06, -.08, .15, cabeza); md.rotation.x = Math.PI / 2.3; md.rotation.z = s * .5; B.mandibulas.push(md);
+    const ant = new THREE.Group(); ant.position.set(s * .08, .1, .1); cabeza.add(ant); B['ant' + s] = ant;
+    const curva = new THREE.CatmullRomCurve3([V(0, 0, 0), V(s * .1, .25, .15), V(s * .28, .42, .4), V(s * .5, .4, .7), V(s * .62, .3, .9)]);
+    add(new THREE.TubeGeometry(curva, 24, .011, 5), patasM, 0, 0, 0, ant);
+    add(new THREE.SphereGeometry(.035, 8, 6), patasM, s * .62, .3, .9, ant).scale.set(1, .6, 1.8);
+  }
+  B.patas = [];
+  for (let j = 0; j < 3; j++) for (const s of [-1, 1]) {
+    const cadera = new THREE.Group(); cadera.position.set(s * .32, .14, LARGO / 2 - .35 - j * .42); cuerpo.add(cadera);
+    const dz = [.35, 0, -.4][j];
+    const rod = V(s * .46, .42, dz * .6), tob = V(s * .8, .02, dz * 1.3), pie = V(s * .9, -.1, dz * 1.5 + .05);
+    barra(V(0, 0, 0), rod, .028, patasM, cadera); barra(rod, tob, .017, patasM, cadera); barra(tob, pie, .009, patasM, cadera);
+    add(new THREE.SphereGeometry(.032, 8, 6), patasM, rod.x, rod.y, rod.z, cadera);
+    for (let k = 1; k <= 5; k++) { const pp = rod.clone().lerp(tob, k / 6), es = add(new THREE.ConeGeometry(.01, .07, 4), patasM, pp.x, pp.y, pp.z, cadera); es.rotation.z = s * 2.2; }
+    B.patas.push({ g: cadera, s, fase: (j % 2 === 0) === (s > 0) ? 0 : Math.PI });
+  }
+  B.root.scale.setScalar(.8);
+  return B;
+}
+function animarBicho(B, dt, mov) {
+  const T = performance.now() / 1000;
+  B.chilla = Math.max(0, B.chilla - dt); B.mastica = Math.max(0, B.mastica - dt);
+  B.anillos.forEach((a, i) => a.scale.y = .72 + Math.sin(T * 2.2 - i * .6) * .015);
+  const patalea = B.patasArriba ? 1 : 0;
+  for (const p of B.patas) {
+    const a = B.fase + p.fase;
+    if (patalea) { const k = T * 9 + p.fase * 1.3 + p.s; p.g.rotation.y = Math.sin(k) * .35; p.g.rotation.z = p.s * (Math.sin(k * 1.3) * .25 - .1); }
+    else { p.g.rotation.y = Math.sin(a) * .32 * mov; p.g.rotation.z = p.s * Math.max(0, Math.sin(a)) * .16 * mov; }
+  }
+  B.ant1.rotation.x = Math.sin(T * 2.1) * .12 + B.chilla * .2 * Math.sin(T * 30); B['ant-1'].rotation.x = Math.sin(T * 2.5 + 1) * .12;
+  B.cabeza.rotation.y = Math.sin(T * .7) * .1;
+  const m = (B.chilla > 0 || B.mastica > 0) ? Math.sin(T * 28) * .3 : 0;
+  B.mandibulas[0].rotation.y = m; B.mandibulas[1].rotation.y = -m;
+}
+bicho = crearBicho();
+scene.add(bicho.root);
+
+/* ================================================================
+   ESCENA 1 · EL METRO (vagón cortado a lo largo, como maqueta)
+   ================================================================ */
+const metro = { g: new THREE.Group(), L: 11, D: 2.8, H: 2.35, vel: 1, luces: [], asas: [], pasajeros: [] };
+{
+  const g = metro.g, L = metro.L, D = metro.D, H = metro.H; scene.add(g);
+  maqueta(g, L, D + .6, 'Línea Yamanote · 7:42 a.m.');
+  const piso = tinta(mat(0x8a8478, .9), [1, 0, 0], [0, 0, 1], .03, .6);
+  caja(L, .1, D, piso, 0, -.05, 0, g);
+  caja(L, .02, .25, mat(0xc9a43a, .7), 0, .01, .55, g);   // franja amarilla del piso
+  const panel = tinta(mat(0xd9d4c4, .7), [1, 0, 0], [0, 1, 0], .022);
+  const metal = mat(0xb8bcc2, .3, { metalness: .6 });
+  // pared del fondo con ventanas abiertas (ventana = hueco de verdad)
+  const ZP = -D / 2;
+  caja(L, .95, .08, panel, 0, .475, ZP, g);                    // abajo
+  caja(L, .45, .08, panel, 0, H - .225, ZP, g);                 // arriba
+  const VENT = [-4.2, -2.2, -.2, 1.8];
+  const PUERTA = { x0: 3.35, x1: 4.65 };
+  metro.PUERTA = PUERTA;
+  const huecos = [...VENT.map(x => [x - .7, x + .7]), [PUERTA.x0, PUERTA.x1]].sort((a, b) => a[0] - b[0]);
+  let x0 = -L / 2;
+  for (const [a, b] of huecos) { if (a > x0) caja(a - x0, H - 1.4, .08, panel, (a + x0) / 2, .95 + (H - 1.4) / 2, ZP, g); x0 = b; }
+  if (x0 < L / 2) caja(L / 2 - x0, H - 1.4, .08, panel, (L / 2 + x0) / 2, .95 + (H - 1.4) / 2, ZP, g);
+  for (const x of VENT) { caja(1.42, .04, .12, metal, x, .95, ZP + .02, g); caja(1.42, .04, .12, metal, x, H - .45, ZP + .02, g); }
+  // puertas corredizas (dos hojas) en el hueco de la puerta
+  metro.hojas = [];
+  for (const s of [-1, 1]) {
+    const h = new THREE.Group(); h.position.set((PUERTA.x0 + PUERTA.x1) / 2 + s * .325, 0, ZP + .06); g.add(h);
+    caja(.64, H - .45, .05, tinta(mat(0xc4c7c9, .45, { metalness: .3 })), 0, (H - .45) / 2, 0, h);
+    caja(.4, .7, .052, mat(0x1d2a33, .2), 0, 1.45, 0, h);
+    metro.hojas.push({ g: h, s, x: h.position.x });
+  }
+  // piezas de los extremos: paredes cortadas, como una maqueta abierta
+  for (const s of [-1, 1]) { caja(.1, H, D, panel, s * L / 2, H / 2, 0, g); caja(.12, .3, D + .02, mat(0x2f7a55, .6), s * L / 2, H - .15, 0, g); }
+  // banca larga (asientos azules, típicos del metro de Tokio)
+  const asiento = tinta(mat(0x2f5c9e, .9), [1, 0, 0], [0, 1, 1], .02);
+  for (const [a, b] of [[-L / 2 + .1, PUERTA.x0 - .05], [PUERTA.x1 + .05, L / 2 - .1]]) {
+    caja(b - a, .12, .5, asiento, (a + b) / 2, .46, ZP + .33, g);
+    caja(b - a, .45, .1, asiento, (a + b) / 2, .75, ZP + .1, g);
+    caja(b - a, .4, .42, tinta(mat(0x6b6a66, .7)), (a + b) / 2, .2, ZP + .3, g);
+  }
+  // techo cortado: solo una tira con lámparas y anuncios
+  caja(L, .06, .9, panel, 0, H, ZP + .45, g);
+  for (let x = -4.5; x <= 4.5; x += 1.5) caja(1.1, .04, .14, luzM(0xfff6dc, 1.6), x, H - .04, ZP + .55, g);
+  // barra de agarraderas y asas que se columpian
+  barra(V(-L / 2 + .2, 1.95, -.15), V(L / 2 - .2, 1.95, -.15), .02, metal, g);
+  for (const x of [-3.2, -1.2, .8, 2.9]) barra(V(x, 0, .2), V(x, 1.97, -.15), .022, metal, g);
+  for (let x = -4.8; x <= 4.8; x += .45) {
+    const a = new THREE.Group(); a.position.set(x, 1.95, -.15); g.add(a);
+    caja(.03, .2, .015, mat(0xe8e2d0, .6), 0, -.1, 0, a);
+    add(new THREE.TorusGeometry(.065, .014, 6, 14), mat(0xe8e2d0, .5), 0, -.26, 0, a);
+    metro.asas.push(a);
+  }
+  // anuncios colgados (pintados a mano)
+  const anuncio = (x, pinta) => letrero(.95, .5, pinta, g, x, H - .32, ZP + .9, 0);
+  metro.anuncio = anuncio(-.3, (c, W, H2) => { c.fillStyle = '#e04a2a'; c.fillRect(0, 0, W, H2); c.fillStyle = '#f7e9c6'; c.fillRect(10, 10, W - 20, H2 - 20); textoCentrado(c, '¡TRABAJA MÁS!', W / 2, H2 * .36, H2 * .2, '#c0301a'); textoCentrado(c, 'Bebida Energía 24 · 24 horas sin parar', W / 2, H2 * .66, H2 * .085, '#3a2a1e', 'italic'); });
+  anuncio(-3.2, (c, W, H2) => { c.fillStyle = '#2f5c9e'; c.fillRect(0, 0, W, H2); textoCentrado(c, 'Préstamos rápidos', W / 2, H2 * .4, H2 * .14, '#f7e9c6'); textoCentrado(c, 'para pagar tus otros préstamos', W / 2, H2 * .65, H2 * .085, '#cfe0f5', 'italic'); });
+  anuncio(2.2, (c, W, H2) => { c.fillStyle = '#efe4cb'; c.fillRect(0, 0, W, H2); textoCentrado(c, 'Vacaciones en Okinawa', W / 2, H2 * .38, H2 * .13, '#2f7a55'); textoCentrado(c, '(algún día)', W / 2, H2 * .66, H2 * .1, '#8c6a46', 'italic'); });
+  // mapa de la línea sobre la puerta
+  metro.mapa = letrero(1.2, .28, (c, W, H2) => { c.fillStyle = '#f2ecdc'; c.fillRect(0, 0, W, H2); c.strokeStyle = '#2f7a55'; c.lineWidth = 10; c.beginPath(); c.moveTo(30, H2 * .55); c.lineTo(W - 30, H2 * .55); c.stroke(); for (let i = 0; i < 7; i++) { const x = 30 + i * (W - 60) / 6; c.fillStyle = i === 6 ? '#e04a2a' : '#fff'; c.beginPath(); c.arc(x, H2 * .55, 13, 0, 7); c.fill(); c.strokeStyle = '#2f7a55'; c.lineWidth = 5; c.stroke(); } textoCentrado(c, 'Shimbashi', W - 70, H2 * .2, 26, '#c0301a'); }, g, (PUERTA.x0 + PUERTA.x1) / 2, H - .22, ZP + .05);
+  // afuera: el túnel oscuro con luces que pasan
+  const tunel = caja(L + 6, H + 1, .1, mat(0x0f1114, .95), 0, H / 2, ZP - 1.1, g);
+  for (let i = 0; i < 9; i++) { const l = caja(.5, .06, .05, luzM(0xffd9a0, 2.2), -L / 2 + i * 1.6, 1.55, ZP - 1.0, g); l.castShadow = false; metro.luces.push(l); }
+  // el andén de la estación: aparece al llegar
+  const anden = new THREE.Group(); anden.position.set(14, 0, 0); g.add(anden); metro.anden = anden;
+  caja(L + 4, H + .6, .1, tinta(mat(0xd8dccf, .8), [1, 0, 0], [0, 1, 0], .05), 0, H / 2, ZP - 1.05, anden);
+  for (let x = -6; x <= 6; x += .3) caja(.01, H, .01, mat(0x9aa094), x, H / 2, ZP - .99, anden);
+  caja(L + 4, .1, .96, tinta(mat(0x9a948a, .9)), 0, -.05, ZP - .52, anden);
+  caja(L + 4, .02, .2, mat(0xd9b437, .7), 0, .01, ZP - .2, anden);
+  letrero(2.2, .55, (c, W, H2) => { c.fillStyle = '#f5f2ea'; c.fillRect(0, 0, W, H2); c.fillStyle = '#2f7a55'; c.fillRect(0, H2 * .75, W, H2 * .25); textoCentrado(c, 'SHIMBASHI', W / 2, H2 * .38, H2 * .36, '#1f2a24'); textoCentrado(c, '← Hamamatsuchō      Yūrakuchō →', W / 2, H2 * .875, H2 * .13, '#fff', 'normal'); }, anden, -1.8, 1.75, ZP - .98, 0, .4);
+  const ofi = persona({ traje: 0x3a3f4a, corbata: 0x2a4a6a }); ofi.root.position.set(1.5, 0, ZP - .6); ofi.root.scale.setScalar(.95); anden.add(ofi.root); metro.pasajeros.push(ofi);
+  const ofi2 = persona({ traje: 0x2a2a30, corbata: 0x6a2a2a, lentes: true }); ofi2.root.position.set(2.2, 0, ZP - .65); ofi2.root.rotation.y = -.4; ofi2.root.scale.setScalar(.95); anden.add(ofi2.root); metro.pasajeros.push(ofi2);
+  // pasajeros
+  const sienta = (P, x) => { P.pose = 'sentado'; P.root.position.set(x, .52 - .86 * P.alto + .03, ZP + .3); g.add(P.root); metro.pasajeros.push(P); return P; };
+  metro.dormido = sienta(persona({ traje: 0x3b3a3f, corbata: 0x5a6a2a, alto: 1 }), -3.6); metro.dormido.pose = 'dormido';
+  metro.chica = sienta(persona({ traje: 0x7a2f3a, saco: false, pelo: 0x2a1a14, peloLargo: true, falda: 0x2a2a3a, medias: 0x222228, alto: .93 }), -1.2); metro.chica.pose = 'celular';
+  const cel = new THREE.Group(); caja(.07, .13, .012, mat(0x111114, .3), 0, 0, 0, cel); const pant = caja(.06, .11, .002, luzM(0x9fd0ff, 1.8), 0, 0, .008, cel); pant.castShadow = false; cel.rotation.x = -1.2; enMano(metro.chica, 0, cel, -.6);
+  metro.senora = sienta(persona({ traje: 0x8a7a5a, saco: false, pelo: 0x8a8682, chongo: true, canas: true, falda: 0x5a4a3a, alto: .88 }), .5);
+  metro.estudiante = sienta(persona({ traje: 0x1c2233, corbata: 0x2a2a6a, pelo: 0x101012, alto: .95 }), 4.9);
+  metro.estudiante.pose = 'dormido';
+  metro.lector = persona({ traje: 0x4a4038, corbata: 0x3a2a1a, lentes: true, canas: true }); metro.lector.pose = 'periodico'; metro.lector.root.position.set(1.65, 0, -.25); g.add(metro.lector.root); metro.pasajeros.push(metro.lector);
+  const peri = new THREE.Group(); metro.lector.root.add(peri); peri.position.set(0, 1.28, .38);
+  const hojaP = letrero(.62, .42, (c, W, H2) => { c.fillStyle = '#ebe5d4'; c.fillRect(0, 0, W, H2); textoCentrado(c, 'NOTICIAS DE TOKIO', W / 2, H2 * .13, H2 * .1, '#222'); textoCentrado(c, 'Récord de horas extra:', W / 2, H2 * .34, H2 * .1, '#111'); textoCentrado(c, 'nadie se va antes que el jefe', W / 2, H2 * .48, H2 * .075, '#333', 'italic'); for (let i = 0; i < 6; i++) { c.fillStyle = '#999'; c.fillRect(20, H2 * (.6 + i * .06), W - 40, 5); } }, peri, 0, 0, 0, Math.PI);
+  hojaP.rotation.y = 0; hojaP.material.side = THREE.DoubleSide; hojaP.rotation.x = -.15;
+  metro.parado = persona({ traje: 0x2a3a2a, corbata: 0x7a6a2a, alto: 1.03 }); metro.parado.pose = 'agarrado'; metro.parado.root.position.set(-2.4, 0, .05); metro.parado.root.rotation.y = .3; g.add(metro.parado.root); metro.pasajeros.push(metro.parado);
+}
+
+/* ================================================================
+   ESCENA 2 · EL CUARTO DE DESTIERRO (oficina vacía)
+   ================================================================ */
+const oficina = { g: new THREE.Group(), W: 5.2, D: 4.4, H: 2.7 };
+{
+  const g = oficina.g, W = oficina.W, D = oficina.D, H = oficina.H; scene.add(g);
+  maqueta(g, W, D, 'Piso 14 · Departamento de Desarrollo de Carrera', 0x5e4a36);
+  caja(W, .1, D, tinta(mat(0x8f9188, .9), [1, 0, 0], [0, 0, 1], .02, .8), 0, -.05, 0, g);   // alfombra gris de oficina
+  const pared = tinta(mat(0xbdbcb2, .95), [1, 0, 1], [0, 1, 0], .022, .15);
+  // pared del fondo con una ventana… que da a otra pared
+  const ZP = -D / 2;
+  caja(W, 1.0, .1, pared, 0, .5, ZP, g); caja(W, .6, .1, pared, 0, H - .3, ZP, g);
+  caja(1.6, H - 1.6, .1, pared, -W / 2 + .8, 1.0 + (H - 1.6) / 2, ZP, g); caja(W - 3.1, H - 1.6, .1, pared, W / 2 - (W - 3.1) / 2, 1.0 + (H - 1.6) / 2, ZP, g);
+  // hueco de ventana entre x=-1.0 y x=0.5 aprox.
+  const vx0 = -W / 2 + 1.6, vx1 = W / 2 - (W - 3.1);
+  oficina.VX = (vx0 + vx1) / 2;
+  caja(vx1 - vx0 + .1, .05, .18, mat(0xd9d6cc, .6), oficina.VX, 1.0, ZP + .03, g);
+  caja(.04, H - 1.6, .06, mat(0xd9d6cc, .6), oficina.VX, 1.0 + (H - 1.6) / 2, ZP, g);
+  const ladrillo = lienzo(512, 512, (c, w, h) => { c.fillStyle = '#7a4a38'; c.fillRect(0, 0, w, h); for (let y = 0; y < 16; y++) for (let x = -1; x < 9; x++) { c.fillStyle = `hsl(${12 + Math.random() * 10},${30 + Math.random() * 15}%,${28 + Math.random() * 12}%)`; c.fillRect(x * 64 + (y % 2) * 32 + 3, y * 32 + 3, 58, 26); } });
+  ladrillo.wrapS = ladrillo.wrapT = THREE.RepeatWrapping; ladrillo.repeat.set(3, 2);
+  caja(W + 1, H + .5, .1, new THREE.MeshStandardMaterial({ map: ladrillo, roughness: .9 }), 0, H / 2, ZP - .55, g);
+  oficina.paloma = new THREE.Group(); oficina.paloma.position.set(oficina.VX + .4, 1.06, ZP - .2); g.add(oficina.paloma);
+  add(new THREE.SphereGeometry(.07, 10, 8), mat(0x8a8f99, .7), 0, .06, 0, oficina.paloma).scale.set(1, .8, 1.4);
+  add(new THREE.SphereGeometry(.04, 8, 6), mat(0x6a6f7a, .7), 0, .13, .08, oficina.paloma);
+  // pared izquierda con la puerta y su letrero
+  const XL = -W / 2;
+  caja(.1, H, 1.6, pared, XL, H / 2, ZP + .8, g); caja(.1, H, D - 2.6, pared, XL, H / 2, ZP + 2.6 + (D - 2.6) / 2, g); caja(.1, H - 2.1, 1.0, pared, XL, 2.1 + (H - 2.1) / 2, ZP + 2.1, g);
+  const puerta = new THREE.Group(); puerta.position.set(XL + .03, 0, ZP + 1.6); g.add(puerta); oficina.puerta = puerta;
+  caja(.06, 2.1, 1.0, tinta(mat(0x8a7a62, .7), [0, 1, 0], [0, 0, 1], .02), 0, 1.05, .5, puerta);
+  add(new THREE.SphereGeometry(.04, 8, 6), mat(0xc9b06a, .3, { metalness: .7 }), .06, 1.0, .88, puerta);
+  letrero(.8, .3, (c, w, h) => { c.fillStyle = '#f2efe6'; c.fillRect(0, 0, w, h); textoCentrado(c, 'Desarrollo de Carrera', w / 2, h * .38, h * .2, '#2a2a2a'); textoCentrado(c, 'Sala 3', w / 2, h * .72, h * .16, '#666', 'italic'); }, g, XL + .065, 2.3, ZP + 2.1, Math.PI / 2);
+  // tubo de luz
+  const lamp = caja(1.6, .06, .2, luzM(0xf3f7ff, 1.8), .2, H - .25, -.2, g); lamp.castShadow = false;
+  barra(V(-.4, H - .22, -.2), V(-.4, H + .2, -.2), .01, mat(0x444444), g); barra(V(.8, H - .22, -.2), V(.8, H + .2, -.2), .01, mat(0x444444), g);
+  // escritorio, silla, teléfono, manual
+  const madera = tinta(mat(0x8f8a80, .6), [1, 0, 0], [0, 0, 1], .02);
+  caja(1.5, .06, .75, madera, .3, .74, -.6, g);
+  for (const [x, z] of [[-.4, -.9], [1.0, -.9], [-.4, -.3], [1.0, -.3]]) caja(.05, .72, .05, mat(0x5a5a5a, .4, { metalness: .4 }), x, .36, z, g);
+  const silla = new THREE.Group(); silla.position.set(.3, 0, .05); g.add(silla); oficina.silla = silla;
+  caja(.48, .07, .45, mat(0x30343c, .8), 0, .47, 0, silla); caja(.48, .55, .06, mat(0x30343c, .8), 0, .8, .22, silla);
+  barra(V(0, 0, 0), V(0, .45, 0), .03, mat(0x555555, .4, { metalness: .5 }), silla);
+  oficina.telefono = new THREE.Group(); oficina.telefono.position.set(.85, .77, -.75); g.add(oficina.telefono);
+  caja(.26, .08, .2, mat(0xe8e2d2, .5), 0, .04, 0, oficina.telefono);
+  oficina.bocina = caja(.26, .05, .07, mat(0xe8e2d2, .5), 0, .11, -.04, oficina.telefono);
+  caja(.25, .04, .33, mat(0x2a4a7a, .6), -.25, .79, -.6, g);    // el manual de la empresa
+  // reloj de pared
+  const reloj = new THREE.Group(); reloj.position.set(1.55, 2.05, ZP + .07); g.add(reloj); oficina.reloj = reloj;
+  add(new THREE.CylinderGeometry(.24, .24, .05, 24).rotateX(Math.PI / 2), mat(0x2a2a2a, .5), 0, 0, 0, reloj);
+  const car = letrero(.42, .42, (c, w, h) => { c.fillStyle = '#f5f1e6'; c.beginPath(); c.arc(w / 2, h / 2, w / 2, 0, 7); c.fill(); for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; c.fillStyle = '#222'; c.fillRect(w / 2 + Math.sin(a) * w * .4 - 3, h / 2 - Math.cos(a) * h * .4 - 3, 6, 6); } }, reloj, 0, 0, .03);
+  car.castShadow = false;
+  oficina.minutero = new THREE.Group(); oficina.minutero.position.z = .04; reloj.add(oficina.minutero); caja(.012, .17, .01, mat(0x111111), 0, .08, 0, oficina.minutero);
+  oficina.horario = new THREE.Group(); oficina.horario.position.z = .045; reloj.add(oficina.horario); caja(.018, .11, .01, mat(0x111111), 0, .05, 0, oficina.horario);
+  // calendario, planta, caja con sus cosas
+  oficina.calendario = letrero(.38, .5, () => { }, g, -1.6, 1.8, ZP + .06);
+  pintarCalendario(1);
+  const maceta = new THREE.Group(); maceta.position.set(2.1, 0, ZP + .45); g.add(maceta); oficina.planta = maceta;
+  add(new THREE.CylinderGeometry(.16, .12, .3, 12), mat(0xa8603a, .8), 0, .15, 0, maceta);
+  oficina.hojas = [];
+  for (let i = 0; i < 6; i++) { const h = new THREE.Group(); h.position.y = .3; h.rotation.y = i * 1.05; maceta.add(h); const hj = add(new THREE.SphereGeometry(.12, 8, 6), mat(0x4f7a3a, .8), 0, .22, .08, h); hj.scale.set(.45, 1.3, .2); hj.rotation.x = .4; oficina.hojas.push(h); }
+  const cajaC = new THREE.Group(); cajaC.position.set(-1.7, 0, .9); cajaC.rotation.y = .3; g.add(cajaC); oficina.caja = cajaC;
+  caja(.6, .4, .45, tinta(mat(0xb08a5a, .9)), 0, .2, 0, cajaC);
+  letrero(.22, .16, (c, w, h) => { c.fillStyle = '#fff'; c.fillRect(0, 0, w, h); c.fillStyle = '#9fc3e8'; c.fillRect(8, 8, w - 16, h - 16); c.fillStyle = '#e0b48e'; for (const [x, s] of [[.35, 1], [.65, .8]]) { c.beginPath(); c.arc(w * x, h * .45, h * .16 * s, 0, 7); c.fill(); } }, cajaC, -.05, .43, .05, 0).rotation.x = -1.2;
+  // pared derecha (cortada a la mitad, se ve como maqueta)
+  caja(.1, H, D * .55, pared, W / 2, H / 2, ZP + D * .275, g);
+}
+/* ================================================================
+   ESCENA · PISO 9: la oficina de siempre, con el jefe y los compañeros
+   ================================================================ */
+const trabajo = { g: new THREE.Group(), W: 7, D: 5, H: 2.8, gente: [], DESKS: [] };
+{
+  const g = trabajo.g, W = trabajo.W, D = trabajo.D, H = trabajo.H; scene.add(g);
+  maqueta(g, W, D, 'Piso 9 · Seguros Hoshino, sección de reclamos', 0x5a4632);
+  const piso = lienzo(512, 512, (c, w, h) => { c.fillStyle = '#8c8e86'; c.fillRect(0, 0, w, h); for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) { c.fillStyle = `hsl(70,4%,${46 + Math.random() * 8}%)`; c.fillRect(x * 64 + 1, y * 64 + 1, 62, 62); } });
+  piso.wrapS = piso.wrapT = THREE.RepeatWrapping; piso.repeat.set(3, 2);
+  caja(W, .1, D, tinta(new THREE.MeshStandardMaterial({ map: piso, roughness: .95 }), [1, 0, 0], [0, 0, 1], .02, .6), 0, -.05, 0, g);
+  const pared = tinta(mat(0xc8c6b8, .95), [1, 0, 1], [0, 1, 0], .022, .15);
+  const ZP = -D / 2, XL = -W / 2;
+  // pared del fondo con ventanal hacia la vía del tren
+  caja(W, 1.0, .1, pared, 0, .5, ZP, g); caja(W, .5, .1, pared, 0, H - .25, ZP, g);
+  caja(1.4, H - 1.5, .1, pared, W / 2 - .7, 1.0 + (H - 1.5) / 2, ZP, g);
+  for (const x of [-2.2, -.6, 1.0]) caja(.06, H - 1.5, .08, mat(0xd9d6cc, .6), x, 1.0 + (H - 1.5) / 2, ZP, g);
+  caja(W - 1.4, .05, .2, mat(0xd9d6cc, .6), -.7, 1.0, ZP + .05, g);
+  const afuera = lienzo(1024, 256, (c, w, h) => {
+    const cielo = c.createLinearGradient(0, 0, 0, h); cielo.addColorStop(0, '#b8c8d8'); cielo.addColorStop(1, '#dfe4e4'); c.fillStyle = cielo; c.fillRect(0, 0, w, h);
+    for (let i = 0; i < 26; i++) { const x = Math.random() * w, bw = 30 + Math.random() * 70, bh = 60 + Math.random() * 150; c.fillStyle = `hsl(210,8%,${48 + Math.random() * 20}%)`; c.fillRect(x, h - bh, bw, bh); c.fillStyle = 'rgba(255,255,255,.35)'; for (let y = h - bh + 8; y < h - 8; y += 14) for (let xx = x + 5; xx < x + bw - 6; xx += 10) c.fillRect(xx, y, 5, 6); }
+    c.fillStyle = '#6a6a62'; c.fillRect(0, h * .78, w, 10);
+  });
+  const vista = add(new THREE.PlaneGeometry(W - 1.4, H - 1.4), new THREE.MeshStandardMaterial({ map: afuera, emissive: 0xffffff, emissiveMap: afuera, emissiveIntensity: .55, roughness: 1 }), -.7, 1.0 + (H - 1.5) / 2, ZP - .3, g); vista.castShadow = false;
+  // pared izquierda con el pizarrón de metas y el termo de té
+  caja(.1, H, D, pared, XL, H / 2, 0, g);
+  letrero(1.3, .8, (c, w, h) => {
+    c.fillStyle = '#f4f4ee'; c.fillRect(0, 0, w, h); c.strokeStyle = '#9a9a90'; c.lineWidth = 8; c.strokeRect(4, 4, w - 8, h - 8);
+    c.fillStyle = '#1f3c8a'; c.font = `700 ${h * .11}px ${MANO}`; c.textAlign = 'left'; c.fillText('Metas del trimestre', w * .07, h * .17);
+    c.font = `500 ${h * .08}px ${MANO}`; c.fillText('cero quejas · cero horas libres', w * .07, h * .29);
+    c.strokeStyle = '#b02a1a'; c.lineWidth = 6; c.beginPath(); c.moveTo(w * .1, h * .85); c.lineTo(w * .3, h * .62); c.lineTo(w * .5, h * .7); c.lineTo(w * .7, h * .45); c.lineTo(w * .9, h * .38); c.stroke();
+    c.strokeStyle = '#333'; c.lineWidth = 4; c.beginPath(); c.arc(w * .84, h * .62, h * .08, 0, 7); c.stroke(); c.beginPath(); c.arc(w * .84, h * .69, h * .04, 3.5, 6); c.stroke(); c.fillStyle = '#333'; c.fillRect(w * .815, h * .58, 5, 5); c.fillRect(w * .855, h * .58, 5, 5);
+  }, g, XL + .065, 1.65, -.4, Math.PI / 2);
+  caja(.5, .72, .45, mat(0x8a8f96, .5, { metalness: .3 }), XL + .35, .36, 1.4, g);
+  trabajo.termo = add(new THREE.CylinderGeometry(.09, .1, .34, 12), mat(0xc0301a, .4), XL + .3, .89, 1.4, g);
+  // reloj de pared
+  const reloj = new THREE.Group(); reloj.position.set(2.7, 2.15, ZP + .07); g.add(reloj);
+  add(new THREE.CylinderGeometry(.2, .2, .05, 24).rotateX(Math.PI / 2), mat(0x2a2a2a, .5), 0, 0, 0, reloj);
+  letrero(.36, .36, (c, w, h) => { c.fillStyle = '#f5f1e6'; c.beginPath(); c.arc(w / 2, h / 2, w / 2, 0, 7); c.fill(); c.strokeStyle = '#111'; c.lineWidth = 7; c.beginPath(); c.moveTo(w / 2, h / 2); c.lineTo(w / 2 + w * .22, h / 2); c.moveTo(w / 2, h / 2); c.lineTo(w / 2 - w * .05, h / 2 - h * .32); c.stroke(); }, reloj, 0, 0, .03);
+  // dos tubos de luz
+  for (const x of [-1.5, 1.3]) { const l = caja(1.6, .06, .2, luzM(0xf3f7ff, 1.6), x, H - .2, 0, g); l.castShadow = false; }
+  // escritorios: cada uno con papeles, monitor y su silla
+  const gris = tinta(mat(0x9a968a, .6), [1, 0, 0], [0, 0, 1], .02), papelM = tinta(mat(0xf2eee2, .9), [1, 0, 0], [0, 1, 0], .012);
+  const monitor = mat(0xd9d2bc, .6), silla = mat(0x30343c, .8);
+  const escritorio = (x, z, nombre, pilas = 2) => {
+    caja(1.3, .05, .75, gris, x, .74, z, g);
+    for (const [dx, dz] of [[-.6, -.33], [.6, -.33], [-.6, .33], [.6, .33]]) caja(.05, .72, .05, mat(0x5a5a5a, .4, { metalness: .4 }), x + dx, .36, z + dz, g);
+    caja(.36, .3, .3, monitor, x + .38, .92, z + .12, g); caja(.3, .22, .02, mat(0x24302a, .3), x + .38, .93, z - .04, g);
+    for (let i = 0; i < pilas; i++) { const h = rnd(.06, .2); caja(.28, h, .22, papelM, x - .35 + i * .3, .77 + h / 2, z + .1, g).rotation.y = rnd(-.15, .15); }
+    const s = new THREE.Group(); s.position.set(x, 0, z - .55); g.add(s);
+    caja(.46, .07, .44, silla, 0, .47, 0, s); caja(.46, .5, .06, silla, 0, .78, -.22, s); barra(V(0, 0, 0), V(0, .45, 0), .03, mat(0x555555, .4, { metalness: .5 }), s);
+    trabajo.DESKS.push({ x, z, nombre });
+    return s;
+  };
+  const sienta = (P, x, z) => { P.pose = 'escritorio'; P.root.position.set(x, .5 - .86 * P.alto, z - .5); g.add(P.root); trabajo.gente.push(P); return P; };
+  escritorio(-2.2, -1.0, 'watanabe', 3); escritorio(-.7, -1.0, 'mori', 0); escritorio(.8, -1.0, 'sakura', 2);
+  escritorio(-1.5, .75, 'ono', 3); escritorio(1.25, .75, 'kenji', 4);
+  trabajo.watanabe = sienta(persona({ traje: 0x3a3a44, corbata: 0x6a2a2a, lentes: true }), -2.2, -1.0);
+  trabajo.sakura = sienta(persona({ traje: 0xd8c8d0, saco: false, pelo: 0x1a1210, peloLargo: true, falda: 0x2a2a3a, medias: 0x1a1a22, alto: .9 }), .8, -1.0);
+  trabajo.ono = sienta(persona({ traje: 0x4a4a40, corbata: 0x2a3a5a, canas: true }), -1.5, .75);
+  // en el escritorio de Mori ya no hay nada, solo una tacita olvidada
+  add(new THREE.CylinderGeometry(.04, .035, .08, 10), mat(0xf2ece0, .4), -.9, .8, -.9, g);
+  // el escritorio del señor Tanaka, al fondo, mirando a todos
+  caja(1.6, .06, .8, tinta(mat(0x6a4a30, .6), [1, 0, 0], [0, 0, 1], .02), 2.3, .76, -1.75, g);
+  caja(1.6, .7, .05, tinta(mat(0x5a3e28, .7)), 2.3, .38, -1.37, g);
+  letrero(.5, .12, (c, w, h) => { c.fillStyle = '#2a2018'; c.fillRect(0, 0, w, h); textoCentrado(c, 'Tanaka · Jefe de sección', w / 2, h / 2, h * .5, '#e8d6a8'); }, g, 2.3, .84, -1.36);
+  const st = new THREE.Group(); st.position.set(2.3, 0, -2.2); g.add(st);
+  caja(.55, .08, .5, mat(0x2a1e18, .7), 0, .49, 0, st); caja(.55, .7, .07, mat(0x2a1e18, .7), 0, .9, -.24, st);
+  trabajo.TANAKA = { x: 2.3, z: -2.2 };
+  // pared derecha (cortada, como maqueta)
+  caja(.1, H, D * .5, pared, W / 2, H / 2, ZP + D * .25, g);
+  g.visible = false;
+}
+
+function pintarCalendario(dia) {
+  const m = oficina.calendario.material, c = m.map.image, g = c.getContext('2d'), w = c.width, h = c.height;
+  g.fillStyle = '#f7f3ea'; g.fillRect(0, 0, w, h); g.fillStyle = '#c0301a'; g.fillRect(0, 0, w, h * .25);
+  textoCentrado(g, ['ABRIL', 'MAYO', 'JULIO', 'OCTUBRE', 'ENERO'][Math.min(4, Math.floor((dia - 1) / 1))] || 'ABRIL', w / 2, h * .13, h * .1, '#fff');
+  textoCentrado(g, String(dia === 1 ? 1 : [1, 14, 3, 21, 9][Math.min(4, dia - 1)]), w / 2, h * .58, h * .35, '#2a2a2a');
+  m.map.needsUpdate = true;
+}
+
+/* ================================================================
+   ESCENAS 3 y 4 · EL CUARTO DE KENJI (departamento chico en Tokio)
+   ================================================================ */
+const cuarto = { g: new THREE.Group(), W: 7, D: 5.6, H: 3.1 };
+{
+  const g = cuarto.g, W = cuarto.W, D = cuarto.D, H = cuarto.H; scene.add(g);
+  maqueta(g, W, D, 'Departamento 204 · Kōenji, Tokio');
+  const ZP = -D / 2, XL = -W / 2, XR = W / 2;
+  // tatami en el piso
+  caja(W, .1, D, tinta(mat(0xb2a46a, .9), [1, 0, 0], [0, 0, 1], .016), 0, -.05, 0, g);
+  for (let x = XL + 1.75; x < XR; x += 1.75) caja(.04, .012, D, mat(0x3a4a2a, .8), x, .006, 0, g);
+  caja(W, .012, .04, mat(0x3a4a2a, .8), 0, .006, 0, g);
+  const pared = tinta(mat(0xc9c1a8, .95), [1, 0, 1], [0, 1, 0], .022, .3);
+  // pared del fondo con la puerta corrediza de papel (fusuma/shoji)
+  const P0 = .9, P1 = 2.5;
+  cuarto.PUERTA = { x0: P0, x1: P1, z: ZP };
+  caja(P0 - XL, H, .1, pared, (XL + P0) / 2, H / 2, ZP, g); caja(XR - P1, H, .1, pared, (XR + P1) / 2, H / 2, ZP, g); caja(P1 - P0, H - 2.15, .1, pared, (P0 + P1) / 2, 2.15 + (H - 2.15) / 2, ZP, g);
+  caja(P1 - P0 + .1, .06, .16, mat(0x5a3e28, .7), (P0 + P1) / 2, 2.15, ZP, g);
+  const papel = new THREE.MeshStandardMaterial({ color: 0xf2ead6, roughness: .95, transparent: true, opacity: .82, side: THREE.DoubleSide });
+  cuarto.hojaPuerta = new THREE.Group(); cuarto.hojaPuerta.position.set(P0 + .4, 0, ZP + .02); g.add(cuarto.hojaPuerta);
+  const marco = mat(0x5a3e28, .7);
+  { const h = cuarto.hojaPuerta, w = .82;
+    const pp = add(new THREE.PlaneGeometry(w - .06, 2.08), papel, 0, 1.07, 0, h); pp.castShadow = false;
+    for (const x of [-w / 2, w / 2]) caja(.04, 2.14, .05, marco, x, 1.07, 0, h);
+    for (let y = 0; y <= 4; y++) caja(w, .03, .045, marco, 0, .03 + y * 2.08 / 4, 0, h);
+    caja(.02, 2.1, .04, marco, 0, 1.07, 0, h); }
+  const fija = cuarto.hojaPuerta.clone(); fija.position.x = P1 - .4; fija.position.z = ZP - .02; g.add(fija);
+  // pasillo detrás de la puerta (con luz cálida): ahí aparecen mamá y Yui
+  caja(P1 - P0 + 1.4, .1, 1.5, tinta(mat(0x7a5a3a, .8)), (P0 + P1) / 2, -.05, ZP - .78, g);
+  caja(P1 - P0 + 1.4, H, .1, tinta(mat(0xb9a98a, .95)), (P0 + P1) / 2, H / 2, ZP - 1.55, g);
+  // sombra de Yui sobre el papel (silueta recortada, como teatro de sombras)
+  const sil = lienzo(256, 512, (c, w, h) => { c.fillStyle = 'rgba(20,16,14,.9)'; c.beginPath(); c.ellipse(w * .5, h * .5, w * .16, h * .085, 0, 0, 7); c.fill(); c.beginPath(); c.moveTo(w * .25, h); c.quadraticCurveTo(w * .22, h * .62, w * .5, h * .6); c.quadraticCurveTo(w * .78, h * .62, w * .75, h); c.fill(); c.fillRect(w * .4, h * .44, w * .2, h * .2); c.beginPath(); c.ellipse(w * .5, h * .5, w * .2, h * .05, 0, Math.PI, 0); c.fill(); });
+  cuarto.sombraYui = add(new THREE.PlaneGeometry(.75, 1.5), new THREE.MeshBasicMaterial({ map: sil, transparent: true, opacity: 0, depthWrite: false }), P0 + .4, .75, ZP + .03, g);
+  cuarto.sombraYui.castShadow = false; cuarto.sombraYui.renderOrder = 5;
+  // pared izquierda: el traje colgado
+  caja(.1, H, D, pared, XL, H / 2, 0, g);
+  const traje = new THREE.Group(); traje.position.set(XL + .08, 1.75, .9); traje.rotation.y = Math.PI / 2; g.add(traje); cuarto.traje = traje;
+  caja(.52, .8, .06, mat(0x2b3140, .8), 0, 0, 0, traje); caja(.08, .45, .065, mat(0x7a1f22, .6), 0, .1, .01, traje);
+  barra(V(-.28, .42, 0), V(.28, .42, 0), .012, mat(0x5a3e28), traje);
+  // pared derecha con la ventana (hueco de verdad) y la ciudad afuera
+  const VZ0 = -1.7, VZ1 = .1;
+  cuarto.VENT = { z: (VZ0 + VZ1) / 2 };
+  caja(.1, 1.0, D, pared, XR, .5, 0, g); caja(.1, H - 2.4, D, pared, XR, 2.4 + (H - 2.4) / 2, 0, g);
+  caja(.1, 1.4, VZ0 - ZP, pared, XR, 1.7, (ZP + VZ0) / 2, g); caja(.1, 1.4, D / 2 - VZ1, pared, XR, 1.7, (VZ1 + D / 2) / 2, g);
+  caja(.2, .05, VZ1 - VZ0 + .1, mat(0x5a3e28, .7), XR, 1.0, cuarto.VENT.z, g);
+  for (const z of [VZ0 - .25, VZ1 + .25]) caja(.06, 1.9, .45, mat(0x4f7480, .95), XR - .08, 1.5, z, g);
+  // la ciudad de maqueta detrás de la ventana: edificios, un viaducto y el tren de las 7:42
+  const ciudad = new THREE.Group(); ciudad.position.set(XR, 0, 0); g.add(ciudad); cuarto.ciudad = ciudad;
+  cuarto.ventanitas = [];
+  for (let i = 0; i < 9; i++) {
+    const h = rnd(1.3, 2.6), x = 1.7 + (i % 3) * .75 + rnd(-.1, .1), z = -2.6 + Math.floor(i / 3) * 1.4 + rnd(-.2, .2);
+    const ce = [0x2a3346, 0x33303a, 0x283040][i % 3];
+    caja(rnd(.5, .7), h, rnd(.7, 1.1), new THREE.MeshStandardMaterial({ color: ce, emissive: ce, emissiveIntensity: .5, roughness: .9 }), x, h / 2 - .4, z, ciudad);
+    for (let k = 0; k < 4; k++) { const w = caja(.12, .14, .02, luzM(0xffd890, 0), x - .36, rnd(.2, h - .6), z + rnd(-.3, .3), ciudad); w.rotation.y = Math.PI / 2; w.castShadow = false; cuarto.ventanitas.push(w); }
+  }
+  caja(.4, .12, 7, tinta(mat(0x7a7a72, .8)), .95, 1.2, -.8, ciudad);
+  for (let z = -4; z < 2.8; z += 1.5) caja(.12, 1.6, .12, mat(0x6a6a62, .8), .95, .4, z, ciudad);
+  cuarto.tren = new THREE.Group(); cuarto.tren.position.set(.95, 1.41, -4.6); cuarto.tren.visible = false; ciudad.add(cuarto.tren);
+  for (let k = 0; k < 3; k++) { caja(.3, .24, .9, tinta(mat(0xd9d4c4, .6)), 0, 0, -k * .95, cuarto.tren); caja(.31, .04, .9, mat(0x2f7a55, .6), 0, -.05, -k * .95, cuarto.tren); for (let j = 0; j < 3; j++) { const w = caja(.32, .07, .16, luzM(0xffe7b0, 1.2), 0, .05, -k * .95 - .3 + j * .3, cuarto.tren); w.castShadow = false; } }
+  cuarto.cielo = caja(.1, 4, 7.2, new THREE.MeshStandardMaterial({ color: 0x23324a, emissive: 0x23324a, emissiveIntensity: 1 }), 4.2, 1.6, -.8, ciudad);
+  // la cama de fierro (como en el grabado)
+  const fierro = mat(0x2b2f36, .35, { metalness: .6 });
+  const CAMA = { x0: XL + .2, x1: XL + 2.05, z0: ZP + .15, z1: ZP + 2.95 }; cuarto.CAMA = CAMA;
+  caja(CAMA.x1 - CAMA.x0, .22, CAMA.z1 - CAMA.z0, mat(0xe6e0d2, .95), (CAMA.x0 + CAMA.x1) / 2, .38, (CAMA.z0 + CAMA.z1) / 2, g);
+  for (const [z, alto] of [[CAMA.z0, 1.15], [CAMA.z1, .8]]) {
+    for (const x of [CAMA.x0, CAMA.x1]) barra(V(x, 0, z), V(x, alto, z), .025, fierro, g);
+    barra(V(CAMA.x0, alto - .05, z), V(CAMA.x1, alto - .05, z), .02, fierro, g);
+    barra(V(CAMA.x0, .55, z), V(CAMA.x1, .55, z), .015, fierro, g);
+    for (let i = 1; i < 8; i++) { const x = lerp(CAMA.x0, CAMA.x1, i / 8); barra(V(x, .55, z), V(x, alto - .05, z), .009, fierro, g); }
+  }
+  const cobijaM = mat(0x8a5a4a, .95);
+  caja(1.84, .04, .9, cobijaM, (CAMA.x0 + CAMA.x1) / 2, .51, CAMA.z1 - .55, g);
+  const cuelga = caja(.04, .5, 1.1, cobijaM, CAMA.x1 + .04, .25, CAMA.z1 - .9, g); cuelga.rotation.z = -.12;
+  caja(.6, .12, .4, mat(0xf2ece0, .95), (CAMA.x0 + CAMA.x1) / 2, .55, CAMA.z0 + .3, g);
+  // buró, lámpara cálida, despertador
+  cuarto.BURO = { x: CAMA.x1 + .5, z: ZP + .35 };
+  caja(.6, .7, .5, mat(0x6b4a30, .7), cuarto.BURO.x, .35, cuarto.BURO.z, g);
+  const lampara = new THREE.Group(); lampara.position.set(cuarto.BURO.x + .15, .7, cuarto.BURO.z - .05); g.add(lampara);
+  add(new THREE.CylinderGeometry(.06, .08, .04, 12), mat(0x6a5a40, .4), 0, .02, 0, lampara);
+  add(new THREE.CylinderGeometry(.012, .012, .3, 6), mat(0x6a5a40, .4), 0, .17, 0, lampara);
+  cuarto.foco = add(new THREE.SphereGeometry(.09, 14, 10), luzM(0xffc070, 2.2), 0, .36, 0, lampara);
+  cuarto.despertador = new THREE.Group(); cuarto.despertador.position.set(cuarto.BURO.x - .15, .7, cuarto.BURO.z + .05); g.add(cuarto.despertador);
+  add(new THREE.CylinderGeometry(.07, .07, .045, 16).rotateX(Math.PI / 2), mat(0xc0301a, .4), 0, .07, 0, cuarto.despertador);
+  for (const s of [-1, 1]) add(new THREE.SphereGeometry(.03, 8, 6), mat(0xc9b06a, .3, { metalness: .7 }), s * .045, .14, 0, cuarto.despertador);
+  // mesita baja con el celular, y una caja de cartón
+  cuarto.MESA = { x: -.7, z: 1.5 };
+  const mesaG = new THREE.Group(); g.add(mesaG); cuarto.mesaG = mesaG;
+  caja(1.1, .06, .7, tinta(mat(0x7a5232, .6)), cuarto.MESA.x, .34, cuarto.MESA.z, mesaG);
+  for (const [dx, dz] of [[-.45, -.27], [.45, -.27], [-.45, .27], [.45, .27]]) caja(.06, .32, .06, mat(0x5a3a22, .7), cuarto.MESA.x + dx, .16, cuarto.MESA.z + dz, mesaG);
+  cuarto.celular = new THREE.Group(); cuarto.celular.position.set(cuarto.MESA.x + .2, .38, cuarto.MESA.z); mesaG.add(cuarto.celular);
+  caja(.09, .012, .17, mat(0x111114, .3), 0, 0, 0, cuarto.celular);
+  cuarto.pantalla = caja(.075, .004, .15, luzM(0x9fd0ff, 0), 0, .008, 0, cuarto.celular); cuarto.pantalla.castShadow = false;
+  caja(.18, .05, .12, tinta(mat(0xd9cfb4, .8)), cuarto.MESA.x - .25, .39, cuarto.MESA.z + .05, mesaG);   // un tazón de fideos instantáneos vacío
+  // la caja de la oficina, con la foto de la playa encima
+  const cajaG = new THREE.Group(); cajaG.position.set(2.6, 0, 2.0); g.add(cajaG); cuarto.cajaG = cajaG;
+  caja(.7, .5, .55, tinta(mat(0xb08a5a, .9)), 0, .25, 0, cajaG);
+  cuarto.foto = new THREE.Group(); cuarto.foto.position.set(-.05, .52, .05); cajaG.add(cuarto.foto);
+  caja(.26, .2, .02, mat(0x3a2418, .5), 0, .1, 0, cuarto.foto).rotation.x = -1.3;
+  letrero(.22, .16, (c, w, h) => { c.fillStyle = '#9fc3e8'; c.fillRect(0, 0, w, h); c.fillStyle = '#e8d6a8'; c.fillRect(0, h * .62, w, h); c.fillStyle = '#e0b48e'; for (const [x, s] of [[.3, 1], [.5, .85], [.7, .8]]) { c.beginPath(); c.arc(w * x, h * .5, h * .13 * s, 0, 7); c.fill(); } }, cuarto.foto, 0, .115, .012).rotation.x = -1.3;
+  // la charola de comida que deja Yui (escena 4)
+  cuarto.charola = new THREE.Group(); cuarto.charola.position.set(1.7, 0, ZP + .7); g.add(cuarto.charola); cuarto.charola.visible = false;
+  caja(.5, .03, .35, mat(0x3a2418, .5), 0, .015, 0, cuarto.charola);
+  cuarto.comida = new THREE.Group(); cuarto.charola.add(cuarto.comida);
+  add(new THREE.CylinderGeometry(.11, .08, .07, 14), mat(0xf2ece0, .4), -.1, .065, 0, cuarto.comida);
+  add(new THREE.SphereGeometry(.09, 10, 8), mat(0x9a8a5a, .9), -.1, .1, 0, cuarto.comida).scale.set(1, .5, 1);
+  add(new THREE.ConeGeometry(.06, .09, 3), mat(0xf5f2ea, .8), .12, .07, -.02, cuarto.comida).rotation.x = Math.PI / 2;
+  // polvo en el aire (escena 4)
+  const pg = new THREE.BufferGeometry(), N = 60, pos = new Float32Array(N * 3);
+  cuarto.polvo = { base: [], pos, g: pg, t: 0 };
+  for (let i = 0; i < N; i++) cuarto.polvo.base.push(V(rnd(-2, 3), rnd(.3, 2.6), rnd(-2.2, 2)));
+  pg.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  cuarto.puntos = new THREE.Points(pg, new THREE.PointsMaterial({ color: 0xfff2d0, size: .025, transparent: true, opacity: .7 }));
+  g.add(cuarto.puntos); cuarto.puntos.visible = false;
+}
+
+/* Mamá y Yui (aparecen en el pasillo) y el jefe Tanaka */
+const mama = persona({ traje: 0x6a5a7a, saco: false, pelo: 0x2a2220, chongo: true, falda: 0x4a3a4a, alto: .9 });
+const yui = persona({ traje: 0xe2d6b8, saco: false, pelo: 0x14100e, peloLargo: true, falda: 0x2a3a5a, medias: 0x1a1a22, alto: .86 });
+const tanaka = persona({ traje: 0x55585e, corbata: 0x2a2a3a, lentes: true, canas: true, bigote: true, alto: 1.02 });
+const kenji = persona({ traje: 0x2b3140, corbata: 0x7a1f22, lentes: true });
+const portafolio = new THREE.Group(); caja(.08, .3, .4, mat(0x3a2418, .5), 0, -.12, 0, portafolio); caja(.02, .05, .12, mat(0x2a1a10), 0, .05, 0, portafolio);
+enMano(kenji, 1, portafolio, -.55);
+const MAMA = { nombre: 'Mamá', color: '#e8b0c8', tono: [300, 380], voz: 'mama', vel: .98, p: mama, pan: .3 };
+const YUI = { nombre: 'Yui', color: '#a8d8b0', tono: [420, 520], voz: 'yui', vel: 1.06, p: yui, pan: .3 };
+const TANAKA = { nombre: 'Sr. Tanaka', color: '#c8c0a8', tono: [150, 200], voz: 'tanaka', vel: .97, p: tanaka, pan: -.3 };
+const KENJI = { nombre: 'Kenji', color: '#9fc3e8', tono: [190, 250], voz: 'kenji', vel: 1, p: kenji };
+const SAKURA = { nombre: 'Sakura', color: '#f0c0a0', tono: [400, 500], voz: 'sakura', vel: 1.03, p: trabajo.sakura, pan: -.1 };
+const personajes = [mama, yui, tanaka, kenji];
+personajes.forEach(p => { scene.add(p.root); p.root.visible = false; });
+
+// Los muñecos son de plastilina: se mueven un poquito entre cuadros y guardan huellas de dedos
+const PIELES = [], ROPAS = [];
+[...personajes.map(p => p.root), ...metro.pasajeros.map(p => p.root), ...trabajo.gente.map(p => p.root), bicho.root].forEach(r => r.traverse(o => {
+  if (!o.isMesh || !o.material.isMeshStandardMaterial || o.material.transparent) return;
+  const m = o.material, e = m.emissive.getHex();
+  if (e === 0x0c0705) { m.userData.plasti = true; m.userData.sinRayas = true; tinta(m); if (!PIELES.includes(m)) PIELES.push(m); }
+  else if (e === 0) { m.userData.plasti = true; if (r !== bicho.root && !ROPAS.includes(m)) ROPAS.push(m); }
+}));
+// Todo lo que no tiene tinta propia recibe el rayado de plumilla
+scene.traverse(o => { if (o.isMesh && o.material.isMeshStandardMaterial && !o.material.userData.tinta && o.material.emissive.getHex() === 0 && !o.material.transparent) tinta(o.material); });
+
+// Las fotos de los materiales reales, antes del primer cuadro
+await cargaFotos;
+{
+  const papelVacio = new THREE.DataTexture(new Uint8Array([235, 225, 205, 255]), 1, 1); papelVacio.needsUpdate = true;
+  post.uniforms.tPapel.value = fotos.papel || papelVacio; post.uniforms.uPapel.value = fotos.papel ? 1 : 0;
+  if (fotos.plastilina) PIELES.forEach(m => { m.bumpMap = fotos.plastilina; m.bumpScale = 1.4; });
+  if (fotos.tela) ROPAS.forEach(m => { if (!m.bumpMap) { m.bumpMap = fotos.tela; m.bumpScale = 1.1; } });
+  if (fotos.madera) {
+    fotos.madera.colorSpace = THREE.SRGBColorSpace;
+    const mesa = fotos.madera.clone(); mesa.repeat.set(14, 14); mesa.needsUpdate = true;
+    MADERAS.forEach((m, i) => { const esMesa = i === 0; m.map = esMesa ? mesa : fotos.madera; m.color.set(esMesa ? 0x8c7866 : 0xe0cdb8); });
+  }
+}
+
+/* ================================================================
+   CONTROLES
+   ================================================================ */
+const teclas = {};
+addEventListener('keydown', e => {
+  teclas[e.code] = true;
+  if (['Space', 'Enter', 'KeyE'].includes(e.code)) { e.preventDefault(); estado.sostener = true; if (!e.repeat) accion(); }
+  if (e.repeat) return;
+  if (e.code === 'Escape' || e.code === 'KeyP') pausar(!estado.pausa);
+  if (estado.eleccion && !estado.pausa) {
+    const listo = estado.eleccion.t > .4;
+    if (listo && (e.code === 'Digit1' || e.code === 'Numpad1')) estado.eleccion.elegir(0);
+    else if (listo && (e.code === 'Digit2' || e.code === 'Numpad2')) estado.eleccion.elegir(1);
+    else if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'KeyW', 'KeyS', 'KeyA', 'KeyD'].includes(e.code)) estado.eleccion.mover(1);
+  }
+});
+addEventListener('keyup', e => { teclas[e.code] = false; if (['Space', 'Enter', 'KeyE'].includes(e.code)) estado.sostener = false; });
+addEventListener('blur', () => { for (const k in teclas) teclas[k] = false; estado.sostener = false; if (estado.fase === 'juego') pausar(true); });
+const stick = { id: null, x0: 0, y0: 0, dx: 0, dy: 0 };
+const zona = $('zonaStick'), stickEl = $('stick'), bolita = stickEl.firstElementChild;
+zona.addEventListener('pointerdown', e => { if (stick.id !== null) return; stick.id = e.pointerId; stick.x0 = e.clientX; stick.y0 = e.clientY; stick.dx = stick.dy = 0; stickEl.style.left = e.clientX + 'px'; stickEl.style.top = e.clientY + 'px'; stickEl.style.display = 'block'; bolita.style.transform = ''; try { zona.setPointerCapture(e.pointerId); } catch { } audio.init(); });
+zona.addEventListener('pointermove', e => { if (e.pointerId !== stick.id) return; let dx = e.clientX - stick.x0, dy = e.clientY - stick.y0; const l = Math.hypot(dx, dy), m = 50; if (l > m) { dx *= m / l; dy *= m / l; } stick.dx = dx / m; stick.dy = dy / m; bolita.style.transform = `translate(${dx}px,${dy}px)`; });
+const soltar = e => { if (e.pointerId !== stick.id) return; stick.id = null; stick.dx = stick.dy = 0; stickEl.style.display = 'none'; };
+zona.addEventListener('pointerup', soltar); zona.addEventListener('pointercancel', soltar);
+const btnUsar = $('btnUsar');
+btnUsar.addEventListener('pointerdown', e => { e.preventDefault(); audio.init(); estado.sostener = true; try { btnUsar.setPointerCapture(e.pointerId); } catch { } accion(); });
+const sueltaBtn = () => estado.sostener = false;
+btnUsar.addEventListener('pointerup', sueltaBtn); btnUsar.addEventListener('pointercancel', sueltaBtn);
+$('pausaBtn').addEventListener('click', () => pausar(true));
+$('btnSeguir').addEventListener('click', () => pausar(false));
+$('btnSonido').addEventListener('click', () => { audio.setSonido(!audio.sonido); $('btnSonido').textContent = 'Sonido: ' + (audio.sonido ? 'sí' : 'no'); });
+$('btnReiniciar').addEventListener('click', () => location.reload());
+$('btnOtraVez').addEventListener('click', () => location.reload());
+$('btnCreditos').addEventListener('click', () => creditos());
+$('btnSalirRollo').addEventListener('click', () => location.reload());
+function pausar(v) { if (estado.fase !== 'juego') return; estado.pausa = v; $('menuPausa').classList.toggle('ver', v); }
+
+/* ================================================================
+   ESCENAS: qué se ve, por dónde se camina y qué se puede usar
+   ================================================================ */
+const MP = metro.PUERTA, CP = cuarto.PUERTA, CA = cuarto.CAMA, CB = cuarto.BURO, CM = cuarto.MESA;
+const ESC = {
+  metro: { g: metro.g, lim: { x0: -5.05, x1: 5.05, z0: -.5, z1: 1.1 }, r: .25,
+    col: [{ c: [1.65, -.25, .3] }, { c: [-2.4, .05, .3] }, ...[-3.2, -1.2, .8, 2.9].map(x => ({ c: [x, .2, .1] }))] },
+  oficina: { g: oficina.g, lim: { x0: -2.25, x1: 2.3, z0: -1.8, z1: 1.9 }, r: .25,
+    col: [{ x0: -.45, x1: 1.05, z0: -.98, z1: -.22 }, { c: [-1.7, .9, .4] }, { c: [2.1, -1.75, .25] }] },
+  cuarto: { g: cuarto.g, lim: { x0: -2.95, x1: 2.95, z0: -2.25, z1: 2.5 }, r: .55,
+    col: [{ x0: CA.x0, x1: CA.x1, z0: CA.z0, z1: CA.z1 }, { x0: CB.x - .3, x1: CB.x + .3, z0: CB.z - .25, z1: CB.z + .25 }, { x0: CM.x - .55, x1: CM.x + .55, z0: CM.z - .35, z1: CM.z + .35, vis: () => cuarto.mesaG.visible }, { x0: 2.25, x1: 2.95, z0: 1.72, z1: 2.28, vis: () => cuarto.cajaG.visible }] },
+  trabajo: { g: trabajo.g, lim: { x0: -3.1, x1: 3.1, z0: -1.25, z1: 2.1 }, r: .25,
+    col: [...trabajo.DESKS.map(d => ({ x0: d.x - .68, x1: d.x + .68, z0: d.z - .9, z1: d.z + .4 })), { x0: 1.45, x1: 3.15, z0: -2.5, z1: -1.3 }, { x0: -3.5, x1: -2.85, z0: 1.15, z1: 1.65 }] }
+};
+let camShot = null;
+function irA(nombre) {
+  estado.escena = nombre;
+  for (const k in ESC) ESC[k].g.visible = k === nombre;
+  [mama, yui, tanaka].forEach(p => { p.root.visible = false; p.pose = 'parado'; p.extra = {}; });
+  if (nombre === 'metro') ponLuz({ cielo: 0xe6ecf2, suelo: 0x4a4038, hemiI: 1.15, solC: 0xfff3dc, solI: 1.6, solP: [2, 7, 5], solT: [0, 0, -.5], sombra: 7.5, f1: [0xfff1d6, 3, [-2.5, 2.1, 0], 6], f2: [0xfff1d6, 3, [2.5, 2.1, 0], 6], expo: 1.05, fondo: 0x15130f });
+  if (nombre === 'oficina') ponLuz({ cielo: 0xdfe8f2, suelo: 0x3a3a38, hemiI: 1.05, solC: 0xeef4ff, solI: 1.7, solP: [1.5, 6, 3.5], solT: [0, 0, -.4], sombra: 4.5, f1: [0xeaf2ff, 4, [.2, 2.35, -.2], 6], f2: [0xa8bcd8, 1.2, [-.25, 1.6, -2.6], 4], expo: 1.05, fondo: 0x14141a });
+  if (nombre === 'trabajo') ponLuz({ cielo: 0xe6ecf2, suelo: 0x45433c, hemiI: 1.15, solC: 0xf4f6ff, solI: 1.9, solP: [-1, 6, 4], solT: [0, 0, -.5], sombra: 5.5, f1: [0xeef4ff, 3.2, [-1.5, 2.4, 0], 6], f2: [0xeef4ff, 3.2, [1.3, 2.4, 0], 6], expo: 1.05, fondo: 0x14141a });
+  if (nombre === 'cuarto') ambienteCuarto('manana');
+  audio.setSuelo(nombre === 'cuarto' ? 'madera' : nombre === 'oficina' ? 'suave' : 'duro');
+}
+function ambienteCuarto(m) {
+  const A = {
+    manana: { cielo: 0xc6d6ea, suelo: 0x3a3028, hemiI: 1.2, solC: 0xbcd6f2, solI: 2.5, solP: [8, 4, -.8], solT: [0, 0, -.5], sombra: 4.5, f1: [0xffb866, 4.5, [CB.x + .15, 1.1, CB.z + .2], 5], f2: [0x8fb4ff, 5, [.6, 2.4, 1.6], 6], expo: 1.05, fondo: 0x15130f, cieloV: 0x9fc3e8, ventanitas: 0 },
+    noche: { cielo: 0x3a4a6a, suelo: 0x15120e, hemiI: .55, solC: 0x6a88c8, solI: 1.2, solP: [8, 4, -.8], solT: [0, 0, -.5], sombra: 4.5, f1: [0xffa850, 3.2, [CB.x + .15, 1.1, CB.z + .2], 4.5], f2: [0x6a8cd8, 2.2, [.6, 2.4, 1.6], 6], expo: 1.15, fondo: 0x0d0e12, cieloV: 0x1c2740, ventanitas: 1.6 },
+    amanecer: { cielo: 0xf2d0b0, suelo: 0x4a3428, hemiI: 1.3, solC: 0xffc890, solI: 3.2, solP: [8, 2.2, -.8], solT: [0, 0, -.5], sombra: 4.5, f1: [0xffb866, 2, [CB.x + .15, 1.1, CB.z + .2], 4.5], f2: [0xffd0a0, 3, [.6, 2.4, 1.6], 6], expo: 1.1, fondo: 0x1a1410, cieloV: 0xf6b98a, ventanitas: .3 }
+  }[m];
+  ponLuz(A); pintarCielo(A.cieloV, A.ventanitas);
+  return A;
+}
+function pintarCielo(c, v) { const m = cuarto.cielo.material; m.color.set(c); m.emissive.set(c); cuarto.ventanitas.forEach(w => w.material.emissiveIntensity = v * (Math.random() < .7 ? 1 : 0)); }
+function J() { return estado.jugador === 'bicho' ? bicho : kenji; }
+function colocar(P, x, z, yaw = 0, y = 0) { P.root.position.set(x, y, z); P.yaw = yaw; P.root.rotation.y = yaw; }
+
+/* ---------------- Cosas para usar (cambian según la escena y el acto) ---------------- */
+function vista(id) { if (!estado.f['v_' + id]) { estado.f['v_' + id] = 1; return true; } return false; }
+const C = (o) => o;
+const cosas = [
+  // --- Acto I: el metro ---
+  C({ id: 'dormido', esc: 'metro', x: -3.6, z: -.35, r: .7, txt: () => 'Mirar al señor dormido', usar: () => mirarMetro('dormido', ['Este señor duerme en el mismo asiento todos los días.', 'Nunca lo he visto despierto. A lo mejor vive aquí.'], 'Sigue dormido.') }),
+  C({ id: 'parado', esc: 'metro', x: -2.4, z: .45, r: .6, txt: () => 'Mirar al señor parado', usar: () => mirarMetro('parado', ['Lleva una hora parado, con los ojos cerrados.', 'Duerme de pie. Como un caballo.'], 'Ni se mueve.') }),
+  C({ id: 'chica', esc: 'metro', x: -1.2, z: -.35, r: .6, txt: () => 'Mirar a la chica del celular', usar: () => mirarMetro('chica', ['Ella ve videos de gatitos.', 'Yo veo mi reflejo en su pantalla. Qué cara de cansado tengo.'], 'Otro gatito.') }),
+  C({ id: 'anuncio', esc: 'metro', x: -.3, z: -.1, r: .55, txt: () => 'Leer el anuncio', usar: () => mirarMetro('anuncio', ['«¡Trabaja más! Bebida Energía 24: veinticuatro horas sin parar.»', '¿Y luego qué? ¿Para qué?'], '¡Trabaja más!, me grita el anuncio.') }),
+  C({ id: 'senora', esc: 'metro', x: .5, z: -.35, r: .55, txt: () => 'Mirar a la señora', usar: () => mirarMetro('senora', ['Una señora con su bolsa del mercado.', 'Se parece a mamá. Hace un mes que no la llamo.'], 'Me sonríe. No sé qué hacer con eso.') }),
+  C({ id: 'lector', esc: 'metro', x: 1.65, z: .3, r: .6, txt: () => 'Leer el periódico ajeno', usar: () => mirarMetro('lector', ['«Récord de horas extra: nadie se va antes que el jefe.»', 'Yo tampoco. Doce años sin irme antes que el jefe.'], 'Ya lo leí. Mejor no.') }),
+  C({ id: 'ventana', esc: 'metro', x: 2.45, z: -.4, r: .5, txt: () => 'Mirar por la ventana', usar: () => mirarMetro('ventana', ['Afuera, solo el túnel oscuro.', 'En el vidrio se ve un señor cansado, de traje azul. Tardo un segundo en darme cuenta de que soy yo.'], 'Túnel. Más túnel.') }),
+  C({ id: 'asa', esc: 'metro', x: 3.05, z: .1, r: .45, activo: () => !estado.f.llego, txt: () => 'Agarrarte del asa', usar: usarAsa }),
+  C({ id: 'mapa', esc: 'metro', x: 4.0, z: -.25, r: .6, activo: () => !estado.f.llego, txt: () => 'Mirar el mapa de la línea', usar: () => mirarMetro('mapa', ['Seis estaciones. Siempre seis.', 'Shimbashi es la última. Ahí está mi oficina.'], 'Shimbashi. Siempre Shimbashi.') }),
+  C({ id: 'estudiante', esc: 'metro', x: 4.85, z: -.3, r: .55, txt: () => 'Mirar al estudiante', usar: () => mirarMetro('estudiante', ['Un estudiante dormido, con la boca abierta.', 'Yo también me dormía así… cuando tenía sueños.'], 'Que duerma. Le queda mucho tren.') }),
+  C({ id: 'bajar', esc: 'metro', x: 4.0, z: -.3, r: .75, activo: () => estado.f.puertas && !estado.f.bajo, txt: () => 'Bajar del tren', usar: () => { estado.f.bajo = true; } }),
+  // --- Acto II: el cuarto de destierro ---
+  C({ id: 'silla', esc: 'oficina', x: .3, z: .15, r: .5, activo: () => estado.acto === 2 && !estado.f.llama, txt: () => 'Sentarte', usar: usarSilla }),
+  C({ id: 'telefono', esc: 'oficina', x: .95, z: -.05, r: .5, activo: () => estado.acto === 2, txt: () => estado.f.llama ? 'Contestar el teléfono' : 'Revisar el teléfono', usar: usarTelefono }),
+  C({ id: 'manual', esc: 'oficina', x: -.4, z: -.05, r: .5, activo: () => estado.acto === 2 && !estado.f.llama, txt: () => 'Leer el manual', usar: () => horaPasa('manual', ['El manual de la empresa: cuatrocientas páginas.', 'Ya lo leí tres veces. Me sé de memoria cómo pedir vacaciones. Nunca las pido.']) }),
+  C({ id: 'ventanaO', esc: 'oficina', x: -.25, z: -1.6, r: .65, activo: () => estado.acto === 2 && !estado.f.llama, txt: () => 'Mirar por la ventana', usar: () => horaPasa('ventanaO', ['La ventana da a una pared de ladrillo.', 'Una paloma me mira. Creo que me tiene lástima.']) }),
+  C({ id: 'reloj', esc: 'oficina', x: 1.5, z: -1.55, r: .6, activo: () => estado.acto === 2 && !estado.f.llama, txt: () => 'Mirar el reloj', usar: () => horaPasa('reloj', ['Este reloj camina más lento que los demás.', 'Estoy seguro.']) }),
+  C({ id: 'planta', esc: 'oficina', x: 2.05, z: -1.25, r: .55, activo: () => estado.acto === 2 && !estado.f.llama, txt: () => 'Regar la planta', usar: () => horaPasa('planta', ['Alguien dejó esta planta aquí y se olvidó de ella.', 'La riego con mi café frío. Alguien tiene que acordarse de ella.']) }),
+  C({ id: 'calendario', esc: 'oficina', x: -1.6, z: -1.55, r: .55, activo: () => estado.acto === 2 && !estado.f.llama, txt: () => 'Mirar el calendario', usar: () => horaPasa('calendario', ['Primero de abril.', 'Aquí adentro, los días no tienen nombre.']) }),
+  C({ id: 'caja', esc: 'oficina', x: -1.65, z: .35, r: .6, activo: () => estado.acto === 2 && !estado.f.llama, txt: () => 'Abrir la caja con tus cosas', usar: () => horaPasa('caja', ['Mis cosas de doce años caben en una caja.', 'Una foto con mamá y Yui en la playa. Yo sonreía. Ya no me acuerdo de cómo se hace.']) }),
+  C({ id: 'puertaO', esc: 'oficina', x: -1.9, z: -.1, r: .55, activo: () => estado.acto === 2 && !estado.f.llama, txt: () => 'Mirar la puerta', usar: () => horaPasa('puertaO', ['Está abierta. Podría irme a mi casa ahora mismo.', 'Eso es justo lo que quieren.']) }),
+  // --- Actos III y IV: el cuarto de Kenji ---
+  // --- Capítulo I: la mañana en casa (Kenji todavía es Kenji) ---
+  C({ id: 'despertadorH', esc: 'cuarto', x: CB.x, z: CB.z + .9, r: .8, activo: () => estado.acto === 5 && !estado.f.alarmaOff, txt: () => 'Apagar el despertador', usar: apagarDespertadorH }),
+  C({ id: 'celularH', esc: 'cuarto', x: CM.x, z: CM.z, r: 1.1, activo: () => estado.acto === 5 && estado.f.alarmaOff, txt: () => 'Revisar el celular', usar: () => arreglo('celularH', ['Desde la cocina me manda mensajes. Vive a cinco metros de mí.'], () => ui.toast('Yui: «Hoy hago curry. ¿Vienes a cenar? Contéstame, no me dejes en visto.»', 6)) }),
+  C({ id: 'rincon', esc: 'cuarto', x: -2.3, z: 1.9, r: .75, activo: () => estado.acto === 8 && estado.f.esconder, txt: () => 'Esconderte en el rincón', usar: () => { estado.f.escondido = true; } }),
+  C({ id: 'debajo', esc: 'cuarto', x: CA.x1 + .55, z: (CA.z0 + CA.z1) / 2 + .4, r: .7, activo: () => estado.acto === 7 && estado.f.esconder, txt: () => 'Quedarte quieto junto a la cama', usar: () => { estado.f.escondido = true; } }),
+  C({ id: 'despertador', esc: 'cuarto', x: CB.x, z: CB.z + .9, r: .75, activo: () => estado.acto === 3 && !estado.f.alarmaOff, txt: () => 'Apagar el despertador', usar: apagarDespertador }),
+  C({ id: 'celular', esc: 'cuarto', x: CM.x, z: CM.z, r: 1.25, activo: () => estado.acto === 3 && estado.f.alarmaOff, txt: () => 'Mirar el celular', usar: mirarCelular }),
+  C({ id: 'trajeC', esc: 'cuarto', x: -2.6, z: .95, r: .75, activo: () => estado.acto !== 5 || estado.f.alarmaOff, txt: () => 'Mirar el traje', usar: () => estado.acto === 5 ? arreglo('trajeC', ['Mi otro traje azul. Es igualito al que traigo puesto.', 'Tengo dos iguales para que nadie note que siempre traigo el mismo.']) : decir(estado.acto === 3 ? 'Mi traje. Mamá lo planchó anoche. Ahora no me entra ni una pata.' : 'El traje sigue colgado. Ya tiene polvo en los hombros.') }),
+  C({ id: 'camaC', esc: 'cuarto', x: -1.05, z: -1.0, r: .6, activo: () => estado.acto !== 5 || estado.f.alarmaOff, txt: () => estado.acto === 5 ? 'Tender la cama' : 'Mirar la cama', usar: () => estado.acto === 5 ? arreglo('camaC', ['Tiendo la cama.', 'Mamá dice que un hombre que no tiende su cama no llega a nada. Yo la tiendo diario y aquí sigo.']) : decir(estado.acto === 3 ? 'Ya no quepo en mi propia cama.' : 'Ya no duermo en la cama. Me gusta más el piso, junto a la ventana.') }),
+  C({ id: 'cajaC', esc: 'cuarto', get x() { return cuarto.cajaG.visible ? 2.05 : 2.3; }, get z() { return cuarto.cajaG.visible ? 1.45 : 1.85; }, r: .65, activo: () => cuarto.cajaG.visible || (cuarto.foto.visible && cuarto.foto.parent === cuarto.g), txt: () => cuarto.cajaG.visible ? 'Mirar la caja' : 'Mirar la foto', usar: () => decir(!cuarto.cajaG.visible ? 'La foto de la playa. Mamá me la dejó aquí. Ahí salimos los tres, quemados por el sol.' : 'La caja de la oficina. No la he abierto. Sé que arriba está la foto de la playa.') }),
+  C({ id: 'ventanaC', esc: 'cuarto', x: 2.85, z: cuarto.VENT.z, r: .85, activo: () => estado.acto !== 5 || estado.f.alarmaOff, txt: () => estado.f.irVentana ? 'Asomarte por la ventana' : 'Mirar por la ventana', usar: usarVentana }),
+  C({ id: 'puertaC', esc: 'cuarto', x: (CP.x0 + CP.x1) / 2, z: -2.0, r: .75, activo: () => !estado.f.puertaOcupada && (estado.acto !== 5 || estado.f.listo) && !(estado.acto === 8 && estado.f.esconder), txt: () => estado.acto === 5 ? 'Salir de tu cuarto' : estado.f.abrirPuerta ? 'Empujar la puerta con la cabeza' : estado.f.yuiSentada ? 'Acercarte a la puerta' : 'Escuchar en la puerta', usar: usarPuertaC }),
+  // --- Capítulo III: piso 9, la oficina de siempre ---
+  C({ id: 'pila', esc: 'trabajo', x: 1.25, z: 1.45, r: .65, activo: () => estado.acto === 6 && !estado.f.llamado, txt: () => 'Sellar los formularios', usar: sellar }),
+  C({ id: 'mori', esc: 'trabajo', x: -.7, z: -.25, r: .6, activo: () => estado.acto === 6 && !estado.f.llamado, txt: () => 'Mirar el escritorio de Mori', usar: () => pendiente('mori', ['El escritorio de Mori está vacío desde el jueves. Nada más dejó su tacita.', 'Dicen que lo mandaron al piso 14. Nadie sabe bien qué hay en el piso 14.']) }),
+  C({ id: 'sakura', esc: 'trabajo', x: .8, z: -.25, r: .6, activo: () => estado.acto === 6 && !estado.f.llamado, txt: () => 'Saludar a Sakura', usar: hablarSakura }),
+  C({ id: 'pizarron', esc: 'trabajo', x: -2.8, z: -.4, r: .7, activo: () => estado.acto === 6 && !estado.f.llamado, txt: () => 'Leer el pizarrón', usar: () => pendiente('pizarron', ['«Metas del trimestre: cero quejas, cero horas libres».', 'Alguien le dibujó una carita triste a la gráfica. No fui yo. Ojalá hubiera sido yo.']) }),
+  C({ id: 'te', esc: 'trabajo', x: -2.75, z: 1.4, r: .6, activo: () => estado.acto === 6 && !estado.f.llamado, txt: () => 'Servirte té', usar: () => pendiente('te', ['El té de la oficina sabe a cartón mojado.', 'Me sirvo otro. Es lo único que nadie te prohíbe aquí.']) }),
+  C({ id: 'ventanaT', esc: 'trabajo', x: -1.4, z: -1.2, r: .6, activo: () => estado.acto === 6 && !estado.f.llamado, txt: () => 'Mirar por la ventana', usar: () => pendiente('ventanaT', ['Desde el piso 9 se ve la vía del tren.', 'Allá abajo la gente camina igualito que aquí adentro: rápido y sin ganas.']) }),
+  C({ id: 'jefe', esc: 'trabajo', x: 2.3, z: -1.0, r: .7, activo: () => estado.acto === 6 && estado.f.llamado, txt: () => 'Hablar con el señor Tanaka', usar: () => { estado.f.conJefe = true; } }),
+  C({ id: 'charola', esc: 'cuarto', get x() { return cuarto.charola.position.x; }, get z() { return cuarto.charola.position.z + .7; }, r: .7, activo: () => cuarto.charola.visible && !estado.f.comio, txt: () => 'Comer las sobras', usar: comer }),
+];
+let cercana = null;
+function buscarCercana() {
+  let mejor = null, md = 1e9; const p = J().root.position;
+  for (const c of cosas) {
+    if (c.esc !== estado.escena) continue;
+    if (c.activo && !c.activo()) continue;
+    const d = Math.hypot(p.x - c.x, p.z - c.z);
+    if (d < c.r && d < md) { md = d; mejor = c; }
+  }
+  return mejor;
+}
+function accion() {
+  if (estado.pausa) return;
+  if (estado.tarjeta) { if (estado.tarjetaT > .6) estado.tarjeta(); return; }
+  if (estado.fase === 'titulo') return;
+  if (estado.eleccion) { if (estado.eleccion.t > .4) estado.eleccion.ok(); return; }
+  if (estado.mash) { estado.mash(); return; }
+  if (estado.holdActivo) return;
+  if (dialogo && dialogo.t < dialogo.texto.length / 38) { dialogo.t = dialogo.texto.length / 38; return; }
+  if (dialogo && estado.control) cerrarDialogo();
+  if (!estado.control || estado.ocupado) return;
+  if (!cercana) return;
+  const c = cercana; J().mirar = V(c.x, 0, c.z);
+  ocupado(c.usar());
+}
+// mientras dura una acción, no se puede usar otra cosa
+async function ocupado(p) { estado.ocupado = true; try { await p; } finally { estado.ocupado = false; } }
+
+/* ---------------- Acto I: lo que pasa al usar cosas ---------------- */
+async function mirarMetro(id, lineas, otraVez) {
+  if (!vista(id)) { await decir(otraVez); return; }
+  for (const l of lineas) await decir(l);
+  estado.f.vistos = (estado.f.vistos || 0) + 1;
+  if (!estado.f.llego) ui.objTxt(`Mira a tu alrededor (${Math.min(4, estado.f.vistos)}/4)`);
+}
+async function usarAsa() {
+  kenji.pose = 'agarrado'; estado.control = false;
+  await decir('Me agarro, como todos.');
+  await decir('Todos colgados igualito. Si el tren frena, nos vamos todos para el mismo lado.');
+  kenji.pose = 'parado'; estado.control = true;
+  if (vista('asa')) { estado.f.vistos = (estado.f.vistos || 0) + 1; ui.objTxt(`Mira a tu alrededor (${Math.min(4, estado.f.vistos)}/4)`); }
+}
+
+/* ---------------- Acto II: el reloj avanza con cada cosa que haces ---------------- */
+function textoHora(h) { const hh = Math.floor(h), m = Math.round((h - hh) * 60); const h12 = ((hh + 11) % 12) + 1; return `${h12}:${String(m).padStart(2, '0')} ${hh < 12 ? 'a.m.' : 'p.m.'}`; }
+function ponReloj(h) { oficina.minutero.rotation.z = -(h % 1) * Math.PI * 2; oficina.horario.rotation.z = -((h % 12) / 12) * Math.PI * 2; }
+async function horaPasa(id, lineas) {
+  if (!vista(id)) { await decir('Ya lo vi. Y el reloj no se movió.'); return; }
+  for (const l of lineas) await decir(l);
+  estado.f.horaMeta = Math.min(18, estado.f.horaMeta + 1.5);
+  await hasta(() => Math.abs(estado.f.hora - estado.f.horaMeta) < .01);
+  if (estado.f.horaMeta < 18) ui.objTxt(`Aguanta hasta las 6:00 p.m. · Son las ${textoHora(estado.f.hora)}`);
+}
+async function usarSilla() {
+  estado.control = false;
+  colocar(kenji, .3, .12, Math.PI); kenji.pose = 'escritorio'; kenji.root.position.y = .5 - .86;
+  await decir('Me siento. La silla rechina.');
+  if (vista('silla')) {
+    await decir('Me levanto. Me vuelvo a sentar. Rechina otra vez.');
+    estado.f.horaMeta = Math.min(18, estado.f.horaMeta + 1.5);
+    await hasta(() => Math.abs(estado.f.hora - estado.f.horaMeta) < .01);
+    if (estado.f.horaMeta < 18) ui.objTxt(`Aguanta hasta las 6:00 p.m. · Son las ${textoHora(estado.f.hora)}`);
+  }
+  kenji.pose = 'parado'; colocar(kenji, .3, .55, 0); estado.control = true;
+}
+async function usarTelefono() {
+  if (estado.f.llama) { estado.f.contesta = true; return; }
+  await horaPasa('telefono', ['Tiene tono. Funciona perfecto.', 'Nadie va a llamar. Nadie sabe que este cuarto existe.']);
+}
+
+/* ---------------- Actos III y IV ---------------- */
+async function apagarDespertador() {
+  estado.control = false; estado.f.alarmaOff = true;
+  bicho.mirar = V(CB.x, 0, CB.z);
+  await esperar(.3);
+  // lo tira con la cabeza: cae al piso y se calla
+  const d = cuarto.despertador, a = d.position.clone(), b = V(CB.x - .1, .07, CB.z + .55);
+  for (let i = 0; i <= 8; i++) { const t = i / 8; d.position.lerpVectors(a, b, t); d.position.y = lerp(a.y, b.y, t * t) + Math.sin(t * Math.PI) * .15; d.rotation.z = t * 2.2; await esperar(FRAME); }
+  audio.golpe(-.3, .35, 260); audio.alarma(false);
+  await decir('Silencio. Mucho mejor.');
+  await esperar(1);
+  audio.vibra(); cuarto.pantalla.material.emissiveIntensity = 1.8;
+  await decir('Mi celular está vibrando…');
+  ui.obj('Mira tu celular');
+  estado.control = true;
+}
+async function mirarCelular() {
+  if (estado.f.leyo) { await decir('Ya no quiero leer más mensajes.'); return; }
+  estado.control = false; estado.f.leyo = true;
+  ui.toast('Sr. Tanaka: «Sato. Son las 8:05. Tu retraso quedará anotado.»', 6);
+  await decir('Tres llamadas perdidas del señor Tanaka. Y un mensaje.');
+  await decir('Ni hoy.');
+  cuarto.pantalla.material.emissiveIntensity = 0;
+  ui.obj(null); estado.control = true; estado.f.tocan = true;
+}
+async function usarVentana() {
+  if (estado.f.irVentana) { estado.f.ventana = true; return; }
+  estado.f.trenPasa = 0;
+  if (estado.acto === 5) { await arreglo('ventanaC', ['Ahí va el de las 6:58.', 'Todavía me da tiempo de alcanzar el de las 7:42. Siempre me da tiempo.']); return; }
+  await decir(estado.acto === 3 ? 'Ahí va el tren de las 7:42. Se va sin mí.' : estado.acto === 7 || estado.acto === 8 ? 'Pasa el tren. Antes yo iba adentro, junto a la segunda puerta.' : 'Todavía hay luces prendidas en las oficinas de enfrente.');
+}
+async function usarPuertaC() {
+  if (estado.acto === 5) { estado.f.salir = true; return; }
+  if (estado.acto === 7 && estado.f.oirVisita) { estado.f.escucha = true; return; }
+  if (estado.f.abrirPuerta) { estado.f.empujar = true; return; }
+  if (estado.f.yuiSentada) { estado.f.junto = true; return; }
+  await decir(estado.acto === 3 ? 'Se oye la tele en la cocina. Mamá prepara el desayuno.' : estado.acto === 7 || estado.acto === 8 ? 'Mamá y Yui hablan en voz baja. Cuando me acerco, se callan.' : 'No se oye nada. Mamá ya se durmió, creo.');
+}
+async function comer() {
+  estado.control = false; estado.f.comio = true;
+  bicho.mirar = cuarto.charola.position.clone();
+  for (let i = 0; i < 12; i++) { cuarto.comida.scale.setScalar(1 - i / 12); if (i % 3 === 0) audio.comer(); bicho.mastica = .5; await esperar(FRAME * 1.5); }
+  cuarto.comida.visible = false;
+  await decir('Antes no me comía nada recalentado. Ahora el curry de hace tres días me sabe a gloria.');
+  await decir('Yui se dio cuenta. Desde chiquita se da cuenta de todo.');
+  estado.control = true;
+}
+
+/* ---------------- Capítulo I: arreglarse para el trabajo ---------------- */
+async function arreglo(id, lineas, antes) {
+  if (!vista(id)) { await decir('Eso ya lo hice.'); return; }
+  if (antes) antes();
+  for (const l of lineas) await decir(l);
+  estado.f.listos = (estado.f.listos || 0) + 1;
+  if (!estado.f.listo) ui.objTxt(`Arréglate para el trabajo (${Math.min(3, estado.f.listos)}/3)`);
+}
+async function apagarDespertadorH() {
+  estado.f.alarmaOff = true; kenji.mirar = V(CB.x, 0, CB.z);
+  audio.alarma(false); audio.clac(.35, 1800);
+  await decir('Siempre me despierto cinco minutos antes de que suene. No sé para qué lo pongo.');
+  ui.obj('Arréglate para el trabajo (0/3)');
+}
+/* ---------------- Capítulo III: un día normal en el piso 9 ---------------- */
+async function pendiente(id, lineas) {
+  if (!vista(id)) { await decir('Ya. Mejor me pongo a trabajar.'); return; }
+  for (const l of lineas) await decir(l);
+  estado.f.hechos = (estado.f.hechos || 0) + 1;
+  if (!estado.f.llamado) ui.objTxt(`Termina la mañana (${Math.min(4, estado.f.hechos)}/4)`);
+}
+async function sellar() {
+  if (!vista('pila')) { await decir('Ya sellé todo. Mañana llegan otros cuarenta.'); return; }
+  kenji.mirar = V(1.25, 0, .75);
+  for (let i = 0; i < 5; i++) { kenji.extra.brazo = -1.4; audio.clac(.4, rnd(900, 1300)); await esperar(.16); kenji.extra.brazo = -.9; await esperar(.18); }
+  kenji.extra = {};
+  await decir('Formulario 3-B, sello. Formulario 3-B, sello. Así hasta las siete.');
+  await decir('Cuarenta y dos reclamos de choques. Ninguno de esos choques es mío.');
+  estado.f.hechos = (estado.f.hechos || 0) + 1;
+  if (!estado.f.llamado) ui.objTxt(`Termina la mañana (${Math.min(4, estado.f.hechos)}/4)`);
+}
+async function hablarSakura() {
+  if (!vista('sakura')) { await decir('Sakura ya está ocupada con el teléfono.'); return; }
+  trabajo.sakura.mirar = null; estado.ocupado = true;
+  await caminarA(kenji, 1.5, -.3, 1.2); await girar(kenji, Math.atan2(-.7, -.7), .3);
+  camShot = { pos: V(-.35, 1.65, .75), mira: V(1.05, .95, -.75) };
+  await decir('¿Ya comiste algo, Sato-san?', SAKURA);
+  await decir('Todavía no. Ahorita.', KENJI);
+  await decir('El señor Tanaka lleva toda la mañana mirándote. Ten cuidado, ¿sí?', SAKURA);
+  camShot = null; estado.ocupado = false;
+  estado.f.hechos = (estado.f.hechos || 0) + 1;
+  if (!estado.f.llamado) ui.objTxt(`Termina la mañana (${Math.min(4, estado.f.hechos)}/4)`);
+}
+
+/* ---------------- Minijuegos: machacar y mantener ---------------- */
+function machacar(txt, sube = .12, baja = .28) {
+  return new Promise(res => {
+    let v = 0;
+    estado.mash = () => { v = Math.min(1.05, v + sube); audio.crujido(-.5, .05, .25); bicho.patalea = .4; };
+    ui.medidor(txt, 0);
+    hasta(dt => { if (!estado.mash) return false; v = Math.max(0, v - dt / VELOCIDAD * baja); ui.medidor(undefined, v); estado.machaco = v; if (v >= 1) { estado.mash = null; ui.medidor(null); res(); return true; } return false; });
+  });
+}
+function mantener(txt, dur, cadaPaso) {
+  return new Promise(res => {
+    estado.holdActivo = { txt, v: 0, dur, cadaPaso };
+    ui.medidor(txt, 0);
+    hasta(dt => {
+      const h = estado.holdActivo; if (!h) return false;
+      if (estado.sostener && !estado.pausa) { h.v = Math.min(1, h.v + dt / dur); if (cadaPaso) cadaPaso(h.v, dt); }
+      ui.medidor(undefined, h.v);
+      if (h.v >= 1) { estado.holdActivo = null; ui.medidor(null); res(); return true; }
+      return false;
+    });
+  });
+}
+
+/* ================================================================
+   ACTO I · EL TREN DE LAS 7:42
+   ================================================================ */
+const CAM = {
+  metroAncho: { pos: V(0, 4.4, 13.2), mira: V(0, .8, -.4) },
+  oficinaAncho: { pos: V(.6, 4.2, 9.6), mira: V(0, .9, -.4) },
+  trabajoAncho: { pos: V(.4, 4.6, 11.4), mira: V(0, .8, -.5) },
+  cuartoAncho: { pos: V(5.2, 4.8, 10.5), mira: V(.2, .7, -.4) },
+  ventana: { pos: V(-1.5, 1.95, 1.8), mira: V(3.5, 1.45, -.8) },
+  puertaYui: { pos: V(2.75, 1.35, -.35), mira: V(1.2, .85, -2.8) },
+};
+async function caminarA(P, x, z, vel = 1.3) {
+  P.pose = 'camina'; P.guiado = true; P.mirar = null;
+  await hasta(dt => {
+    const p = P.root.position, dx = x - p.x, dz = z - p.z, d = Math.hypot(dx, dz);
+    if (d < .05) { P.pose = 'parado'; P.guiado = false; return true; }
+    const paso = Math.min(d, vel * dt); p.x += dx / d * paso; p.z += dz / d * paso;
+    let dy = Math.atan2(dx, dz) - P.root.rotation.y; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); P.root.rotation.y += dy * Math.min(1, dt * 8); P.yaw = P.root.rotation.y;
+    return false;
+  });
+}
+async function girar(P, yaw, dur = .4) { P.mirar = null; const a = P.root.rotation.y; let d = yaw - a; d = Math.atan2(Math.sin(d), Math.cos(d)); for (let i = 1; i <= 6; i++) { P.root.rotation.y = a + d * i / 6; await esperar(dur / 6); } P.yaw = P.root.rotation.y; }
+async function acto1() {
+  preparar(1); irA('metro');
+  estado.jugador = 'kenji'; kenji.root.visible = true; bicho.root.visible = false;
+  colocar(kenji, -4.55, .35, Math.PI / 2);
+  metro.vel = 1; metro.llegada = -1; metro.anden.position.x = 14; metro.luces.forEach(l => l.visible = true);
+  metro.hojas.forEach(h => h.g.position.x = h.x);
+  camShot = CAM.metroAncho;
+  audio.tren(1); audio.zumbido(false); audio.ciudad(.06);
+  await tarjeta('Capítulo II', 'El tren de las 7:42', 'Lleva doce años en la misma empresa de seguros. Toma el tren de las 7:42 y siempre se para en el mismo lugar, junto a la segunda puerta.');
+  estado.fase = 'juego'; audio.tren(1);
+  await esperar(1.2);
+  await decir('Mismo vagón. Misma gente. Misma cara de lunes.');
+  camShot = null;
+  await decir('Ciento y tantas personas en este vagón y no se oye ni una tos.');
+  estado.f.vistos = 0;
+  ui.obj('Mira a tu alrededor (0/4)');
+  estado.control = true;
+  await hasta(() => estado.f.vistos >= 4 && !dialogo && !estado.ocupado);
+  // llegamos a Shimbashi
+  estado.control = false; estado.f.llego = true; kenji.pose = 'parado';
+  audio.pinpon(); await esperar(.9);
+  await decir('Próxima estación: Shimbashi. Shimbashi. Las puertas se abrirán del lado izquierdo.', 'altavoz');
+  metro.llegada = 0; audio.tren(0, 1.4);
+  await hasta(() => metro.llegada >= 1);
+  metro.hojas.forEach(h => h.g.position.x = h.x); audio.puertasTren();
+  for (let i = 0; i <= 8; i++) { metro.hojas.forEach(h => h.g.position.x = h.x + h.s * .62 * ease(i / 8)); await esperar(FRAME); }
+  estado.f.puertas = true;
+  ui.obj('Baja del tren');
+  estado.control = true;
+  await hasta(() => estado.f.bajo);
+  estado.control = false; ui.obj(null); ui.aviso(null);
+  await caminarA(kenji, 4.0, -.6);
+  await caminarA(kenji, 4.0, -1.95);
+  camShot = { pos: V(4.6, 2.4, 4.8), mira: V(3.4, 1.0, -1.8) };
+  await caminarA(kenji, 2.6, -1.95, 1.1);
+  await decir('Doce años bajándose en la misma estación.', 'narra');
+  negro(true, 1.2); await esperar(1.4);
+  camShot = null;
+  return 6;
+}
+
+/* ================================================================
+   ACTO II · EL CUARTO DE DESTIERRO
+   ================================================================ */
+async function acto2() {
+  preparar(2); irA('oficina'); progreso.set(2);
+  estado.jugador = 'kenji'; kenji.root.visible = true; bicho.root.visible = false;
+  oficina.puerta.rotation.y = -1.4;
+  colocar(kenji, -1.0, .5, -Math.PI * .7);
+  tanaka.root.visible = true; colocar(tanaka, -1.75, -.1, Math.PI * .3);
+  estado.f.hora = 9; estado.f.horaMeta = 9; ponReloj(9);
+  oficina.hojas.forEach(h => h.children[0].rotation.x = .4); kenji.extra = {};
+  pintarCalendario(1);
+  audio.tren(0); audio.zumbido(true); audio.ciudad(.1);
+  camShot = CAM.oficinaAncho;
+  await tarjeta('Capítulo IV', 'El cuarto de destierro', 'En muchas empresas de Japón casi no se despide a nadie. Si ya no te quieren, te mandan a un cuarto sin trabajo y esperan a que te canses y renuncies.');
+  estado.fase = 'juego'; negro(false, .8);
+  camShot = { pos: V(-1.15, 1.95, 3.9), mira: V(-1.4, 1.3, .2) };
+  await esperar(.8);
+  await decir('Sato-san. A partir de hoy, esta es tu nueva oficina.', TANAKA);
+  await decir('¿Y cuál será mi trabajo, señor Tanaka?', KENJI);
+  await decir('Ninguno.', TANAKA, 2.2);
+  await decir('Solo tienes que estar aquí. De nueve a seis. Todos los días.', TANAKA);
+  kenji.pose = 'reverencia'; await esperar(.9); kenji.pose = 'parado';
+  await caminarA(tanaka, -2.25, -.1, 1.1); await caminarA(tanaka, -2.85, -.1, 1.1);
+  tanaka.root.visible = false;
+  for (let i = 0; i <= 6; i++) { oficina.puerta.rotation.y = lerp(-1.4, 0, ease(i / 6)); await esperar(FRAME); }
+  audio.golpe(-.6, .5, 110);
+  await esperar(.6);
+  await decir('Doce años ahí. Y me toca un cuarto con una planta medio muerta.');
+  camShot = null;
+  ui.obj('Aguanta hasta las 6:00 p.m. · Son las 9:00 a.m.');
+  estado.control = true;
+  await hasta(() => estado.f.hora >= 18 && !dialogo && !estado.ocupado);
+  // a las seis, por fin, suena el teléfono
+  ui.obj('¡Contesta el teléfono!');
+  estado.f.llama = true; audio.telefono(2);
+  let ring = 0;
+  await hasta(dt => { ring += dt; if (ring > 3) { ring = 0; audio.telefono(2); } oficina.bocina.position.y = .11 + (ring % .25 < .12 && ring < 1.1 ? .015 : 0); return estado.f.contesta; });
+  estado.control = false; ui.obj(null); oficina.bocina.position.y = .11;
+  kenji.mirar = null; kenji.extra.brazo = -2.3; kenji.extra.brazoZ = -.55; oficina.bocina.visible = false;
+  await decir('¿Bueno?', KENJI, 1.6);
+  await decir('Kenji, hijo. Soy mamá. ¿Cómo te fue hoy en el trabajo?', MAMA);
+  const r = await elegir('Mamá quiere saber cómo te fue.', ['Contarle la verdad', 'Decirle que todo va muy bien']);
+  trato.poner(2, r === 0);
+  if (r === 0) {
+    await decir('Mamá… me pusieron en un cuarto donde no hago nada. Quieren que renuncie.', KENJI);
+    await decir('…Ay, hijo.', MAMA, 2);
+    await decir('Ven a cenar temprano, ¿sí? Yui hizo curry. Hablamos en la casa.', MAMA);
+  } else {
+    await decir('Muy bien, mamá. Mucho trabajo, como siempre.', KENJI);
+    await decir('Qué bueno, hijo. Tu papá estaría muy orgulloso de ti.', MAMA);
+    await decir('Ya le dije lo mismo la semana pasada.');
+  }
+  kenji.extra = {}; oficina.bocina.visible = true;
+  // pasan los días, luego los meses
+  camShot = CAM.oficinaAncho;
+  colocar(kenji, .3, .12, Math.PI); kenji.pose = 'escritorio'; kenji.root.position.y = .5 - .86;
+  await decir('Pasaron los días.', 'narra');
+  const dias = 4;
+  for (let d = 1; d <= dias; d++) {
+    luzHacia({ cielo: 0x6a6070, hemiI: .6, f2: [0x40507a, .4], expo: 1.2 }, 1.2);
+    for (let k = 0; k < 24; k++) { estado.f.hora += .5; estado.f.horaMeta = estado.f.hora; ponReloj(estado.f.hora); if (k % 4 === 0) audio.tic(.08); await esperar(FRAME * .6); }
+    luzHacia({ cielo: 0xdfe8f2, hemiI: 1.05, f2: [0xa8bcd8, 1.2], expo: 1.05 }, .8);
+    pintarCalendario(d + 1); audio.hoja();
+    kenji.extra.desgano = d / dias;
+    oficina.hojas.forEach((h, i) => h.children[0].rotation.x = .4 + d * .32 + (i % 2) * .1);
+    await esperar(.5);
+  }
+  await decir('Luego, los meses.', 'narra');
+  await decir('En la cena, Kenji contestaba con una palabra. Yui le preguntaba cosas y él miraba el arroz.', 'narra');
+  await decir('Un domingo se acostó a las nueve, sin cenar.', 'narra');
+  negro(true, 1.6); await esperar(1.8);
+  audio.zumbido(false); camShot = null; kenji.extra = {};
+  return 3;
+}
+
+/* ================================================================
+   ACTO III · UNA MAÑANA
+   ================================================================ */
+const BICHO_Y = .1, CAMA_Y = .49;
+async function acto3() {
+  preparar(3); irA('cuarto'); progreso.set(3); cuartoComoAntes();
+  estado.jugador = 'bicho'; kenji.root.visible = false; bicho.root.visible = true;
+  ponDespertador();
+  cuarto.charola.visible = false; cuarto.puntos.visible = false; cuarto.sombraYui.material.opacity = 0;
+  cuarto.hojaPuerta.position.x = CP.x0 + .4;
+  bicho.patasArriba = true; bicho.cuerpo.rotation.z = Math.PI;
+  colocar(bicho, (CA.x0 + CA.x1) / 2, (CA.z0 + CA.z1) / 2 + .1, Math.PI, CAMA_Y + .42);
+  audio.tren(0); audio.zumbido(false); audio.ciudad(.14);
+  camShot = CAM.cuartoAncho;
+  await tarjeta('Capítulo V', 'Una mañana', 'Una mañana, al despertar de un sueño intranquilo, Kenji Sato se encontró en su cama convertido en un bicho enorme.');
+  estado.fase = 'juego'; negro(false, 1); audio.alarma(true);
+  camShot = { pos: V(.4, 2.2, 1.6), mira: V(-2.2, .7, -1.3) };
+  await esperar(1);
+  await decir('¿Qué es esto?');
+  await decir('¿Por qué tengo tantas patas?');
+  await decir('Y el despertador sonando. Voy a llegar tarde a no hacer nada.');
+  ui.obj('Date la vuelta');
+  await machacar(TOUCH ? 'Pícale a la mano muchas veces, rápido' : 'Dale a Espacio muchas veces, rápido');
+  // se voltea y cae de la cama al piso
+  ui.obj(null);
+  const p = bicho.root.position, a = p.clone(), b = V(CA.x1 + 1.0, BICHO_Y, -.9);
+  for (let i = 0; i <= 12; i++) { const t = i / 12; p.lerpVectors(a, b, ease(t)); p.y = lerp(a.y, b.y, t) + Math.sin(t * Math.PI) * .45; bicho.cuerpo.rotation.z = lerp(Math.PI, 0, ease(t)); bicho.root.rotation.y = lerp(Math.PI, Math.PI * .6, t); await esperar(FRAME); }
+  bicho.patasArriba = false; bicho.yaw = bicho.root.rotation.y; audio.golpe(0, .45, 70); audio.grab('caida', 0, .9, .3, [.8, .9]); temblor = .6;
+  await esperar(.6);
+  await decir('Uf. Ya estoy en el piso.');
+  camShot = null;
+  ui.obj('Apaga el despertador');
+  estado.control = true;
+  await hasta(() => estado.f.tocan && !dialogo && !estado.ocupado);
+  await esperar(1.5);
+  estado.control = false;
+  audio.toc(.3, 3, .45);
+  await esperar(1);
+  await decir('Kenji, ya son las ocho. ¿No vas a ir a trabajar?', MAMA);
+  await decir('¡Hermano! ¿Estás bien? Se oyó un golpe.', YUI);
+  await decir('¡Estoy bien! ¡Ya voy, ya voy!', 'bicho');
+  await decir('…Mamá. Eso no sonó como Kenji.', YUI);
+  await decir('Eso que salió de mi boca no era mi voz.');
+  // la familia espera del otro lado de la puerta
+  mama.root.visible = yui.root.visible = true;
+  colocar(mama, CP.x0 + .2, CP.z - .85, .1); colocar(yui, CP.x0 + .62, CP.z - .6, -.15);
+  estado.f.abrirPuerta = true;
+  ui.obj('Abre la puerta');
+  estado.control = true;
+  await hasta(() => estado.f.empujar);
+  estado.control = false; estado.f.puertaOcupada = true; bicho.mirar = V(CP.x0 + .4, 0, CP.z);
+  await mantener(TOUCH ? 'Deja el dedo en la mano para empujar' : 'Deja apretado Espacio para empujar', 2.2, (v) => {
+    cuarto.hojaPuerta.position.x = CP.x0 + .4 - v * .82; bicho.fase += .2; if (Math.random() < .08) audio.corrediza(.3, .3);
+  });
+  estado.f.abrirPuerta = false; ui.obj(null);
+  // las ven… y ellas lo ven a él
+  camShot = { pos: V(CP.x0 + 1.5, 1.75, 1.9), mira: V(CP.x0 + .45, .95, CP.z - .6) };
+  mama.pose = 'susto'; audio.grito(.3); temblor = .4;
+  await esperar(.6);
+  await decir('¡Aaah! ¿Qué es eso? ¿Dónde está mi hijo?', MAMA);
+  yui.pose = 'cubreBoca';
+  await decir('Mamá, soy yo… soy Kenji.', 'bicho');
+  await decir('…¿Hermano?', YUI, 2.2);
+  const r = await elegir('Tu familia te mira, asustada.', ['Acercarte despacio a ellas', 'Darles la espalda y alejarte']);
+  trato.poner(3, r === 0);
+  camShot = { pos: V(CP.x0 + 1.4, 2.4, 2.8), mira: V(CP.x0 + .5, .6, CP.z - .3) };
+  if (r === 0) {
+    const b0 = bicho.root.position.clone();
+    for (let i = 0; i < 10; i++) { bicho.root.position.z = lerp(b0.z, b0.z - .35, i / 9); bicho.fase += .5; if (i % 3 === 0) audio.patitas(.2); await esperar(FRAME); }
+    mama.pose = 'parado'; await caminarA(mama, CP.x0 - .3, CP.z - .9, 1.6); mama.root.visible = false;
+    await decir('¡Mamá, espera!', YUI);
+    yui.pose = 'parado';
+    await decir('Si de verdad eres tú… mueve las antenas.', YUI);
+    for (let i = 0; i < 3; i++) { bicho.chilla = .8; audio.chillido(.4); await esperar(.6); }
+    await decir('…Es él. Es mi hermano.', YUI);
+    await decir('Perdón, Kenji. Dame tantito. No sé qué hacer.', YUI);
+  } else {
+    await girar(bicho, 0, .6);
+    const b0 = bicho.root.position.clone();
+    for (let i = 0; i < 12; i++) { bicho.root.position.z = lerp(b0.z, b0.z + 1.2, i / 11); bicho.fase += .5; if (i % 3 === 0) audio.patitas(0); await esperar(FRAME); }
+    await decir('Ciérrala, Yui. Ciérrala ya, por favor.', MAMA);
+    yui.pose = 'triste';
+  }
+  yui.pose = 'manoPuerta';
+  for (let i = 0; i <= 10; i++) { cuarto.hojaPuerta.position.x = CP.x0 + .4 - .82 * (1 - ease(i / 10)); await esperar(FRAME); }
+  audio.corrediza(.3, .5); audio.golpe(.3, .25, 160);
+  mama.root.visible = yui.root.visible = false;
+  await esperar(.8);
+  await decir(r === 0 ? 'Esa noche nadie cenó.' : 'Nadie dijo nada en todo el día.', 'narra');
+  negro(true, 1.6); await esperar(1.8);
+  camShot = null;
+  return 7;
+}
+
+/* ================================================================
+   ACTO IV · SEMANAS DESPUÉS
+   ================================================================ */
+async function acto4() {
+  preparar(4); irA('cuarto'); progreso.set(4); ambienteCuarto('noche'); cuartoDespuesDeLimpiar();
+  estado.jugador = 'bicho'; kenji.root.visible = false; bicho.root.visible = true;
+  ponDespertador(true);
+  bicho.patasArriba = false; bicho.cuerpo.rotation.z = 0;
+  colocar(bicho, .9, .7, Math.PI * .85, BICHO_Y);
+  cuarto.hojaPuerta.position.x = CP.x0 + .4; cuarto.puntos.visible = true;
+  cuarto.charola.visible = false; cuarto.comida.visible = true; cuarto.comida.scale.setScalar(1);
+  cuarto.sombraYui.material.opacity = 0;
+  audio.tren(0); audio.zumbido(false); audio.ciudad(.1);
+  camShot = CAM.cuartoAncho;
+  await tarjeta('Capítulo VIII', 'Semanas después', 'Kenji ya no sale de su cuarto. Mamá deja de poner su plato en la mesa. Yui sigue dejándole la comida en la puerta, todos los días a las ocho.');
+  estado.fase = 'juego'; negro(false, 1.2);
+  await esperar(1);
+  camShot = null;
+  await decir('¿Martes? ¿Jueves? Ya no sé.');
+  await decir('Llegó una carta de la empresa. Oí a mamá leerla en voz baja en la cocina.');
+  audio.toc(.3, 2, .3); await esperar(.8);
+  // Yui abre un poquito y deja la charola
+  yui.root.visible = true; colocar(yui, CP.x0 + .55, CP.z - .5, 0); yui.pose = 'carga';
+  for (let i = 0; i <= 6; i++) { cuarto.hojaPuerta.position.x = CP.x0 + .4 - .45 * ease(i / 6); await esperar(FRAME); }
+  audio.corrediza(.3, .5);
+  cuarto.charola.position.set(CP.x0 + .45, 0, CP.z + .45); cuarto.charola.visible = true;
+  await decir('Te traje de comer. Es lo que sobró, perdón.', YUI);
+  yui.pose = 'parado';
+  for (let i = 0; i <= 6; i++) { cuarto.hojaPuerta.position.x = CP.x0 + .4 - .45 * (1 - ease(i / 6)); await esperar(FRAME); }
+  yui.root.visible = false; audio.corrediza(.3, .4);
+  ui.obj('Come algo');
+  estado.control = true;
+  await hasta(() => estado.f.comio && !dialogo && !estado.ocupado);
+  // Yui se sienta del otro lado de la puerta: se ve su sombra en el papel
+  estado.control = false; ui.obj(null);
+  await esperar(.5); audio.pasos(.3, 4, .15);
+  await caminarBicho(.1, -.3, Math.PI * .8);
+  camShot = CAM.puertaYui; await esperar(.6);
+  for (let i = 0; i <= 12; i++) { cuarto.sombraYui.material.opacity = .85 * i / 12; foco2.position.set(CP.x0 + .4, 1, CP.z - 1.1); foco2.color.set(0xffb070); foco2.intensity = 2.5 * i / 12; await esperar(FRAME); }
+  await decir('¿Kenji? ¿Estás despierto?', YUI);
+  await decir('Mamá dice que ya no eres tú. Que Kenji se fue.', YUI);
+  await decir('Pero yo me acuerdo de una cosa.', YUI);
+  await decir('De niños, cuando se iba la luz, tocabas mi puerta tres veces para que supiera que estabas ahí.', YUI);
+  estado.f.yuiSentada = true; camShot = null;
+  ui.obj('Acércate a la puerta');
+  estado.control = true;
+  await hasta(() => estado.f.junto);
+  estado.control = false; estado.f.yuiSentada = false; ui.obj(null);
+  bicho.mirar = V(CP.x0 + .4, 0, CP.z);
+  const r = await elegir('Yui espera del otro lado de la puerta.', ['Tocar la puerta tres veces', 'Quedarte quieto, en silencio']);
+  trato.poner(4, r === 0);
+  if (r === 0) {
+    for (let i = 0; i < 3; i++) { bicho.cabeza.position.z += .06; audio.toc(.3, 1, .45); await esperar(.15); bicho.cabeza.position.z -= .06; await esperar(.35); }
+    await esperar(.6);
+    await decir('…Buenas noches, hermano.', YUI);
+  } else {
+    await esperar(2.2);
+    await decir('…¿Kenji?', YUI, 2.2);
+    await decir('Buenas noches.', YUI, 2.2);
+  }
+  for (let i = 12; i >= 0; i--) { cuarto.sombraYui.material.opacity = .85 * i / 12; foco2.intensity = 2.5 * i / 12; await esperar(FRAME); }
+  foco2.position.set(.6, 2.4, 1.6); foco2.color.set(0x6a8cd8); foco2.intensity = 2.2;
+  await decir('Esa noche Kenji no pegó el ojo.', 'narra');
+  estado.f.irVentana = true;
+  ui.obj('Ve a la ventana');
+  estado.control = true;
+  await hasta(() => estado.f.ventana);
+  estado.control = false; ui.obj(null);
+  await caminarBicho(2.75, cuarto.VENT.z + .1, Math.PI / 2);
+  camShot = CAM.ventana;
+  luzHacia({ ...ambienteValores('amanecer') }, 7); pintarCieloHacia('amanecer');
+  await esperar(2); audio.pajaros();
+  await decir('Ya está amaneciendo.');
+  estado.f.trenPasa = 0;
+  await esperar(1.2);
+  await decir('Ahí va el de las 7:42. Alguien va parado en mi lugar, junto a la segunda puerta.');
+  await esperar(1);
+  audio.pajaros();
+  const total = trato.total();
+  if (total >= 4) {
+    // final tierno: Yui entra y se sienta junto a él
+    await esperar(.6);
+    audio.corrediza(.3, .7);
+    for (let i = 0; i <= 8; i++) { cuarto.hojaPuerta.position.x = CP.x0 + .4 - .82 * ease(i / 8); await esperar(FRAME); }
+    yui.root.visible = true; colocar(yui, CP.x0 + .4, CP.z - .4, 0); yui.pose = 'parado';
+    camShot = { pos: V(-1.3, 2.4, 2.7), mira: V(2.3, .75, -.6) };
+    await caminarA(yui, CP.x0 + .4, -1.6, .9);
+    await caminarA(yui, 2.35, .4, .9);
+    await girar(yui, Math.PI / 2, .5);
+    yui.pose = 'sentadaSuelo'; yui.root.position.y = .1 - .86 * yui.alto;
+    await esperar(.8);
+    await decir('Buenos días, hermano.', YUI);
+    await decir('Hoy no hay que ir a ningún lado. Siéntate aquí conmigo.', YUI);
+    const dur = audio.cajita(false);
+    camShot = CAM.ventana;
+    await esperar(Math.min(6, dur));
+    fin('Buenos días', 'Esa mañana, Kenji no tomó el tren.', 'Se quedó en la ventana con Yui, viendo pasar los trenes. Ella le contó del trabajo nuevo de mamá. Él movía las antenas para decir que sí.', total);
+  } else if (total >= 2) {
+    // final de en medio: nadie entra, pero la puerta se queda abierta
+    await esperar(.8);
+    audio.pasos(.3, 3, .12); await esperar(1.2);
+    audio.corrediza(.3, .6);
+    for (let i = 0; i <= 8; i++) { cuarto.hojaPuerta.position.x = CP.x0 + .4 - .5 * ease(i / 8); await esperar(FRAME); }
+    foco2.position.set(CP.x0 + .4, 1.2, CP.z + .4); foco2.color.set(0xffc890); foco2.intensity = 2.2;
+    await decir('Yui, deja la puerta abierta. Que le entre el sol.', MAMA);
+    await decir('Sí, mamá.', YUI, 2);
+    audio.pasos(.3, 4, .1);
+    await girar(bicho, Math.PI * .95, .8);
+    camShot = { pos: V(2.9, 1.5, .9), mira: V(1.4, .7, -2.6) };
+    await decir('Huele a arroz. Se oye la tele. Nadie entra, pero nadie la cierra.');
+    const dur = audio.cajita(false);
+    await esperar(Math.min(6, dur));
+    fin('La puerta abierta', 'Esa mañana nadie entró al cuarto de Kenji.', 'Pero la puerta se quedó abierta todo el día. Por ahí entraba el olor del desayuno y la voz de mamá contándole a Yui del mercado. Kenji escuchó todo, sin perderse nada.', total);
+  } else {
+    await decir('Qué cansado estoy…');
+    await decir('Les hubiera dicho la verdad desde el principio.');
+    const dur = audio.cajita(true);
+    for (let i = 0; i < 24; i++) { bicho.cuerpo.position.y = -.05 * i / 24; bicho.cabeza.rotation.x = .35 * i / 24; bicho.ant1.rotation.z = -.4 * i / 24; bicho['ant-1'].rotation.z = .4 * i / 24; await esperar(FRAME * 2); }
+    estado.f.quieto = true;
+    negro(true, 4); await esperar(Math.min(6, dur));
+    fin('Fin', 'Esa mañana, Kenji ya no despertó.', 'Ese mismo día llegó otra carta de la empresa: aceptaban su renuncia. Mamá abrió las ventanas del cuarto. El tren de las 7:42 pasó a su hora.', total);
+  }
+  return null;
+}
+/* ================================================================
+   CAPÍTULO I · LUNES, 6:50 A.M. (la casa, antes de todo)
+   ================================================================ */
+let promesa = false, fotoDejada = false, cajaFuera = false;
+function cuartoComoAntes() {
+  cuarto.mesaG.visible = true; cuarto.mesaG.position.set(0, 0, 0);
+  cuarto.cajaG.visible = true; cuarto.cajaG.position.set(2.6, 0, 2.0); cuarto.cajaG.rotation.set(0, 0, 0);
+  cuarto.cajaG.add(cuarto.foto); cuarto.foto.position.set(-.05, .52, .05); cuarto.foto.rotation.set(0, 0, 0); cuarto.foto.visible = true;
+}
+function cuartoDespuesDeLimpiar() {
+  cuartoComoAntes(); cuarto.mesaG.visible = false;
+  if (cajaFuera) cuarto.cajaG.visible = false;
+  if (fotoDejada) dejarFoto();
+}
+function dejarFoto() { cuarto.g.add(cuarto.foto); cuarto.foto.position.set(2.55, .02, 2.5); cuarto.foto.rotation.set(-.35, 0, 0); cuarto.foto.visible = true; }
+function cargar(grupo, P) {
+  const b = grupo.position.clone(), p0 = P.root.position.clone(); estado.f.cargando = grupo;
+  hasta(() => { if (estado.f.cargando !== grupo) return true; grupo.position.set(b.x + P.root.position.x - p0.x, b.y + .22, b.z + P.root.position.z - p0.z); return false; });
+}
+async function abrirPuertaC(abierta = .82, n = 8) { audio.corrediza(.3, .6); for (let i = 0; i <= n; i++) { cuarto.hojaPuerta.position.x = CP.x0 + .4 - abierta * ease(i / n); await esperar(FRAME); } }
+async function cerrarPuertaC(desde = .82, n = 8) { for (let i = 0; i <= n; i++) { cuarto.hojaPuerta.position.x = CP.x0 + .4 - desde * (1 - ease(i / n)); await esperar(FRAME); } audio.corrediza(.3, .4); audio.golpe(.3, .2, 160); }
+function prepararCuarto(m = 'manana') {
+  ambienteCuarto(m); cuarto.charola.visible = false; cuarto.puntos.visible = false; cuarto.sombraYui.material.opacity = 0;
+  cuarto.hojaPuerta.position.x = CP.x0 + .4; foco2.position.set(.6, 2.4, 1.6);
+}
+async function acto5() {
+  preparar(5); irA('cuarto'); cuartoComoAntes(); cuarto.cajaG.visible = false; prepararCuarto();
+  estado.jugador = 'kenji'; kenji.root.visible = true; bicho.root.visible = false;
+  ponDespertador(); colocar(kenji, -.3, -.5, Math.PI * .85);
+  audio.tren(0); audio.zumbido(false); audio.ciudad(.12);
+  camShot = CAM.cuartoAncho;
+  await tarjeta('Capítulo I', 'Lunes, 6:50 a.m.', 'Kenji Sato tiene 34 años. Vive con su mamá y su hermana Yui en un departamento chico de Kōenji. Desde que murió su papá, él paga la renta.');
+  estado.fase = 'juego'; negro(false, 1); audio.alarma(true);
+  await esperar(.8); camShot = null;
+  await decir('Lunes.');
+  ui.obj('Apaga el despertador'); estado.control = true;
+  await hasta(() => (estado.f.listos || 0) >= 3 && !dialogo && !estado.ocupado);
+  estado.f.listo = true; ui.obj('Sal de tu cuarto');
+  await hasta(() => estado.f.salir);
+  estado.control = false; ui.obj(null); ui.aviso(null);
+  mama.root.visible = yui.root.visible = true; mama.pose = 'carga'; yui.pose = 'parado';
+  colocar(mama, CP.x0 + .15, CP.z - .9, .15); colocar(yui, CP.x0 + .7, CP.z - .62, -.25);
+  await caminarA(kenji, CP.x0 + .45, -1.5, 1.2); await girar(kenji, Math.PI, .3);
+  await abrirPuertaC();
+  camShot = { pos: V(CP.x0 + 1.45, 1.8, .7), mira: V(CP.x0 + .4, 1.15, CP.z - .7) };
+  await esperar(.4);
+  await decir('¡Por fin sales! ¿Entonces qué? ¿Vienes a cenar? Voy a hacer curry.', YUI);
+  const r = await elegir('Yui te espera con la cuchara en la mano.', ['Prometerle que llegas temprano', 'Decirle que hoy no se puede']);
+  trato.poner(5, r === 0); promesa = r === 0;
+  if (r === 0) {
+    await decir('A las siete estoy aquí. Prometido.', KENJI);
+    await decir('Más te vale. Si no, me como tu parte.', YUI);
+  } else {
+    await decir('Hoy no, Yui. Hay mucho trabajo.', KENJI);
+    yui.pose = 'triste';
+    await decir('Siempre hay mucho trabajo.', YUI);
+  }
+  await decir('Ten, tu bento. Y abrígate, que amaneció frío.', MAMA);
+  await decir('Gracias, mamá. Ya me voy.', KENJI);
+  kenji.pose = 'reverencia'; await esperar(.9); kenji.pose = 'parado';
+  negro(true, 1.2); await esperar(1.4);
+  mama.root.visible = yui.root.visible = false; camShot = null;
+  return 1;
+}
+
+/* ================================================================
+   CAPÍTULO III · PISO 9 (un día normal, hasta que lo llama el jefe)
+   ================================================================ */
+async function acto6() {
+  preparar(6); irA('trabajo');
+  estado.jugador = 'kenji'; kenji.root.visible = true; bicho.root.visible = false;
+  colocar(kenji, -2.9, 1.9, Math.PI / 2);
+  tanaka.root.visible = true; colocar(tanaka, trabajo.TANAKA.x, trabajo.TANAKA.z + .05, 0); tanaka.pose = 'escritorio'; tanaka.root.position.y = .5 - .86 * tanaka.alto + .02;
+  audio.tren(0); audio.zumbido(false); audio.ciudad(.08);
+  camShot = CAM.trabajoAncho;
+  await tarjeta('Capítulo III', 'Piso 9', 'Seguros Hoshino, sección de reclamos. Muchos escritorios iguales y un jefe que llega antes que todos y se va después que todos.');
+  estado.fase = 'juego'; negro(false, .8);
+  await esperar(.6);
+  await decir('Buenos días.', KENJI, 1.6);
+  await decir('Nadie contesta. Nadie levanta la cabeza.');
+  camShot = null;
+  estado.f.hechos = 0; ui.obj('Termina la mañana (0/4)'); estado.control = true;
+  await hasta(() => estado.f.hechos >= 4 && !dialogo && !estado.ocupado);
+  estado.control = false; await esperar(.5);
+  await decir('Sato. Venga a mi escritorio.', TANAKA);
+  estado.f.llamado = true; ui.obj('Ve al escritorio del señor Tanaka'); estado.control = true;
+  await hasta(() => estado.f.conJefe);
+  estado.control = false; ui.obj(null); ui.aviso(null);
+  await caminarA(kenji, 2.3, -.95, 1.2); await girar(kenji, Math.PI, .3);
+  camShot = { pos: V(.7, 1.75, .9), mira: V(2.3, 1.05, -1.9) };
+  await esperar(.4);
+  await decir('Sato-san. ¿Cuántos años lleva en la sección?', TANAKA);
+  await decir('Doce, señor. Doce en abril.', KENJI);
+  await decir('La empresa se está reorganizando. Aquí necesitamos gente más joven.', TANAKA);
+  await decir('A partir de mañana, se presenta en el piso 14.', TANAKA);
+  await decir('¿En el piso 14? ¿Y qué hay en el piso 14?', KENJI);
+  await decir('Ya lo verá.', TANAKA, 2.2);
+  kenji.pose = 'reverencia'; await esperar(.9); kenji.pose = 'parado';
+  camShot = CAM.trabajoAncho;
+  await decir('Todos se hicieron los que no oyeron. Hasta Sakura.');
+  audio.vibra();
+  ui.toast(promesa ? 'Yui: «Ya está el curry. ¿A qué hora llegas?»' : 'Yui: «Te guardé curry, por si acaso.»', 6);
+  await decir(promesa ? 'Son las siete y cuarto. No le contesté.' : 'No le contesté.');
+  await decir(promesa ? 'Kenji llegó a las once. Yui se había dormido esperándolo, con el curry tapado en la mesa.' : 'Kenji llegó a las once. Alguien le había dejado curry tapado con un plato.', 'narra');
+  negro(true, 1.4); await esperar(1.6);
+  camShot = null; tanaka.root.visible = false;
+  return 2;
+}
+
+/* ================================================================
+   CAPÍTULO VI · VISITA (el jefe toca la puerta de la casa)
+   ================================================================ */
+async function acto7() {
+  preparar(7); irA('cuarto'); cuartoComoAntes(); prepararCuarto();
+  estado.jugador = 'bicho'; kenji.root.visible = false; bicho.root.visible = true;
+  ponDespertador(true); bicho.patasArriba = false; bicho.cuerpo.rotation.z = 0;
+  colocar(bicho, 1.6, 1.0, Math.PI * .9, BICHO_Y);
+  audio.tren(0); audio.zumbido(false); audio.ciudad(.12);
+  camShot = CAM.cuartoAncho;
+  await tarjeta('Capítulo VI', 'Visita', 'Kenji lleva tres días sin ir a trabajar. En Seguros Hoshino nadie falta tres días.');
+  estado.fase = 'juego'; negro(false, 1);
+  await esperar(.8); camShot = null;
+  await decir('Ya aprendí a caminar con tantas patas. Lo difícil es dar la vuelta.');
+  await esperar(.5); audio.pinpon(); await esperar(1);
+  await decir('El timbre. A esta casa nunca viene nadie.');
+  tanaka.root.visible = mama.root.visible = true; tanaka.pose = mama.pose = 'parado';
+  colocar(tanaka, CP.x0 + .25, CP.z - .75, .1); colocar(mama, CP.x0 + .9, CP.z - .6, -.35);
+  estado.f.oirVisita = true; ui.obj('Escucha en la puerta'); estado.control = true;
+  await hasta(() => estado.f.escucha);
+  estado.control = false; ui.obj(null); ui.aviso(null); estado.f.oirVisita = false;
+  bicho.mirar = V(CP.x0 + .4, 0, CP.z);
+  camShot = CAM.puertaYui;
+  await decir('Señora Sato, su hijo no se ha presentado en tres días.', TANAKA);
+  await decir('Está enfermo, señor Tanaka. Muy enfermo.', MAMA);
+  await decir('En esta empresa nadie se enferma tres días seguidos.', TANAKA);
+  await decir('Sato. Sé que me está oyendo. Salga a dar la cara.', TANAKA);
+  const r = await elegir('El jefe te espera del otro lado de la puerta.', ['Quedarte callado y dejar que mamá lo resuelva', 'Abrir la puerta y salir a ver al jefe']);
+  trato.poner(7, r === 0);
+  if (r === 0) {
+    await decir('Si mi hijo pudiera salir, saldría. En doce años no faltó ni un día. Ni uno.', MAMA);
+    await decir('Dígale que el lunes se le vence el plazo.', TANAKA);
+    await caminarA(tanaka, CP.x0 - .7, CP.z - .85, 1.3); tanaka.root.visible = false; audio.pasos(.3, 4, .15);
+    await esperar(1);
+    await decir('Ya se fue, hijo. Ya se fue.', MAMA);
+    await decir('Mamá nunca le había levantado la voz a nadie. Lo hizo por mí.');
+  } else {
+    estado.f.puertaOcupada = true;
+    for (let i = 0; i <= 10; i++) { cuarto.hojaPuerta.position.x = CP.x0 + .4 - .82 * ease(i / 10); bicho.fase += .3; await esperar(FRAME); }
+    audio.corrediza(.3, .5);
+    camShot = { pos: V(CP.x0 + 1.5, 1.75, 1.9), mira: V(CP.x0 + .45, .95, CP.z - .6) };
+    tanaka.pose = 'susto'; audio.grito(-.1, 'tanaka'); temblor = .5;
+    await decir('¡¿Qué es eso?! ¡Señora! ¡¿Qué tiene metido en su casa?!', TANAKA);
+    tanaka.pose = 'parado'; await caminarA(tanaka, CP.x0 - .8, CP.z - .85, 2.4); tanaka.root.visible = false; audio.pasos(.3, 5, .22);
+    mama.pose = 'cubreBoca';
+    await decir('¿Por qué saliste, Kenji? ¿Por qué?', MAMA);
+    await cerrarPuertaC();
+  }
+  mama.root.visible = tanaka.root.visible = false;
+  await decir(r === 0 ? 'Esa noche, mamá le dejó a Kenji una cobija nueva en el piso.' : 'Esa noche, mamá no salió de su cuarto.', 'narra');
+  negro(true, 1.6); await esperar(1.8);
+  camShot = null;
+  return 8;
+}
+
+/* ================================================================
+   CAPÍTULO VII · MÁS ESPACIO (mamá y Yui sacan los muebles)
+   ================================================================ */
+async function acto8() {
+  preparar(8); irA('cuarto'); cuartoComoAntes(); prepararCuarto();
+  estado.jugador = 'bicho'; kenji.root.visible = false; bicho.root.visible = true;
+  ponDespertador(true); bicho.patasArriba = false; bicho.cuerpo.rotation.z = 0;
+  colocar(bicho, 1.2, .2, Math.PI * .7, BICHO_Y);
+  audio.tren(0); audio.zumbido(false); audio.ciudad(.12);
+  camShot = CAM.cuartoAncho;
+  await tarjeta('Capítulo VII', 'Más espacio', 'Kenji ya no usa los muebles. Yui le dijo a mamá que había que sacarlos para que él tuviera más espacio.');
+  estado.fase = 'juego'; negro(false, 1);
+  await esperar(.8); camShot = null;
+  await decir('Pasos en el pasillo. Vienen las dos.');
+  audio.toc(.3, 2, .3); await esperar(.6);
+  await decir('Kenji, vamos a entrar a sacar unas cosas.', YUI);
+  await decir('Mamá todavía no se atreve a verte. Escóndete un ratito, ¿sí?', YUI);
+  estado.f.esconder = true; ui.obj('Escóndete en el rincón para no asustar a mamá'); estado.control = true;
+  await hasta(() => estado.f.escondido);
+  estado.control = false; ui.obj(null); ui.aviso(null); estado.f.esconder = false;
+  await caminarBicho(-2.3, 1.95, Math.PI * .25);
+  mama.root.visible = yui.root.visible = true; mama.pose = yui.pose = 'parado';
+  colocar(yui, CP.x0 + .4, CP.z - .5, 0); colocar(mama, CP.x0 + .4, CP.z - 1.1, 0);
+  await abrirPuertaC();
+  camShot = { pos: V(.6, 3.6, 5.6), mira: V(.3, .5, -.2) };
+  // Yui saca la mesita
+  await caminarA(yui, CP.x0 + .4, -1.4, 1.1); await caminarA(yui, CM.x + .2, CM.z - .55, 1.1);
+  yui.pose = 'carga'; cargar(cuarto.mesaG, yui); audio.grab('caida', 0, .25, .2, [1.6, 1.8]);
+  await esperar(.4);
+  await caminarA(mama, CP.x0 + .4, -1.4, 1); mama.mirar = V(2.6, 0, 2);
+  await caminarA(yui, CP.x0 + .4, -1.4, 1); await caminarA(yui, CP.x0 + .4, CP.z - .6, 1);
+  estado.f.cargando = null; cuarto.mesaG.visible = false; yui.root.visible = false;
+  // mamá va por la caja de la oficina
+  await caminarA(mama, cuarto.cajaG.position.x - .1, cuarto.cajaG.position.z - .75, .9); await girar(mama, .12, .3);
+  camShot = { pos: V(-.5, 2.4, 4.9), mira: V(2.35, .95, 1.55) };
+  await decir('Esta es la caja de la oficina. ¿Para qué la quiere aquí?', MAMA);
+  const r = await elegir('Mamá va a llevarse la caja, con la foto de la playa encima.', ['Dejar que se la lleve', 'Lanzarte sobre la caja']);
+  trato.poner(8, r === 0);
+  if (r === 0) {
+    mama.pose = 'carga'; await esperar(.5);
+    await decir('Mira nada más. La foto de la playa.', MAMA);
+    await decir('Kenji tenía once años. Se quemó toda la espalda y no lloró.', MAMA);
+    dejarFoto(); fotoDejada = true;
+    await decir('Esta se la dejo aquí. Por si quiere verla.', MAMA);
+    cargar(cuarto.cajaG, mama); cajaFuera = true;
+    await caminarA(mama, CP.x0 + .4, -1.4, 1); await caminarA(mama, CP.x0 + .4, CP.z - .6, 1);
+    estado.f.cargando = null; cuarto.cajaG.visible = false;
+  } else {
+    camShot = { pos: V(-1.3, 2.9, 5.1), mira: V(1.8, .85, 1.35) };
+    bicho.chilla = 1; audio.chillido(.8);
+    await caminarBichoRapido(1.5, 1.95);
+    mama.pose = 'susto'; audio.grito(.2); temblor = .6;
+    await decir('¡Ay! ¡Yui! ¡Yui, ven!', MAMA);
+    yui.root.visible = true; colocar(yui, CP.x0 + .4, CP.z - .5, 0);
+    await decir('¡Kenji! ¿Qué haces? ¡La asustaste!', YUI);
+    mama.pose = 'parado';
+    await caminarA(mama, CP.x0 + .4, -1.4, 1.8); await caminarA(mama, CP.x0 + .4, CP.z - .6, 1.8);
+  }
+  mama.root.visible = false; yui.root.visible = true; colocar(yui, CP.x0 + .4, CP.z - .5, 0); yui.pose = 'manoPuerta';
+  await cerrarPuertaC();
+  yui.root.visible = false;
+  await decir(r === 0 ? 'Esa tarde, Kenji se quedó mirando la foto hasta que se fue la luz.' : 'Desde ese día, mamá ya no volvió a entrar al cuarto.', 'narra');
+  negro(true, 1.6); await esperar(1.8);
+  camShot = null;
+  return 4;
+}
+async function caminarBichoRapido(x, z) {
+  const p = bicho.root.position;
+  await hasta(dt => { const dx = x - p.x, dz = z - p.z, d = Math.hypot(dx, dz); if (d < .06) return true; const paso = Math.min(d, 2.2 * dt); p.x += dx / d * paso; p.z += dz / d * paso; bicho.fase += dt * 20; bicho.root.rotation.y = Math.atan2(dx, dz); if (Math.random() < .3) audio.patitas(p.x / 5); return false; });
+}
+function ambienteValores(m) { return { manana: null, noche: null, amanecer: { cielo: 0xf2d0b0, suelo: 0x4a3428, hemiI: 1.3, solC: 0xffc890, solI: 3.2, f1: [0xffb866, 2], f2: [0xffd0a0, 3], expo: 1.1, fondo: 0x1a1410 } }[m]; }
+function pintarCieloHacia(m) { const de = cuarto.cielo.material.color.clone(), a = new THREE.Color(0xf6b98a); let t = 0; hasta(dt => { t = Math.min(1, t + dt / 7); const c = de.clone().lerp(a, ease(t)); cuarto.cielo.material.color.copy(c); cuarto.cielo.material.emissive.copy(c); if (t > .5) cuarto.ventanitas.forEach(w => w.material.emissiveIntensity *= .97); return t >= 1; }); }
+async function caminarBicho(x, z, yaw) {
+  const p = bicho.root.position; bicho.mirar = null;
+  await hasta(dt => {
+    const dx = x - p.x, dz = z - p.z, d = Math.hypot(dx, dz);
+    if (d < .05) return true;
+    const paso = Math.min(d, .7 * dt); p.x += dx / d * paso; p.z += dz / d * paso; bicho.fase += dt * 9;
+    let dy = Math.atan2(dx, dz) - bicho.root.rotation.y; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); bicho.root.rotation.y += dy * Math.min(1, dt * 4);
+    if (Math.random() < .1) audio.patitas(p.x / 5);
+    return false;
+  });
+  await girar(bicho, yaw, .5);
+}
+function ponDespertador(tirado = false) {
+  const d = cuarto.despertador;
+  if (tirado) { d.position.set(CB.x - .1, .07, CB.z + .55); d.rotation.z = 2.2; }
+  else { d.position.set(CB.x - .15, .7, CB.z + .05); d.rotation.z = 0; }
+}
+const FINALES = ['Buenos días', 'La puerta abierta', 'Fin'];
+const finalesVistos = {
+  leer() { try { return JSON.parse(localStorage.getItem('metamorfosis_tokio_finales')) || []; } catch { return []; } },
+  marcar(t) { const v = this.leer(); if (!v.includes(t)) v.push(t); try { localStorage.setItem('metamorfosis_tokio_finales', JSON.stringify(v)); } catch { } }
+};
+function pintarFinales() {
+  const v = finalesVistos.leer(), el = $('finalesVistos');
+  if (!v.length) { el.textContent = ''; return; }
+  el.innerHTML = 'Finales que has visto: ' + FINALES.map(f => v.includes(f) ? `<b>${f}</b>` : '<i>???</i>').join(' · ');
+}
+function fin(titulo, p1, p2, total) {
+  estado.fase = 'fin'; ui.obj(null); ui.aviso(null);
+  finalesVistos.marcar(titulo);
+  const vistos = finalesVistos.leer().length;
+  $('finTitulo').textContent = titulo; $('finP1').textContent = p1; $('finP2').textContent = p2;
+  $('finTrato').textContent = vistos >= 3 ? 'Ya viste los tres finales. Gracias por quedarte con Kenji hasta el final.' : `Llevas ${vistos} de 3 finales. ` + (titulo === 'Buenos días' ? 'Los otros dos son más tristes.' : 'Hay uno donde a Kenji le va mejor. Depende de cómo trates a los tuyos.');
+  $('menuFin').classList.add('ver'); $('pausaBtn').style.display = 'none';
+  document.body.classList.remove('jugando');
+}
+
+/* ---------------- Preparar cada acto ---------------- */
+function preparar(acto) {
+  estado.acto = acto; estado.f = {}; estado.especial = null; estado.mash = null; estado.holdActivo = null; estado.control = false; estado.ocupado = false;
+  kenji.pose = 'parado'; kenji.extra = {}; kenji.mirar = null; kenji.guiado = false; kenji.root.position.y = 0; portafolio.visible = acto === 1 || acto === 6;
+  bicho.mirar = null; bicho.cuerpo.position.y = 0; bicho.cabeza.rotation.x = 0; bicho.ant1.rotation.z = 0; bicho['ant-1'].rotation.z = 0;
+  transicion.a = null;
+  audio.alarma(false);
+  ui.obj(null); ui.medidor(null); ui.aviso(null);
+}
+
+/* ================================================================
+   JUGAR
+   ================================================================ */
+async function jugar(desde) {
+  audio.init();
+  $('titulo').style.opacity = 0; $('titulo').style.pointerEvents = 'none';
+  setTimeout(() => $('titulo').style.display = 'none', 900);
+  $('pausaBtn').style.display = 'block';
+  document.body.classList.add('jugando');
+  if (desde === 5) trato.reiniciar();
+  let acto = desde;
+  while (acto) acto = await [null, acto1, acto2, acto3, acto4, acto5, acto6, acto7, acto8][acto]();
+}
+$('btnJugar').addEventListener('click', () => jugar(5));
+pintarFinales();
+
+/* ================================================================
+   MOVIMIENTO
+   ================================================================ */
+let sigPaso = 0;
+function moverJugador(dt) {
+  const P = J(), esBicho = P === bicho;
+  let mx = 0, mz = 0;
+  const puede = estado.control && estado.fase === 'juego' && !estado.ocupado && !estado.holdActivo && !estado.eleccion && P.pose !== 'escritorio';
+  if (puede) {
+    if (teclas.KeyA || teclas.ArrowLeft) mx -= 1; if (teclas.KeyD || teclas.ArrowRight) mx += 1;
+    if (teclas.KeyW || teclas.ArrowUp) mz -= 1; if (teclas.KeyS || teclas.ArrowDown) mz += 1;
+    mx += stick.dx; mz += stick.dy;
+  }
+  const l = Math.hypot(mx, mz), p = P.root.position, E = ESC[estado.escena];
+  if (l <= .15) {
+    P.impulso = Math.max(0, (P.impulso || 0) - dt * 5);
+    if (!esBicho && P.pose === 'camina' && !P.guiado) P.pose = 'parado';
+  } else {
+    mx /= Math.max(1, l); mz /= Math.max(1, l);
+    let v;
+    if (esBicho) {
+      // a tirones: las patas empujan por oleadas, como un insecto grande y torpe
+      P.impulso = Math.min(1, (P.impulso || 0) + dt * 2.2);
+      const tiron = .45 + .8 * Math.pow(Math.abs(Math.sin(P.fase * .55)), .8);
+      v = .95 * Math.min(1, l) * P.impulso * tiron;
+    } else { v = 1.5 * Math.min(1, l); P.pose = 'camina'; }
+    P.yaw = Math.atan2(mx, mz); P.mirar = null;
+    let dy = P.yaw - P.root.rotation.y; dy = Math.atan2(Math.sin(dy), Math.cos(dy));
+    const k = esBicho ? Math.pow(Math.max(0, Math.cos(dy)), 2) : Math.max(.2, Math.cos(dy));
+    p.x += mx * v * dt * k; p.z += mz * v * dt * k;
+    if (esBicho) P.fase += dt * 11 * Math.min(1, l) * (.5 + .5 * P.impulso);
+    const R = E.r, L = E.lim;
+    p.x = clamp(p.x, L.x0, L.x1); p.z = clamp(p.z, L.z0, L.z1);
+    for (const c of E.col) {
+      if (c.vis && !c.vis()) continue;
+      if (c.c) { const [cx, cz, cr] = c.c, dx = p.x - cx, dz = p.z - cz, d = Math.hypot(dx, dz), m = cr + R * .8; if (d < m && d > 1e-4) { p.x = cx + dx / d * m; p.z = cz + dz / d * m; } continue; }
+      const cx = clamp(p.x, c.x0, c.x1), cz = clamp(p.z, c.z0, c.z1), dx = p.x - cx, dz = p.z - cz, d = Math.hypot(dx, dz);
+      if (d < R) { if (d > 1e-4) { p.x = cx + dx / d * R; p.z = cz + dz / d * R; } else p.z = c.z1 + R; }
+    }
+    if (esBicho && P.fase > sigPaso) { sigPaso = P.fase + 1.1; audio.patitas(p.x / 5); }
+    if (!esBicho) { sigPaso -= dt; if (sigPaso < 0) { sigPaso = .36; audio.paso(p.x / 8, .07); } }
+  }
+  let obj = P.yaw;
+  if (P.mirar && l <= .15) obj = Math.atan2(P.mirar.x - p.x, P.mirar.z - p.z);
+  if (estado.fase === 'juego' && (puede || P.mirar) && P.pose !== 'escritorio') { let dy = obj - P.root.rotation.y; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); P.root.rotation.y += dy * Math.min(1, dt * (esBicho ? 3 : 7)); }
+  return l > .15 && puede ? 1 : 0;
+}
+
+/* ================================================================
+   CÁMARA
+   ================================================================ */
+const camPos = V(), camMira = V(), tmp = V(), tmp2 = V(), tmp3 = V();
+let temblor = 0, zoomK = 0;
+function camJuego(outPos, outMira) {
+  const p = J().root.position, vert = camera.aspect < 1;
+  if (estado.escena === 'metro') {
+    const x = clamp(p.x, -3.6, 3.6);
+    if (vert) { outPos.set(x, 2.35, 4.5); outMira.set(x, 1.1, -.6); }
+    else { outPos.set(x * .92, 2.55, 6.6); outMira.set(x * .92, 1.0, -.5); }
+  } else if (estado.escena === 'trabajo') {
+    if (vert) { outPos.set(p.x * .55, 4.4, 8.2); outMira.set(p.x * .65, .6, p.z * .4 - .4); }
+    else { outPos.set(p.x * .45, 3.4, 7.6); outMira.set(p.x * .5, .9, p.z * .3 - .4); }
+  } else if (estado.escena === 'oficina') {
+    if (vert) { outPos.set(p.x * .6, 3.6, 6.6); outMira.set(p.x * .7, .6, p.z * .4 - .5); }
+    else { outPos.set(p.x * .4, 3.1, 6.6); outMira.set(p.x * .45, .9, p.z * .3 - .5); }
+  } else {
+    if (vert) { outPos.set(p.x * .8, 4.4, 7.6 + p.z * .3); outMira.set(p.x * .9, .2, p.z * .6 - .4); }
+    else { outPos.set(p.x * .55, 3.0, 7.2 + p.z * .35); outMira.set(p.x * .65, .5, p.z * .5 - .6); }
+  }
+  if (zoomK > .001) { outPos.lerp(tmp3.set(p.x, outPos.y * .75, p.z + (outPos.z - p.z) * .7), zoomK * .45); }
+}
+function ajustar() {
+  const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false);
+  rt.setSize(Math.floor(w * PR), Math.floor(h * PR)); post.uniforms.res.value.set(Math.floor(w * PR), Math.floor(h * PR));
+  camera.aspect = w / h; camera.fov = w / h < 1 ? 52 : 30; camera.updateProjectionMatrix();
+}
+addEventListener('resize', ajustar);
+
+/* ================================================================
+   BUCLE: la lógica corre suave, pero la imagen cambia 12 veces por segundo
+   ================================================================ */
+let ultimo = performance.now(), acum = 0, sigTraq = 0;
+const VELOCIDAD = /[?&]rapido/.test(location.search) ? 4 : 1;   // solo para pruebas
+function actualizar(dt) {
+  for (let i = esperas.length - 1; i >= 0; i--) { esperas[i].t -= dt; if (esperas[i].t <= 0) { const r = esperas[i].r; esperas.splice(i, 1); r(); } }
+  for (let i = condiciones.length - 1; i >= 0; i--) { if (condiciones[i].cond(dt)) { const r = condiciones[i].r; condiciones.splice(i, 1); r(); } }
+  if (estado.tarjeta) estado.tarjetaT += dt;
+  if (estado.eleccion) estado.eleccion.t += dt;
+  if (dialogo) {
+    dialogo.t += dt;
+    const n = Math.floor(dialogo.t * 38), s = $('subtitulo');
+    if (s._n !== n) { s._n = n; s.innerHTML = dialogo.pre + escapar(dialogo.texto.slice(0, n)); }
+    if (dialogo.t > dialogo.dur + dialogo.texto.length / 38) cerrarDialogo();
+  }
+  pasoTransicion(dt);
+  const mov = moverJugador(dt);
+  personajes.forEach(P => { if (P.root.visible) animarPersona(P, dt); });
+  if (bicho.root.visible) animarBicho(bicho, dt, mov ? 1 : (estado.ocupado ? .3 : 0));
+  // el metro: luces del túnel, asas que se columpian, traqueteo
+  if (estado.escena === 'metro') {
+    metro.pasajeros.forEach(P => animarPersona(P, dt));
+    if (metro.llegada >= 0 && metro.llegada < 1) {
+      metro.llegada = Math.min(1, metro.llegada + dt / 4.5);
+      metro.vel = 1 - metro.llegada; metro.anden.position.x = 14 * Math.pow(1 - metro.llegada, 2);
+      if (metro.llegada > .5) metro.luces.forEach(l => l.visible = false);
+    }
+    for (const l of metro.luces) { l.position.x -= metro.vel * 9 * dt; if (l.position.x < -metro.L / 2 - 1.5) l.position.x += 9 * 1.6; }
+    sigTraq -= dt * metro.vel;
+    if (sigTraq < 0 && metro.vel > .2) { sigTraq = 1.15; audio.traqueteo(); }
+  }
+  if (estado.escena === 'trabajo') trabajo.gente.forEach(P => animarPersona(P, dt));
+  // el reloj de la oficina avanza poco a poco
+  if (estado.escena === 'oficina' && estado.f.horaMeta !== undefined && estado.f.hora < estado.f.horaMeta) {
+    const antes = estado.f.hora; estado.f.hora = Math.min(estado.f.horaMeta, estado.f.hora + dt * .9); ponReloj(estado.f.hora);
+    if (Math.floor(antes * 12) !== Math.floor(estado.f.hora * 12)) audio.tic();
+    if (estado.f.hora >= estado.f.horaMeta && estado.f.horaMeta < 18) ui.objTxt(`Aguanta hasta las 6:00 p.m. · Son las ${textoHora(estado.f.hora)}`);
+  }
+  // el tren de juguete pasa por la ventana
+  if (estado.escena === 'cuarto' && estado.f.trenPasa !== undefined) {
+    estado.f.trenPasa += dt;
+    cuarto.tren.position.z = -4.6 + estado.f.trenPasa * 2.2; cuarto.tren.visible = true;
+    if (Math.abs(estado.f.trenPasa - 2) < dt) audio.traqueteo();
+    if (cuarto.tren.position.z > 4.6) { delete estado.f.trenPasa; cuarto.tren.position.z = -4.6; cuarto.tren.visible = false; }
+  }
+  // cosa cercana y letrero
+  cercana = estado.control && estado.fase === 'juego' && !estado.ocupado && !estado.holdActivo ? buscarCercana() : null;
+  const letrero = estado.holdActivo ? estado.holdActivo.txt : cercana && !dialogo ? cercana.txt() : null;
+  ui.aviso(estado.holdActivo ? null : letrero);
+  btnUsar.classList.toggle('activo', !!letrero || !!dialogo || !!estado.mash || !!estado.holdActivo || !!estado.tarjeta);
+  // cámara
+  zoomK = lerp(zoomK, estado.fase === 'juego' && !camShot && dialogo ? 1 : 0, Math.min(1, dt * 1.4));
+  camJuego(tmp, tmp2);
+  if (estado.fase === 'titulo') { tmp.copy(CAM.metroAncho.pos); tmp2.copy(CAM.metroAncho.mira); }
+  else if (camShot) { tmp.copy(camShot.pos); tmp2.copy(camShot.mira); }
+  const k = Math.min(1, dt * (camShot ? 2.4 : 2.2));
+  camPos.lerp(tmp, k); camMira.lerp(tmp2, k);
+  temblor = Math.max(0, temblor - dt * 2.5);
+}
+// Como una cámara de verdad: a veces un cuadro se repite, a veces el animador se tarda,
+// a veces alguien choca con la mesa o pasa una nube por la ventana del estudio.
+let espera = FRAME, golpeMesa = 0, nube = 0;
+function siguienteEspera() {
+  const r = Math.random();
+  const k = r < .09 ? 2 : r < .11 ? 3 : 1;
+  return FRAME * k * rnd(.86, 1.16);
+}
+let cuadrosPintados = 0;
+function cuadroStop() {
+  cuadrosPintados++;
+  // no todo se vuelve a pintar en cada cuadro: cada pieza tiene su propio ritmo
+  for (const u of SEMILLAS) if (Math.random() < .45) u.value = Math.floor(Math.random() * 50);
+  post.uniforms.seed.value = Math.random() * 100;
+  if (Math.random() < .004) nube = rnd(.85, .93);
+  nube = nube ? (nube > .995 ? 0 : lerp(nube, 1, .25)) : 0;
+  post.uniforms.expo.value = luz.expo * rnd(.985, 1.015) * (nube || 1) * (Math.random() < .02 ? rnd(.95, 1.05) : 1);
+  if (Math.random() < .0025) golpeMesa = 1;
+  // la cámara de stop motion nunca queda exactamente en el mismo lugar
+  camera.position.copy(camPos).add(tmp.set(rnd(-1, 1), rnd(-1, 1), rnd(-1, 1)).multiplyScalar(.005 + temblor * .05 + golpeMesa * .03));
+  golpeMesa *= .35;
+  camera.lookAt(camMira);
+  if (estado.escena === 'metro') {
+    camera.rotation.z += Math.sin(performance.now() / 600) * .003 * metro.vel;
+    const T = performance.now() / 1000;
+    metro.asas.forEach((a, i) => a.rotation.x = Math.sin(T * 1.7 + i * .25) * .16 * (metro.vel + .1));
+  }
+  personajes.forEach(bocaStop); metro.pasajeros.forEach(bocaStop); trabajo.gente.forEach(bocaStop);
+  if (cuarto.puntos.visible) {
+    const P = cuarto.polvo; P.t += FRAME;
+    P.base.forEach((b, i) => { P.pos[i * 3] = b.x + Math.sin(P.t * .3 + i) * .08; P.pos[i * 3 + 1] = b.y + Math.sin(P.t * .2 + i * 1.7) * .1; P.pos[i * 3 + 2] = b.z + Math.cos(P.t * .25 + i) * .08; });
+    P.g.attributes.position.needsUpdate = true;
+  }
+  foco1.intensity = luz.f1 * (estado.escena === 'cuarto' ? rnd(.97, 1.03) : 1);
+}
+function dibujar() {
+  renderer.setRenderTarget(rt); renderer.render(scene, camera);
+  renderer.setRenderTarget(null); renderer.render(postScene, postCam);
+}
+function bucle(ahora) {
+  const dt = Math.min(.05, (ahora - ultimo) / 1000) * VELOCIDAD; ultimo = ahora;
+  if (!estado.pausa) actualizar(dt);
+  acum += dt;
+  if (acum >= espera) { acum = 0; espera = siguienteEspera(); if (!estado.pausa) cuadroStop(); dibujar(); }
+  requestAnimationFrame(bucle);
+}
+
+/* ================================================================
+   CRÉDITOS Y DETRÁS DE CÁMARAS: la cámara se aleja y se ven las maquetas en la mesa
+   ================================================================ */
+async function creditos() {
+  $('menuFin').classList.remove('ver');
+  estado.fase = 'creditos'; estado.control = false; ui.obj(null); ui.aviso(null); cerrarDialogo();
+  $('rolloCuadros').textContent = `${cuadrosPintados.toLocaleString('es-MX')} cuadros en esta partida`;
+  const R = $('rollo'), lista = $('rolloLista'), nota = $('rolloNota'); R.classList.add('ver');
+  negro(false, .8);
+  audio.cajita(trato.total() < 2);
+  let y = 0; const alto = () => lista.offsetHeight + innerHeight * 1.05;
+  hasta(dt => { if (estado.fase !== 'creditos') return true; y += dt / VELOCIDAD * Math.max(26, innerHeight / 26); lista.style.transform = `translateY(${-Math.min(y, alto())}px)`; return false; });
+  const tomas = [
+    ['metro', V(6.5, 4.6, 12.5), V(-.5, .2, 0), 'El vagón del tren de las 7:42'],
+    ['oficina', V(4.6, 4.4, 7), V(0, .4, -.2), 'Piso 14. El cuarto de destierro'],
+    ['cuarto', V(-5.4, 5, 8.2), V(0, .3, -.3), 'El cuarto de Kenji, en Kōenji'],
+    ['metro', V(-7.5, 3.4, 9), V(1, .6, -.4), 'Ningún pasajero se bajó en toda la película']
+  ];
+  for (const [esc, pos, mira, txt] of tomas) {
+    if (estado.fase !== 'creditos') return;
+    negro(true, .5); await esperar(.6);
+    irA(esc); kenji.root.visible = esc === 'oficina'; bicho.root.visible = esc === 'cuarto';
+    if (esc === 'oficina') { colocar(kenji, .3, .12, Math.PI); kenji.pose = 'escritorio'; kenji.root.position.y = .5 - .86; }
+    if (esc === 'cuarto') { colocar(bicho, .3, .6, .6); }
+    camShot = { pos, mira }; camPos.copy(pos).add(V(.6, .3, .9)); camMira.copy(mira);
+    negro(false, .7);
+    nota.textContent = txt; nota.style.clipPath = cortePapel(); nota.classList.add('ver');
+    await esperar(6.5);
+    nota.classList.remove('ver'); await esperar(.4);
+  }
+}
+
+// Arranque: la portada ya es el metro, donde empieza la historia
+irA('metro');
+estado.jugador = 'kenji'; kenji.root.visible = true; bicho.root.visible = false;
+colocar(kenji, -4.55, .35, Math.PI / 2);
+ajustar();
+camPos.copy(CAM.metroAncho.pos); camMira.copy(CAM.metroAncho.mira);
+cuadroStop(); dibujar();
+setTimeout(() => {
+  $('cargando').style.opacity = 0; setTimeout(() => $('cargando').remove(), 700);
+  negro(false, 1.2);
+}, 300);
+requestAnimationFrame(t => { ultimo = t; requestAnimationFrame(bucle); });
+window.__meta = { setCam(p, q) { camShot = { pos: V(...p), mira: V(...q) }; }, get dialogo() { return dialogo; }, estado, kenji, bicho, mama, yui, tanaka, metro, oficina, cuarto, cosas, jugar, accion, irA, colocar, camera, trato, J, audio };
+</script>
+</body>
+</html>
