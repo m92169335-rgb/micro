@@ -1,0 +1,1 @@
+require('esbuild').buildSync({ entryPoints: [__dirname + '/../src/game.js'], outfile: __dirname + '/../game/bundle.js', bundle: true, minify: true, format: 'iife', target: 'chrome130', legalComments: 'none' });

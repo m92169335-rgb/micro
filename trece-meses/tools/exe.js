@@ -1,0 +1,5 @@
+// Pone nombre e icono al programa. Lo corre el propio Electron en modo Node: exe.js <entrada> <salida> <icono>
+import { NtExecutable, NtExecutableResource, Resource, Data } from 'resedit'; import fs from 'fs';
+const [src, dst, ico] = process.argv.slice(2), exe = NtExecutable.from(fs.readFileSync(src), { ignoreCert: true }), res = NtExecutableResource.from(exe);
+const groups = Resource.IconGroupEntry.fromEntries(res.entries), g = groups[0]; Resource.IconGroupEntry.replaceIconsForResource(res.entries, g.id, g.lang, Data.IconFile.from(fs.readFileSync(ico)).icons.map(i => i.data));
+const v = Resource.VersionInfo.fromEntries(res.entries)[0]; for (const l of v.getAllLanguagesForStringValues()) v.setStringValues(l, { FileDescription: 'Trece Meses', ProductName: 'Trece Meses', CompanyName: 'BOLA', OriginalFilename: 'TreceMeses.exe', InternalName: 'TreceMeses', LegalCopyright: '' }); v.outputToResourceEntries(res.entries); res.outputResource(exe); fs.writeFileSync(dst, Buffer.from(exe.generate())); console.log('listo');

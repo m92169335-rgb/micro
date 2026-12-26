@@ -1,0 +1,26 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Trece Meses</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; connect-src 'self' blob:">
+<link rel="stylesheet" href="game.css"></head><body>
+<canvas id="lienzo"></canvas><div id="mira"></div><div id="aviso"></div><div id="medidor"></div>
+<section id="portada"><div class="papel">
+  <h1>Trece Meses</h1><p class="sub">Prueba de conexión · La línea de tiro</p>
+  <div id="qrcaja"><svg id="qr" shape-rendering="crispEdges" role="img" aria-label="Código QR para conectar el teléfono"></svg><div id="sello">Conectado</div></div>
+  <p id="paso">Abre la cámara del iPhone, apunta al código y toca el enlace.</p>
+  <p id="red" class="alerta" hidden></p>
+  <div class="fila"><button id="jugar">Jugar sin teléfono</button><button id="ayudaBtn">¿No conecta?</button></div></div>
+</section>
+<section id="ayuda" class="menu" hidden><div class="papel ancho"><h2>Si el teléfono no conecta</h2><ol>
+  <li><b>Revisa el Wi-Fi.</b> El iPhone y la PC deben estar en la misma red. Los datos del celular no sirven.</li>
+  <li><b>Marca tu Wi-Fi como red privada.</b> Se abre Configuración: entra a las propiedades de tu red y elige "Red privada". Hazlo solo en tu casa. <button data-open="wifi">Abrir Wi-Fi</button></li>
+  <li><b>Permite el juego en el firewall.</b> Si Windows pregunta por "Trece Meses", deja marcada solo "Redes privadas" y toca Permitir. Si antes elegiste Cancelar: Firewall, "Permitir una aplicación", busca Trece Meses y marca Privada. <button data-open="firewall">Abrir firewall</button></li>
+  <li><b>Si tu módem separa los aparatos,</b> usa la zona con cobertura de la PC: actívala, conecta el iPhone a esa red y escanea el código nuevo. Windows suele pedir que la PC tenga internet para activarla. <button data-open="hotspot">Abrir zona con cobertura</button></li></ol>
+  <p id="dir"></p><div class="fila"><button id="otraIp">Probar otra dirección</button><button id="nuevo">Código nuevo</button><button id="cerrarAyuda">Volver</button></div></div></section>
+<section id="menu" class="menu" hidden><div class="papel"><h2 id="menuT">Pausa</h2><p id="menuP"></p>
+  <button id="seguir">Seguir</button>
+  <label>Sensibilidad <input id="sens" type="range" min="0.4" max="2" step="0.1"><output id="sensV"></output></label>
+  <label><input id="inv" type="checkbox"> Invertir la mirada</label>
+  <label>Gráficos <select id="calidad"><option value="0">Baja</option><option value="1">Media</option><option value="2">Alta</option></select></label>
+  <button id="verQr">Conectar el teléfono</button><button id="salir">Salir</button>
+  <p class="nota">Teclado: WASD, mouse, clic, E y Esc. Xbox: palancas, gatillo derecho, X y Menú. F11 cambia a ventana. L oculta el medidor.</p></div></section>
+<div id="cargando">Sintonizando…</div>
+<script src="bundle.js"></script></body></html>

@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#1d2114"><meta name="format-detection" content="telephone=no">
+<title>Radio · Trece Meses</title><link rel="icon" href="data:,"><link rel="stylesheet" href="radio.css"></head>
+<body>
+<main id="radio" aria-label="Control de Ramiro">
+  <i class="tornillo a"></i><i class="tornillo b"></i><i class="tornillo c"></i><i class="tornillo d"></i>
+  <div id="ventana"><div id="cinta"><b id="quien">RAMIRO LOZANO</b><span id="estado">buscando señal</span></div></div>
+  <div id="bocina"></div>
+  <div id="aroL" class="aro"><i></i></div><div id="aroR" class="aro"><i></i></div>
+  <button id="ajustar" class="chico" aria-label="Ajustes"></button>
+  <button id="pausa" class="papelito">PAUSA</button>
+  <button id="contexto" hidden><span></span></button>
+  <button id="gatillo" aria-label="Disparar"></button>
+</main>
+<section id="inicio" class="tapa"><div class="hoja">
+  <h1>Trece Meses</h1><p>Este teléfono es tu radio.</p>
+  <button id="encender" class="sello">Encender la radio</button><p class="nota" id="avisoInicio"></p></div></section>
+<section id="perdido" class="tapa" hidden><div class="hoja"><h2>Sin señal</h2><p id="porque">Buscando a la PC. El juego está en pausa.</p></div></section>
+<section id="ajustes" class="tapa" hidden><div class="hoja ancha"><h2>Ajustes del radio</h2>
+  <label>Sensibilidad al mirar <input id="sens" type="range" min="0.4" max="2" step="0.1"><output id="sensV"></output></label>
+  <label><input id="inv" type="checkbox"> Invertir la mirada (arriba es abajo)</label>
+  <label><input id="zurdo" type="checkbox"> Soy zurdo</label>
+  <p class="nota" id="bloqueo">Si la pantalla se apaga sola: Ajustes del iPhone, Pantalla y brillo, Bloqueo automático, Nunca. Al terminar de jugar, regrésalo.</p>
+  <button id="listo" class="sello">Listo</button></div></section>
+<section id="girar" class="tapa"><div class="hoja"><h2>Gira el teléfono</h2><p>El radio se usa acostado. Si no gira, quita el candado de rotación en el Centro de control.</p></div></section>
+<video id="despierto" src="despierto.mp4" loop playsinline preload="auto"></video>
+<script src="radio.js"></script></body></html>
