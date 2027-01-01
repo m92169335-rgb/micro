@@ -121,7 +121,7 @@ def main():
         ext, ff.format = "mov", "QUICKTIME"
         try:
             ff.codec = "PRORES"
-            ff.ffmpeg_prores_profile = "HQ"
+            ff.ffmpeg_prores_profile = "422_HQ"
         except (TypeError, AttributeError):     # 4.2/4.3 sin ProRes: DNxHR equivalente para máster
             ff.codec = "DNXHD"
         ff.audio_codec = "PCM"
