@@ -377,7 +377,7 @@ def s3(f0, f1):
 def s4(f0, f1):
     fxc = coll("FX")
     B = Actor("alcalde"); P = Actor("protagonista"); C = Actor("vecino")
-    B.at(577, -.66, 0, 34, mode="CONSTANT").at(823, -.80, .1, 24); P.at(577, .62, 0, -26); C.at(577, 2.6, 1.1, -60, mode="CONSTANT").at(823, 2.3, .95, -70).at(838, .30, .80, -40).at(846, -.04, .68, -6).at(912, -.06, .62, 0)
+    B.at(577, -.66, 0, 34, mode="CONSTANT").at(665, -60, 30, mode="CONSTANT").at(823, -.80, .1, 24); P.at(577, .62, 0, -26); C.at(577, 2.6, 1.1, -60, mode="CONSTANT").at(823, 2.3, .95, -70).at(838, .30, .80, -40).at(846, -.04, .68, -6).at(912, -.06, .62, 0)
     B.cycle("respirar", 577, 912); P.cycle("respirar", 577, 912, .8, .4); C.cycle("caminar", 823, 838, 1.4).cycle("respirar", 838, 912)
     # Alcalde: exige, suplica, se rinde
     PT, WIDE, BEG, PND = (84, 2, 14), (22, 104, 20, 44), (54, 2, 92, 0, 26), (60, 20, 104, 0, 4)
