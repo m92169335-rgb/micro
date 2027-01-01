@@ -1,0 +1,5 @@
+renders/
+out/
+libs/*.blend
+shots/*.blend
+__pycache__/
